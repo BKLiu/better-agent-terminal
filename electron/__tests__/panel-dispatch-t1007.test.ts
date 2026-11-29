@@ -45,7 +45,7 @@ import {
   parsePanelDispatchRequest,
   registerTerminalCommandHandlers,
 } from '../terminal-command-handlers'
-import { applyPanelWorkerRole, decidePanelWorkerRole, decideRebuiltPanelWorkerRole, parsePanelWorkerField } from '../panel-worker-role'
+import { applyPanelWorkerRole, decidePanelWorkerRole, decideRebuiltPanelWorkerRole, parsePanelWorkerField, rebuiltWorkerCreateOptions, takeSavedWorkerFields } from '../panel-worker-role'
 import { PROXIED_CHANNELS } from '../remote/protocol'
 import { HELPER_CHANNEL_ROLES } from '../remote/helper-capability'
 
@@ -362,5 +362,95 @@ describe('panel-worker-role (pure)', () => {
     expect(parsePanelWorkerField('worker')).toBeNull()
     expect(parsePanelWorkerField({})).toEqual({})
     expect(parsePanelWorkerField({ towerTerminalId: 't1' })).toEqual({ towerTerminalId: 't1' })
+  })
+})
+
+describe('BUG-246 / T1010: a saved helper-dispatched Worker tab created again (helperWorker)', () => {
+  const create = (t: ReturnType<typeof setup>, id: string, extra: Record<string, unknown>) =>
+    t.call('pty:create', t.win, { id, cwd: CWD, type: 'terminal', workspaceId: WS, customEnv: { FOO: 'bar' }, ...extra })
+
+  it('role table: the saved Tower running declared in the workspace → bound again; gone / undeclared / other workspace → restricted; never tower', async () => {
+    const t = setup()
+    t.tower('tower-1')
+    t.tower('tower-ws2', 'ws-2')
+    t.manager.create({ id: 'plain', cwd: CWD, type: 'terminal', workspaceId: WS })
+    // a real helper dispatch first: the Worker's PTY then ends (⏻ after the shell ended → pty:restart finds nothing)
+    await t.helperDispatch('tower-1', 'hw-dispatched', 'claude-cli')
+    expect(t.helperEnvCalls.find(c => c.id === 'hw-dispatched')).toEqual({ id: 'hw-dispatched', restricted: false, tower: 'tower-1' })
+    t.manager.kill('hw-dispatched')
+    expect(t.manager.restart('hw-dispatched', CWD)).toBe(false)
+    t.helperEnvCalls.length = 0
+    await create(t, 'hw-dispatched', { helperWorker: { towerTerminalId: 'tower-1' } })
+    expect(t.envOf('hw-dispatched').BAT_TOWER_TERMINAL_ID).toBe('tower-1')
+    expect(t.helperEnvCalls).toEqual([{ id: 'hw-dispatched', restricted: false, tower: 'tower-1' }])
+
+    await create(t, 'hw-gone', { helperWorker: { towerTerminalId: 'tower-gone' } })
+    await create(t, 'hw-plain', { helperWorker: { towerTerminalId: 'plain' } })
+    await create(t, 'hw-other-ws', { helperWorker: { towerTerminalId: 'tower-ws2' } })
+    await create(t, 'hw-empty', { helperWorker: {} })
+    await create(t, 'hw-self', { helperWorker: { towerTerminalId: 'hw-self' } })
+    for (const id of ['hw-gone', 'hw-plain', 'hw-other-ws', 'hw-empty', 'hw-self']) {
+      expect(t.envOf(id).BAT_TOWER_TERMINAL_ID, id).toBeUndefined()
+      expect(t.helperEnvCalls.find(c => c.id === id), id).toEqual({ id, restricted: true })
+    }
+    const roleOf = (id: string) => t.registry.records().find(r => r.terminalId === id)?.role
+    for (const id of ['hw-dispatched', 'hw-gone', 'hw-plain', 'hw-other-ws', 'hw-empty', 'hw-self']) expect(roleOf(id), id).not.toBe('tower')
+    // a bound one is still its Tower's Worker (isWorkerOf → --close-worker / scope=mine)
+    expect(t.registry.isWorkerOf('hw-dispatched', 'tower-1')).toBe(true)
+    // ⏻ while it runs keeps the role (restart path, T0525 / T1007)
+    t.helperEnvCalls.length = 0
+    expect(t.manager.restart('hw-dispatched', CWD)).toBe(true)
+    expect(t.manager.restart('hw-gone', CWD)).toBe(true)
+    expect(t.helperEnvCalls).toEqual([{ id: 'hw-dispatched', restricted: false, tower: 'tower-1' }, { id: 'hw-gone', restricted: true }])
+  })
+
+  it('the request cannot pick the role: BAT_TOWER_TERMINAL_ID in customEnv is replaced / dropped, helperRole ignored, a malformed field is no Worker', async () => {
+    const t = setup()
+    t.tower('tower-1')
+    t.tower('tower-2')
+    await create(t, 'hw-env', { helperWorker: { towerTerminalId: 'tower-1' }, customEnv: { BAT_TOWER_TERMINAL_ID: 'tower-2' } })
+    expect(t.envOf('hw-env').BAT_TOWER_TERMINAL_ID).toBe('tower-1')
+    await create(t, 'hw-env-gone', { helperWorker: { towerTerminalId: 'gone' }, customEnv: { BAT_TOWER_TERMINAL_ID: 'tower-2' } })
+    expect(t.envOf('hw-env-gone').BAT_TOWER_TERMINAL_ID).toBeUndefined()
+    await create(t, 'hw-role', { helperWorker: { towerTerminalId: 'tower-1' }, helperRole: 'restricted' })
+    expect(t.helperEnvCalls.find(c => c.id === 'hw-role')).toEqual({ id: 'hw-role', restricted: false, tower: 'tower-1' })
+    // panelWorker wins when both are sent (one rule either way)
+    await create(t, 'hw-both', { panelWorker: {}, helperWorker: { towerTerminalId: 'tower-1' } })
+    expect(t.helperEnvCalls.find(c => c.id === 'hw-both')).toEqual({ id: 'hw-both', restricted: true })
+    // not an object → not a saved Worker tab: the create is as before T1010 (a plain tab)
+    await create(t, 'hw-odd', { helperWorker: 'tower-1' })
+    expect(t.helperEnvCalls.find(c => c.id === 'hw-odd')).toEqual({ id: 'hw-odd', restricted: false })
+  })
+
+  it('D594: decided when the hold is released — the Tower ended meanwhile (Reload → "fresh start") → restricted; declared meanwhile → bound', async () => {
+    const t = setup()
+    t.tower('tower-1')
+    t.manager.holdCreates('test')
+    const gone = create(t, 'hw-fresh', { helperWorker: { towerTerminalId: 'tower-1' } })
+    const panel = create(t, 'pw-fresh', { panelWorker: { towerTerminalId: 'tower-1' } })
+    const later = create(t, 'hw-later', { helperWorker: { towerTerminalId: 'tower-2' } })
+    expect(t.helperEnvCalls.map(c => c.id)).not.toContain('hw-fresh')
+    // "fresh start": every PTY of the old server ended; the Tower comes back with the same id, not declared
+    t.manager.kill('tower-1')
+    t.manager.create({ id: 'tower-1', cwd: CWD, type: 'terminal', workspaceId: WS })
+    t.tower('tower-2')
+    t.manager.releaseCreates('test')
+    await Promise.all([gone, panel, later])
+    expect(t.helperEnvCalls.find(c => c.id === 'hw-fresh')).toEqual({ id: 'hw-fresh', restricted: true })
+    expect(t.helperEnvCalls.find(c => c.id === 'pw-fresh')).toEqual({ id: 'pw-fresh', restricted: true })
+    expect(t.helperEnvCalls.find(c => c.id === 'hw-later')).toEqual({ id: 'hw-later', restricted: false, tower: 'tower-2' })
+  })
+
+  it('pure: takeSavedWorkerFields / rebuiltWorkerCreateOptions', () => {
+    expect(takeSavedWorkerFields({ id: 'a' })).toEqual({ options: { id: 'a' }, saved: null })
+    expect(takeSavedWorkerFields({ id: 'a', helperRole: 'restricted' })).toEqual({ options: { id: 'a' }, saved: null })
+    expect(takeSavedWorkerFields({ id: 'a', helperWorker: { towerTerminalId: 't' } })).toEqual({ options: { id: 'a' }, saved: { kind: 'helper', towerTerminalId: 't' } })
+    expect(takeSavedWorkerFields({ id: 'a', panelWorker: {}, helperWorker: { towerTerminalId: 't' } })).toEqual({ options: { id: 'a' }, saved: { kind: 'panel' } })
+    expect(takeSavedWorkerFields({ id: 'a', helperWorker: 7 })).toEqual({ options: { id: 'a' }, saved: null })
+    const ctx = { listDeclaredTowers: (ws: string) => ws === 'w' ? ['t1'] : [] }
+    expect(rebuiltWorkerCreateOptions(ctx, { id: 'x', workspaceId: 'w', customEnv: { A: '1' } }, { towerTerminalId: 't1' }).options)
+      .toEqual({ id: 'x', workspaceId: 'w', customEnv: { A: '1', BAT_TOWER_TERMINAL_ID: 't1' } })
+    expect(rebuiltWorkerCreateOptions(ctx, { id: 'x', workspaceId: 'w2', customEnv: { BAT_TOWER_TERMINAL_ID: 't1' } }, { towerTerminalId: 't1' }).options)
+      .toEqual({ id: 'x', workspaceId: 'w2', customEnv: {}, helperRole: 'restricted' })
   })
 })
