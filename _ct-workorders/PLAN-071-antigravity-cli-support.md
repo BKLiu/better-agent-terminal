@@ -40,7 +40,7 @@ Google 把 Gemini CLI 的個人使用移到 Antigravity CLI（`agy`）。T0985 �
 | 階段 | 內容 | 工單 | 依賴 |
 |---|---|---|---|
 | P1 | 分頁 preset `antigravity-cli`、`--agent` alias、外部分頁標題、找不到 `agy` 的提示；實機看縮圖 / 右鍵 / 滾輪 | T0986 | — |
-| P2 | BAT agy plugin（MCP＋`SessionStart` / `PreInvocation` / `Stop` hooks，使用者自選安裝）、OSC 7501 白名單＋Windows `AGY_CLI_OSC7501=on`、`--wait-started`、resume（`--conversation=<id>`）、`hooksStatus` | 待開（P1 後） | P1 |
+| P2 | BAT agy plugin（MCP＋`SessionStart` / `PreInvocation` / `Stop` hooks，使用者自選安裝）、OSC 7501 白名單＋Windows `AGY_CLI_OSC7501=on`、`--wait-started`、resume（`--conversation=<id>`）、`hooksStatus`；契約 H-1 / H-3 / H-4 (a)(b) / H-5 | T0988 | P1 |
 | P3 | helper 派工 agy Worker（`-i`、`--dangerously-skip-permissions`、Git Bash 前綴、U-86 信任） | 待開 | P2、CT 端 skill 安裝 / 派工表 |
 | P4 | agy 當 CT 塔台（`--set-role --agent` 顯示名、選單交接改看 OSC `kind=question`、U-87 回合訊息卡） | 待開 | P3、CT 研究單結論 |
 
