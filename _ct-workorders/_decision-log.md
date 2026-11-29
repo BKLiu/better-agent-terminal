@@ -650,6 +650,14 @@
 
 ---
 
+### D542 2026-11-29 15:01 — CT U-22：A：agy 聯合驗收的隔離規則
+
+- **CT 塔台**（CT D953）：6.5.0 agy 聯合驗收在本機把 `USERPROFILE` / `HOME` 轉到新資料夾；不轉 `APPDATA`；配套 `GIT_CONFIG_GLOBAL`、`CLAUDE_CONFIG_DIR`；登入 keyring 共用，驗收前後記 LastWritten，變了只記錄、不判 FAIL；驗收期間不在真實 home 執行 agy。
+- **處置**：記入 PLAN-071〈CT 協作〉，BAT P2～P4 工單照此寫。T0986 在真實 home 的 agy 信任清單留下一個已刪除暫存資料夾的項目：要不要清由使用者決定（不影響功能，未列入待決清單）。
+- **相關**：PLAN-071 / D541
+
+---
+
 ### D541 2026-11-29 14:59 — CT T0591 回報 agy 隔離結果與真實 home 的 agy 活動 → T0987 執行中 #1
 
 - **CT 塔台**（CT T0591，commit 31c578f）：① agy 資料目錄跟 `USERPROFILE` / `HOME` 走、登入無法隔離（keyring 單一項目）、不轉 `APPDATA`；② 真實 home 14:38～14:56 有不是 CT 跑的 agy（14:51 `onboarding.json`、`credential-user-scope` 改寫，14:53 keyring，14:55～14:56 pid 36900），問是誰；③ 縱深防禦建議：BAT 本機 PTY 傳 `CLAUDE_CODE_*` 給子程序。
