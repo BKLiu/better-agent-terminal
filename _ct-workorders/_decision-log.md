@@ -650,6 +650,15 @@
 
 ---
 
+### D556 2026-11-29 16:10 — A-30 完成：隔離 home 的 agy 首次畫面已走完
+
+- **使用者**：`A-30：完成`（另又送一次 `U-98：A`，已結，不重複處理）。
+- **證據**：隔離 home `agy-home/.gemini/antigravity-cli/cache/onboarding.json` 16:09:36、`settings.json` 16:09:38 建立；onboard log `onboard-20261129-160924.log`；agy 程序 0 個。腳本結尾寫進 `agy-runs.txt` 的那行沒有出現（推測視窗直接關閉），以上檔案為準。
+- **處置**：A-30 移除；跨 session 訊息通知 T0988 Worker 跑實機第二部分。
+- **相關**：T0988 / D555
+
+---
+
 ### D555 2026-11-29 16:05 — U-98：A → 使用者親自走 agy 首次畫面（隔離 home），A-30
 
 - **背景**：T0988 Q-1（`q-d731c82d-80980bd8…`）：P2 程式 / 測試 / 文件完成（`ct/T0988` `4d6cac65`，unit 9769 passed、typecheck 0 / 0、build），隔離實機第一部分完成（osc 啟動判定、`question`、`hooks: none (agy-plugin-missing)`、plugin validate / install；keyring 未變）。第二部分需同意服務條款，Worker 不得代為同意 → 升級使用者。塔台先讀過 `agy-onboard.ps1`：只移除 `BAT_*` / `CT_*`、把 `USERPROFILE` / `HOME` / `HOMEDRIVE` / `HOMEPATH` / `GIT_CONFIG_GLOBAL` / `CLAUDE_CONFIG_DIR` 轉到 scratchpad、關自動更新、帶 `--log-file`，不碰真實設定。

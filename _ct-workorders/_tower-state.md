@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T16:05:33+08:00"
+updated_at: "2026-11-29T16:10:15+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T0991"
-  decision: "D556"
+  decision: "D557"
   bug: "BUG-240"
   plan: "PLAN-072"
   user: "U-99"
@@ -27,13 +27,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.6` 已發佈（2026-11-28 20:31，D526），下一版 `0.8.1-pre.7`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
-user_actions:
-  - id: "A-30"
-    title: "（T0988 實測）在 PowerShell 執行 agy-onboard.ps1，於隔離 home 走完 agy 首次畫面（主題、服務條款、信任），不送訊息，/quit"
-    ref: "T0988"
-    kind: "manual"
-    command: 'pwsh -NoProfile -File "$env:LOCALAPPDATA/Temp/claude/7e6f9655d1bc4e94/5e9455f4-6826-4610-8184-ddb3c860171a/scratchpad/agy-onboard.ps1"'
-    created_at: "2026-11-29T16:05:33+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
