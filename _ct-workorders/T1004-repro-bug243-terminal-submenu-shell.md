@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1004
 title: "BUG-243：重現「+ → 終端 ▸ → Git Bash」在全域 shell = pwsh 時開出 pwsh 分頁；重現就修，沒重現附證據"
 type: bugfix
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-29T21:38:42+08:00"
-updated_at: "2026-11-29T21:38:42+08:00"
+started_at: "2026-11-29T21:42:06+08:00"
+updated_at: "2026-11-29T21:42:06+08:00"
 target_version: "`0.8.1-pre.8`（D583）"
 depends_on: []
 related:
