@@ -306,12 +306,12 @@ describe('main.ts wiring (source guard)', () => {
       '_terminalServerStarted = false',
       'await startTerminalServer() // the server is gone or ended',
       "ptyManager?.releaseCreates('PTY holder reattach failed: new Terminal Server')",
-      'pendingRecovery = { port, ptyCount }',
+      'pendingRecovery = { port, ptyCount, serverPid',
       "ptyManager?.holdCreates('Recovery prompt pending')",
     ])
     expect(start).toMatch(/finally \{\s*ptyManager\?\.releaseCreates\('PTY holder reattach failed/)
     // the automatic path never sets pendingRecovery (no prompt)
-    const auto = start.slice(start.indexOf('if (reattach.auto) {'), start.indexOf('pendingRecovery = { port, ptyCount }'))
+    const auto = start.slice(start.indexOf('if (reattach.auto) {'), start.indexOf('pendingRecovery = { port, ptyCount, serverPid'))
     expect(auto).not.toContain('pendingRecovery')
   })
 

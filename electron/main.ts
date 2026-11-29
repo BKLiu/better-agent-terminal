@@ -341,7 +341,8 @@ const windowMap = new Map<string, BrowserWindow>() // windowId → BrowserWindow
 let _terminalServerStarted = false
 let _terminalServerProcess: import('child_process').ChildProcess | null = null
 // T0110: Stores pending recovery state when BAT restarts and finds live PTYs
-let pendingRecovery: { port: number; ptyCount: number } | null = null
+// BUG-244 / T1006: + the pid of that server (pid file when the prompt was set up), the one a fresh start waits for
+let pendingRecovery: { port: number; ptyCount: number; serverPid: number | null } | null = null
 // PLAN-063 / T0821: the first start after an upgrade (version changed + orphan PTYs) — created in whenReady
 let upgradeInterruptionCheck: UpgradeInterruptionCheck | null = null
 // PLAN-065 W4 / T0860: the current Terminal Server runs from the PTY holder — forkTerminalServer started it
@@ -513,6 +514,31 @@ async function waitForTerminalServerExit(userDataPath: string, timeoutMs: number
   return true
 }
 
+/** BUG-244 / T1006: true while process `pid` exists (`EPERM` = exists, not ours to signal). */
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return (err as NodeJS.ErrnoException)?.code === 'EPERM'
+  }
+}
+
+/**
+ * BUG-244 / T1006: the fresh start waits for the server it ended — process `pid` — instead of "whatever server
+ * the pid file names" (before T1006 that was a server forked meanwhile, whose files it then removed). A server
+ * removes its pid / port / registry files before it exits (T0578). No pid known → the pid-file wait as before.
+ */
+async function waitForServerPidExit(pid: number | null, userDataPath: string, timeoutMs: number): Promise<boolean> {
+  if (pid === null || pid === process.pid) return waitForTerminalServerExit(userDataPath, timeoutMs)
+  const start = Date.now()
+  while (isProcessAlive(pid)) {
+    if (Date.now() - start >= timeoutMs) return false
+    await new Promise<void>(r => setTimeout(r, 50))
+  }
+  return true
+}
+
 /**
  * T0575 (T0574 gap 4): the env the Terminal Server inherits — `process.env` without
  * `BAT_REMOTE_*`. The server spreads its own env under every PTY's, so a BAT started inside
@@ -676,7 +702,7 @@ async function startTerminalServer(): Promise<void> {
         if (reattach.reason !== 'no-record') {
           logger.log(`[terminal-server] the installer kept a PTY holder, but ${reattach.reason} — showing the Recovery prompt`)
         }
-        pendingRecovery = { port, ptyCount }
+        pendingRecovery = { port, ptyCount, serverPid: readPidFile(userDataPath) }
         logger.log(`[terminal-server] ${ptyCount} live PTYs detected — deferring to user recovery decision`)
         // BUG-146 / T0578: no direct shell for the restored tabs before the answer
         ptyManager?.holdCreates('Recovery prompt pending')
@@ -2454,8 +2480,29 @@ app.whenReady().then(async () => {
     logger.log(`[startup] createWindow ${w.id}: ${Date.now() - t2}ms`)
     // Startup instrumentation on first window only
     if (windowMap.size === 1) {
+      let loadedOnce = false // BUG-244 / T1006: a load after the first finished one is a reload
+      let reloadHold = false
       win.webContents.on('did-start-loading', () => {
         logger.log(`[startup] did-start-loading: +${Date.now() - t0}ms from whenReady`)
+        // BUG-244 / T1006: View→Reload — the reloaded page re-sends `pty:create` for its tabs, and without a hold they
+        // answer `created: false` from the old server's PTYs, so a "fresh start" left the tabs without a shell. T1006
+        // measured them ~110 ms after the re-probe below (6 / 6); a slower probe (its hello may take up to 3 s) puts
+        // them before it, so hold from the start of the load, like the prompt at startup (T0578): "keep" releases
+        // them on the PTY list, "fresh start" on the new server (new shells). Only when the re-probe will run.
+        if (loadedOnce && !pendingRecovery && ptyManager && !ptyManager.isCreateHeld()) {
+          const userDataPath = app.getPath('userData')
+          if (readPortFile(userDataPath) !== null && isServerRunning(userDataPath)) {
+            ptyManager.holdCreates('reload: probing the Terminal Server for live PTYs')
+            reloadHold = true
+          }
+        }
+      })
+      // BUG-244 / T1006: a reload that never finishes does not keep the creates held
+      win.webContents.on('did-fail-load', () => {
+        if (reloadHold && !pendingRecovery) {
+          reloadHold = false
+          ptyManager?.releaseCreates('reload failed to load')
+        }
       })
       win.webContents.on('dom-ready', () => {
         logger.log(`[startup] dom-ready: +${Date.now() - t0}ms from whenReady`)
@@ -2467,6 +2514,7 @@ app.whenReady().then(async () => {
         // attached, so no re-probe (it would offer the Recovery prompt for them). Later loads (View→Reload) as before.
         const reattachedLoad = firstLoad && terminalServerReattachedAtStartup
         firstLoad = false
+        loadedOnce = true
         // T0110/T0111: Notify renderer if there are live PTYs to recover.
         // pendingRecovery is set by startTerminalServer() on initial startup.
         // On View→Reload the main process stays alive but pendingRecovery is null,
@@ -2478,10 +2526,17 @@ app.whenReady().then(async () => {
             const probe = await probeServerPtyCount(port, readTokenFile(userDataPath))
             const ptyCount = probe.ok ? probe.ptyCount : 0
             if (ptyCount > 0) {
-              pendingRecovery = { port, ptyCount }
+              pendingRecovery = { port, ptyCount, serverPid: readPidFile(userDataPath) }
               logger.log(`[terminal-server] reload detected ${ptyCount} live PTYs — offering recovery`)
+              // BUG-244 / T1006: no-op when did-start-loading already held them
+              ptyManager?.holdCreates('Recovery prompt pending')
             }
           }
+        }
+        if (reloadHold) {
+          reloadHold = false
+          // BUG-244 / T1006: no live PTYs (or the probe failed) — the reload's creates run now, as before T1006
+          if (!pendingRecovery) ptyManager?.releaseCreates('reload: no Recovery prompt')
         }
         if (pendingRecovery) {
           win.webContents.send('terminal-server:recovery-available', { ptyCount: pendingRecovery.ptyCount })
@@ -5054,16 +5109,20 @@ function registerLocalHandlers() {
 
   ipcMain.on('terminal-server:fresh-start', async () => {
     if (!pendingRecovery) return
-    const { port } = pendingRecovery
+    const { port, serverPid } = pendingRecovery
     pendingRecovery = null
 
     const userDataPath = app.getPath('userData')
+    // BUG-244 / T1006: View→Reload kept PtyManager connected to this server — release it first, so its exit is
+    // not taken for a crash (no recovery re-fork beside the server forked below). BAT reopened: not connected, no-op.
+    const released = ptyManager?.releaseServerForFreshStart() ?? null
     // Shutdown old server gracefully (T0857: with its token)
     try { await sendShutdownToServer(port, readTokenFile(userDataPath)) } catch { /* server may already be dead */ }
 
     // T0578: the old server closes its sockets at once but removes the pid / port / registry files
     // only after its PTY trees ended (T0540) — wait for that, or it deletes the new server's files
-    if (!(await waitForTerminalServerExit(userDataPath, FRESH_START_SERVER_EXIT_TIMEOUT_MS))) {
+    // BUG-244 / T1006: wait for that server's pid (the one connected, else the one of the prompt)
+    if (!(await waitForServerPidExit(released?.pid ?? serverPid, userDataPath, FRESH_START_SERVER_EXIT_TIMEOUT_MS))) {
       logger.warn(`[terminal-server] fresh start: old server still running after ${FRESH_START_SERVER_EXIT_TIMEOUT_MS} ms — starting the new one anyway`)
     }
     removePidFile(userDataPath)
