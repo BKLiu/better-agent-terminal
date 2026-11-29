@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1015
 title: "BAT agy plugin 一鍵安裝：`agy-plugin-missing` / `plugin-outdated` 提示加「安裝」按鈕，使用者按了才執行 `agy plugin install`（plugin 隨安裝檔附帶，U-112：B）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 created_at: "2026-11-30T07:27:32+08:00"
-updated_at: "2026-11-30T07:27:32+08:00"
+started_at: "2026-11-30T07:28:58+08:00"
+updated_at: "2026-11-30T07:28:58+08:00"
 session_ids: []
 depends_on: []
 related:
