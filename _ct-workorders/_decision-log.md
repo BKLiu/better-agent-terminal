@@ -650,6 +650,16 @@
 
 ---
 
+### D596 2026-11-29 23:51 — U-109：A → 去識別化 0 → push `main` → desktop-build ×2 → W6
+
+- **使用者 U-109：A**（跑 W6 再發）。
+- **去識別化掃描**（`origin/main..main` 51 個 commit，新增行 4,992＋訊息 221 行）：客戶、家目錄路徑、測試者、姓名、金鑰全部 0。
+- **push** `main` → `origin/main` = `46268633`。
+- **desktop-build**：A `46280706550`（ref `v0.8.1-pre.7`）、B `46280717609`（ref `main`）；兩者 success 後跑 `windows-upgrade-acceptance.yml`（`build_run_a` / `build_run_b`，情境 all），全 PASS 才發 `pre-release.yml -f version=0.8.1-pre.8`。
+- **相關**：D595 / PLAN-071
+
+---
+
 ### D595 2026-11-29 23:49 — T1010 收單、合併（模式 ①）→ BUG-246 FIXED；pre.8 修正全部進 `main`，發版方式交使用者（U-109）
 
 - **T1010**：DONE（Worker 23:48；`ct/T1010` `0140248d`，base `6298f17d`）。實測修正前：① exit 後 ⏻、② 重開且 Terminal Server 已不在、④a 重新宣告後 ⏻、④ Reload →「重新開始」都變 **tower**；③ server recovery 本來就保留 worker。修法：renderer `panelWorkerCreateFields` 對有 T0537 歸屬的 helper Worker 帶 `helperWorker`，主行程與面板 Worker 同一個判定 `decideRebuiltPanelWorkerRole`（再綁 / `restricted`，絕不 tower），並把判定移到 Recovery hold 放行後（D594 的時序觀察）。修正後 ①④a 再綁、②④ `restricted (tower-gone)`，受限 Worker 仍可被塔台 `--close-worker`。unit 557 檔 / 9961 tests、build、兩個 typecheck 0；e2e t1010 PASS＋t1006 / t0578 / t0580 / t0704 / t0576 / t0537 / t0539 共 17 passed。Terminal Server / holder 未改。
