@@ -650,6 +650,15 @@
 
 ---
 
+### D539 2026-11-29 14:47 — T0986 收單（PLAN-071 P1）；模式 ① 合併待斷點 E
+
+- **收單**：T0986 DONE（`16ac744b`，`ct/T0986`）：preset `antigravity-cli`（`▲ Antigravity CLI`，`agy`；options 只有 `--mode` / `--sandbox` / `--dangerously-skip-permissions`）、`--agent agy` alias、外部標題、找不到 agy 的 toast（新 `src/lib/agy-install-hint.ts`＋`setLaunchCommandObserver`，唯讀）、i18n 三語、docs `antigravity-cli.md`、CLAUDE.md 新節。驗證：test:unit head 第一次 538 files / 9724 passed、vite build、兩個 typecheck = 0。實機（隔離實例）：選單、找不到 agy、工作區預設＋自訂參數、啟動、⏻、BAT 重開 PASS；agy 無滑鼠追蹤、右鍵選單照常、滾輪捲 xterm scrollback。
+- **Worker 後續建議**（塔台記錄，未開單）：① agy 原地重畫讓縮圖預覽併行（BUG-175 類，要實錄）；② 長對話捲動手感未測（P2 實機順看）；③ `headless-helper-capability.test.ts` 平行時偶發 `ERR_STREAM_PUSH_AFTER_EOF`（單跑 5/5 過）→ 下次日誌清查觀察；④ 遠端提示固定 macOS / Linux 指令；⑤ CLAUDE.md 101,280 字元，超過 100k 目標（T0595）→ 建議安排瘦身。
+- **合併**：`--worktree-status` 五條判準全通過（main 只在 `_ct-workorders/**` 前進、validated = head、範圍外 0、衝突 0、dirty 0；主 checkout 髒檔只有 T0987 工單檔）→ 模式 ① `ct-merge/T0986` = `bb4d58ac`（parent1 `328a06fe` = `main`、parent2 `16ac744b`）。`--close-worker --worktree keep` exit 0。session 快照略過。斷點 E 交使用者（U-89）。
+- **相關**：PLAN-071 / T0986 / D536
+
+---
+
 ### D538 2026-11-29 14:44 — CT 正式 HANDOVER（H-1～H-9）→ 開 T0987 定契約
 
 - **CT 塔台**：正式 HANDOVER `BMad-Guide/_ct-workorders/_handover-2026-11-29-agy-ct-650-bat-requirements.md`（DRAFT，CT D951）。CT 已定案：runtime id `antigravity`；agy 端 CT 裝在 `~/.gemini/config/skills/`、只出 zip；6.5.0-pre.1 Worker（依賴 BAT P2＋P3）、pre.2 塔台（依賴 BAT P4）；`*insights` 不統計 agy。請 BAT 逐項回覆並寫 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`。
