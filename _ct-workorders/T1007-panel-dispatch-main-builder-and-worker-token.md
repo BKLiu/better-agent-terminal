@@ -46,6 +46,7 @@ affects_files:
 renew_count: 0
 isolation: worktree
 worker_question_timeout: 30
+tower_question: open
 interaction:
   mode_hint: yolo
   interactive: false
@@ -102,4 +103,25 @@ T1002 / T1003 發現兩件事，使用者都要併入 `0.8.1-pre.8`：
 
 ## 回報區
 
-（Worker 填寫）
+### 待塔台決策
+
+#### Q-1：受限 Worker 權杖允許哪些 channel？
+- 提問時間：2026-11-29T22:40:06+0800
+- 選項：[A] 允許 `terminal:report-hook`，以及只對自己的唯讀查詢 `terminal:whoami` / `terminal:list`（`scope=mine`，只會列出自己；`workspace` / `towers` → NOT_OWNER）/ `terminal:get-state` / `terminal:read-output` / `terminal:wait` / `worktree:terminal-status`；`question:list` / `question:wait` 與其他全部拒絕 / [B] 同 A，但只留 `whoami` / `get-state`（`list` / `read-output` / `wait` / `worktree:terminal-status` 也拒絕） / [C] 其他：________
+- Worker 建議：[A]，BAT MCP 8 個 tool 不帶 terminalId 時都問自己，對自己的輸出 / 等待不是越權（PTY 本來就是它自己的）；受限 Worker 不能 `--ask`，沒有題目可列，所以 `question:list` / `wait` 拒絕也不影響它。
+- 影響範圍：`electron/remote/helper-capability.ts`（`HELPER_CHANNEL_ROLES`、`authorizeHelperQueryTarget`、`authorizeHelperListScope`）、測試、`docs/agent-guide/remote-tower-notify.md` 權杖範圍表
+- 阻塞：否（先做 A 部分與 B 的角色決定；channel 表等答覆）
+
+#### Q-2：受限 Worker 呼叫 `terminal:whoami` 時 `role` 回什麼？
+- 提問時間：2026-11-29T22:40:06+0800
+- 選項：[A] `role: 'worker'`、不帶 `towerTerminalId`，另加相加欄位 `restricted: true` / [B] 新值 `role: 'restricted'` / [C] `role: 'shell'`（與一般分頁相同） / [D] 其他：________
+- Worker 建議：[A]，`role` 的值集合（`tower` / `worker` / `shell`）不變，只做相加；CT 依塔台補充 #1 第 2 點只看 `BAT_TOWER_TERMINAL_ID`，`role` 只影響 BAT MCP 讀者。
+- 影響範圍：`electron/remote/helper-capability.ts` `helperQueryRole`、`electron/terminal-query-handlers.ts` whoami、`docs/agent-guide/helper-query-channels.md`
+- 阻塞：否
+
+#### Q-3：「▶ 執行」分頁的 PTY 已不在而重建（BAT 重開後還原、⏻ 時 PTY 已結束）時給什麼角色？
+- 提問時間：2026-11-29T22:40:06+0800
+- 選項：[A] 分頁存的綁定塔台仍在執行、仍是已宣告塔台、在同一工作區 → 再綁該塔台（worker 權杖）；否則（含原本就是受限）→ 受限 Worker / [B] 一律受限 Worker / [C] 照 helper 派工 Worker 現況變 tower 權杖 / [D] 其他：________
+- Worker 建議：[A]，維持原角色而且絕不升成 tower（C 會讓 BUG-245 在重開後重現）；角色由主行程依 BAT 自己存的分頁欄位與目前 PTY 狀態決定，不收 helper 參數。PTY 仍在跑（Terminal Server 存活）時照 T0576 沿用存檔權杖紀錄（受限角色一起存）、⏻ 重啟沿用 PTY 紀錄，這兩種不受本題影響。
+- 影響範圍：`electron/handlers/pty.ts`（`pty:create`）、`src/lib/pty-replay.ts`、分頁存檔欄位、測試
+- 阻塞：否
