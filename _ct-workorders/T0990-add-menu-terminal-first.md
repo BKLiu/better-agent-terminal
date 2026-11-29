@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T0990
 title: "新分頁「+」選單更正：「終端 ▸」第一、「以塔台開啟 Claude」〔推薦〕第二（T0989 的順序對調）"
 type: feature
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: XS
 created_at: "2026-11-29T15:35:32+08:00"
-updated_at: "2026-11-29T15:35:32+08:00"
+started_at: "2026-11-29T15:36:07+08:00"
+updated_at: "2026-11-29T15:36:07+08:00"
 target_version: "`0.8.1-pre.7`（與 PLAN-071 P1～P3、T0989 同版）"
 depends_on: [T0989]
 related:
