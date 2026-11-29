@@ -9,8 +9,9 @@ repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-29T15:10:12+08:00"
-updated_at: "2026-11-29T15:11:25+08:00"
+updated_at: "2026-11-29T15:49:45+08:00"
 started_at: "2026-11-29T15:11:25+08:00"
+tower_question: open
 target_version: "`0.8.1-pre.7`（與 P1 T0986、P3 同版發，發版前與使用者確認）"
 depends_on: [T0986]
 related:
@@ -97,5 +98,18 @@ P1（T0986）讓 BAT 能開 agy 分頁。P2 讓 BAT 看得懂 agy：等待使用
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：隔離 home 的 agy 首次啟動畫面（主題、服務條款／隱私權同意）要怎麼處理？
+- **提問時間**：2026-11-29T15:49:45+08:00
+- **背景**：產品程式、測試、文件都已完成並提交（`ct/T0988` `4d6cac65`；unit 9769 passed、兩個 typecheck = 0、vite build exit 0）。隔離實機第一部分（不需同意條款）已做完：隔離 headless BAT＋隔離 home（`<scratchpad>\agy-home`），`agy --version` 1.5.20 → 建立分頁即 `blockedDetection: osc`、`agentStarted: false`→`true`；首次啟動主題選單 OSC `kind=question` → `blocked` / `question` / `source: osc`，打字不清除、OSC `idle` 才清；`--set-role --bat-contract 2` → `hooks: none (agy-plugin-missing)`；plugin 在隔離 home `agy plugin validate --strict` 通過、`agy plugin install` 成功；keyring LastWritten 前後都是 14:53:38（未變）。第二部分（權限詢問 → `permission`、plugin `SessionStart` → `agentSessionId`、`bat_whoami` 經 MCP、`hooks: ok (plugin, set 1)`、`--conversation=<id>` resume）要 agy 進到一般對話，但隔離 home 是新的，第一次互動啟動要走主題選單＋服務條款／隱私權同意；依工單 Worker 不得代為同意。
+- **選項**：
+  - **A（推薦）**：請使用者執行一次 `pwsh -NoProfile -File "$env:LOCALAPPDATA\Temp\claude\7e6f9655d1bc4e94\5e9455f4-6826-4610-8184-ddb3c860171a\scratchpad\agy-onboard.ps1"`（可在任何終端；腳本會先移除 `BAT_*` / `CT_*`，所以裝在隔離 home 的 plugin 不會回報到正在用的 BAT；以隔離 home 開 agy），自己走完主題、同意畫面與資料夾信任，**不送任何訊息**，`/quit` 離開，回覆「已完成」。我接著跑第二部分（3 則簡短訊息，每輪一則，只在隔離 headless BAT＋隔離 home）。
+  - **B**：不走首次啟動畫面：第二部分標「未實測」，留給 P1＋P2＋P3 聯合驗收；本單以 `DONE` 收（工單其餘驗收都已完成）。
+  - **其他**：請說明。
+- **我的建議與理由**：A。第二部分是 plugin 本身（hooks 回報、MCP、session id、resume）唯一的實機證據；單元測試已涵蓋邏輯，但 agy 的 hook payload 實際欄位（`hookEventName` / `conversationId`）與 MCP 握手只能實機確認。
+- **影響**：選 B 時驗收「隔離實機」只完成第一部分，plugin 的實機證據延到聯合驗收。
+- **是否阻擋後續步驟**：只阻擋實機第二部分；其他都已完成。
 
 （Worker 填寫）
