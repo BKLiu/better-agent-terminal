@@ -4,22 +4,22 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T17:20:09+08:00"
+updated_at: "2026-11-29T17:25:13+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
-  workorder: "T0999"
-  decision: "D571"
+  workorder: "T1000"
+  decision: "D574"
   bug: "BUG-242"
   plan: "PLAN-072"
-  user: "U-102"
+  user: "U-103"
   action: "A-31"
 todo:
-  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 已合併進 `main`（`17e5c871`，D540；分支 `ct/T0986`、`ct-merge/T0986` 待使用者同意刪除）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 DONE（D543），U-90～U-95 皆 A（D544 / D545）→ 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（ACKNOWLEDGED，已通知 CT）→ 合成一版（D554，使用者經 CT 轉達「一起做、減少發版」）：P2 T0988 已合併進 `main` `cf96c554`（D559～D561）→ P3 T0992 已合併進 `main` `fce3b506`（D562～D564）；P4 T0993 經 T0996 合併進 `main` `f9ff5707`（D565～D567）；BUG-239 / 240 修正 T0995、BUG-241 修正 T0997 派工中 → （BUG-239 改到 Terminal Server 就要先跑 W6）→ 收單後 P3 與 P4（含「以塔台開啟 Antigravity」入口，D558）並行 → BUG-239 → P1～P4＋BUG-239＋T0989 / T0990 發 `0.8.1-pre.7` → 與 CT 6.5.0-pre.2（Worker＋塔台）一輪聯合驗收 → CT 6.5.0 正式版與 BAT 同日發佈"
+  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 已合併進 `main`（`17e5c871`，D540；分支 `ct/T0986`、`ct-merge/T0986` 待使用者同意刪除）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 DONE（D543），U-90～U-95 皆 A（D544 / D545）→ 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（ACKNOWLEDGED，已通知 CT）→ 合成一版（D554，使用者經 CT 轉達「一起做、減少發版」）：P2 T0988 已合併進 `main` `cf96c554`（D559～D561）→ P3 T0992 已合併進 `main` `fce3b506`（D562～D564）；P4 T0993 經 T0996 合併進 `main` `f9ff5707`（D565～D567）；BUG-239 / 240 修正 T0995 DONE → 合併工單 T0999（D571）；BUG-241 修正 T0997 DONE（合併排在 T0999 後，D572）；T0998 派工中 → 🔴 發版前跑 W6（BUG-239 改到 Terminal Server）→ P1～P4＋BUG-239 / 240 / 241＋T0989 / T0990 / T0998 發 `0.8.1-pre.7` → 與 CT 6.5.0-pre.2（Worker＋塔台）一輪聯合驗收 → CT 6.5.0 正式版與 BAT 同日發佈"
   - "✅ T0989 新分頁選單：以塔台開啟 Claude 第一＋「推薦」、終端第二、其他不標「建議」（D547～D549，已合併進 `main` `7e8b292c`，已告知 CT 塔台；與 pre.7 同版）；使用者更正終端第一、塔台第二 → T0990 已合併進 `main` `94c2feee`（D550～D552）；分支 `ct/T0989`、`ct-merge/T0989`、`ct/T0990`、`ct-merge/T0990` 待使用者同意刪除"
   - "🔄 T0998 工單 / 臭蟲 / 待辦池卡片標題 tooltip＋精簡 YAML 表格、決策只加 tooltip（使用者附截圖，D568～D570，派工中；與 pre.7 同版）"
-  - "🔧 BUG-241 FIXING（low，e2e t0787 ⑤ 斷言誤中 T0964 草稿日誌，T0993 發現）：T0997（D565）"
-  - "🔧 BUG-240 FIXING（low，面板一鍵派工在 Git Bash 可能改寫 `/ct-exec`，推論，T0992 發現，D562）：T0995 先重現再修（D564）"
-  - "🔧 BUG-239 FIXING（medium，新分頁繼承父 claude session 身分變數，U-95：A，D545）：T0995（D564）"
+  - "✅ BUG-241 FIXED（T0997 `f6d09883`，D572；合併工單 T1000 排在 T0999 之後）"
+  - "✅ BUG-240 FIXED（T0995，D571，合併 T0999 中，待 pre.7 驗收）"
+  - "✅ BUG-239 FIXED（T0995，D571，合併 T0999 中，待 pre.7 驗收；需 W6）"
   - "✅ 第一百四十一 session：四個候選全開單（D516）→ T0977 / T0978 / T0980 / T0983（F4＋BUG-238）進 `main`、T0979 研究；`v0.8.1-pre.6` 發佈（W6 九情境 PASS，D526）；A-28 由 T0984 自動化驗收完成（D528）；`main` = `origin/main`"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
   - "PLAN-065 剩餘：per-machine 未提權互動升級（UAC）手動驗收（無法自動化）；降級到 `0.7.4-pre.9` 會結束所有終端且沒有說明（已寫在更版重點〈已知事項〉）"
@@ -30,6 +30,18 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.6` 已發佈（2026-11-28 20:31，D526），下一版 `0.8.1-pre.7`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
+awaiting_user:
+  - id: "U-102"
+    workorder: "T0999"
+    kind: "decision"
+    source: "breakpoint-E"
+    summary: "T0995（BUG-239 / 240）經 T0999 合併驗收全綠，ct-merge/T0995（62b950d3）--ff-only 進 main"
+    options: ["A 合併（--ff-only）（推薦）", "B 暫不合併"]
+    recommended: "A"
+    created_at: "2026-11-29T17:25:13+08:00"
+menu_open:
+  ids: ["U-102"]
+  opened_at: "2026-11-29T17:25:13+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
