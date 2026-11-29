@@ -22,6 +22,7 @@ merge_mode: mechanical
 integration_worktree: 'D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal'
 base_main_sha: 5f7c41b009d3ceb14e9cd4039f2f9f146c5d35a3
 merge_target: main
+waiting_user: "U-102"
 depends_on: [T0995]
 related:
   - "D571；T0995（`2f156c5f`，base `726266fe`）。`main` 自 base 併入 P4（T0993 經 T0996），兩邊可能同動 `WorkspaceView.tsx`、`pty-manager.ts`、`main.ts`、`headless-entry.ts`、CLAUDE.md、`docs/agent-guide/antigravity-cli.md`；BAT `--worktree-status` `conflicts: []`；範圍外 `src/utils/__tests__/control-tower-dispatch-env-bug240.test.ts`（測試檔）"

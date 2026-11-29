@@ -650,6 +650,14 @@
 
 ---
 
+### D573 2026-11-29 17:25 — T0999 收單：`ct-merge/T0995` 驗收全綠，待斷點 E
+
+- **收單**：T0999 DONE（模式 ①，無衝突）。merge commit `62b950d3`（parent1 `5f7c41b0` = `base_main_sha`、parent2 `2f156c5f` = `ct/T0995`，SHA 比對 ①～③ 通過）；ort 自動合併 6 個同動檔；17 檔 = T0995；範圍外 1 個測試檔（接受）；test:unit 第一次 548 files / 9859 passed、typecheck 0 / 0、vite build。`--close-worker T0999` exit 0。
+- **斷點 E**：交使用者（U-102）；ff 後派 T1000（合併 T0997）。
+- **相關**：T0995 / T0999 / D571
+
+---
+
 ### D572 2026-11-29 17:22 — T0997 收單（BUG-241 FIXED）；合併排在 T0999 之後
 
 - **收單**：T0997 DONE（`f6d09883`，`ct/T0997`，只改 `e2e/t0787-notify-into-blocked-tower.spec.ts`：⑤ 先濾掉 `[notify-hold] draft set` 再斷言為空，其他 notify-hold 行照舊讓 ⑤ 失敗）。驗證：base `e20929cb` 重現 1 failed；head 整支 spec 2 passed（含 ⑤、codex ⑤）。產品未改。BUG-241 → FIXED（Worker 已改單）。`--close-worker --worktree keep` exit 0。
