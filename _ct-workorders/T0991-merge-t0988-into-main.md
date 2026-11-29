@@ -22,6 +22,7 @@ merge_mode: mechanical
 integration_worktree: 'D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal'
 base_main_sha: 5afae377c88044be40b2b91c1c999e70be84a514
 merge_target: main
+waiting_user: "U-99"
 depends_on: [T0988]
 related:
   - "D559；T0988（`590e2cfd`，base `b111d678`，49 檔）；`main` 自 base 起併入 T0989 / T0990（新分頁選單：`ThumbnailBar.tsx`、三個語系檔、`CLAUDE.md`、`docs/agent-guide/claude-session-name.md`、選單測試），與 T0988 同動語系檔、CLAUDE.md、`claude-session-name.md` → 判準 1 不成立，派本單。BAT `--worktree-status` `conflicts: []`（git merge-tree 無衝突）"

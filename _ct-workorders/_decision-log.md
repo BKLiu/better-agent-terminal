@@ -650,6 +650,14 @@
 
 ---
 
+### D560 2026-11-29 16:31 — T0991 收單：`ct-merge/T0988` 驗收全綠，待斷點 E
+
+- **收單**：T0991 DONE。merge commit `e9ec27f6`（parent1 `5afae377` = `base_main_sha`、parent2 `590e2cfd` = `ct/T0988`，SHA 比對 ①～③ 通過）；無衝突；樹比對 49 檔 = T0988 變更檔、範圍外 0；語系檔、CLAUDE.md、`claude-session-name.md` 兩邊改動都在；test:unit 第一次 543 files / 9784 passed、typecheck 0 / 0、vite build exit 0；主 checkout 無重疊髒檔。`--close-worker T0991` exit 0。
+- **斷點 E**：交使用者（U-99）；ff 前 `main` 只在 `_ct-workorders/**` 前進 → 第 ⑤ 步再併一次後 ff。
+- **相關**：T0988 / T0991 / D559
+
+---
+
 ### D559 2026-11-29 16:26 — T0988 收單（PLAN-071 P2）；派合併工單 T0991
 
 - **收單**：T0988 DONE（`4d6cac65` 主體＋`590e2cfd` 實機修正，`ct/T0988`，49 檔 +2156 / −91）。H-1 / H-3 / H-4 (a)(b) / H-5 照契約；`plugins/bat-agy/`（`validate --strict` 通過、README「BAT agy plugin」）；resume `agyResumeArgs`。驗證：test:unit head 第一次 542 files / 9774 passed、typecheck 0 / 0、vite build。既有測試只補契約增鍵（8 處完整比對＋代號清單＋P1 範圍柵欄改為 resume）。隔離實機兩部分完成（agy 只在隔離 home；keyring 只在使用者 onboarding 時改寫一次）；`--wait-started` helper 本身留 P3（派工），非 Windows 未實測。
