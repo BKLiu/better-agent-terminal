@@ -650,6 +650,15 @@
 
 ---
 
+### D609 2026-11-30 07:27 — U-112：B → BAT agy plugin 改為一鍵安裝（使用者按了才裝），T1015
+
+- **問題**：使用者看到 agy 塔台「沒有 BAT agy plugin 的回報」提示，問能否像 claude 由 BAT 注入。查證：claude 有 `--settings=` / `--mcp-config=`；agy 1.5.20 `--help` 只有 `--settings`，T0985 已確認它不讀 hooks / MCP（hooks 鍵在 schema 標「Not read from settings.json」），agy 只從檔案（`~/.gemini/config/`、工作區 `.agents/`、plugin）載入 → 沒有命令列注入點，必須安裝 plugin。
+- **使用者決定 B**（塔台推薦）：提示列加「安裝」/「更新」按鈕，按了才由主行程以 `execFile` 執行 `agy plugin install <附帶的 plugin>`；plugin 改為隨桌面安裝檔附帶（原規則「plugin 不進安裝檔」「BAT 不替使用者安裝」改為「只在使用者按下按鈕時安裝」）。不自動安裝、不自動重開分頁；只支援本機視窗；claude `bat-hooks` plugin 規則不變；契約（`hooks:` 行等）不變。
+- **不採用**：A 維持現狀（使用者要更方便）；C 開分頁時自動安裝 / 更新（BAT 未經使用者同意寫入 agy 設定）。
+- **相關**：T1015 / PLAN-071 / T0988 / T0985 / T0910
+
+---
+
 ### D608 2026-11-30 07:22 — T1013 收單 DONE（BUG-247 FIXED，`ct/T1013` `a256a031`）→ 合併工單 T1014
 
 - **結果**：新增 `src/lib/terminal-screen-preview.ts`（`usesScreenPreview` 只認 `antigravity-cli`、讀可見畫面最後 8 個非空白列、`registerTerminalScreen` 實例表、flush 後另掛一次性 `onWriteParsed` 補讀最後一幀，不加 timer）；`TerminalThumbnail.tsx` 非 agy 照舊 `outputPreview(raw)`；`TerminalPanel.tsx` 只註冊 / 解除；`thumbnail-preview.ts` 只多匯出 `capPreviewLine`，既有 34 項測試未改。CLAUDE.md 加 agy 例外一句、docs 新節。
