@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T15:04:08+08:00"
+updated_at: "2026-11-29T15:05:54+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T0988"
-  decision: "D544"
+  decision: "D545"
   bug: "BUG-239"
   plan: "PLAN-072"
   user: "U-96"
@@ -26,38 +26,6 @@ todo:
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.6` 已發佈（2026-11-28 20:31，D526），下一版 `0.8.1-pre.7`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
 awaiting_user:
-  - id: "U-90"
-    workorder: "T0987"
-    kind: "decision"
-    source: "tower-question"
-    summary: "H-4：agy 的 OSC kind 要不要對到既有的 blockedReason"
-    options: ["A permission→permission、question→question、其他→input，不新增值，選單交接直接適用（推薦）", "B 一律 input，agy 塔台不做選單交接", "C 新增 agy 專用值，T0965 / T0968 另寫"]
-    recommended: "A"
-    created_at: "2026-11-29T15:04:08+08:00"
-  - id: "U-91"
-    workorder: "T0987"
-    kind: "decision"
-    source: "tower-question"
-    summary: "H-6：自訂參數已含 --settings 時，BAT 的信任參數怎麼處理"
-    options: ["A BAT 不加自己的信任參數、記日誌，新資料夾會跳信任對話框（推薦）", "B 使用者值是行內 JSON 時合併，檔案路徑時同 A", "C 拒絕派工（新錯誤碼）"]
-    recommended: "A"
-    created_at: "2026-11-29T15:04:08+08:00"
-  - id: "U-92"
-    workorder: "T0987"
-    kind: "decision"
-    source: "tower-question"
-    summary: "H-6：yolo 派 agy 時 BAT 要不要自動加 --dangerously-skip-permissions"
-    options: ["A 不自動加，同 claude / codex，權限旗標只來自自訂參數（推薦）", "B --mode yolo 派 agy 時自動加"]
-    recommended: "A"
-    created_at: "2026-11-29T15:04:08+08:00"
-  - id: "U-93"
-    workorder: "T0987"
-    kind: "decision"
-    source: "tower-question"
-    summary: "H-7：worktree 隔離派 agy Worker"
-    options: ["A 支援，信任參數用 worktree 的最終 cwd（推薦）", "B 不支援，回 WORKTREE_FAILED exit 7"]
-    recommended: "A"
-    created_at: "2026-11-29T15:04:08+08:00"
   - id: "U-94"
     workorder: "T0987"
     kind: "decision"
@@ -75,8 +43,8 @@ awaiting_user:
     recommended: "A"
     created_at: "2026-11-29T15:04:08+08:00"
 menu_open:
-  ids: ["U-90", "U-91", "U-92", "U-93"]
-  opened_at: "2026-11-29T15:04:08+08:00"
+  ids: ["U-94", "U-95"]
+  opened_at: "2026-11-29T15:05:54+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

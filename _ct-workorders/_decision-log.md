@@ -650,6 +650,14 @@
 
 ---
 
+### D544 2026-11-29 15:05 — U-90：A、U-91：A、U-92：A、U-93：A
+
+- **使用者**（原生選單）：U-90：A（H-4：agy OSC `kind=permission` → `permission`、`kind=question` → `question`、其他 → `input`，不新增值）；U-91：A（H-6：自訂參數已含 `--settings` 時 BAT 不加信任參數、記日誌）；U-92：A（yolo 不自動加 `--dangerously-skip-permissions`）；U-93：A（H-7：支援 worktree 隔離派 agy，信任參數用 prepare 後的最終 cwd）。
+- **處置**：四筆移出 `awaiting_user`；U-94、U-95 接著問。
+- **相關**：T0987 / D543
+
+---
+
 ### D543 2026-11-29 15:04 — T0987 收單：agy 介面契約 H-1～H-9；D-1～D-6 交使用者
 
 - **收單**：T0987 DONE（`3c1be1b6`，只改工單檔）。BAT 回覆：接受 6（H-1 `agentKind` / `agentSessionId`、H-3 `ok (plugin, set <n>)` / `none (agy-plugin-missing)`、H-5、H-6、H-7、H-8 `--agent claude-cli`）、修改 2（H-2：`--set-role --agent` 不認得的值一律 exit 0，從 T0562 起如此，CT 不能拿 exit code 當支援信號；H-4：不新增 `blockedReason`，`kind=permission` / `question` 對既有值，能力行 `  agent-menu: ok`）、延後 1（H-9）。版號建議 P1＋P2＋P3 同版（`0.8.1-pre.7`），P4 同版或後一版。
