@@ -650,6 +650,25 @@
 
 ---
 
+### D563 2026-11-29 16:56 — T0994 收單：`ct-merge/T0992` 驗收全綠，待斷點 E
+
+- **收單**：T0994 DONE。merge commit `db0bcc38`（parent1 `a44616d2` = `base_main_sha`、parent2 `d5d1bfb2` = `ct/T0992`，SHA 比對 ①～③ 通過）；無衝突；16 檔 = T0992；範圍外 2 檔只服務 H-9（`src/App.tsx` 面板派工多傳 cwd、`src/types/ct-config-sources.ts` 選填鍵 `antigravity?`）——塔台接受；test:unit 第一次 544 files / 9801 passed、typecheck 0 / 0、vite build。`--close-worker T0994` exit 0。
+- **斷點 E**：交使用者（U-100）。
+- **相關**：T0992 / T0994 / D562
+
+---
+
+### D562 2026-11-29 16:52 — T0992 收單（PLAN-071 P3）；派合併工單 T0994；開 BUG-240
+
+- **收單**：T0992 DONE（`d5d1bfb2`，`ct/T0992`，16 檔）。H-6：`buildAgyPromptCommand`（`src/lib/agy-dispatch-command.ts`，main 與 renderer 共用）組 `agy --settings <信任 JSON> <自訂參數> -i <prompt>`；自訂 `--settings` 跳過信任、日誌 `skipped(user-settings-arg)`；不加 `--name` / MCP / 權限旗標。H-7：隔離派工在 `ctWorktree.prepare` 後用 `prepared.cwd` 重組（claude / codex 不重組）。H-9 (a)(b)(c) 都做。驗證：test:unit head 第一次 544 files / 9795 passed、typecheck 0 / 0、vite build。隔離實機（T0988 的隔離家目錄＋in-process headless）：Git Bash / pwsh / worktree 皆 `started` 且無信任對話框；自訂 `--settings` → `blocked` / `permission`（符合 U-91：A）；keyring 未變。
+- **塔台接受的偏離**：① helper `--prompt` 模式派 agy 也改成 `-i`＋信任參數（位置參數必定 exit 2，同一路徑最少分歧）；② 沒有 cwd 時記 `skipped(no-cwd)`（命令組成不變）。兩者都不改契約，告知 CT。
+- **已知限制**：PowerShell 5.1（沒有 pwsh 7 時的預設 shell）把含雙引號的參數交給原生程式不跳脫，信任 JSON 會被拆壞（未實測，寫在 docs）。
+- **BUG-240**（OPEN，low）：面板一鍵派工的分頁沒有 `MSYS_NO_PATHCONV`，Git Bash 可能改寫 `/ct-exec`（claude / agy 共同，推論）——依「批次修完再發版」排入 pre.7 評估。
+- **合併**：`--worktree-status` `outOfScopeFiles` = `src/App.tsx`、`src/types/ct-config-sources.ts`（H-9 呼叫點與型別，`affects_files` 沒列）→ 判準 3 不成立 → 派 T0994（模式 ① 在 Worker、說明範圍外檔、完整驗證）。`--close-worker --worktree keep` exit 0。session 快照略過。
+- **相關**：PLAN-071 / T0992 / T0994 / BUG-240 / D561
+
+---
+
 ### D561 2026-11-29 16:32 — U-99：A → T0988 合併進 `main`；派 P3 T0992、P4 T0993 並行
 
 - **使用者**：`U-99：A`（使用者在選單出現時中斷，以文字回答）。
