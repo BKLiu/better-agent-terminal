@@ -7,7 +7,7 @@
  * the status comes from `terminal:hooks-status` (src/stores/hooks-status-store.ts). Codes only.
  */
 import { useTranslation } from 'react-i18next'
-import { HOOKS_HELP_URL, hooksStatusHint } from '../../lib/hooks-status'
+import { hooksHelpUrl, hooksStatusHint } from '../../lib/hooks-status'
 import { useHooksStatus } from '../../stores/hooks-status-store'
 
 export function InboxHooksHint({ terminalId }: Readonly<{ terminalId: string | null | undefined }>) {
@@ -28,7 +28,7 @@ export function InboxHooksHint({ terminalId }: Readonly<{ terminalId: string | n
       <button
         type="button"
         className="inbox-link"
-        onClick={() => { void window.electronAPI?.shell?.openExternal?.(HOOKS_HELP_URL) }}
+        onClick={() => { void window.electronAPI?.shell?.openExternal?.(hooksHelpUrl(status)) }}
       >
         {t('hooksStatus.help')}
       </button>

@@ -83,6 +83,12 @@
 - 查詢範圍沿用 `authorizeHelperQueryTarget`，本單不放寬：tower 看得到自己與自己的 Worker；worker 看得到自己與綁定塔台的 metadata（含這兩欄）。跨工作區列 tower 是 T0643（`scope: 'towers'`，見下方「列出所有塔台」，只回 `claudeSessionName`、不回 `claudeSessionId`）。
 - MCP（`bat_whoami` / `bat_list_terminals` / `bat_get_state`）的 `structuredContent` 原樣帶兩欄，tool 說明各補一句；`bat_whoami` 的文字摘要多 `session="<名稱>"`。
 
+### runtime 中立的 `agentKind` / `agentSessionId`（PLAN-071 P2 / T0988，BAT ↔ CT 契約 H-1）
+
+- 同三個 channel（`terminal:whoami`、`terminal:list` 的 `mine` / `workspace` 每列、`terminal:get-state`）另加兩鍵（只增鍵，上表兩欄的語意與值不變）：`agentKind`（`claude` / `codex` / `antigravity` / `null`，依 PTY 的 agent preset：`claude-cli*` / `claude-code*`、`codex-cli` / `codex-agent*`、`antigravity-cli`；唯一實作 `agentKindOfPreset`，`src/lib/agent-kind.ts`）與 `agentSessionId`（claude = 與 `claudeSessionId` 同值（U-94：A）；antigravity = BAT agy plugin `SessionStart` 的 `conversationId`；codex / `null` kind = `null`；🔴 `null` 不代表沒有 session）。🔴 `claudeSessionId` 永遠不放 agy 的值。
+- `scope: 'towers'` 的列只加 `agentKind`，🔴 仍不給任何 session id（T0643 規則）。結束紀錄保留（`ExitedPtyRecord.agySessionId`）。
+- 持久化：`claude-sessions.json` 的項目加 `kind: 'antigravity'`（沒有 = claude，舊檔照讀；其他值略過），還原經 `PtyManager.restoreAgySessionId`；headless 不持久化。日誌只記前 8 碼。CT 判斷：回傳有 `agentSessionId` 鍵 = 支援。細節見 [antigravity-cli.md](antigravity-cli.md)「P2」。
+
 ### sessionId 的來源（改 T0600 hook 契約，D167）
 
 - `scripts/bat-hook.mjs session-start`：只在 `hook_event_name` 是 `SessionStart`（或沒給）時讀 stdin 的 `session_id`，符合 UUID（`SESSION_ID_PATTERN`，大小寫皆可）才帶 `sessionId`；不合格就不帶（仍送 `{ event: 'session-start' }`）。🔴 其餘 T0590 / T0600 規則不變：一律 exit 0、stdout 不輸出、失敗靜默、總時限 1.8 s；除了 `session_id` 不送任何 payload（`source` / `transcript_path` / `cwd` / `model` 都不送）。

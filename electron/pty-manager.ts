@@ -17,7 +17,8 @@ import type { CtMode } from './ct-mode'
 import type { TowerDeclaration } from './terminal-role'
 import type { CtWorktreeRecord } from './ct-worktree'
 import { LaunchSuspectWatcher, TerminalBlockedTracker, type BlockedDetection, type BlockedState, type HookOrigin, type HookReportEvent, type HookReportResult } from './terminal-blocked-state'
-import { CodexStateScanner, lastCodexState, PROGRAM_STATUS_PROBE_REPLY } from '../src/lib/codex-terminal-state'
+import { agyOscEnv, CodexStateScanner, lastProgramStatus, PROGRAM_STATUS_PROBE_REPLY } from '../src/lib/codex-terminal-state'
+import { agentKindOfPreset, type AgentKind } from '../src/lib/agent-kind'
 import { launchCommandEndsWithPrompt } from '../src/lib/launch-command'
 import { TOWER_LAUNCH_PROMPT } from '../src/lib/tower-launch-prompt'
 import type { InterruptedAgentSource } from './interrupted-agents'
@@ -163,6 +164,8 @@ export interface ExitedPtyRecord extends Omit<PtyTerminalInfo, 'yolo' | 'role' |
   agentStartedAt?: number
   /** T0642: the session id its claude's last `SessionStart` sent; absent = none known when it ended. */
   claudeSessionId?: string
+  /** PLAN-071 P2 / T0988: the conversation id its agy's last `SessionStart` (BAT agy plugin) sent. */
+  agySessionId?: string
 }
 
 /** T0582: exited PTYs remembered (oldest dropped first). */
@@ -364,6 +367,13 @@ export interface PtyManagerDeps {
    * `win32` (system ConPTY drops OSC replies, T0789) writes none (tests). Undefined = `process.platform`.
    */
   hostPlatform?: NodeJS.Platform
+  /**
+   * PLAN-071 P2 / T0988 (H-5): whether the agy an `antigravity-cli` tab launches writes OSC 7501
+   * (`createAgyOscVersionCheck`, electron/agy-osc-version.ts: `agy --version` >= 1.4.0). True → the tab is
+   * `blockedDetection: osc` from its launch (`agentStarted: false` until its first sequence). Asked once
+   * per `create` of such a tab. Undefined = never (the tab stays `none` until a sequence is seen).
+   */
+  agyWritesOsc?: (baseCommand: string) => Promise<boolean>
 }
 
 /** T0404: `pty:create` refused because the manager already runs `maxInstances` PTYs. */
@@ -609,6 +619,9 @@ export class PtyManager implements CloseWorkerPtyManager {
     const { customEnv, workspaceId, agentPreset } = spec
     const env: Record<string, string> = {
       ...this.inheritedEnv() as Record<string, string>,
+      // PLAN-071 P2 / T0988 (H-5): an agy tab on Windows writes OSC 7501 only with this (ConPTY drops the
+      // probe's answer); before customEnv so the user's own value wins
+      ...agyOscEnv(agentPreset, this.deps.hostPlatform ?? process.platform),
       ...customEnv,  // Merge custom environment variables
       // UTF-8 encoding (BUG-102 / T0398: per-platform locale; customEnv LANG / LC_* win)
       ...this.localeEnv(customEnv),
@@ -875,10 +888,11 @@ export class PtyManager implements CloseWorkerPtyManager {
       logger.log(`[PtyManager] replayed buffer for PTY ${id}: ${lines.length} lines`)
       // T0621 (C-7): the replay skips `enqueuePtyOutput` — restore a codex tab from its last
       // OSC 7501 (`agentStarted` = now; nothing found = as before)
-      const codexState = this.instances.has(id) ? lastCodexState(data) : null
+      // T0988: + agy's `blocked` reason (`lastProgramStatus`)
+      const codexState = this.instances.has(id) ? lastProgramStatus(data) : null
       if (codexState) {
-        logger.log(`[PtyManager] replay: PTY ${id} last codex state=${codexState}`)
-        this.blockedTracker.observeCodexState(id, codexState)
+        logger.log(`[PtyManager] replay: PTY ${id} last codex state=${codexState.state}${codexState.blockedReason && codexState.blockedReason !== 'input' ? ` reason=${codexState.blockedReason}` : ''}`)
+        this.blockedTracker.observeCodexState(id, codexState.state, codexState.blockedReason)
       }
     }
   }
@@ -963,6 +977,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     const data = buf ? buf.data.slice(-EXITED_PTY_TAIL_MAX_CHARS) : ''
     const startedAt = this.blockedTracker.getStartedAt(id) // T0600
     const claudeSessionId = this.blockedTracker.getSessionId(id) // T0642
+    const agySessionId = this.blockedTracker.getAgySessionId(id) // T0988
     const record: ExitedPtyRecord = {
       id,
       cwd: instance.cwd,
@@ -977,6 +992,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       ...(instance.worktree ? { worktree: { ...instance.worktree } } : {}),
       ...(startedAt !== null ? { agentStartedAt: startedAt } : {}),
       ...(claudeSessionId !== null ? { claudeSessionId } : {}),
+      ...(agySessionId !== null ? { agySessionId } : {}),
     }
     this.exitedPtys.delete(id)
     this.exitedPtys.set(id, record)
@@ -1026,9 +1042,10 @@ export class PtyManager implements CloseWorkerPtyManager {
     this.lastOutputAt.set(id, Date.now())
     this.launchSuspect.output(id, data) // T0600 option B
     // T0621: read only — the data goes to the renderer unchanged. T0811: + claude's, and its probe
+    // T0988: + agy's (`app=antigravity`), whose `blocked` carries a reason
     const scan = this.codexStates.scan(id, data)
-    for (const state of scan.states) {
-      if (this.instances.has(id)) this.blockedTracker.observeCodexState(id, state)
+    for (const event of scan.events) {
+      if (this.instances.has(id)) this.blockedTracker.observeCodexState(id, event.state, event.blockedReason)
     }
     if (scan.probes > 0) this.replyToProgramStatusProbes(id, scan.probes)
     if (this.deps.onPtyOutput) {
@@ -1596,6 +1613,77 @@ export class PtyManager implements CloseWorkerPtyManager {
     return this.blockedTracker.restoreSessionId(id, sessionId)
   }
 
+  // ── PLAN-071 P2 / T0988: agy tabs (BAT ↔ CT contract H-1 / H-3 / H-5) ──
+
+  /**
+   * T0988 (H-5): an `antigravity-cli` tab is created — when its agy writes OSC 7501 (`deps.agyWritesOsc`,
+   * `agy --version` >= 1.4.0) it is `blockedDetection: osc` from now on (`agentStarted: false` until the
+   * first sequence). A sequence seen first already made it `osc`; a `hook` id is never changed. Not known →
+   * left as it is (`none`: `agentStarted: null`, `--wait-started` → `unknown`).
+   */
+  private noteAgyLaunch(id: string, agentPreset: string | undefined): void {
+    if (agentKindOfPreset(agentPreset) !== 'antigravity' || !this.deps.agyWritesOsc) return
+    if (this.blockedTracker.getDetection(id) === 'osc') return
+    let check: Promise<boolean>
+    try {
+      check = this.deps.agyWritesOsc('agy')
+    } catch (e) {
+      logger.warn(`[PtyManager] agy version check failed id=${id}:`, e)
+      return
+    }
+    void check.then(writes => {
+      if (!writes || this.blockedTracker.getDetection(id) !== 'none') return
+      this.blockedTracker.setDetection(id, 'osc')
+      logger.log(`[agent-start] terminal=${id} blockedDetection=osc (agy >= 1.4.0)`)
+    }, e => logger.warn(`[PtyManager] agy version check failed id=${id}:`, e))
+  }
+
+  /** T0988: PTY `id` runs the Antigravity CLI preset (`antigravity-cli`). */
+  isAgyTerminal(id: string): boolean {
+    return agentKindOfPreset(this.instances.get(id)?.agentPreset) === 'antigravity'
+  }
+
+  /** T0988 (H-1): the runtime of running PTY `id` by its agent preset (`agentKindOfPreset`), or null. */
+  getAgentKind(id: string): AgentKind | null {
+    return agentKindOfPreset(this.instances.get(id)?.agentPreset)
+  }
+
+  /**
+   * T0988 (H-1): the conversation id the BAT agy plugin's `SessionStart` of running PTY `id` sent (or the
+   * one restored after BAT reopened), or null. 🔴 Never part of `getClaudeSessionId`.
+   */
+  getAgySessionId(id: string): string | null {
+    return this.instances.has(id) ? this.blockedTracker.getAgySessionId(id) : null
+  }
+
+  /** T0988: puts back the agy session id saved for running PTY `id` (as `restoreClaudeSessionId`). */
+  restoreAgySessionId(id: string, sessionId: string): boolean {
+    if (!this.instances.has(id)) return false
+    return this.blockedTracker.restoreAgySessionId(id, sessionId)
+  }
+
+  /**
+   * T0988: a BAT agy plugin report of running PTY `id` (`terminal:report-hook`, `origin: 'agy-plugin'`);
+   * null = not running, or not an agy tab (a report from an agy started inside another tab is not that
+   * tab's). A new turn (`PreInvocation` after a `Stop`) is handed to `onUserPromptSubmit` like claude's
+   * `UserPromptSubmit` (T0964: agy took the input box). `at` is the hook's process start (unused: agy runs
+   * its hooks one after the other, so they arrive in order).
+   */
+  reportAgyHookEvent(id: string, event: 'session-start' | 'user-prompt-submit' | 'stop', sessionId?: string, set?: number, _at?: bigint): { result: 'unchanged' | 'started' } | null {
+    if (!this.instances.has(id) || !this.isAgyTerminal(id)) return null
+    const outcome = this.blockedTracker.reportAgyHook(id, event, sessionId, set)
+    this.wakeHookReportWaiters(id) // T0910: `--set-role --bat-contract` waits for the first report
+    this.refreshHooksStatus(id)
+    if (outcome.newTurn && this.deps.onUserPromptSubmit) {
+      try {
+        this.deps.onUserPromptSubmit(id) // T0964
+      } catch (e) {
+        logger.warn(`[PtyManager] onUserPromptSubmit listener failed id=${id}:`, e)
+      }
+    }
+    return { result: outcome.result }
+  }
+
   /**
    * PLAN-055 B1 / T0766: per PTY the Terminal Server recovery is about to rebuild (no own process —
    * a PTY spawned directly during the recovery is not rebuilt), what the interrupted-agents list
@@ -1618,6 +1706,7 @@ export class PtyManager implements CloseWorkerPtyManager {
         ...(inst.role ? { role: inst.role } : {}),
         startedAt: this.blockedTracker.getStartedAt(id),
         sessionId: this.blockedTracker.getSessionId(id),
+        agySessionId: this.blockedTracker.getAgySessionId(id), // T0988
         blockedDetection: this.blockedTracker.getDetection(id),
       })
     }
@@ -1762,6 +1851,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       throw new PtyLimitError(limit)
     }
     const envSpec: PtyEnvSpec = { customEnv, workspaceId, agentPreset }
+    this.noteAgyLaunch(id, agentPreset) // T0988 (H-5)
 
     const shell = shellOverride || this.getDefaultShell()
     let args: string[] = []

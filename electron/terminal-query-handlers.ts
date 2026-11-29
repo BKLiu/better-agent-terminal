@@ -50,6 +50,12 @@
  * PLAN-068 W9 / T0910 (T0902 §3.1′): `terminal:whoami`, every `terminal:list` row (`towers` too) and
  * `terminal:get-state` carry `hooksStatus` (`{ state: 'ok' | 'none' | 'n/a', reason?, origin?, set? } |
  * null`, electron/claude-hooks-status.ts; null for an exited tab) — codes only, never a path or content.
+ * PLAN-071 P2 / T0988 (BAT ↔ CT contract H-1 / H-4, T0987): `terminal:whoami`, `terminal:list` rows of
+ * `mine` / `workspace` and `terminal:get-state` carry `agentKind` (`claude` / `codex` / `antigravity` /
+ * null, by the agent preset) and `agentSessionId` (claude = `claudeSessionId`'s value; antigravity = the
+ * BAT agy plugin's `conversationId`; codex / null kind = null; 🔴 null does not mean there is no session);
+ * an exited tab keeps both. `towers` rows carry `agentKind` only (🔴 never a session id). An agy tab may
+ * answer `blockedReason: permission` / `question` with `source: 'osc'` (its OSC kind; codex stays `input`).
  *
  * Output: the PTY's raw replay buffer (`pty:get-buffer`'s, or the tail kept at exit) → plain text
  * (`plainTextFromOutput`, T0566) → `redactTerminalSecrets` (src/lib/terminal-output-redaction.ts)
@@ -63,6 +69,7 @@
  */
 import { plainTextFromOutput } from '../src/lib/usage-limit'
 import { redactTerminalSecrets } from '../src/lib/terminal-output-redaction'
+import { agentKindOfPreset, agentSessionIdOf, type AgentKind } from '../src/lib/agent-kind'
 import type { PtyReplayBuffer } from '../src/types'
 import { CLOSE_WORKER_IDLE_MS } from './close-worker'
 import type { CtMode } from './ct-mode'
@@ -125,6 +132,8 @@ export interface TerminalQueryPtyManager {
   getAgentStartedAt?(id: string): number | null
   /** T0642: the session id running PTY `id`'s claude last sent, or null. Absent ⇒ never. */
   getClaudeSessionId?(id: string): string | null
+  /** PLAN-071 P2 / T0988: the conversation id running PTY `id`'s agy (BAT agy plugin) sent, or null. Absent ⇒ never. */
+  getAgySessionId?(id: string): string | null
   /** PLAN-068 W9 / T0910: `PtyManager.getHooksStatus` (running PTYs only). Absent ⇒ null. */
   getHooksStatus?(id: string): HooksStatus | null
 }
@@ -324,6 +333,15 @@ export interface ClaudeSessionFields {
   claudeSessionId: string | null
 }
 
+/**
+ * PLAN-071 P2 / T0988 (BAT ↔ CT contract H-1, U-94: A): `agentKind` / `agentSessionId` of whoami / list
+ * (`mine` / `workspace`) / get-state (src/lib/agent-kind.ts). `towers` rows carry `agentKind` only.
+ */
+export interface AgentSessionFields {
+  agentKind: AgentKind | null
+  agentSessionId: string | null
+}
+
 export interface TerminalQueryHandlers {
   /** Ends every open `terminal:wait` (answers `changed: false`); server stop / app quit. */
   dispose(): void
@@ -449,6 +467,19 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
     return { claudeSessionName, claudeSessionId }
   }
 
+  /** T0988 (H-1): the tab's runtime by its agent preset; running → the PTY's session ids, exited → its record's. */
+  const agentKindOf = (pm: TerminalQueryPtyManager, id: string): AgentKind | null =>
+    agentKindOfPreset(pm.getTerminalInfo(id)?.agentPreset ?? pm.getExitedPty(id)?.agentPreset)
+
+  const agentSessionOf = (pm: TerminalQueryPtyManager, id: string): AgentSessionFields => {
+    const agentKind = agentKindOf(pm, id)
+    const running = pm.getTerminalInfo(id) !== null
+    const record = running ? null : pm.getExitedPty(id)
+    const claudeId = running ? pm.getClaudeSessionId?.(id) ?? null : record?.claudeSessionId ?? null
+    const agyId = running ? pm.getAgySessionId?.(id) ?? null : record?.agySessionId ?? null
+    return { agentKind, agentSessionId: agentSessionIdOf(agentKind, claudeId, agyId) }
+  }
+
   /**
    * PLAN-068 W0 / T0903: the BAT ↔ CT contract running Tower PTY `id` declared
    * (`--set-role --bat-contract`); null = not declared, not a Tower, or the PTY ended.
@@ -553,6 +584,7 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
       ...(info.agentPreset && info.agentPreset !== 'none' ? { agent: info.agentPreset } : {}),
       ...(info.cwd ? { cwd: info.cwd } : {}),
       ...claudeSessionOf(pm, target), // T0642
+      ...agentSessionOf(pm, target), // T0988
       towerContract: towerContractOf(pm, target), // T0903
       hooksStatus: hooksStatusOf(pm, target), // T0910
     }
@@ -586,6 +618,7 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
           workspaceName: workspaceNameOf(workspaceId ?? undefined),
           ...(title ? { title } : {}),
           claudeSessionName: claudeSessionNameOf(id),
+          agentKind: agentKindOf(pm, id), // T0988 (H-1): identification only — never a session id
           state: state.state,
           alive: true,
           self: caller?.terminalId === id,
@@ -628,6 +661,7 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
         agentStarted: state.agentStarted,
         pendingQuestions: state.pendingQuestions, // T0607
         ...claudeSessionOf(pm, id), // T0642
+        ...agentSessionOf(pm, id), // T0988
         towerContract: towerContractOf(pm, id), // T0903
         hooksStatus: hooksStatusOf(pm, id), // T0910
         alive: info !== null,
@@ -646,7 +680,7 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
     const state = stateOf(resolved.pm, resolved.target)
     if (!state) return fail(channel, ctx, resolved.target, 'NOT_FOUND')
     audit(channel, ctx, resolved.target, `ok state=${state.state}${state.blockedReason ? ` reason=${state.blockedReason}` : ''}`)
-    return { ok: true, terminalId: resolved.target, ...state, ...claudeSessionOf(resolved.pm, resolved.target), towerContract: towerContractOf(resolved.pm, resolved.target), hooksStatus: hooksStatusOf(resolved.pm, resolved.target) }
+    return { ok: true, terminalId: resolved.target, ...state, ...claudeSessionOf(resolved.pm, resolved.target), ...agentSessionOf(resolved.pm, resolved.target), towerContract: towerContractOf(resolved.pm, resolved.target), hooksStatus: hooksStatusOf(resolved.pm, resolved.target) }
   })
 
   registerHandler('terminal:read-output', (ctx: HandlerContext, raw?: unknown) => {

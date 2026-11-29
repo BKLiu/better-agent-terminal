@@ -1910,6 +1910,8 @@
       "no-report": "原因：claude 启动后没有任何 hook 回报，可能是项目的 .claude/settings*.json 关了 hooks。",
       "not-launched-by-bat": "原因：这个 claude 不是 BAT 开的（在 shell 手动输入）。改用「以塔台开启 Claude」，或安装 bat-hooks plugin。",
       "plugin-outdated": "bat-hooks plugin 的事件列表比这版 BAT 旧，请执行 claude plugin update bat-hooks@better-agent-terminal（缺少的事件不会回报）。",
+      "agy-plugin-missing": "这个 agy 分页没有 BAT agy plugin 的回报：session id 与被中断后的 resume 不可用；等待用户的检测与回合消息卡走 OSC，不受影响。安装方式见 README〈BAT agy plugin〉，装好后重开分页。",
+      "agy-plugin-outdated": "BAT agy plugin 比这版 BAT 旧，请重新安装 plugin（缺少的事件不会回报）。",
       "helper": "BAT 的 helper 异常，请重开 BAT；仍然如此请重新安装。"
     }
   },
@@ -1957,6 +1959,9 @@
     "resumedUserArgs": "{{title}}：自定义参数已指定 session，未加 --resume",
     "resumedCodexPicker": "已打开 codex 的 resume 菜单：{{title}}",
     "resumedCodexUserArgs": "{{title}}：自定义参数已执行 codex resume / fork，未加 resume",
+    "agyContinue": "conversation 未知：接续这个文件夹最近的 agy 对话（agy -c）",
+    "resumeContinue": "接续最近的对话",
+    "resumedAgyContinue": "已接续最近的 agy 对话：{{title}}",
     "resumeFailed": "无法恢复 {{title}}（{{reason}}）"
   },
   "workerTabs": {

@@ -17,6 +17,7 @@ import { openSettingsInWindow, pickSettingsWindow, type OpenSettingsInParentResu
 import { createAgentPromptCommandBuilder, normalizeAgentAlias } from './terminal-command-handlers'
 import { createBatMcpLaunchArgs, registerBatMcpHandlers, type BatMcpHost } from './bat-mcp-launch'
 import { createCodexNoDaemonSupportCheck, createCodexOscVersionCheck } from './codex-osc-version'
+import { createAgyOscVersionCheck } from './agy-osc-version'
 import { createCodexSkillNameResolver } from './ct-install-detect'
 import { createClaudeNameSupportCheck } from './claude-version-check'
 import { CLAUDE_SESSION_STORE_FILE, ClaudeSessionPersistence, claudeSessionNameRecords, readClaudeSessionStore } from './claude-session-name-record'
@@ -1158,6 +1159,9 @@ const claudeNameSupport = createClaudeNameSupportCheck({
 // (lazy home: nothing reads app paths at import time)
 const codexSkillName = createCodexSkillNameResolver({ get homeDir() { return app.getPath('home') }, env: process.env })
 
+/** PLAN-071 P2 / T0988 (H-5): one `agy --version` probe (path + mtime cache) for tabs and dispatches. */
+const agyOscVersionCheck = createAgyOscVersionCheck({ logger })
+
 const buildAgentPromptCommand = createAgentPromptCommandBuilder({
   readSettings: readPersistedSettingsSync,
   resolveWorkspaceAgentSettings,
@@ -1166,6 +1170,7 @@ const buildAgentPromptCommand = createAgentPromptCommandBuilder({
   claudeNameSupport, // T0641
   // T0621 (C-5): a dispatched codex >= 0.163.0 is `blockedDetection: osc` from its launch
   codexWritesOsc: createCodexOscVersionCheck({ logger }),
+  agyWritesOsc: agyOscVersionCheck, // T0988 (H-5): the same for a dispatched agy >= 1.4.0
   recordBlockedDetection: (terminalId, detection) => ptyManager?.setBlockedDetection(terminalId, detection),
   codexSkillName, // T0710
   logger,
@@ -1354,6 +1359,7 @@ function getAllWindows(): BrowserWindow[] {
 function createElectronPtyDeps(): PtyManagerDeps {
   return {
     emit: createWindowBroadcastEmit(getAllWindows),
+    agyWritesOsc: agyOscVersionCheck, // T0988 (H-5): an agy tab >= 1.4.0 is `osc` from its launch
     dataDir: app.getPath('userData'),
     helperDir: localHelperDir(),
     // PLAN-044 / T0566: the usage-limit scheduler reads each tab's screen from the live output.

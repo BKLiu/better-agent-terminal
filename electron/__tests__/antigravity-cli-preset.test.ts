@@ -97,6 +97,7 @@ describe('antigravity-cli stays out of the claude / codex launch paths (T0986 sc
   it('electron/bat-mcp-launch.ts and the resume builders do not name it (P2)', () => {
     const src = (file: string) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')
     expect(src('bat-mcp-launch.ts')).not.toMatch(/antigravity/)
-    expect(src('interrupted-agents.ts')).not.toMatch(/antigravity/)
+    // PLAN-071 P2 / T0988 (scope ⑦): an interrupted agy tab resumes (`--conversation=<id>` / `-c`)
+    expect(src('interrupted-agents.ts')).toMatch(/agyResumeArgs/)
   })
 })

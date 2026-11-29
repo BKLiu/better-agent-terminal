@@ -1621,7 +1621,7 @@ function batContractLine(result) {
 /** T0910: how long a `--set-role --bat-contract` call waits for BAT's answer (BAT itself waits ≤ 2 s). */
 const SET_ROLE_CONTRACT_TIMEOUT_MS = 8000
 
-const HOOKS_NONE_REASONS = ['settings-off', 'user-settings-arg', 'claude-hooks-disabled', 'managed-hooks-only', 'no-report', 'not-launched-by-bat', 'no-endpoint', 'script-missing', 'unrepresentable-path']
+const HOOKS_NONE_REASONS = ['settings-off', 'user-settings-arg', 'claude-hooks-disabled', 'managed-hooks-only', 'no-report', 'not-launched-by-bat', 'no-endpoint', 'script-missing', 'unrepresentable-path', 'agy-plugin-missing']
 
 /**
  * PLAN-068 W9 / T0910: the `hooks:` line of a `hooksStatus` (contract §3.1′ / PLAN-068〈契約細節補充〉,

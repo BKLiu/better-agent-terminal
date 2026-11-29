@@ -7,6 +7,7 @@ import {
   allUpgradeInterrupted,
   forgetInterruptedAgent,
   getInterruptedAgent,
+  isAgyResumableAgent,
   isCodexResumableAgent,
   isResumableAgent,
   resumeInterruptedAgent,
@@ -79,6 +80,12 @@ export function InterruptedAgentsDialog({ rows, busy, message, onResume, onResum
 
   const statusOf = (agent: InterruptedAgentInfo): string => {
     if (isCodexResumableAgent(agent)) return t('interruptedAgents.codexPicker')
+    // T0988: agy — its conversation id, else agy's most recent conversation here (`-c`)
+    if (isAgyResumableAgent(agent)) {
+      return agent.agySessionId
+        ? t('interruptedAgents.sessionKnown', { id: agent.agySessionId.slice(0, 8) })
+        : t('interruptedAgents.agyContinue')
+    }
     if (isResumableAgent(agent)) {
       return agent.claudeSessionId
         ? t('interruptedAgents.sessionKnown', { id: agent.claudeSessionId.slice(0, 8) })
@@ -120,7 +127,7 @@ export function InterruptedAgentsDialog({ rows, busy, message, onResume, onResum
                       </span>
                       {canResume && (
                         <button className="dialog-btn confirm" data-action="resume" disabled={isBusy} onClick={() => onResume(agent.terminalId)}>
-                          {agent.claudeSessionId && !isCodexResumableAgent(agent) ? t('interruptedAgents.resume') : t('interruptedAgents.resumePicker')}
+                          {(isAgyResumableAgent(agent) ? agent.agySessionId : agent.claudeSessionId) && !isCodexResumableAgent(agent) ? t('interruptedAgents.resume') : isAgyResumableAgent(agent) ? t('interruptedAgents.resumeContinue') : t('interruptedAgents.resumePicker')}
                         </button>
                       )}
                       <button className="dialog-btn cancel" data-action="dismiss" disabled={isBusy} onClick={() => onDismiss(agent.terminalId)}>
@@ -236,6 +243,7 @@ export function InterruptedAgentsController({ excludeWorkspaceIds }: Readonly<{ 
       if (!result.ok) setMessage(t('interruptedAgents.resumeFailed', { title, reason: result.code }))
       else if (result.reason === 'user-args') setMessage(t(codex ? 'interruptedAgents.resumedCodexUserArgs' : 'interruptedAgents.resumedUserArgs', { title }))
       else if (codex) setMessage(t('interruptedAgents.resumedCodexPicker', { title }))
+      else if (result.mode === 'continue') setMessage(t('interruptedAgents.resumedAgyContinue', { title })) // T0988
       else setMessage(t(result.mode === 'picker' ? 'interruptedAgents.resumedPicker' : 'interruptedAgents.resumed', { title }))
     } catch (err) {
       setMessage(t('interruptedAgents.resumeFailed', { title, reason: err instanceof Error ? err.message : String(err) }))

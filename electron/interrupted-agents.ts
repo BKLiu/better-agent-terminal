@@ -28,9 +28,13 @@
  * 🔴 No `electron` import. Session ids are logged by their first 8 characters only; no token here.
  * PLAN-055 B2 / T0767 (D211 P-4 a): a codex tab resumes with `codex resume` — codex's own picker,
  * filtered by the cwd (src/lib/codex-resume-args.ts); BAT has no codex session id, never `--last`.
+ * PLAN-071 P2 / T0988: an Antigravity CLI tab (`antigravity-cli`) resumes with `agy --conversation=<id>`
+ * (the BAT agy plugin's conversation id, `agySessionId`) or, unknown, `agy -c` (src/lib/agy-resume-args.ts),
+ * through main's `terminal:resume-interrupted-agent` (the dispatch builder, written into the rebuilt shell).
  */
 import { claudeResumeArgs, type ClaudeResumeMode } from '../src/lib/claude-resume-args'
 import { codexResumeArgs } from '../src/lib/codex-resume-args'
+import { agyResumeArgs, type AgyResumeMode } from '../src/lib/agy-resume-args'
 import { CLAUDE_SESSION_ID_PATTERN, sessionIdForLog, type BlockedDetection } from './terminal-blocked-state'
 
 /** What PtyManager knows of one rebuilt PTY right before the recovery clears its tracker state. */
@@ -49,6 +53,8 @@ export interface InterruptedAgentSource {
   startedAt: number | null
   /** The claude session id its last `session-start` sent, or null. */
   sessionId: string | null
+  /** PLAN-071 P2 / T0988: an agy tab's conversation id (the BAT agy plugin's `session-start`), or null. */
+  agySessionId?: string | null
   blockedDetection: BlockedDetection
 }
 
@@ -61,6 +67,8 @@ export interface InterruptedAgent {
   /** The terminal-driven agent id (`claude-cli`, `claude-cli-worktree`, `codex-cli`, …) or `unknown`. */
   agent: string
   claudeSessionId: string | null
+  /** PLAN-071 P2 / T0988: an agy tab's conversation id (`--conversation=<id>` on resume); absent = unknown. */
+  agySessionId?: string
   /** The `--name=` it was launched with (claudeSessionNameRecords), or null. */
   claudeSessionName: string | null
   workorder?: string
@@ -93,13 +101,19 @@ export function isCodexCliAgent(agent: string): boolean {
   return agent === 'codex-cli'
 }
 
-/** The agents BAT can resume: claude-cli (B1) and codex-cli (B2). `unknown` / others: listed only. */
+/** PLAN-071 P2 / T0988: an Antigravity CLI tab (resumed with `--conversation=<id>` / `-c`, `agyResumeArgs`). */
+export function isAgyCliAgent(agent: string): boolean {
+  return agent === 'antigravity-cli'
+}
+
+/** The agents BAT can resume: claude-cli (B1), codex-cli (B2), antigravity-cli (T0988). `unknown` / others: listed only. */
 export function isResumableInterruptedAgent(agent: string): boolean {
-  return isClaudeCliAgent(agent) || isCodexCliAgent(agent)
+  return isClaudeCliAgent(agent) || isCodexCliAgent(agent) || isAgyCliAgent(agent)
 }
 
 function agentOf(source: InterruptedAgentSource): string {
   if (isAgentPreset(source.agentPreset)) return source.agentPreset!
+  if (source.agySessionId) return 'antigravity-cli' // T0988: the BAT agy plugin reported
   if (source.sessionId) return 'claude-cli'
   if (source.blockedDetection === 'osc') return 'codex-cli'
   return 'unknown'
@@ -107,7 +121,7 @@ function agentOf(source: InterruptedAgentSource): string {
 
 /** Whether a rebuilt PTY was (probably) running an agent (see the file header). */
 export function wasRunningAgent(source: InterruptedAgentSource): boolean {
-  return isAgentPreset(source.agentPreset) || source.startedAt !== null || source.sessionId !== null
+  return isAgentPreset(source.agentPreset) || source.startedAt !== null || source.sessionId !== null || !!source.agySessionId
 }
 
 export interface InterruptedAgentSnapshotOptions {
@@ -123,12 +137,18 @@ export function buildInterruptedAgentSnapshot(sources: readonly InterruptedAgent
   const out: InterruptedAgent[] = []
   for (const source of sources) {
     if (!wasRunningAgent(source)) continue
-    const sessionId = source.sessionId && CLAUDE_SESSION_ID_PATTERN.test(source.sessionId) ? source.sessionId : null
+    const agent = agentOf(source)
+    const valid = (id: string | null | undefined): string | null => id && CLAUDE_SESSION_ID_PATTERN.test(id) ? id : null
+    // T0988: an agy tab's id is never a claude session id (after an upgrade, the saved session of an agy
+    // tab is its conversation id: claude-sessions.json `kind: 'antigravity'`, read back without the kind)
+    const agyId = isAgyCliAgent(agent) ? valid(source.agySessionId) ?? valid(source.sessionId) : null
+    const sessionId = isAgyCliAgent(agent) ? null : valid(source.sessionId)
     out.push({
       terminalId: source.terminalId,
       ...(source.workspaceId ? { workspaceId: source.workspaceId } : {}),
-      agent: agentOf(source),
+      agent,
       claudeSessionId: sessionId,
+      ...(agyId ? { agySessionId: agyId } : {}),
       claudeSessionName: opts.nameOf(source.terminalId),
       ...(source.workorder ? { workorder: source.workorder } : {}),
       ...(source.towerTerminalId ? { towerTerminalId: source.towerTerminalId } : {}),
@@ -152,7 +172,8 @@ export interface InterruptedAgentsLogger {
 
 /** One line per entry: id, agent, launch, session prefix — never a full session id. */
 export function describeInterruptedAgent(agent: InterruptedAgent): string {
-  return `terminal=${agent.terminalId} agent=${agent.agent} launchedBy=${agent.launchedBy}${agent.workorder ? ` workorder=${agent.workorder}` : ''} session=${agent.claudeSessionId ? sessionIdForLog(agent.claudeSessionId) : 'unknown'}`
+  const session = agent.claudeSessionId ?? agent.agySessionId ?? null // T0988
+  return `terminal=${agent.terminalId} agent=${agent.agent} launchedBy=${agent.launchedBy}${agent.workorder ? ` workorder=${agent.workorder}` : ''} session=${session ? sessionIdForLog(session) : 'unknown'}`
 }
 
 /**
@@ -174,9 +195,11 @@ export class InterruptedAgentsStore {
   record(snapshot: readonly InterruptedAgent[], source: 'recovery' | 'upgrade' = 'recovery'): void {
     for (const agent of snapshot) {
       const previous = this.entries.get(agent.terminalId)
-      const merged: InterruptedAgent = previous && !agent.claudeSessionId && previous.claudeSessionId
+      let merged: InterruptedAgent = previous && !agent.claudeSessionId && previous.claudeSessionId
         ? { ...agent, claudeSessionId: previous.claudeSessionId, claudeSessionName: agent.claudeSessionName ?? previous.claudeSessionName }
         : agent
+      // T0988: likewise an agy tab's conversation id
+      if (previous?.agySessionId && !merged.agySessionId) merged = { ...merged, agySessionId: previous.agySessionId }
       this.entries.delete(agent.terminalId)
       this.entries.set(agent.terminalId, merged)
       this.logger?.log(`[interrupted-agents] interrupted: ${describeInterruptedAgent(merged)}`)
@@ -236,7 +259,7 @@ export class InterruptedAgentsStore {
 // RemoteServer channel — interrupted-agents.test.ts guards it) ──
 
 export type ResumeInterruptedAgentResult =
-  | { ok: true; mode: ClaudeResumeMode; reason?: 'user-args' }
+  | { ok: true; mode: ClaudeResumeMode | AgyResumeMode; reason?: 'user-args' }
   | { ok: false; code: 'NOT_FOUND' | 'NOT_RUNNING' | 'NOT_RESUMABLE' | 'BUILD_FAILED'; message?: string }
 
 /** What `resumeInterruptedDispatchAgent` builds the command with (the dispatch builder's subset). */
@@ -251,7 +274,7 @@ export interface ResumeCommandRequest {
 
 export interface ResumeCommandBuilt {
   command: string
-  resume?: { mode: ClaudeResumeMode; reason?: 'user-args' }
+  resume?: { mode: ClaudeResumeMode | AgyResumeMode; reason?: 'user-args' }
 }
 
 export interface ResumeDispatchDeps {
@@ -284,13 +307,18 @@ export async function resumeInterruptedDispatchAgent(deps: ResumeDispatchDeps, t
     ...(agent.workorder ? { workorder: agent.workorder } : {}),
     terminalId,
     ...(agent.shell ? { shell: agent.shell } : {}),
-    resume: { sessionId: agent.claudeSessionId, ...(agent.claudeSessionName ? { sessionName: agent.claudeSessionName } : {}) },
+    // T0988: an agy tab resumes its own conversation id (never a claude one)
+    resume: isAgyCliAgent(agent.agent)
+      ? { sessionId: agent.agySessionId ?? null }
+      : { sessionId: agent.claudeSessionId, ...(agent.claudeSessionName ? { sessionName: agent.claudeSessionName } : {}) },
   })
   if (!built) {
     deps.logger.log(`[interrupted-agents] resume failed: terminal=${terminalId} (no command)`)
     return { ok: false, code: 'BUILD_FAILED' }
   }
-  const decision = built.resume ?? (isCodexCliAgent(agent.agent) ? codexResumeArgs('') : claudeResumeArgs(agent.claudeSessionId, ''))
+  const decision = built.resume ?? (isCodexCliAgent(agent.agent) ? codexResumeArgs('')
+    : isAgyCliAgent(agent.agent) ? agyResumeArgs(agent.agySessionId, '')
+    : claudeResumeArgs(agent.claudeSessionId, ''))
   deps.writeCommand(terminalId, built.command + '\r')
   deps.store.remove(terminalId, 'resumed')
   deps.logger.log(`[interrupted-agents] resumed dispatch: ${describeInterruptedAgent(agent)} mode=${decision.mode}${decision.reason ? ` reason=${decision.reason}` : ''}`)

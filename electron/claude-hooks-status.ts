@@ -31,6 +31,14 @@
  */
 export const BAT_HOOK_SET = 2
 
+/**
+ * PLAN-071 P2 / T0988 (BAT ↔ CT contract H-3): the version of the BAT agy plugin's hook set
+ * (plugins/bat-agy/hooks.json: `SessionStart` / `PreInvocation` / `Stop`), counted apart from claude's
+ * `BAT_HOOK_SET`. Copies: scripts/bat-hook.mjs `BAT_AGY_HOOK_SET`, the plugin launcher's
+ * `PLUGIN_AGY_HOOK_LIST` (tests guard them). Raise all three with every change to that hook set.
+ */
+export const BAT_AGY_HOOK_SET = 1
+
 /** T0910 (§7.2): how long `--set-role --bat-contract` waits for a claude Tower's first hook report. */
 export const HOOKS_STATUS_WAIT_MS = 2000
 
@@ -74,6 +82,10 @@ export interface HookReportInfo {
   injectedSet?: number
   /** The latest `set` (the plugin's `--hook-list`) a plugin report carried. */
   pluginSet?: number
+  /** T0988: a BAT agy plugin report was applied (agy tabs only). */
+  agy?: boolean
+  /** T0988: the latest `set` (the agy plugin's `--agy-hook-list`) it carried. */
+  agySet?: number
 }
 
 export const CLAUDE_HOOKS_RECORD_LIMIT = 512
@@ -145,12 +157,27 @@ export interface HooksStatusInput {
   reports: HookReportInfo | null
   /** `BAT_HOOK_SET` (tests pass another). */
   batHookSet?: number
+  /** T0988: `BAT_AGY_HOOK_SET` (tests pass another). */
+  batAgyHookSet?: number
 }
 
-/** The `hooksStatus` of a running PTY (file header). Pure. */
+/**
+ * The `hooksStatus` of a running PTY (file header). Pure.
+ * T0988 (H-3): an `antigravity-cli` tab has only the BAT agy plugin: `ok (plugin, set <n>)` once it
+ * reported (`agent: 'antigravity'`; `plugin-outdated` when its set is older than `BAT_AGY_HOOK_SET`), else
+ * `none (agy-plugin-missing)`. Never `injected`, never `n/a`. A tab of another preset (or none) is as before
+ * (the `--set-role --agent antigravity` hint alone does not make it an agy tab).
+ */
 export function computeHooksStatus(input: HooksStatusInput): HooksStatus | null {
   const batSet = input.batHookSet ?? BAT_HOOK_SET
   const reports = input.reports
+  if (input.agentPreset === 'antigravity-cli') {
+    if (!reports?.agy) return { state: 'none', reason: 'agy-plugin-missing' }
+    const agySet = reports.agySet ?? 1
+    return agySet < (input.batAgyHookSet ?? BAT_AGY_HOOK_SET)
+      ? { state: 'ok', origin: 'plugin', set: agySet, reason: 'plugin-outdated', agent: 'antigravity' }
+      : { state: 'ok', origin: 'plugin', set: agySet, agent: 'antigravity' }
+  }
   if (reports && (reports.injected || reports.plugin)) {
     if (reports.injected) return { state: 'ok', origin: 'injected', set: reports.injectedSet ?? batSet }
     // a plugin report without a valid `--hook-list` is the oldest list there is
@@ -174,7 +201,7 @@ export function hooksStatusNeedsWait(status: HooksStatus | null): boolean {
 /** Comparable form of a status (change detection for `terminal:hooks-status`). */
 export function hooksStatusKey(status: HooksStatus | null): string {
   if (!status) return 'null'
-  if (status.state === 'ok') return `ok:${status.origin}:${status.set}:${status.reason ?? ''}`
+  if (status.state === 'ok') return `ok:${status.origin}:${status.set}:${status.reason ?? ''}${status.agent ? `:${status.agent}` : ''}`
   return `${status.state}:${status.reason}`
 }
 

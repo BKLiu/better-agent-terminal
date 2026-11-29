@@ -104,6 +104,8 @@ function electronLikeDeps(settings: AgentCommandSettings | null, workspaceAgents
     batMcpLaunchArgs: () => ({ injected: false, reason: 'turned off in Settings' }),
     // T0621: no codex version check (the command does not depend on it)
     codexWritesOsc: async () => false,
+    // T0988: likewise no agy version check
+    agyWritesOsc: async () => false,
     recordBlockedDetection: () => {},
     // T0641: never asked here (BAT MCP stub above injects nothing, so no `--name` either)
     claudeNameSupport: async () => ({ inject: false, reason: 'version-unknown' }),

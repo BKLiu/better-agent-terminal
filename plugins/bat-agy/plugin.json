@@ -1,0 +1,7 @@
+{
+  "name": "bat-agy",
+  "version": "1.0.0",
+  "description": "Better Agent Terminal (BAT) for the Antigravity CLI: the read-only BAT MCP tools (bat_whoami, bat_get_state, ...) and hooks that report the session start, turns and the conversation id of this agy to the BAT tab it runs in. Runs the scripts of that BAT ($BAT_HELPER_DIR); does nothing outside BAT.",
+  "homepage": "https://github.com/gowerlin/better-agent-terminal",
+  "repository": "https://github.com/gowerlin/better-agent-terminal"
+}

@@ -23,6 +23,8 @@ export interface InterruptedAgentInfo {
   workspaceId?: string
   agent: string
   claudeSessionId: string | null
+  /** PLAN-071 P2 / T0988: an agy tab's conversation id (`--conversation=<id>`); absent = unknown (`-c`). */
+  agySessionId?: string
   claudeSessionName: string | null
   workorder?: string
   towerTerminalId?: string
@@ -80,7 +82,7 @@ export interface InterruptedAgentsEvent {
 
 /** Mirror of electron/interrupted-agents.ts `ResumeInterruptedAgentResult`. */
 export type ResumeInterruptedAgentResult =
-  | { ok: true; mode: 'session' | 'picker' | 'none'; reason?: 'user-args' }
+  | { ok: true; mode: 'session' | 'picker' | 'continue' | 'none'; reason?: 'user-args' }
   | { ok: false; code: string; message?: string }
 
 /** Window event: open InterruptedAgentsDialog (the ⏸ mark, the recovery toast). */
@@ -110,9 +112,14 @@ export function isCodexResumableAgent(agent: Pick<InterruptedAgentInfo, 'agent'>
   return agent.agent === 'codex-cli'
 }
 
-/** An agent BAT can resume: claude-cli or codex-cli (mirror of `isResumableInterruptedAgent`, electron/interrupted-agents.ts). */
+/** PLAN-071 P2 / T0988: an Antigravity CLI agent (`--conversation=<id>` / `-c`; resumed by main). */
+export function isAgyResumableAgent(agent: Pick<InterruptedAgentInfo, 'agent'>): boolean {
+  return agent.agent === 'antigravity-cli'
+}
+
+/** An agent BAT can resume: claude-cli, codex-cli or (T0988) antigravity-cli (mirror of `isResumableInterruptedAgent`, electron/interrupted-agents.ts). */
 export function isResumableAgent(agent: Pick<InterruptedAgentInfo, 'agent'>): boolean {
-  return isClaudeResumableAgent(agent) || isCodexResumableAgent(agent)
+  return isClaudeResumableAgent(agent) || isCodexResumableAgent(agent) || isAgyResumableAgent(agent)
 }
 
 /** The renderer presets a workspace handler resumes itself (a tab the user opened). */

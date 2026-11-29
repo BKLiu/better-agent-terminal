@@ -651,7 +651,8 @@ export class NotifyHoldController {
     const pm = this.deps.getPtyManager()
     if (this.disposed || !pm || !pm.isAlive(id) || !pm.closeQuestionMenu || !this.isContractTower(id)) return { ids: [], via: null, decision: 'no-menu' }
     const prompt = this.promptReason(id)
-    const via = prompt === 'question' ? 'question' : prompt === null && this.questionMenuOpen(id) ? 'menu' : null
+    // T0988: agy's OSC `question` is a menu BAT does not close (P2; the answer is held until it closes)
+    const via = prompt === 'question' ? (this.questionFromOsc(id) ? null : 'question') : prompt === null && this.questionMenuOpen(id) ? 'menu' : null
     if (!via) return { ids: [], via: null, decision: 'no-menu' }
     const recordOpenedAt = pm.getQuestionMenuOpenedAt?.(id) ?? null
     let decision: MenuEscDecision | 'no-menu' = 'no-menu'
@@ -785,6 +786,15 @@ export class NotifyHoldController {
   private promptReason(id: string): NotifyHoldReason | null {
     const state = this.deps.getPtyManager()?.getBlockedState(id) ?? null
     return state && NOTIFY_HOLD_REASONS.includes(state.reason) ? state.reason as NotifyHoldReason : null
+  }
+
+  /**
+   * PLAN-071 P2 / T0988 (BAT ↔ CT contract H-4): tab `id`'s `question` came from an OSC 7501 record (agy's
+   * `kind=question`), not a claude hook. BAT sends no menu Esc to it before P4 (H-4 (c)(d)): an answer is
+   * held until the menu closes, like any other prompt reason.
+   */
+  private questionFromOsc(id: string): boolean {
+    return this.deps.getPtyManager()?.getBlockedState(id)?.source === 'osc'
   }
 
   /** T0965: tab `id`'s AskUserQuestion menu may still be open (PtyManager; absent = never). */
@@ -1029,6 +1039,7 @@ export class NotifyHoldController {
     if (!head || head.kind !== 'answer' || head.textSent || !pm?.closeQuestionMenu || !this.isContractTower(id)) return
     const prompt = this.promptReason(id)
     if (prompt !== 'question' && (prompt !== null || head.forced || !this.questionMenuOpen(id))) return
+    if (prompt === 'question' && this.questionFromOsc(id)) return // T0988: agy's menu — held until it closes (P4)
     if (queue.menuEsc?.holdId === head.holdId) return
     // T0968: with CT's `menu_open`, only an answer to this very menu closes it; any other waits for it to close
     const decision = menuEscDecision(head.menu, head.text ?? '', pm.getQuestionMenuOpenedAt?.(id) ?? null)

@@ -841,6 +841,7 @@ describe('query handlers: blocked (T0590)', () => {
       pendingQuestions: 0, // T0607
       claudeSessionName: null, // T0642
       claudeSessionId: null,
+      agentKind: null, agentSessionId: null, // T0988 (H-1): no agent preset in this harness
       towerContract: null, // T0903
       hooksStatus: { state: 'ok', origin: 'injected', set: 2 }, // T0910: a report arrived (no set sent → BAT's own)
     })

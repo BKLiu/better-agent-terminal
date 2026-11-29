@@ -91,11 +91,17 @@ function bodyOf(sessions: readonly PersistedClaudeSession[], interrupted: readon
 }
 const EMPTY_BODY = bodyOf([], [])
 
-/** One running PTY's claude session as stored (at least one of `name` / `sessionId` is set). */
+/**
+ * One running PTY's claude session as stored (at least one of `name` / `sessionId` is set).
+ * PLAN-071 P2 / T0988 (BAT ↔ CT contract H-1): `kind: 'antigravity'` = `sessionId` is an agy tab's
+ * conversation id (the BAT agy plugin's, `PtyManager.getAgySessionId`); absent = claude (every file before
+ * T0988 reads as it did). Another value → the entry is skipped.
+ */
 export interface PersistedClaudeSession {
   terminalId: string
   name: string | null
   sessionId: string | null
+  kind?: 'antigravity'
 }
 
 /**
@@ -118,12 +124,13 @@ export type ClaudeSessionStoreRead =
 
 function validSession(raw: unknown): PersistedClaudeSession | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const { terminalId, name, sessionId } = raw as Record<string, unknown>
+  const { terminalId, name, sessionId, kind } = raw as Record<string, unknown>
   if (typeof terminalId !== 'string' || !STORED_TERMINAL_ID_PATTERN.test(terminalId)) return null
   const okName = name === null || (typeof name === 'string' && name.length > 0 && name.length <= STORED_NAME_MAX)
   const okSession = sessionId === null || (typeof sessionId === 'string' && CLAUDE_SESSION_ID_PATTERN.test(sessionId))
   if (!okName || !okSession || (name === null && sessionId === null)) return null
-  return { terminalId, name: name as string | null, sessionId: sessionId as string | null }
+  if (kind !== undefined && kind !== 'antigravity') return null // T0988
+  return { terminalId, name: name as string | null, sessionId: sessionId as string | null, ...(kind === 'antigravity' ? { kind } : {}) }
 }
 
 /**
@@ -176,6 +183,10 @@ export interface ClaudeSessionPtySource {
   listTerminalIds(): string[]
   getClaudeSessionId(id: string): string | null
   restoreClaudeSessionId(id: string, sessionId: string): boolean
+  /** T0988: an agy tab's conversation id (absent = none kept). */
+  getAgySessionId?(id: string): string | null
+  /** T0988: puts back an agy tab's conversation id (absent = not restored). */
+  restoreAgySessionId?(id: string, sessionId: string): boolean
 }
 
 export interface ClaudeSessionPersistenceOptions {
@@ -250,7 +261,10 @@ export class ClaudeSessionPersistence {
         this.opts.records.set(id, { name: session.name, at: now() })
         restored.push('name')
       }
-      if (session.sessionId !== null && pm?.restoreClaudeSessionId(id, session.sessionId)) {
+      if (session.sessionId !== null && session.kind === 'antigravity') {
+        // T0988: an agy tab's conversation id (never into the claude session id)
+        if (pm?.restoreAgySessionId?.(id, session.sessionId)) restored.push(`agy-session=${session.sessionId.slice(0, 8)}`)
+      } else if (session.sessionId !== null && pm?.restoreClaudeSessionId(id, session.sessionId)) {
         restored.push(`session=${session.sessionId.slice(0, 8)}`)
       }
       this.opts.log.log(`[claude-session] kept restored: terminal=${id}${restored.length ? ` ${restored.join(' ')}` : ' (newer values kept)'} (${reason})`)
@@ -266,7 +280,10 @@ export class ClaudeSessionPersistence {
     for (const id of pm?.listTerminalIds() ?? []) {
       const name = this.opts.records.get(id)?.name ?? null
       const sessionId = pm?.getClaudeSessionId(id) ?? null
-      if (name !== null || sessionId !== null) out.set(id, { terminalId: id, name, sessionId })
+      // T0988: an agy tab's conversation id when it has no claude one (`kind` marks it)
+      const agySessionId = sessionId === null ? pm?.getAgySessionId?.(id) ?? null : null
+      if (agySessionId !== null) out.set(id, { terminalId: id, name, sessionId: agySessionId, kind: 'antigravity' })
+      else if (name !== null || sessionId !== null) out.set(id, { terminalId: id, name, sessionId })
     }
     for (const session of this.pending.values()) {
       if (!out.has(session.terminalId)) out.set(session.terminalId, { ...session })
