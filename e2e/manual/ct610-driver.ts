@@ -129,9 +129,35 @@ async function installCapture(): Promise<void> {
   })
 }
 
-async function locatorFor(selector: string, nth?: unknown, hasText?: unknown) {
-  let loc = inst!.win.locator(selector)
-  if (typeof hasText === 'string' && hasText) loc = loc.filter({ hasText })
+/** Escapes a string for use as a literal inside a RegExp. */
+export function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * The element matching `selector` (the `nth` one, else the first).
+ *
+ * `hasText` without `exact`: Playwright's substring filter, unchanged since T0915. A parent that contains the
+ * matching element (e.g. the add menu's 「終端 ▸」 item, whose DOM holds the shell submenu) matches too, and as
+ * the first match in document order it wins (T1004 / BUG-243).
+ *
+ * `exact: true` (T1012 / D604): only elements whose own text is `hasText` (whitespace trimmed): either the
+ * element's whole text, or the text of its own text nodes (Playwright `:text-is()`, which leaves out text in
+ * child elements such as the menu's `⌘` icon span). A parent whose text merely contains `hasText` in a child
+ * element no longer matches.
+ */
+async function locatorFor(selector: string, nth?: unknown, hasText?: unknown, exact?: unknown) {
+  const win = inst!.win
+  let loc = win.locator(selector)
+  if (typeof hasText === 'string' && hasText) {
+    if (exact === true) {
+      const wholeText = loc.filter({ hasText: new RegExp(`^\\s*${escapeRegExp(hasText.trim())}\\s*$`) })
+      const ownText = loc.and(win.locator(`:text-is(${JSON.stringify(hasText.trim())})`))
+      loc = wholeText.or(ownText)
+    } else {
+      loc = loc.filter({ hasText })
+    }
+  }
   return typeof nth === 'number' ? loc.nth(nth) : loc.first()
 }
 
@@ -162,27 +188,27 @@ async function handle(op: Op): Promise<unknown> {
       await win.keyboard.press(String(op.key))
       return 'pressed'
     case 'click': {
-      const loc = await locatorFor(String(op.selector), op.nth, op.hasText)
+      const loc = await locatorFor(String(op.selector), op.nth, op.hasText, op.exact)
       await loc.click({ timeout: typeof op.timeout === 'number' ? op.timeout : 10_000, position: op.position as { x: number; y: number } | undefined })
       return 'clicked'
     }
     case 'hover': {
-      const loc = await locatorFor(String(op.selector), op.nth, op.hasText)
+      const loc = await locatorFor(String(op.selector), op.nth, op.hasText, op.exact)
       await loc.hover({ timeout: 10_000 })
       return 'hovered'
     }
     case 'fill': {
-      const loc = await locatorFor(String(op.selector), op.nth, op.hasText)
+      const loc = await locatorFor(String(op.selector), op.nth, op.hasText, op.exact)
       await loc.fill(String(op.value), { timeout: 10_000 })
       return 'filled'
     }
     case 'check': {
-      const loc = await locatorFor(String(op.selector), op.nth, op.hasText)
+      const loc = await locatorFor(String(op.selector), op.nth, op.hasText, op.exact)
       await loc.check({ timeout: 10_000 })
       return 'checked'
     }
     case 'wheel': { // mouse wheel over an element (scroll the xterm viewport like a user)
-      const loc = await locatorFor(String(op.selector), op.nth, op.hasText)
+      const loc = await locatorFor(String(op.selector), op.nth, op.hasText, op.exact)
       const box = await loc.boundingBox()
       if (!box) throw new Error('element has no box')
       await win.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -237,7 +263,7 @@ async function handle(op: Op): Promise<unknown> {
       await win.waitForTimeout(Number(op.ms ?? 1000))
       return 'waited'
     case 'waitFor': { // selector visible / hidden
-      const loc = await locatorFor(String(op.selector), op.nth, op.hasText)
+      const loc = await locatorFor(String(op.selector), op.nth, op.hasText, op.exact)
       await loc.waitFor({ state: (op.state as 'visible' | 'hidden' | 'attached' | 'detached') ?? 'visible', timeout: Number(op.timeout ?? 30_000) })
       return 'ok'
     }

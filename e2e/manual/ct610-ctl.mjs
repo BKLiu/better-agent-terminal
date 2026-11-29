@@ -6,6 +6,12 @@
 // <name> = the driver's CT610_NAME; the port / secret are read from
 // <CT610_STATE_DIR or os.tmpdir()>/ct610-driver-<name>.json. Exit 0 = the op succeeded, 1 = it failed
 // (reply printed), 2 = usage / driver not running. See e2e/manual/README.md for the op list.
+//
+// The ops that take `selector` (click / hover / fill / check / wheel / waitFor) also take `nth`, `hasText` and
+// (T1012) `exact`: with `"exact": true` the element's own text must equal `hasText` instead of containing it,
+// so a parent item that holds a submenu is no longer hit, e.g.
+//   node e2e/manual/ct610-ctl.mjs mc7 '{"op":"click","selector":".thumbnail-add-menu-item","hasText":"Git Bash","exact":true}'
+// The op JSON is forwarded as is; this script adds nothing to it.
 
 import fs from 'node:fs'
 import http from 'node:http'
