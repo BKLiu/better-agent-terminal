@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T0994
 title: "合併 `ct/T0992`（PLAN-071 P3：agy Worker 派工）→ `main`，合併後跑完整驗證"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T16:52:50+08:00"
-updated_at: "2026-11-29T16:52:50+08:00"
+started_at: "2026-11-29T16:53:51+08:00"
+updated_at: "2026-11-29T16:53:51+08:00"
 target_version: "`0.8.1-pre.7`"
 kind: merge
 merges:
