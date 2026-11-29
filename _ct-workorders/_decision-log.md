@@ -650,6 +650,15 @@
 
 ---
 
+### D582 2026-11-29 19:08 — A-31 完成 → 派 T1002
+
+- **使用者**：`A-31：完成`。
+- **證據**：`ACC650/agy-home/.gemini/antigravity-cli/cache/onboarding.json` 19:08:41、`settings.json` 19:08:44 建立。當時仍有 1 個 agy 程序（推測使用者那次還沒 `/quit`，`e5-onboard-runs.txt` 尚未寫入），不影響驗收（plugin 下次啟動才載入）。
+- **處置**：A-31 移除；派 T1002。
+- **相關**：T1002 / D581
+
+---
+
 ### D581 2026-11-29 19:04 — CT T0594 收單 → 開聯合驗收 T1002；A-31（使用者走 agy 首次畫面）
 
 - **CT 塔台**（CT D961）：checklist `ACC650/checklist-650.md`（SHA-256 `cc7d0c95…`，塔台已核對相符）、換版工具 `ct-swap-650.py`（`961c845d…`）、manifest（`46d91d7a…`）；CT 6.5.0-pre.2 已裝進 `ct620-accept/claude-config/` 與 `ACC650/agy-home/`。分組 S1 Claude 塔台 yolo × agy Worker、S2 on 模式、S3 B-239 → W4b＋B-240、S4 agy 塔台、S5 舊 BAT（選做）；W8c 不驗。

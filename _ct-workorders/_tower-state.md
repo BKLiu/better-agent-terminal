@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T19:04:48+08:00"
+updated_at: "2026-11-29T19:08:52+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T1003"
-  decision: "D582"
+  decision: "D583"
   bug: "BUG-242"
   plan: "PLAN-072"
   user: "U-104"
   action: "A-32"
 todo:
-  - "🔄 PLAN-071 支援 agy：P1～P4 全部進 `main` 並隨 `v0.8.1-pre.7` 發佈（D580，2026-11-29 18:33）；CT 準備單 T0594 完成（CT D961）→ BAT 聯合驗收 T1002（D581，等 A-31 使用者走 agy 首次畫面後派工），BAT 主導自動化（agy 一律照 CT D953 隔離規則）→ CT 判定 → CT 6.5.0 正式版與 BAT 對應版本同日發佈"
+  - "🔄 PLAN-071 支援 agy：P1～P4 全部進 `main` 並隨 `v0.8.1-pre.7` 發佈（D580，2026-11-29 18:33）；CT 準備單 T0594 完成（CT D961）→ BAT 聯合驗收 T1002（D581 / D582，A-31 完成，派工中），BAT 主導自動化（agy 一律照 CT D953 隔離規則）→ CT 判定 → CT 6.5.0 正式版與 BAT 對應版本同日發佈"
   - "✅ BUG-239 / 240 / 241 FIXED，隨 `v0.8.1-pre.7` 發佈，待交付版驗收（BUG-239 / 240 由聯合驗收或使用者實機；BUG-241 下次跑 e2e t0787 時確認）"
   - "分支待使用者同意刪除：`ct/T0986`～`ct/T0998` 本 session 的 `ct/*` 與 `ct-merge/*`（T0986 / T0988 / T0989 / T0990 / T0992 / T0993 / T0995 / T0997 / T0998）；只留 `ct/T0885`、`ct/T0886`"
   - "後續候選（未開單）：agy 縮圖預覽原地重畫併行（BUG-175 類）；agy 長對話捲動手感；`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號"
@@ -27,13 +27,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.7` 已發佈（2026-11-29 18:33，D580），下一版 `0.8.1-pre.8`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
-user_actions:
-  - id: "A-31"
-    title: "（聯合驗收 E-5）執行 onboard-agy-e5.ps1，在隔離家目錄走完 agy 首次畫面（主題、服務條款、信任），不送訊息，/quit；出現登入提示就關掉"
-    ref: "T1002"
-    kind: "manual"
-    command: 'pwsh -NoProfile -File "$env:LOCALAPPDATA/ct650-accept/onboard-agy-e5.ps1"'
-    created_at: "2026-11-29T19:04:48+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
