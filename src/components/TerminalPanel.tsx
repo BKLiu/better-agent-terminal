@@ -26,6 +26,7 @@ import { USAGE_LIMIT_ENTER_DELAY_MS, USAGE_LIMIT_SCREEN_LINES, usageLimitRecheck
 import { getTowerContract, useTowerContract } from '../stores/tower-contract-store'
 import { submitEnterWithoutFocus, towerSubmitEnterPath } from '../lib/tower-submit-enter'
 import { TowerReadingTracker, isModifierOnlyKey, wheelRows } from '../lib/tower-reading-state'
+import { registerTerminalScreen } from '../lib/terminal-screen-preview'
 import '@xterm/xterm/css/xterm.css'
 
 const dlog = (...args: unknown[]) => window.electronAPI?.debug?.log(...args)
@@ -610,6 +611,8 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
 
     terminalRef.current = terminal
     fitAddonRef.current = fitAddon
+    // T1013 (BUG-247): the thumbnail of an agy tab reads this screen (read-only)
+    const unregisterScreen = registerTerminalScreen(terminalId, terminal)
     setTerminalReady(true)
 
     // Initialize decoration manager
@@ -1354,6 +1357,7 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
       unregisterLeftoverMouseTracking()
       exitAltScreenRef.current = null
       linkHover.dispose()
+      unregisterScreen()
       terminal.dispose()
     }
   }, [terminalId])

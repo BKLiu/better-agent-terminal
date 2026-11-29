@@ -250,6 +250,9 @@ function capLine(line: string): string {
   return line.slice(0, end)
 }
 
+/** T1013: the same cap for the screen preview of agy tabs (src/lib/terminal-screen-preview.ts). */
+export { capLine as capPreviewLine }
+
 /** The last PREVIEW_LINES lines of plain text, each capped; at most PREVIEW_MAX_CHARS long. */
 function lastLines(text: string): string {
   return text.split('\n').slice(-PREVIEW_LINES).map(capLine).join('\n')
