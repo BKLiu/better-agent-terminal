@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T0992
 title: "PLAN-071 P3：helper 派工支援 agy Worker——`agy --settings <信任 JSON> <自訂參數> -i \"/ct-exec T####\"`、worktree 隔離用最終 cwd 信任、面板一鍵派工（契約 H-6 / H-7 / H-9）"
 type: feature
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T16:32:13+08:00"
-updated_at: "2026-11-29T16:32:13+08:00"
+updated_at: "2026-11-29T16:34:07+08:00"
+started_at: "2026-11-29T16:34:07+08:00"
 target_version: "`0.8.1-pre.7`（P1～P4＋BUG-239 合成一版，D554）"
 depends_on: [T0988]
 related:
