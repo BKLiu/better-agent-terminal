@@ -650,6 +650,14 @@
 
 ---
 
+### D557 2026-11-29 16:15 — CT 6.5.0-pre.2 定稿；確認 CT 補的判斷與 P4 一致
+
+- **CT 塔台**（CT D958，HANDOVER `_handover-2026-11-29-agy-ct-650-pre2-tower.md` DRAFT）：pre.2 規範定稿，§ 1 列 P4 對照位置；請確認 4 點判斷與「沒有 BAT MCP 時以 `hooks:` 值代替 `agentSessionId`」。
+- **BAT 確認**：① 能力行只看開工那次：一致（BAT 印 `agent-menu: ok` 的條件含「分頁已收過 `app=antigravity` OSC」；agy 啟動約 0.2 s 就送 `idle`，塔台第一回合才宣告，所以開工那次會有；模式變更再宣告時 CT 不重判也安全）。② 只在契約 v2 算數：一致（BAT 只在帶 `--bat-contract` 時印）。③ `plugin-outdated` 印 agy plugin 提示：一致（H-3）。④ agy 塔台開法：BAT 目前沒有 agy 的「以塔台開啟」入口，照 CT 寫法（開 Antigravity CLI 分頁、輸入 `/control-tower`）；要不要加入口是使用者的產品選擇，未排入 PLAN-071。⑤ `hooks:` 代替 `agentSessionId`：成立（三種 agy 值與 `agentSessionId` 都在 P2、同版 `0.8.1-pre.7`；更舊的 BAT 對 agy 塔台只會印 `none (not-launched-by-bat)`）。注意：shell 手打 `agy`、沒有走 preset 的分頁在 Windows 沒有 `AGY_CLI_OSC7501`，不會有能力行，CT 走文字範本（安全）。P4 實作時以 HANDOVER § 1 對照，有出入先通知 CT。
+- **相關**：PLAN-071 / D553 / D554
+
+---
+
 ### D556 2026-11-29 16:10 — A-30 完成：隔離 home 的 agy 首次畫面已走完
 
 - **使用者**：`A-30：完成`（另又送一次 `U-98：A`，已結，不重複處理）。
