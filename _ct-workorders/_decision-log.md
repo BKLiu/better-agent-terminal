@@ -650,6 +650,14 @@
 
 ---
 
+### D553 2026-11-29 15:44 — CT 6.5.0-pre.1 定稿；提議 P4 協作方式
+
+- **CT 塔台**：CT T0592 DONE（CT D955，commit d3ace25）：6.5.0-pre.1（agy 當 Worker）定稿，11 個 zip 只打包；〈給 BAT〉列出 P2 / P3 驗收要對照的 CT 規範位置（記在 PLAN-071）。塔台端（`--set-role --agent`、`hooks:`、`agent-menu: ok`、Esc / User Skipped）留 pre.2。請 BAT 發 `0.8.1-pre.7` 時通知版號；問 pre.2 與 BAT P4 怎麼協作。
+- **BAT 提議**：① CT 依 T0590 T 類＋H-2 / H-4 寫 pre.2 規範，完成草稿就發 HANDOVER（或通知草稿位置）；② BAT 在 P1～P3＋BUG-239 發佈後開 P4，介面照回覆檔 H-2（標題）、H-3（hints）、H-4 (c)(d)(e)，加上 BAT 使用者 U-87：A（agy 塔台回合訊息卡＝只對契約 2 塔台分頁解碼 OSC `done` 的 `msg`），規範有出入時先對齊再實作；③ 聯合驗收照 6.4.0 模式（CT 準備單 → BAT 主導自動化 → CT 判定），agy 一律照 D953 隔離規則；④ P2 / P3 收單時，BAT 會對照 CT 〈給 BAT〉列的位置確認一致。
+- **相關**：PLAN-071 / T0988 / D545
+
+---
+
 ### D552 2026-11-29 15:40 — U-97：A → T0990 合併進 `main`
 
 - **使用者**：`U-97：A`。
