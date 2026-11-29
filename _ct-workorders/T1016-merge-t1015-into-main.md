@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1016
 title: "合併 `ct/T1015`（BAT agy plugin 一鍵安裝，U-112：B）→ `main`，合併後跑完整驗證"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T07:56:28+08:00"
-updated_at: "2026-11-30T07:56:28+08:00"
+started_at: "2026-11-30T07:57:44+08:00"
+updated_at: "2026-11-30T07:57:44+08:00"
 kind: merge
 merges:
   - "ct/T1015"
