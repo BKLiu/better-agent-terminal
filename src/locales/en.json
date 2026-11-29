@@ -786,6 +786,11 @@
     "size": "Size",
     "risk": "Risk",
     "subproject": "Subproject",
+    "frontmatter": {
+      "field": "Field",
+      "value": "Value",
+      "viewFileHint": "Full content: press 📄 View File"
+    },
     "tab": {
       "sprint": "Overview",
       "orders": "Orders",

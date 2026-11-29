@@ -785,6 +785,11 @@
     "size": "规模",
     "risk": "风险",
     "subproject": "子项目",
+    "frontmatter": {
+      "field": "字段",
+      "value": "值",
+      "viewFileHint": "完整内容请按〔📄 浏览文件〕"
+    },
     "tab": {
       "sprint": "总览",
       "orders": "工单",

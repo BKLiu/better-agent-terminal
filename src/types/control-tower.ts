@@ -54,6 +54,12 @@ export interface WorkOrder {
    * this work order waits for. Set only when present and well-formed.
    */
   waitingUser?: string
+  /**
+   * T0998: the parsed YAML frontmatter object (path A only), for the card's frontmatter table
+   * (`frontmatterSummaryRows`, `src/lib/ct-frontmatter-summary.ts`). Absent for legacy files and for
+   * frontmatter that failed to parse.
+   */
+  frontmatter?: Readonly<Record<string, unknown>>
   /** PLAN-034: which parser path produced this record. */
   parseSource?: ParseSource
   /** PLAN-034: non-fatal parser warnings (missing/invalid frontmatter, drift, unknown status). */
@@ -144,6 +150,7 @@ export function parseWorkOrder(filename: string, content: string): WorkOrder {
         targetSubproject: fm.project,
         parseSource: 'frontmatter',
         parseWarnings: warnings.length > 0 ? warnings : undefined,
+        frontmatter: fm as unknown as Record<string, unknown>,
         ...waitingUserField((fm as { waiting_user?: unknown }).waiting_user),
       }
     }

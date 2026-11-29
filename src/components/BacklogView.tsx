@@ -8,6 +8,11 @@ import {
   planStatusLabel,
 } from '../types/backlog'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
+import { CtFrontmatterTable } from './CtFrontmatterTable'
+import { ctItemTooltip, parseCtFrontmatterObject } from '../lib/ct-frontmatter-summary'
+
+/** T0998: the card's own 建立 row already shows `created_at`. */
+const CREATED_SHOWN: ReadonlySet<string> = new Set(['created_at'])
 
 interface BacklogViewProps {
   entries: BacklogEntry[]
@@ -143,7 +148,7 @@ export function BacklogView({ entries, loading, ctDirPath, showArchived, onShowA
             onClick={() => handleToggle(entry)}
           >
             {/* Row header */}
-            <div className="ct-backlog-header">
+            <div className="ct-backlog-header" title={ctItemTooltip(entry.id, entry.title)}>
               <span className="ct-plan-id">{entry.id}</span>
               <span className="ct-plan-title">{entry.title}</span>
               <span className={`ct-priority-badge ct-plan-priority-${entry.priority.toLowerCase()}`}>
@@ -170,6 +175,13 @@ export function BacklogView({ entries, loading, ctDirPath, showArchived, onShowA
                     </span>
                   )}
                 </div>
+                {detailCache[entry.id] !== undefined && (
+                  <CtFrontmatterTable
+                    frontmatter={parseCtFrontmatterObject(detailCache[entry.id], 'plan')}
+                    kind="plan"
+                    skipKeys={entry.createdAt ? CREATED_SHOWN : undefined}
+                  />
+                )}
                 <div className="ct-plan-content">
                   {loadingDetailId === entry.id ? (
                     <div className="ct-loading">{t('controlTower.loading')}</div>

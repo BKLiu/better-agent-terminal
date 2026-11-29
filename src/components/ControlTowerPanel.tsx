@@ -32,6 +32,8 @@ import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
 import { acquireDirWatch } from '../stores/ct-dir-watch'
 import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
 import { useInboxVerdict } from './inbox/useInboxModel'
+import { CtFrontmatterTable } from './CtFrontmatterTable'
+import { ctItemTooltip } from '../lib/ct-frontmatter-summary'
 
 type CtTab = 'sprint' | 'orders' | 'kanban' | 'workflow' | 'bugs' | 'backlog' | 'decisions'
 
@@ -145,6 +147,15 @@ export function formatCtReadError(t: TFunction, e: CtReadError): string {
 }
 
 /** T0708: list entry for a work order file that exists but could not be read */
+/** T0998: frontmatter keys whose row the expanded card already shows (建立 / 開始 / 規模). */
+function keysShownAbove(order: WorkOrder): ReadonlySet<string> {
+  const keys = new Set<string>()
+  if (order.createdAt) keys.add('created_at')
+  if (order.startedAt) keys.add('started_at')
+  if (order.estimatedSize) keys.add('sizing')
+  return keys
+}
+
 function unreadableWorkOrder(filename: string): WorkOrder {
   return { ...parseWorkOrder(filename, ''), status: 'UNKNOWN', parseWarnings: undefined }
 }
@@ -817,6 +828,11 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
 
   // T0708 (BUG-172): read failures, formatted for the views
   const orderReadError = (o: WorkOrder) => (o.isArchived ? archivedOrderReadErrors : orderReadErrors)[o.filename]
+  /** T0998: full id + title on hover (the title text stays truncated); a read error shows its full text. */
+  const orderCardTooltip = (o: WorkOrder) => {
+    const error = orderReadError(o)
+    return ctItemTooltip(o.id, error ? `⚠️ ${formatCtReadError(t, error)}` : o.title)
+  }
   const readErrorTexts = (...errors: Array<CtReadError | null | undefined>) =>
     errors.filter((e): e is CtReadError => !!e).map(e => formatCtReadError(t, e))
 
@@ -974,7 +990,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
               className={`ct-order-card ${statusColor(order.status)}${expandedId === order.id ? ' expanded' : ''}${order.isArchived ? ' ct-archived-item' : ''}`}
               onClick={() => setExpandedId(prev => prev === order.id ? null : order.id)}
             >
-              <div className="ct-order-header">
+              <div className="ct-order-header" title={orderCardTooltip(order)}>
                 <span className="ct-order-id">{order.id}</span>
                 {orderReadError(order) ? (
                   <span className="ct-order-title ct-read-error">⚠️ {formatCtReadError(t, orderReadError(order))}</span>
@@ -1017,6 +1033,9 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
                       <span className="ct-detail-label">{t('controlTower.subproject')}</span>
                       <span>{order.targetSubproject}</span>
                     </div>
+                  )}
+                  {order.frontmatter && (
+                    <CtFrontmatterTable frontmatter={order.frontmatter} kind="workorder" skipKeys={keysShownAbove(order)} viewFileHint />
                   )}
                   <div className="ct-order-actions">
                     {onExecWorkOrder && (order.status === 'PENDING' || order.status === 'URGENT') && (
