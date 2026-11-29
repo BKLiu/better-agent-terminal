@@ -650,6 +650,16 @@
 
 ---
 
+### D607 2026-11-30 07:08 — U-111：D → T1013 只有 agy 分頁的縮圖預覽改讀 xterm 畫面
+
+- **背景**：T1013 Q-1（BAT 通道 `q-d8b59d80…`）：實錄重播 48 次 flush 中 42 次有問題（314 行中 116 行重複）；agy 每幀以 `CSI row;1 H` 回到同幾列重畫，`outputPreview` 只會接在後面、不知道列號，在 CLAUDE.md 現行規則內修不了。Worker 建議 A（記成已知限制）。
+- **使用者決定 D**（塔台推薦）：只有 `agentPreset === 'antigravity-cli'` 的分頁，預覽改讀該分頁 xterm 可見畫面最後 8 個非空白列（唯讀、沿用 150 ms flush、不新增輪詢；xterm 實例不存在時照舊 `outputPreview`）。claude / codex / shell 預覽、Claude 面板 `textPreview`、T0667 上限與既有測試期望值不變。CLAUDE.md「終端縮圖預覽」節的「不讀 xterm buffer」加 agy 例外。
+- **不採用**：A（使用者要修）；B（跨 flush 留原始輸出，半個終端模擬、仍修不完全、影響所有分頁）；C（所有分頁改讀畫面，claude / codex 預覽改成顯示輸入框與狀態列）。
+- **執行**：T1013 寫〈塔台補充（執行中 #1）〉、擴充 `affects_files`（`TerminalThumbnail.tsx`、`TerminalPanel.tsx`、`src/lib/`、元件測試），以 `--answer` 答覆 exit 0。
+- **相關**：T1013 / BUG-247 / D605 / T0667 / T0714
+
+---
+
 ### D606 2026-11-30 07:04 — T1012 收單 DONE：`locatorFor` 的 `exact` 進 `main`；塔台補 README op 表
 
 - **結果**：產品 commit `eb54968c`（只含 `e2e/manual/ct610-driver.ts`、`ct610-ctl.mjs`，已核對）。`exact` 為整段文字錨定正則與 Playwright `:text-is()`（元素自己的文字節點）取聯集：子選單項目帶 `⌘` 圖示 span，只用整段文字比對不會命中（工單允許等效寫法，接受）。6 個用 `locatorFor` 的 op 都轉送；不帶 `exact` 的程式路徑不變。
