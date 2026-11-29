@@ -2,6 +2,7 @@ import type { AgentPresetId } from '../types/agent-presets'
 import type { ControlTowerPromptRequest, ControlTowerPromptResult } from '../types/ct-dispatch-prompt'
 import type { ShellFamily } from './shell-quote'
 import { buildAgyPromptCommand } from '../lib/agy-dispatch-command'
+import type { PanelDispatchAnswer, PanelDispatchOutcome, PanelDispatchRequest } from '../types/panel-dispatch'
 
 export type ControlTowerWorkOrderAction = 'exec' | 'done'
 
@@ -201,4 +202,94 @@ async function resolveAgyWorkOrderCommand(
   const built = buildAgyPromptCommand({ baseCommand: 'agy', cwd, extraArgs: customArgs, prompt, shellFamily })
   host.log?.(`[ct-launch] agy trust trusted=${built.trust} shell=${shellFamily}`)
   return built.command
+}
+
+/** BUG-245 / T1007: one panel dispatch ("▶ 執行" / "補結") — what the four call sites hand over. */
+export interface ControlTowerDispatchInput {
+  terminalId: string
+  runtime: ControlTowerAgentRuntime
+  action: ControlTowerWorkOrderAction
+  workOrderId: string
+  /** The workspace's effective custom args of `runtime.argsPresetId` (`getEffectiveAgentArgs`). */
+  ctArgs: string
+  /** Global + workspace env vars (without `MSYS_NO_PATHCONV`: `controlTowerDispatchEnv` adds it). */
+  customEnv: Record<string, string>
+  cwd: string
+  workspaceId: string
+  /** `alias || name` of the workspace (the claude session name). */
+  workspaceName?: string
+}
+
+export interface ControlTowerDispatchHost extends ControlTowerCommandHost {
+  panelDispatch?(request: PanelDispatchRequest): Promise<PanelDispatchAnswer>
+  createWithCommand(opts: { id: string; cwd: string; command: string; customEnv?: Record<string, string>; workspaceId?: string; agentPreset?: string }): Promise<boolean>
+}
+
+function defaultControlTowerDispatchHost(): ControlTowerDispatchHost {
+  const api = window.electronAPI
+  return {
+    ...defaultControlTowerCommandHost(),
+    panelDispatch: api.pty.panelDispatch,
+    createWithCommand: opts => api.pty.createWithCommand(opts),
+  }
+}
+
+/** An older host (bat-server before T1007) has no `terminal:panel-dispatch`. */
+function isMissingHandler(error: unknown): boolean {
+  return /No handler for channel/.test(error instanceof Error ? error.message : String(error))
+}
+
+/**
+ * BUG-245 / T1007 (U-105: B, U-104: B): the panel's one-click dispatch. The host that runs the tab builds the
+ * command like a helper dispatch (BAT hooks / MCP / session name / agentKind, `terminal:panel-dispatch`) and
+ * decides the Worker's helper role; the agent and its custom args are the panel's (`runtime`, `ctArgs`), the env
+ * is `controlTowerDispatchEnv(customEnv)` (BUG-240). A host without the handler → the path before T1007
+ * (`resolveControlTowerWorkOrderCommand` + `terminal:create-with-command` + `controlTowerDispatchAgent`, T1003).
+ * The caller applies the outcome (`applyPanelDispatchOutcome`, src/lib/panel-worker.ts).
+ */
+export async function dispatchControlTowerWorkOrder(
+  input: ControlTowerDispatchInput,
+  host: ControlTowerDispatchHost = defaultControlTowerDispatchHost(),
+): Promise<PanelDispatchOutcome> {
+  const customEnv = controlTowerDispatchEnv(input.customEnv) // BUG-240 / T0995: MSYS_NO_PATHCONV=1
+  if (host.panelDispatch) {
+    try {
+      const answer = await host.panelDispatch({
+        id: input.terminalId,
+        cwd: input.cwd,
+        skill: `ct-${input.action}`,
+        workorder: input.workOrderId.trim(),
+        agent: input.runtime.argsPresetId,
+        agentArgs: input.ctArgs,
+        customEnv,
+        workspaceId: input.workspaceId,
+        ...(input.workspaceName ? { workspaceName: input.workspaceName } : {}),
+      })
+      if (answer && typeof answer === 'object' && answer.ok === true) {
+        host.log?.(`[ct-launch] panel dispatch id=${input.terminalId} agent=${answer.agentId} role=${answer.role}${answer.towerTerminalId ? ` tower=${answer.towerTerminalId}` : ''}`)
+        return { via: 'host', result: answer }
+      }
+      const refused = answer && typeof answer === 'object' ? `${answer.code}: ${answer.error}` : String(answer)
+      host.log?.(`[ct-launch] panel dispatch id=${input.terminalId} refused by the host (${refused})`)
+      return { via: 'host', refused }
+    } catch (error) {
+      if (!isMissingHandler(error)) {
+        const message = error instanceof Error ? error.message : String(error)
+        host.log?.(`[ct-launch] panel dispatch id=${input.terminalId} failed (${message})`)
+        return { via: 'host', refused: message }
+      }
+      host.log?.(`[ct-launch] host has no terminal:panel-dispatch; using terminal:create-with-command`)
+    }
+  }
+  // T0710: Codex `$ct-<action>` / `$ct:ct-<action>` decided and quoted by the host that runs the tab
+  const command = await resolveControlTowerWorkOrderCommand(input.runtime, input.action, input.workOrderId, input.ctArgs, input.customEnv, host, input.cwd)
+  await host.createWithCommand({
+    id: input.terminalId,
+    cwd: input.cwd,
+    command,
+    customEnv,
+    workspaceId: input.workspaceId, // T0176: BAT_WORKSPACE_ID env injection
+    ...controlTowerDispatchAgent(input.runtime), // BUG-242 / T1003: an agy tab is an agy tab
+  })
+  return { via: 'fallback' }
 }

@@ -18,6 +18,7 @@ import { isTerminalAutoReply } from '../close-worker'
 import { logger } from '../logger'
 import type { NotifyHoldController } from '../notify-hold'
 import { hasMouseButtonPress } from '../terminal-blocked-state'
+import { applyPanelWorkerRole, decideRebuiltPanelWorkerRole, describePanelWorkerRole, parsePanelWorkerField } from '../panel-worker-role'
 import { PtyLimitError, type PtyManager } from '../pty-manager'
 import { resolveShellPath } from '../shell-path-resolver'
 import type { HandlerContext, HandlerRegistrar } from './types'
@@ -104,6 +105,20 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
     if (raw && typeof raw === 'object' && 'holdInputUntilLaunch' in raw) {
       const { holdInputUntilLaunch: _flag, ...rest } = raw
       opts = rest
+    }
+    // BUG-245 / T1007 (Q-3: A): a saved panel Worker tab (`panelWorker`) gets its role from main — bound again to
+    // the tower it saved while that tower runs declared in the workspace, else restricted (never a tower token).
+    // `helperRole` is never taken from the payload (only this decision and `terminal:panel-dispatch` set it).
+    if (opts && typeof opts === 'object' && ('panelWorker' in opts || 'helperRole' in opts)) {
+      const { panelWorker: rawPanelWorker, helperRole: _role, ...rest } = opts as CreatePtyOptions & { panelWorker?: unknown; helperRole?: unknown }
+      opts = rest
+      const saved = parsePanelWorkerField(rawPanelWorker)
+      if (saved) {
+        const role = decideRebuiltPanelWorkerRole(manager, opts.workspaceId, saved.towerTerminalId, opts.id)
+        const applied = applyPanelWorkerRole(opts.customEnv, role)
+        opts = { ...opts, customEnv: applied.customEnv, ...(applied.helperRole ? { helperRole: applied.helperRole } : {}) } as CreatePtyOptions
+        logger.log(`[panel-dispatch] pty:create id=${opts.id} saved panel Worker → ${describePanelWorkerRole(role)}`)
+      }
     }
     const create = (): PtyCreateResult => {
       try {

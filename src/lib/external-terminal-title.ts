@@ -90,6 +90,15 @@ export function externalTerminalTitle(input: ExternalTerminalTitleInput): string
 }
 
 /**
+ * BUG-245 / T1007: the title of a Worker tab the Control Tower panel dispatched (`terminal:panel-dispatch`) —
+ * the same `<agent> · Worker · <workorder>` as a helper-dispatched Worker, bound to a Tower or not.
+ */
+export function panelWorkerTerminalTitle(input: { agent?: string; agentName?: string; workorder: string }): string {
+  const name = agentLabel(input) || (input.agent && input.agent !== 'none' ? input.agent : '') || EXTERNAL_TERMINAL_FALLBACK_TITLE
+  return [name, WORKER_ROLE_LABEL, input.workorder].join(SEPARATOR)
+}
+
+/**
  * The command a pre-T0553 default title kept (`Remote: <first word>` → that word,
  * `Remote Terminal` → ''), or null when `title` is not such a title (a user's name, a new title).
  * The old title cut the command at the first space: a quoted path with a space (`'C:\Program`)

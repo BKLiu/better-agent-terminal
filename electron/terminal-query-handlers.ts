@@ -525,6 +525,7 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
     const info = pm.getTerminalInfo(id)
     if (info?.towerTerminalId || (!info && pm.getExitedPty(id)?.towerTerminalId)) return 'worker'
     if (info?.role === 'tower') return 'tower'
+    if (info?.helperRole === 'restricted') return 'worker' // BUG-245 / T1007 (Q-2: A)
     return savedTab(id)?.towerTerminalId ? 'worker' : 'shell'
   }
 
@@ -577,6 +578,8 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
       terminalId: target,
       ...(workspaceId ? { workspaceId } : {}),
       role,
+      // BUG-245 / T1007 (Q-2: A, D590): a restricted panel Worker — `role: 'worker'`, no `towerTerminalId`
+      ...((caller ? caller.role === 'restricted' : info.helperRole === 'restricted') ? { restricted: true } : {}),
       ...(towerTerminalId ? { towerTerminalId } : {}),
       ...(info.workorder ? { workorder: info.workorder } : {}),
       yolo: info.yolo,

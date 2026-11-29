@@ -52,15 +52,20 @@ describe('call sites (source guard)', () => {
     }
   }
 
-  it('the four panel exec / done payloads spread controlTowerDispatchAgent(runtime); none sets agentPreset itself', () => {
+  // BUG-245 / T1007: the four call sites go through `dispatchControlTowerWorkOrder`; its fallback (an older
+  // bat-server without `terminal:panel-dispatch`) is the one `pty.createWithCommand` payload left, and it spreads
+  // the decision
+  it('the four panel exec / done call sites use dispatchControlTowerWorkOrder; its fallback payload spreads controlTowerDispatchAgent', () => {
     for (const rel of ['src/App.tsx', 'src/components/WorkspaceView.tsx']) {
-      const found = payloads(read(rel))
-      expect(found, rel).toHaveLength(2)
-      for (const payload of found) {
-        expect(payload).toContain('...controlTowerDispatchAgent(runtime)')
-        expect(payload).not.toMatch(/agentPreset\s*:/)
-      }
+      const source = read(rel)
+      expect(payloads(source), rel).toHaveLength(0)
+      expect(source.match(/dispatchControlTowerWorkOrder\(\{/g), rel).toHaveLength(2)
+      expect(source.match(/applyPanelDispatchOutcome\(terminal\.id, outcome\)/g), rel).toHaveLength(2)
     }
+    const fallback = payloads(read('src/utils/control-tower-launch.ts').replace(/host\.createWithCommand\(\{/g, 'pty.createWithCommand({'))
+    expect(fallback).toHaveLength(1)
+    expect(fallback[0]).toContain('...controlTowerDispatchAgent(input.runtime)')
+    expect(fallback[0]).not.toMatch(/agentPreset\s*:/)
   })
 
   it('only control-tower-launch.ts and the two call sites use the decision in the renderer', () => {
@@ -73,6 +78,6 @@ describe('call sites (source guard)', () => {
       }
     }
     walk(path.join(ROOT, 'src'))
-    expect(hits.sort()).toEqual(['src/App.tsx', 'src/components/WorkspaceView.tsx', 'src/utils/control-tower-launch.ts'])
+    expect(hits.sort()).toEqual(['src/utils/control-tower-launch.ts']) // BUG-245 / T1007: the fallback only
   })
 })

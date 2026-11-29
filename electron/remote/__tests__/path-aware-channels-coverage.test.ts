@@ -125,6 +125,8 @@ const ARG_FIXTURES: Record<string, (p: string) => unknown[]> = {
   'git-scaffold:listCommits': (p) => [p, { limit: 100, offset: 0 }],
   'terminal:create-with-command': (p) => [{ id: 't1', cwd: p, command: 'ls', shell: 'bash', customEnv: { HOME: 'C:\\keep' } }],
   'terminal:create-agent-command': (p) => [{ id: 't1', cwd: p, agent: 'claude', prompt: 'C:\\keep', workspaceId: 'w1' }],
+  // BUG-245 / T1007: only `cwd` is a path (customEnv is the tab env, already host form)
+  'terminal:panel-dispatch': (p) => [{ id: 't1', cwd: p, skill: 'ct-exec', workorder: 'T0001', agent: 'claude-cli', agentArgs: '', workspaceId: 'w1' }],
   'workspace:sync-roots': (p) => [[p, p]],
 }
 

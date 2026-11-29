@@ -192,7 +192,7 @@
 ## 已知限制
 
 - system runtime 的使用者若 claude 版本 `< 2.1.76` 或讀不到版本，所有 claude-cli 分頁都沒有名稱（ListAgents 回到目錄名）。
-- CT 面板的「執行工單 / 補結案」按鈕是 raw command（`claude "/ct-exec T####"`），不經啟動決策，**沒有名稱**（也沒有 BAT MCP / hooks，既有行為）；R1 只涵蓋 helper 派工。
+- ~~CT 面板的「執行工單 / 補結案」按鈕是 raw command，沒有名稱~~ → T1007（U-105：B）起面板派工由主機以 helper 派工同一個 builder 組命令（`terminal:panel-dispatch`），名稱同 Worker：`<ws> · Worker · <T####>`（`<ws>` = renderer 送的工作區 `alias || name`）；BAT MCP / hooks 也一樣。舊 bat-server（沒有該 handler）仍是 raw command、沒有名稱。
 - headless 派工沒有工作區名稱（`BAT · Worker · T####`）。
 - 名稱只在啟動時決定：工作區改名、使用者 `/rename`、自訂參數之後加 `--resume` 都不會回寫 BAT 的紀錄；`--resume` / `--continue` 時 BAT 的 `--name` 會覆寫 transcript 裡的舊名稱（T0640 Q1-3）。
 - 同一工作區的同名（兩個工作區同名、或 T0644 的兩個 Tower）在 ListAgents 只靠 `[ref]` 區分；`scope: 'towers'`（T0643）以 terminal id / `workspaceId` 區分，但對到 ListAgents 仍只能靠名稱。

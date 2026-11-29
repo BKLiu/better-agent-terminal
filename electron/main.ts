@@ -1435,12 +1435,13 @@ function createElectronPtyDeps(): PtyManagerDeps {
     },
     // T0129 / T0575: BAT_REMOTE_PORT + the PTY's own capability as BAT_REMOTE_TOKEN (tower, or a
     // worker of its customEnv.BAT_TOWER_TERMINAL_ID) — no longer the server token
-    helperEnv: (id, customEnv) => buildLocalHelperEnv({
+    helperEnv: (id, customEnv, envOpts) => buildLocalHelperEnv({
       id,
       customEnv,
       capabilities: localHelperCapabilities,
       endpoint: remoteServer.isRunning && remoteServer.port ? { port: remoteServer.port } : null,
       log: message => logger.log(message),
+      ...(envOpts?.restricted ? { restricted: true } : {}), // BUG-245 / T1007: a restricted panel Worker
     }),
   }
 }

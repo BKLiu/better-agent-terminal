@@ -5,6 +5,7 @@ import { withPathKeys } from '../src/utils/filePathKey'
 import type { ParseWarning } from '../src/utils/ct-frontmatter'
 import type { CtConfigSources } from '../src/types/ct-config-sources'
 import type { ControlTowerPromptRequest, ControlTowerPromptResult } from '../src/types/ct-dispatch-prompt'
+import type { PanelDispatchAnswer, PanelDispatchRequest } from '../src/types/panel-dispatch'
 import type {
   VoiceGpuStatus,
   VoiceModelInfo,
@@ -65,6 +66,10 @@ const electronAPI = {
     // BUG-242 / T1003: `agentPreset` = the panel dispatch's agy preset only (`controlTowerDispatchAgent`)
     createWithCommand: (opts: { id: string; cwd: string; command: string; shell?: string; customEnv?: Record<string, string>; workspaceId?: string; agentPreset?: string }) =>
       ipcRenderer.invoke('terminal:create-with-command', opts),
+    // BUG-245 / T1007: the panel's one-click dispatch built by the host (`terminal:panel-dispatch`, proxied;
+    // an older bat-server rejects with `No handler for channel` → src/utils/control-tower-launch.ts falls back)
+    panelDispatch: (request: PanelDispatchRequest) =>
+      ipcRenderer.invoke('terminal:panel-dispatch', request) as Promise<PanelDispatchAnswer>,
     onOutput: (callback: (id: string, data: string) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, id: string, data: string) => callback(id, data)
       ipcRenderer.on('pty:output', handler)

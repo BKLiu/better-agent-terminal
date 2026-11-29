@@ -30,7 +30,8 @@ import { CtToast, useCtToast } from './components/CtToast'
 import { applyTowerContract, claimTowerContractHint, clearTowerContract, towerContractHint } from './stores/tower-contract-store'
 import { useRuntimeToasts } from './hooks/useRuntimeToasts'
 import { useRemoteToolInstall } from './hooks/useRemoteToolInstall'
-import { controlTowerDispatchAgent, controlTowerDispatchEnv, resolveControlTowerAgentRuntime, resolveControlTowerWorkOrderCommand } from './utils/control-tower-launch'
+import { dispatchControlTowerWorkOrder, resolveControlTowerAgentRuntime } from './utils/control-tower-launch'
+import { applyPanelDispatchOutcome } from './lib/panel-worker'
 import { isWslWindowsDrivePath, winToWsl } from './utils/wsl-path'
 import { isRemoteNotConnectedError, loadNowOrWhenRemoteConnected, REMOTE_LIMIT_ERROR_CODE, remoteConnectFailureNotice, subscribeRemoteWindowStatus } from './lib/remote-not-connected'
 import type { AppState, EnvVariable, TerminalInstance, DockablePanel, DockZone, DockingConfig } from './types'
@@ -1107,16 +1108,20 @@ export default function App() {
             for (const v of [...(settings.globalEnvVars || []), ...(activeWorkspace.envVars || [])]) {
               if (v.enabled) mergedEnv[v.key] = v.value
             }
-            // T0710: Codex `$ct-exec` / `$ct:ct-exec` decided and quoted by the host that runs the tab
-            const command = await resolveControlTowerWorkOrderCommand(runtime, 'exec', workOrderId, ctArgs, mergedEnv, undefined, activeWorkspace.folderPath)
-            await window.electronAPI.pty.createWithCommand({
-              id: terminal.id,
+            // BUG-245 / T1007: the host builds the Worker like a helper dispatch and decides its role
+            // (an older bat-server: the T0710 / BUG-240 / BUG-242 path, `dispatchControlTowerWorkOrder`)
+            const outcome = await dispatchControlTowerWorkOrder({
+              terminalId: terminal.id,
+              runtime,
+              action: 'exec',
+              workOrderId,
+              ctArgs,
+              customEnv: mergedEnv,
               cwd: activeWorkspace.folderPath,
-              command,
-              customEnv: controlTowerDispatchEnv(mergedEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
-              workspaceId: activeWorkspace.id,  // T0176: BAT_WORKSPACE_ID env injection
-              ...controlTowerDispatchAgent(runtime), // BUG-242 / T1003: an agy tab is an agy tab
+              workspaceId: activeWorkspace.id,
+              workspaceName: activeWorkspace.alias || activeWorkspace.name,
             })
+            applyPanelDispatchOutcome(terminal.id, outcome)
             workspaceStore.setFocusedTerminal(terminal.id)
             workspaceStore.save()
           }}
@@ -1129,16 +1134,20 @@ export default function App() {
             for (const v of [...(settings.globalEnvVars || []), ...(activeWorkspace.envVars || [])]) {
               if (v.enabled) mergedEnv[v.key] = v.value
             }
-            // T0710: Codex `$ct-done` / `$ct:ct-done` decided and quoted by the host that runs the tab
-            const command = await resolveControlTowerWorkOrderCommand(runtime, 'done', workOrderId, ctArgs, mergedEnv, undefined, activeWorkspace.folderPath)
-            await window.electronAPI.pty.createWithCommand({
-              id: terminal.id,
+            // BUG-245 / T1007: the host builds the Worker like a helper dispatch and decides its role
+            // (an older bat-server: the T0710 / BUG-240 / BUG-242 path, `dispatchControlTowerWorkOrder`)
+            const outcome = await dispatchControlTowerWorkOrder({
+              terminalId: terminal.id,
+              runtime,
+              action: 'done',
+              workOrderId,
+              ctArgs,
+              customEnv: mergedEnv,
               cwd: activeWorkspace.folderPath,
-              command,
-              customEnv: controlTowerDispatchEnv(mergedEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
-              workspaceId: activeWorkspace.id,  // T0176: BAT_WORKSPACE_ID env injection
-              ...controlTowerDispatchAgent(runtime), // BUG-242 / T1003: an agy tab is an agy tab
+              workspaceId: activeWorkspace.id,
+              workspaceName: activeWorkspace.alias || activeWorkspace.name,
             })
+            applyPanelDispatchOutcome(terminal.id, outcome)
             workspaceStore.setFocusedTerminal(terminal.id)
             workspaceStore.save()
           }}
