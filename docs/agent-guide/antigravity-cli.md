@@ -225,7 +225,7 @@ agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--i
 - agy 的 `SessionStart` 在新對話的第一則訊息才跑：啟動後、送出第一則訊息前 `agentSessionId` 是 null，`hooks:` 行是 `none (agy-plugin-missing)`（`--set-role` 在開工第一回合裡執行時已有回報）。
 - 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常；沒有 `agent-menu: ok`、沒有回合訊息卡。面板一鍵派工的 agy 分頁 T1003 起有 preset（見〈P3〉(d)）。
 - 面板一鍵派工的分頁（各 agent）沒有塔台可綁：權杖 `role=tower`（沒有 `BAT_TOWER_TERMINAL_ID` 的分頁一律如此，`buildLocalHelperEnv`）、Worker 完成時沒有自動通知（走手動訊息）、標題是 `New Terminal`（helper 派工經 `terminal:created-externally` 才有 `<agent> · Worker · T####`）。設計如此，T1003 未改。
-- agy 的 `ask_question` 多選交接未支援（CT 對 agy 多選先走文字範本）。
+- agy 的 `ask_question` 多選：BAT 端交接可用 —— 選單紀錄來自 OSC `kind=question`、`menuEscDecision`（`electron/notify-hold.ts`）只看回答的 `U-n` 與 `menu_open.opened_at`，不分單選 / 多選（T1002 T7 實測：BAT 依 `menu_open` 對 agy 多選選單代按 Esc，之後送 `U-3：A、C`，塔台解析成功）。CT 對 agy 多選的作答方式以 CT 規範為準（T1003 依塔台補充改寫，原寫「未支援」）。
 - 縮圖預覽：agy 的主畫面用游標移動原地重畫，`outputPreview` 不是終端模擬，偶爾把兩段併成一行或留下已消失的 spinner 行。
 - 遠端視窗的安裝提示一律給 macOS / Linux 指令（SSH 到 Windows 主機時不對）。
 - 找不到 agy 的判斷靠 shell 的錯誤訊息；其他語系的 shell 訊息不在清單內時不提示（不影響分頁本身）。
