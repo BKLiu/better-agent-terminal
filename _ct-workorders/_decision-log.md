@@ -650,6 +650,27 @@
 
 ---
 
+### D609 2026-11-30 07:27 — U-112：B → BAT agy plugin 改為一鍵安裝（使用者按了才裝），T1015
+
+- **問題**：使用者看到 agy 塔台「沒有 BAT agy plugin 的回報」提示，問能否像 claude 由 BAT 注入。查證：claude 有 `--settings=` / `--mcp-config=`；agy 1.5.20 `--help` 只有 `--settings`，T0985 已確認它不讀 hooks / MCP（hooks 鍵在 schema 標「Not read from settings.json」），agy 只從檔案（`~/.gemini/config/`、工作區 `.agents/`、plugin）載入 → 沒有命令列注入點，必須安裝 plugin。
+- **使用者決定 B**（塔台推薦）：提示列加「安裝」/「更新」按鈕，按了才由主行程以 `execFile` 執行 `agy plugin install <附帶的 plugin>`；plugin 改為隨桌面安裝檔附帶（原規則「plugin 不進安裝檔」「BAT 不替使用者安裝」改為「只在使用者按下按鈕時安裝」）。不自動安裝、不自動重開分頁；只支援本機視窗；claude `bat-hooks` plugin 規則不變；契約（`hooks:` 行等）不變。
+- **不採用**：A 維持現狀（使用者要更方便）；C 開分頁時自動安裝 / 更新（BAT 未經使用者同意寫入 agy 設定）。
+- **相關**：T1015 / PLAN-071 / T0988 / T0985 / T0910
+
+---
+
+### D608 2026-11-30 07:22 — T1013 收單 DONE（BUG-247 FIXED，`ct/T1013` `a256a031`）→ 合併工單 T1014
+
+- **結果**：新增 `src/lib/terminal-screen-preview.ts`（`usesScreenPreview` 只認 `antigravity-cli`、讀可見畫面最後 8 個非空白列、`registerTerminalScreen` 實例表、flush 後另掛一次性 `onWriteParsed` 補讀最後一幀，不加 timer）；`TerminalThumbnail.tsx` 非 agy 照舊 `outputPreview(raw)`；`TerminalPanel.tsx` 只註冊 / 解除；`thumbnail-preview.ts` 只多匯出 `capPreviewLine`，既有 34 項測試未改。CLAUDE.md 加 agy 例外一句、docs 新節。
+- **驗證**：`test:unit` 559 檔 / 9974 passed、typecheck 0、vite build 0；真 xterm 重播實錄：每次 flush 狀態列 ≤ 1 份、無併行、含回答；隔離實例：一般分頁重播重現 BUG-247，agy 分頁 0 重複、預覽 = 畫面最後 8 列。
+- **接受的偏差**：repo 沒有現成 xterm 實例表（補充 #1 的舉例不成立），新增 `registerTerminalScreen`（不經 React fiber），符合補充意旨；`onWriteParsed` 是事件不是輪詢，接受。
+- **已知限制**：helper 派工的 agy Worker 分頁沒有 `agentPreset` → 照舊 `outputPreview`（後續候選）。副作用：隔離重播時 agy 在使用者自己的 agy `settings.json` 留下 2 筆已刪除暫存資料夾的 `trustedWorkspaces`（無害，告知使用者）。
+- **合併**：直接合併判準第 1 條不成立（`main` 自 base 在 `e2e/manual/` 前進，T1012），其餘四條成立 → 派 T1014（模式 ①，base `99819348`）。分頁以 `--worktree keep` 回收。
+- **待驗證**：合併、發版後實機開 agy 分頁送一則訊息看縮圖（BUG-247 → CLOSED 依據）。
+- **相關**：T1013 / BUG-247 / D607 / T1014
+
+---
+
 ### D607 2026-11-30 07:08 — U-111：D → T1013 只有 agy 分頁的縮圖預覽改讀 xterm 畫面
 
 - **背景**：T1013 Q-1（BAT 通道 `q-d8b59d80…`）：實錄重播 48 次 flush 中 42 次有問題（314 行中 116 行重複）；agy 每幀以 `CSI row;1 H` 回到同幾列重畫，`outputPreview` 只會接在後面、不知道列號，在 CLAUDE.md 現行規則內修不了。Worker 建議 A（記成已知限制）。
