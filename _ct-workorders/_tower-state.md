@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T22:49:24+08:00"
+updated_at: "2026-11-29T23:17:31+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
-  workorder: "T1009"
-  decision: "D592"
-  bug: "BUG-246"
+  workorder: "T1010"
+  decision: "D593"
+  bug: "BUG-247"
   plan: "PLAN-072"
-  user: "U-107"
+  user: "U-108"
   action: "A-32"
 todo:
-  - "🔄 PLAN-071 支援 agy：P1～P4 全部進 `main` 並隨 `v0.8.1-pre.7` 發佈（D580，2026-11-29 18:33）；CT 準備單 T0594 完成（CT D961）→ BAT 聯合驗收 T1002 DONE（D583：BAT 端只有 W4b-2 FAIL，結果在驗收目錄 `results-650/`）→ CT 端判定完成（CT T0597 / CT D969：CT 端無擋正式版問題，W4b-2 CT 端 PASS；CT 6.5.0 定稿單 CT T0598 並行中（CT D970，只改內容；面板派 agy 的 BAT 最低版號待 pre.8 發佈後替換，pre.8 時程或權杖角色決定後通知 CT）；BUG-242 FIXED（T1003 經 `ct-merge/T1003` 進 `main`，D587）、BUG-245 Worker 拿塔台權杖＋「▶ 執行」改主行程組命令 → T1007（U-104：B / U-105：B，D588；CT 回覆併入補充 #1，D589）、BUG-243 結案（D584）、BUG-244 已重現（T1005）→ 修正 T1006 經 T1008 進 `main`（U-106：A，D591）→ 一起發 `0.8.1-pre.8`（需使用者同意）→ 重跑 W4b-2（交 `T0003.md` / 收尾前 `get-state-worker.json` / `conversations.txt` / `bat-log.txt`，記權杖角色；D585；另加綁塔台 / 受限 Worker / 「▶ 執行」分頁跑 `/control-tower` 三個情境，證據清單見 D589）→ CT 6.5.0 正式版與 BAT 對應版本同日發佈"
-  - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 FIXED（D587，待 pre.8 重跑 W4b-2）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 FIXED（已進 `main` `8e43cba0`，D591；發版前以打包版跑 e2e t0861）；BUG-245 FIXING（medium，T1007）"
+  - "🔄 PLAN-071 支援 agy：P1～P4 全部進 `main` 並隨 `v0.8.1-pre.7` 發佈（D580，2026-11-29 18:33）；CT 準備單 T0594 完成（CT D961）→ BAT 聯合驗收 T1002 DONE（D583：BAT 端只有 W4b-2 FAIL，結果在驗收目錄 `results-650/`）→ CT 端判定完成（CT T0597 / CT D969：CT 端無擋正式版問題，W4b-2 CT 端 PASS；CT 6.5.0 定稿單 CT T0598 並行中（CT D970，只改內容；面板派 agy 的 BAT 最低版號待 pre.8 發佈後替換，pre.8 時程或權杖角色決定後通知 CT）；BUG-242 FIXED（T1003 經 `ct-merge/T1003` 進 `main`，D587）、BUG-245 Worker 拿塔台權杖＋「▶ 執行」改主行程組命令 → T1007 DONE → 合併工單 T1009（執行中，D592）；BUG-246（重建的 helper Worker 拿塔台權杖）U-107 待決定、BUG-243 結案（D584）、BUG-244 已重現（T1005）→ 修正 T1006 經 T1008 進 `main`（U-106：A，D591）→ 一起發 `0.8.1-pre.8`（需使用者同意）→ 重跑 W4b-2（交 `T0003.md` / 收尾前 `get-state-worker.json` / `conversations.txt` / `bat-log.txt`，記權杖角色；D585；另加綁塔台 / 受限 Worker / 「▶ 執行」分頁跑 `/control-tower` 三個情境，證據清單見 D589）→ CT 6.5.0 正式版與 BAT 對應版本同日發佈"
+  - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 FIXED（D587，待 pre.8 重跑 W4b-2）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 FIXED（已進 `main` `8e43cba0`，D591；發版前以打包版跑 e2e t0861）；BUG-245 FIXED（T1007，合併 T1009 中）；BUG-246 OPEN（U-107）"
   - "分支待使用者同意刪除：`ct/T0986`～`ct/T0998` 本 session 的 `ct/*` 與 `ct-merge/*`（T0986 / T0988 / T0989 / T0990 / T0992 / T0993 / T0995 / T0997 / T0998）；只留 `ct/T0885`、`ct/T0886`"
   - "後續候選（未開單）：agy 縮圖預覽原地重畫併行（BUG-175 類）；agy 長對話捲動手感；`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`ct610-driver.ts` `locatorFor` 對巢狀選單命中父項目（T1004，下次驗收要點子選單前修）"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
@@ -27,6 +27,18 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.7` 已發佈（2026-11-29 18:33，D580），下一版 `0.8.1-pre.8`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
+awaiting_user:
+  - id: "U-107"
+    workorder: "T1007"
+    kind: "decision"
+    source: "breakpoint-C"
+    summary: "BUG-246：helper 派工的 Worker 分頁在 PTY 已不在而重建時也拿到塔台權杖（BUG-245 同類）：要不要併入 pre.8"
+    options: ["A 併入 pre.8，沿用 T1007 的機制（推薦）", "B 列為後續，pre.8 不改"]
+    recommended: "A"
+    created_at: "2026-11-29T23:17:31+08:00"
+menu_open:
+  ids: ["U-107"]
+  opened_at: "2026-11-29T23:17:31+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
