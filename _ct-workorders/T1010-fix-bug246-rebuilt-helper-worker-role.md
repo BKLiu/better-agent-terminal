@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1010
 title: "修 BUG-246：helper 派工的 Worker 分頁在 PTY 已不在而重建時不得拿塔台權杖（沿用 T1007 的再綁 / 受限機制；先實測重現）"
 type: bugfix
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-29T23:19:03+08:00"
-updated_at: "2026-11-29T23:25:32+08:00"
+started_at: "2026-11-29T23:26:02+08:00"
+updated_at: "2026-11-29T23:26:02+08:00"
 target_version: "`0.8.1-pre.8`（U-107：A，D593）"
 depends_on: [T1009]
 related:
