@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T14:04:30+08:00"
+updated_at: "2026-11-29T14:07:29+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T0986"
-  decision: "D533"
+  decision: "D534"
   bug: "BUG-239"
   plan: "PLAN-071"
   user: "U-85"
   action: "A-30"
 todo:
-  - "🔄 T0985 研究：BAT 支援 Antigravity CLI（agy）（D529，派工中；D532 加 CT 整合評估，HANDOVER `_handover-2026-11-29-agy-ct-support.md` 待 CT 塔台回覆）"
+  - "🔄 T0985 研究：BAT 支援 Antigravity CLI（agy）（D529，派工中；D532 加 CT 整合評估，HANDOVER `_handover-2026-11-29-agy-ct-support.md`：CT 已回 Q1～Q13（D533，執行中 #2），CT 支援政策待 CT 使用者 U-14）"
   - "✅ 第一百四十一 session：四個候選全開單（D516）→ T0977 / T0978 / T0980 / T0983（F4＋BUG-238）進 `main`、T0979 研究；`v0.8.1-pre.6` 發佈（W6 九情境 PASS，D526）；A-28 由 T0984 自動化驗收完成（D528）；`main` = `origin/main`"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
   - "PLAN-065 剩餘：per-machine 未提權互動升級（UAC）手動驗收（無法自動化）；降級到 `0.7.4-pre.9` 會結束所有終端且沒有說明（已寫在更版重點〈已知事項〉）"

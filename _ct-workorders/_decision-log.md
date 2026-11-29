@@ -650,6 +650,14 @@
 
 ---
 
+### D533 2026-11-29 14:07 — CT 塔台回覆 agy HANDOVER → T0985 執行中 #2
+
+- **CT 回覆**（跨 session 訊息；BMad-Guide `_reply-2026-11-29-agy-ct-support.md`，DRAFT，CT D943）：請 T0985 實測 Q1～Q13（skill 探索、呼叫字串、env / session id、核准模式、結構化提問、hooks、Windows 工具面、規則檔、自動寫記憶、Subagents、session 紀錄、跨 session 訊息、選做唯讀跑 ct-status）；附初步假設 A1～A13；支援政策待 CT 使用者 U-14（CT 建議先只支援 agy 當 Worker）。
+- **處置**：T0985〈塔台補充（執行中 #2）〉照列 Q1～Q13（含重要程度、Q13 唯讀與 BMad-Guide `git status` 前後相同的規則），〈CT 端事實清單〉對照 A1～A13；驗收項更新；提醒 Worker 重讀。本 HANDOVER 維持 DRAFT，等 CT 改 ACCEPTED / DECLINED。
+- **相關**：T0985 / D532
+
+---
+
 ### D532 2026-11-29 14:04 — T0985 加入 CT 整合評估；HANDOVER 給 CT 塔台
 
 - **使用者**：「再加上評估整合 CT，與 CT 塔台協作，看看 CT 需不需要對 agy 做特殊改寫支援」。

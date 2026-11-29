@@ -65,7 +65,7 @@ memory_overrides:
 - [ ] CT 端需配合事項
 - [ ] 實測紀錄（安裝指令、版本、家目錄寫入的檔案、未實測項目與原因）
 - [ ] 需要使用者裁示的產品選擇（選項＋推薦）
-- [ ] 〈CT 整合評估〉一節：CT 對 agy 的需求表（必要 / 建議 / 不需要）＋可直接轉給 CT 塔台的「CT 端事實清單」（塔台補充 執行中 #1）
+- [ ] 〈CT 整合評估〉一節：CT 對 agy 的需求表（必要 / 建議 / 不需要）＋可直接轉給 CT 塔台的「CT 端事實清單」（塔台補充 執行中 #1）；含 CT 實測 Q1～Q13 表、對照 CT 假設 A1～A13（執行中 #2）
 
 ## 塔台補充（執行中 #1）
 
@@ -83,6 +83,32 @@ memory_overrides:
 
 **範圍與驗收**：`affects_files` 不變（仍只寫本工單檔）；驗收加一條〈CT 整合評估〉（見上方驗收清單最後一項）。
 **已完成部分**：不影響；原 ③「CT 塔台 / Worker」的內容可併入〈CT 整合評估〉，不必重寫。
+
+## 塔台補充（執行中 #2）
+
+**時間**：2026-11-29T14:07:29+08:00
+**補充內容**：
+> CT 塔台回覆 HANDOVER（跨 session 訊息；正式紀錄 BMad-Guide repo `D:/ForgejoGit/@Gower_Labs/BMad-Guide/_ct-workorders/_reply-2026-11-29-agy-ct-support.md`，DRAFT，CT D943）：列出請本單一起實測的 Q1～Q13，以及 CT 綁定 Claude Code / Codex 的初步假設清單 A1～A13（在回覆檔 § 1，可唯讀參考）。CT 支援政策等 CT 使用者決定（CT 的 U-14），CT 塔台建議先只支援 agy 當 Worker。CT 只要**事實＋證據**，修法由 CT 研究單另定。
+
+**新指示**：
+> 〈CT 整合評估〉裡加一張〈CT 實測 Q1～Q13〉表（每題：結果、證據〈指令 / 輸出摘要 / 官方連結〉、未實測原因），依下列重要程度做，時間不夠就從後面省略並註明：
+> - **Q1 skill 探索**：從哪些目錄載入（使用者層 / 專案層 / plugin）、frontmatter `name` / `description` 怎麼用、會不會按需讀 `references/*.md`、能否讀 `~/.claude/skills` 或 Codex skills 目錄。
+> - **Q2 呼叫字串**：`/`、`$`、`@`、自然語言；CLI 能否帶第一則訊息後仍留在互動模式。
+> - **Q3 env**：shell 工具看不看得到 `BAT_*`（🔴 只列名稱，不印值）；有無 session id 環境變數或其他取得方法。
+> - **Q4 核准模式**：有無 bypass / yolo 類模式、能否用啟動參數指定（沒有的話 yolo Worker 會卡住）。
+> - **Q5 等待使用者**：BAT 怎麼偵測；有無類似 `AskUserQuestion` 的結構化提問（選項、多選、Esc）。
+> - **Q6 hooks**：SessionStart / Stop / Notification 類事件有哪些、BAT 能否注入。
+> - **Q7 Windows 工具面**：shell 種類、指令長度上限、精確取代的編輯工具、UTF-8 / 換行保留、能否跑 `node bat-notify.mjs` 並從檔案送 stdin（🔴 只在測試工作區對假目標測，不得對塔台分頁送通知）。
+> - **Q8 規則檔**：讀哪些（`AGENTS.md` / `CLAUDE.md` / `GEMINI.md` / 使用者層），會不會讀 `~/.claude/CLAUDE.md`。
+> - **Q9 自動寫記憶**：會不會自動在 repo 或使用者層寫記憶 / 規則檔、能否關閉（列出測試後新增的檔案）。
+> - **Q10 Subagents / 背景任務 / worktree**：自動觸發還是要明確要求、能否關閉。
+> - **Q11 session 紀錄**：位置、格式、有無 token 用量欄位。
+> - **Q12 跨 session 訊息**：有無類似 ListAgents / SendMessage（最低優先）。
+> - **Q13（選做）**：Q1～Q4 可行時，在 agy 裡**唯讀**跑 `ct-status`，目標 BMad-Guide `_ct-workorders/`（例 T0588），記錄是否照 skill 執行。🔴 規則：skill 只能從測試工作區（scratchpad）的專案層目錄載入（可複製使用者層 CT skill 到那裡），不得寫入 agy / claude / codex 的使用者層設定；agy 用需要核准或唯讀的模式跑；執行前後各記一次 `git -C D:/ForgejoGit/@Gower_Labs/BMad-Guide status --porcelain`，必須相同；🔴 不得寫入 BMad-Guide repo。
+> 〈CT 端事實清單〉請對照 CT 回覆檔的 A1～A13 逐條標「agy 的對應事實」。
+
+**範圍與驗收**：`affects_files` 不變；〈CT 整合評估〉驗收項加「含 Q1～Q13 表、對照 A1～A13」。
+**已完成部分**：不影響；已測的項目直接填進表，不必重測。
 
 ---
 
