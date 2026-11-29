@@ -948,6 +948,10 @@ interface ElectronAPI {
       callback: (availability: import('../lib/voice-availability').VoiceAvailability) => void
     ) => () => void
   }
+  /** T1015 — install the bundled BAT agy plugin with `agy plugin install` (local main process; the user's press only). */
+  agyPlugin?: {
+    install: () => Promise<import('./agy-plugin-install').AgyPluginInstallResult>
+  }
   /** PLAN-064 / T0827 — Linux fontconfig check (src/lib/linux-font-hint.ts); off Linux always `unknown(not-linux)`. */
   fontCheck?: {
     get: () => Promise<import('../lib/linux-font-hint').LinuxFontCheck>

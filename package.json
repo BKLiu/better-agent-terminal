@@ -200,6 +200,13 @@
           "_bat-cert.mjs",
           "_bat-logger.mjs"
         ]
+      },
+      {
+        "from": "plugins/bat-agy",
+        "to": "plugins/bat-agy",
+        "filter": [
+          "**/*"
+        ]
       }
     ]
   },

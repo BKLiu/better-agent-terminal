@@ -58,6 +58,8 @@
  *   - T0691 `resources/package.json` (where the helpers read `--version` / BAT MCP `serverInfo.version`,
  *         BUG-169) holds only `name` / `version`, the version is not empty / 0.0.0 and equals the
  *         app.asar package.json version (written by the afterPack hook in scripts/version-manifest.cjs)
+ *   - T1015 `agy-plugin` (U-112: B): `resources/plugins/bat-agy` (build.extraResources) holds exactly the files of
+ *         the repo's `plugins/bat-agy/`, byte for byte (the BAT agy plugin's one-click install copies it from there)
  *
  * Usage (run after electron-builder, before uploading artifacts):
  *   node scripts/verify-packaged-native.js [--platform mac|linux|win] [--out <dir>] [--arch <list>]
@@ -619,6 +621,44 @@ function verifyHelperScripts(resourcesPath, expected) {
   return { present, problems };
 }
 
+const AGY_PLUGIN_SOURCE_DIR = path.join(__dirname, '..', 'plugins', 'bat-agy');
+const AGY_PLUGIN_RESOURCES_DIR = 'plugins/bat-agy';
+
+/** T1015: the BAT agy plugin's files (relative, '/'-separated, sorted) with their SHA-256, from the repo. */
+function agyPluginFiles(sourceDir = AGY_PLUGIN_SOURCE_DIR) {
+  const crypto = require('crypto');
+  return relativeFiles(sourceDir).sort().map((name) => ({
+    name,
+    sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(sourceDir, ...name.split('/')))).digest('hex'),
+  }));
+}
+
+/**
+ * T1015 (U-112: B): `resources/plugins/bat-agy` is exactly the repo's `plugins/bat-agy/`: a file missing or
+ * different breaks the one-click `agy plugin install`, an extra file is something the installer should not ship.
+ */
+function verifyAgyPlugin(resourcesPath, expected) {
+  const crypto = require('crypto');
+  const pluginDir = path.join(resourcesPath, ...AGY_PLUGIN_RESOURCES_DIR.split('/'));
+  const present = relativeFiles(pluginDir).sort();
+  const names = expected.map((e) => e.name);
+  const details = [];
+  if (expected.length === 0) details.push('the repo has no plugins/bat-agy files to compare with');
+  for (const { name, sha256 } of expected) {
+    if (!present.includes(name)) {
+      details.push(`missing: ${name}`);
+      continue;
+    }
+    const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(pluginDir, ...name.split('/')))).digest('hex');
+    if (actual !== sha256) details.push(`different: ${name}`);
+  }
+  for (const name of present) if (!names.includes(name)) details.push(`extra: ${name}`);
+  const problems = details.length > 0
+    ? [{ id: 'agy-plugin', message: `${pluginDir} is not the BAT agy plugin of this repo (T1015; expected: ${names.join(', ')})`, details }]
+    : [];
+  return { present, problems };
+}
+
 /** `version` of the packaged app (app.asar package.json), or null when it cannot be read. */
 function asarAppVersion(asar) {
   const manifest = asar ? readAsarFile(asar, 'package.json') : null;
@@ -657,9 +697,10 @@ function verifyHelperVersion(resourcesPath, expectedVersion = null) {
  * T0546 layout checks shared by every platform. `platform` is the Node name
  * (win32 / darwin / linux). `helperScripts` defaults to runtimeHelperScripts() (T0689);
  * `expectedVersion` (T0691) defaults to the app.asar package.json version.
- * Returns { problems, runtime, baselines, helperScripts, helperVersion }.
+ * `agyPlugin` (T1015) defaults to agyPluginFiles().
+ * Returns { problems, runtime, baselines, helperScripts, helperVersion, agyPlugin }.
  */
-function verifyPackagedLayout(resourcesPath, platform, arch, { helperScripts, expectedVersion } = {}) {
+function verifyPackagedLayout(resourcesPath, platform, arch, { helperScripts, expectedVersion, agyPlugin } = {}) {
   const problems = [];
   const asarPath = path.join(resourcesPath, 'app.asar');
   const unpackedDir = path.join(resourcesPath, 'app.asar.unpacked');
@@ -770,7 +811,16 @@ function verifyPackagedLayout(resourcesPath, platform, arch, { helperScripts, ex
     problems.push({ id: 'win-stdio-inherit', message: `resources/${WIN_STDIO_INHERIT_RESOURCES_DIR} stdio-inheritance addon packaged for ${platform} (T0866: Windows only)`, details: [winStdioInheritPackagedPath(resourcesPath)] });
   }
 
-  return { problems, runtime, baselines: baselines ?? [], helperScripts: helpers.present, helperVersion };
+  // T1015: resources/plugins/bat-agy = the repo's plugins/bat-agy (every platform)
+  let agy = { present: [], problems: [] };
+  try {
+    agy = verifyAgyPlugin(resourcesPath, agyPlugin ?? agyPluginFiles());
+  } catch (err) {
+    agy.problems.push({ id: 'agy-plugin', message: 'cannot read the BAT agy plugin files (T1015)', details: [err.message] });
+  }
+  problems.push(...agy.problems);
+
+  return { problems, runtime, baselines: baselines ?? [], helperScripts: helpers.present, helperVersion, agyPlugin: agy.present };
 }
 
 function listApps(appOutDir) {
@@ -1140,7 +1190,8 @@ function describeLayout(layout) {
   if (!layout) return '';
   const runtime = layout.runtime ? `, ${layout.runtime.packages.length} runtime package(s) / ${layout.runtime.checked} with dependencies` : '';
   const version = layout.helperVersion?.version ? `, helper version ${layout.helperVersion.version}` : '';
-  return `, no server bundle baseline${runtime}, ${layout.helperScripts.length} runtime helper(s) in resources/scripts${version}`;
+  const agy = layout.agyPlugin ? `, ${layout.agyPlugin.length} BAT agy plugin file(s)` : '';
+  return `, no server bundle baseline${runtime}, ${layout.helperScripts.length} runtime helper(s) in resources/scripts${version}${agy}`;
 }
 
 function printLayoutHints() {
@@ -1148,6 +1199,7 @@ function printLayoutHints() {
   console.error('[verify-packaged-native] T0719 runtime-require: electron-builder only packs the production dependency tree (package.json dependencies, never peerDependencies); a package reachable only as a peer must be added to package.json dependencies. Check locally with scripts/__tests__/asar-runtime-deps.test.mjs (after `npx vite build`).');
   console.error('[verify-packaged-native] T0546 sdk-binary / duplicate-claude / whisper-platforms: an exclusion in package.json build.files was lost. T0547 server-bundle-baseline: remove the bat-server-baseline extraResources entry (D146).');
   console.error('[verify-packaged-native] T0689 helper-scripts: package.json build.extraResources (from: scripts) filter must list exactly serverBundleHelperScripts; run `npm run verify:helpers`.');
+  console.error('[verify-packaged-native] T1015 agy-plugin: package.json build.extraResources must copy plugins/bat-agy to plugins/bat-agy (filter **/*); never through build.<platform>.files.');
   console.error('[verify-packaged-native] T0691 helper-version: package.json build.afterPack must stay ./scripts/version-manifest.cjs (it writes resources/package.json = { name, version } of the packaged app).');
   console.error('[verify-packaged-native] T0877 foreign-platform-package: another platform / arch package is in the build host\'s node_modules (e.g. installed by hand for a server bundle); delete it (or `npm ci`) and package again — never add it to package-lock.json.');
   console.error('');
@@ -1276,6 +1328,8 @@ module.exports = {
   runtimeHelperScripts,
   verifyHelperScripts,
   verifyHelperVersion,
+  agyPluginFiles,
+  verifyAgyPlugin,
   verifyPackagedLayout,
   verifyPackagedMac,
   verifyPackagedLinux,

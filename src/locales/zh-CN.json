@@ -1921,6 +1921,24 @@
       "agy-plugin-missing": "这个 agy 分页没有 BAT agy plugin 的回报：session id 与被中断后的 resume 不可用；等待用户的检测与回合消息卡走 OSC，不受影响。安装方式见 README〈BAT agy plugin〉，装好后重开分页。",
       "agy-plugin-outdated": "BAT agy plugin 比这版 BAT 旧，请重新安装 plugin（缺少的事件不会回报）。",
       "helper": "BAT 的 helper 异常，请重开 BAT；仍然如此请重新安装。"
+    },
+    "agyInstall": {
+      "install": "安装",
+      "update": "更新",
+      "running": "安装中…",
+      "done": "已安装 BAT agy plugin，请以 ⏻ 重开这个分页（或开新 agy 分页）后生效。",
+      "failed": "安装失败：{{reason}}{{detail}}",
+      "failedExit": "安装失败（agy plugin install exit {{code}}）。{{detail}}",
+      "reason": {
+        "busy": "另一个安装还在执行，请等它结束。",
+        "forbidden": "这个请求不允许。",
+        "remote-window": "远程窗口不支持一键安装，请在远程主机按 README〈BAT agy plugin〉安装。",
+        "plugin-missing": "找不到 BAT 附带的 plugin 文件，请重新安装 BAT。",
+        "agy-not-found": "PATH 上找不到 agy。请先安装 Antigravity CLI：{{command}}，再重开 BAT 后按一次。",
+        "timeout": "agy plugin install 超过 60 秒没有结束。",
+        "exit": "agy plugin install 失败。",
+        "spawn-failed": "无法执行 agy。"
+      }
     }
   },
   "notifyHold": {
