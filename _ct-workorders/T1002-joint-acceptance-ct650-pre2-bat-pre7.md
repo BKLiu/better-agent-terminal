@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1002
 title: "BAT ↔ CT 聯合驗收：BAT `v0.8.1-pre.7` × CT 6.5.0-pre.2（agy Worker W1～W9、agy 塔台 T1～T6、T7 探測、R-1、B-239 / B-240），BAT 主導自動化、BAT 端判定"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: L
 created_at: "2026-11-29T19:04:48+08:00"
-updated_at: "2026-11-29T19:04:48+08:00"
+updated_at: "2026-11-29T19:09:56+08:00"
+started_at: "2026-11-29T19:09:56+08:00"
 target_version: "交付版 `v0.8.1-pre.7`（S5 另用 `v0.8.1-pre.6`）"
 depends_on: []
 related:
