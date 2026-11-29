@@ -217,8 +217,9 @@ export function ThumbnailBar({
             const useAgentDefinitions = !!onAddAgent && agentDefinitions.length > 0
 
             // T0644: "Open Claude as Tower", always a claude-cli tab (whatever the workspace's default agent).
-            // T0989 / D547: first in the menu and the only item with a tag (「推薦」); disabled with Claude CLI's
-            // reason when the registry lists Claude CLI as unavailable (the reason takes the tag's place).
+            // T0989 / D547: the only item with a tag (「推薦」); disabled with Claude CLI's reason when the registry
+            // lists Claude CLI as unavailable (the reason takes the tag's place).
+            // T0990 / D550: second in the menu, right after 「終端 ▸」 (T0989 had it first).
             const towerLabel = t('terminal.openClaudeAsTower')
             const towerItem = (unavailableReason?: string): ReactNode => unavailableReason || !onAddClaudeCliAsTower
               ? (
@@ -239,11 +240,8 @@ export function ThumbnailBar({
                   <span className="thumbnail-add-menu-suggested">{t('terminal.addMenuRecommended')}</span>
                 </div>
               )
-            if (onAddClaudeCliAsTower) {
-              const claudeCliListed = useAgentDefinitions && agentDefinitions.some(def => def.id === 'claude-cli')
-              items.push(towerItem(claudeCliListed ? unavailableAgents?.['claude-cli'] : undefined))
-            }
 
+            // T0990 / D550: 「終端 ▸」 is always the first item.
             items.push(
               <div
                 ref={shellItemRef}
@@ -271,6 +269,11 @@ export function ThumbnailBar({
                 )}
               </div>
             )
+
+            if (onAddClaudeCliAsTower) {
+              const claudeCliListed = useAgentDefinitions && agentDefinitions.some(def => def.id === 'claude-cli')
+              items.push(towerItem(claudeCliListed ? unavailableAgents?.['claude-cli'] : undefined))
+            }
 
             // T0989: no other item shows a tag (the registry's `suggested` was a fixed label, not detection)
             if (useAgentDefinitions && onAddAgent) {

@@ -1,7 +1,8 @@
 /**
- * T0989 / D547: the thumbnail bar "+" menu order and tag.
- *   - "Open Claude as Tower" first, tagged「推薦」(terminal.addMenuRecommended) — the only tagged item
- *   - "Terminal ▸" second; the other items keep their relative order (registry and legacy menus alike)
+ * T0989 / D547, order corrected by T0990 / D550: the thumbnail bar "+" menu order and tag.
+ *   - "Terminal ▸" first (T0990; T0989 had it second)
+ *   - "Open Claude as Tower" second, tagged「推薦」(terminal.addMenuRecommended) — the only tagged item
+ *   - the other items keep their relative order (registry and legacy menus alike)
  *   - no other item shows the「建議」(profiles.addMenuSuggested) tag, even with `suggested: true` definitions
  *   - without onAddClaudeCliAsTower the first item is "Terminal"
  *   - the tower item disabled (Claude CLI unavailable) shows the reason, not the tag
@@ -71,24 +72,24 @@ const itemName = (el: HTMLElement) => {
 
 const tags = () => Array.from(document.querySelectorAll('.thumbnail-add-menu-suggested'))
 
-describe('ThumbnailBar "+" menu: tower first, only it tagged (T0989)', () => {
-  test('registry menu: tower〔recommended〕→ terminal → the agents in registry order', () => {
+describe('ThumbnailBar "+" menu: terminal first, tower second, only it tagged (T0989 / T0990)', () => {
+  test('registry menu: terminal → tower〔recommended〕→ the agents in registry order', () => {
     openAddMenu({ onAddAgent: vi.fn(), agentDefinitions: DEFS, onAddClaudeCliAsTower: vi.fn() })
-    expect(menuItems().map(itemName)).toEqual([TOWER, TERMINAL, 'Claude Agent', 'Claude CLI', 'Codex CLI', 'Antigravity CLI'])
-    const first = menuItems()[0]
-    expect(first.querySelector('.thumbnail-add-menu-suggested')).toHaveTextContent(en.terminal.addMenuRecommended)
+    expect(menuItems().map(itemName)).toEqual([TERMINAL, TOWER, 'Claude Agent', 'Claude CLI', 'Codex CLI', 'Antigravity CLI'])
+    const tower = menuItems()[1]
+    expect(tower.querySelector('.thumbnail-add-menu-suggested')).toHaveTextContent(en.terminal.addMenuRecommended)
     expect(tags()).toHaveLength(1)
     expect(document.body.textContent).not.toContain(en.profiles.addMenuSuggested)
   })
 
-  test('legacy menu (no definitions): tower〔recommended〕→ terminal → the Claude items in their order', () => {
+  test('legacy menu (no definitions): terminal → tower〔recommended〕→ the Claude items in their order', () => {
     openAddMenu({
       onAddClaudeAgent: vi.fn(), onAddClaudeWorktree: vi.fn(), onAddClaudeCli: vi.fn(), onAddClaudeCliWorktree: vi.fn(),
       onAddClaudeCliAsTower: vi.fn(),
     })
-    expect(menuItems().map(itemName)).toEqual([TOWER, TERMINAL, 'Claude Agent', 'Claude Agent (Worktree)', 'Claude CLI', 'Claude CLI (Worktree)'])
+    expect(menuItems().map(itemName)).toEqual([TERMINAL, TOWER, 'Claude Agent', 'Claude Agent (Worktree)', 'Claude CLI', 'Claude CLI (Worktree)'])
     expect(tags()).toHaveLength(1)
-    expect(menuItems()[0].querySelector('.thumbnail-add-menu-suggested')).toHaveTextContent(en.terminal.addMenuRecommended)
+    expect(menuItems()[1].querySelector('.thumbnail-add-menu-suggested')).toHaveTextContent(en.terminal.addMenuRecommended)
   })
 
   test('without onAddClaudeCliAsTower the first item is the terminal and nothing is tagged', () => {
@@ -103,27 +104,27 @@ describe('ThumbnailBar "+" menu: tower first, only it tagged (T0989)', () => {
     expect(tags()).toHaveLength(0)
   })
 
-  test('Claude CLI unavailable: the tower item is still first, disabled with the reason and no tag', () => {
+  test('Claude CLI unavailable: the tower item is still second, disabled with the reason and no tag', () => {
     openAddMenu({ onAddAgent: vi.fn(), agentDefinitions: DEFS, onAddClaudeCliAsTower: vi.fn(), unavailableAgents: { 'claude-cli': 'nope' } })
-    const first = menuItems()[0]
-    expect(itemName(first)).toBe(TOWER)
-    expect(first).toHaveClass('disabled')
-    expect(first).toHaveTextContent('nope')
+    const tower = menuItems()[1]
+    expect(itemName(tower)).toBe(TOWER)
+    expect(tower).toHaveClass('disabled')
+    expect(tower).toHaveTextContent('nope')
     expect(tags()).toHaveLength(0)
   })
 
   test('Claude CLI not in the registry: an unrelated reason for it does not disable the tower item', () => {
     openAddMenu({ onAddAgent: vi.fn(), agentDefinitions: [def('codex-cli', 'Codex CLI')], onAddClaudeCliAsTower: vi.fn(), unavailableAgents: { 'claude-cli': 'nope' } })
-    const first = menuItems()[0]
-    expect(itemName(first)).toBe(TOWER)
-    expect(first).not.toHaveClass('disabled')
+    const tower = menuItems()[1]
+    expect(itemName(tower)).toBe(TOWER)
+    expect(tower).not.toHaveClass('disabled')
     expect(tags()).toHaveLength(1)
   })
 
-  test('the terminal item still opens a terminal (second place)', () => {
+  test('the terminal item still opens a terminal (first place, T0990)', () => {
     const onAddTerminal = vi.fn()
     openAddMenu({ onAddTerminal, onAddAgent: vi.fn(), agentDefinitions: DEFS, onAddClaudeCliAsTower: vi.fn() })
-    fireEvent.click(menuItems()[1])
+    fireEvent.click(menuItems()[0])
     expect(onAddTerminal).toHaveBeenCalledTimes(1)
   })
 
