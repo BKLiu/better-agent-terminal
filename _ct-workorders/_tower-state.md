@@ -4,15 +4,15 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T13:41:26+08:00"
+updated_at: "2026-11-29T13:53:05+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T0986"
-  decision: "D530"
+  decision: "D531"
   bug: "BUG-239"
   plan: "PLAN-071"
-  user: "U-84"
-  action: "A-29"
+  user: "U-85"
+  action: "A-30"
 todo:
   - "🔄 T0985 研究：BAT 支援 Antigravity CLI（agy）（D529，派工中）"
   - "✅ 第一百四十一 session：四個候選全開單（D516）→ T0977 / T0978 / T0980 / T0983（F4＋BUG-238）進 `main`、T0979 研究；`v0.8.1-pre.6` 發佈（W6 九情境 PASS，D526）；A-28 由 T0984 自動化驗收完成（D528）；`main` = `origin/main`"
@@ -25,6 +25,13 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.6` 已發佈（2026-11-28 20:31，D526），下一版 `0.8.1-pre.7`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
+user_actions:
+  - id: "A-29"
+    title: "在 BAT 一般分頁執行 agy，瀏覽器完成 Google 登入後 /quit（T0985 實測用，U-84：A）"
+    ref: "T0985"
+    kind: "manual"
+    command: '& "$env:LOCALAPPDATA/agy/bin/agy.exe"'
+    created_at: "2026-11-29T13:53:05+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
