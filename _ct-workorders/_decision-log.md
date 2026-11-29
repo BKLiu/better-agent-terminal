@@ -650,6 +650,17 @@
 
 ---
 
+### D588 2026-11-29 22:36 — U-104：B、U-105：B → BUG-245＋T1007 併入 pre.8
+
+- **使用者**：U-104 第一次回答「Worker 自己宣告自己是塔台是越權吧」、U-105 問「面板是指非 CLI 的 Agent SDK 面板嗎」→ 塔台說明（是右側欄「塔台 › 指揮塔」工單的「▶ 執行」，開一般終端分頁跑 CLI）並重新列選項 → **U-104：B（pre.8 一次修完）**、**U-105：B（現在開工單併入 pre.8）**。
+- **開 BUG-245**（medium）：「▶ 執行」開的 Worker 拿 tower 權杖（`buildLocalHelperEnv` 只在有 `BAT_TOWER_TERMINAL_ID` 時發 worker）。
+- **T1007**（worktree，L）：A「▶ 執行」改經新的 renderer IPC 由主行程以 `createAgentPromptCommandBuilder` 組命令（claude / codex / agy 與 helper 派工一致，Worker 標題，舊 bat-server fallback）；B 有唯一已宣告塔台 → 綁塔台的 worker 權杖，沒有 / 多個 → 新的受限 Worker 權杖（只留 `report-hook` 與對自己的唯讀查詢，其餘拒絕），角色只由主行程決定、⏻ / 重開維持、headless 同規則、一般分頁仍 tower。兩部分同一條路徑，合成一張避免衝突。
+- **CT 對齊**（通知 CT 塔台）：① 綁塔台後，塔台會收到不是它派的 Worker 收尾通知；② 受限 Worker 的 `bat-notify` / `--ask` / `--set-role` 被拒時 CT 的處理；③ 在「▶ 執行」開的分頁裡開 `/control-tower` 會被拒（一般分頁不受影響）。
+- **pre.8 範圍**：BUG-242（已進 `main`）、BUG-244（T1006）、BUG-245＋U-105（T1007）。T1007 動到權限模型，pre.8 重跑除 W4b-2 外再加「▶ 執行」的權杖與 claude / codex 情境（與 CT 確認）。
+- **相關**：T1003 / T1007 / BUG-245 / D587
+
+---
+
 ### D587 2026-11-29 22:26 — T1003 收單、合併（模式 ①）→ BUG-242 FIXED；權杖角色與 claude / codex 面板派工交使用者（U-104 / U-105）
 
 - **T1003**：DONE（Worker 22:22；`ct/T1003` `82ecef53`＋docs `a4bcd32d`）。原因：面板派工走 `terminal:create-with-command`，主行程刻意不從這個 payload 記 `agentPreset`（BUG-155 / T0639），agy 判定全看 preset。修法：renderer 四個呼叫點經 `controlTowerDispatchAgent(runtime)` 帶 `agentPreset: 'antigravity-cli'`，主行程只經 `panelDispatchAgentPreset` 收（helper payload 一律不收、只收 agy）。隔離實例：面板 agy 分頁 `agentKind: antigravity`、`agentSessionId` = conversation id、`hooksStatus: ok (plugin, set 1)`、真 agy `blockedDetection=osc`；claude / codex 面板派工不變。unit 552 檔 / 9883 tests 全綠、build、兩個 typecheck 0。Terminal Server / holder 未改 → 不需 W6。docs 多選交接說法依 T7 改寫（補充 #1 第 2 點）。
