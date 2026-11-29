@@ -35,6 +35,11 @@
  * (`noteTowerAgentHint`: a codex Tower BAT did not launch answers `n/a (codex)`). A call without
  * `batContract` answers synchronously and exactly as before.
  *
+ * PLAN-071 P4 / T0993 (BAT ↔ CT contract H-4 (e)): a call that declared a contract also answers
+ * `agentMenu: 'ok'` when the tab is an agy tab that wrote an `app=antigravity` OSC 7501 record
+ * (`PtyManager.agentMenuReady`, read after the `hooksStatus` wait); the helper prints `  agent-menu: ok`
+ * after the `hooks:` line. Otherwise the key is absent (no `none` value); claude / codex never have it.
+ *
  * Headless bat-server registers the same handler (electron/handlers/terminal.ts); its helper
  * capability lets a tower set its own terminal only (electron/remote/helper-capability.ts).
  *
@@ -66,7 +71,7 @@ export type TerminalRole = typeof TERMINAL_ROLES[number]
 export type SetRoleErrorCode = 'INVALID_ARGS' | 'NOT_FOUND'
 
 export type SetRoleResult =
-  | { ok: true; terminalId: string; role: TerminalRole; mode?: CtMode; towerContract?: number; batContract?: number; hooksStatus?: HooksStatus | null }
+  | { ok: true; terminalId: string; role: TerminalRole; mode?: CtMode; towerContract?: number; batContract?: number; hooksStatus?: HooksStatus | null; agentMenu?: 'ok' }
   | { ok: false; code: SetRoleErrorCode }
 
 /** `terminal:role-changed` payload. */
@@ -109,6 +114,8 @@ export interface SetRolePtyManager {
   waitForHookReport?(id: string, timeoutMs: number): Promise<boolean>
   /** T0910: `PtyManager.noteTowerAgentHint` (the `--agent` hint, every call overwrites). */
   noteTowerAgentHint?(id: string, kind: HooksAgentKind | null): void
+  /** PLAN-071 P4 / T0993 (H-4 (e)): `PtyManager.agentMenuReady`. Absent (test doubles, an older host) ⇒ no `agentMenu`. */
+  agentMenuReady?(id: string): boolean
   /**
    * T0949 / BUG-230: `PtyManager.noteTowerDeclaration` — this `--set-role` was made by the process
    * now running in PTY `id` (its pid is what a reattach compares), with this `--agent` hint.
@@ -229,7 +236,7 @@ export function setTerminalRole(args: unknown, deps: SetTerminalRoleDeps): SetRo
     ...(change.agent ? { agent: change.agent } : {}),
     ...(hintNote ? { ignoredAgent: hint } : {}),
   })
-  const answer: SetRoleResult = {
+  const answer: SetRoleResult & { ok: true } = {
     ok: true,
     terminalId,
     role,
@@ -240,13 +247,22 @@ export function setTerminalRole(args: unknown, deps: SetTerminalRoleDeps): SetRo
   // PLAN-068 W9 / T0910 (§3.1′ / §7.2): + `hooksStatus`, only for a call that declared a contract (the
   // `hooks:` line); without a report yet (and not codex) the answer waits up to HOOKS_STATUS_WAIT_MS
   // for one — claude's `SessionStart` is async and may come after CT's first command.
-  if (!contractGiven || recordedContract === undefined || !ptyManager.getHooksStatus) return answer
+  if (!contractGiven || recordedContract === undefined) return answer
+  // PLAN-071 P4 / T0993 (H-4 (e)): `agentMenu: 'ok'` for an agy tab that wrote agy's OSC 7501; else absent
+  const withAgentMenu = (result: SetRoleResult & { ok: true }): SetRoleResult => {
+    let ready = false
+    try { ready = ptyManager.agentMenuReady?.(terminalId) === true } catch { /* absent */ }
+    if (!ready) return result
+    deps.logger.log(`[set-role] id=${terminalId} agent-menu=ok`)
+    return { ...result, agentMenu: 'ok' }
+  }
+  if (!ptyManager.getHooksStatus) return withAgentMenu(answer)
   const getStatus = ptyManager.getHooksStatus.bind(ptyManager)
   const withStatus = (waited: string): SetRoleResult => {
     let hooksStatus: HooksStatus | null = null
     try { hooksStatus = getStatus(terminalId) } catch { /* reported as null */ }
     deps.logger.log(`[set-role] id=${terminalId} hooks=${describeHooksStatus(hooksStatus)}${waited}`)
-    return { ...answer, hooksStatus }
+    return withAgentMenu({ ...answer, hooksStatus })
   }
   let initial: HooksStatus | null = null
   try { initial = getStatus(terminalId) } catch { /* below */ }

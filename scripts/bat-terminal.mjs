@@ -193,6 +193,9 @@ Give a tab a role (T0562):
                          (<injected|plugin>, set <n>[, plugin-outdated])", "  hooks: none
                          (<code>)" or "  hooks: n/a (codex)" (BAT waits up to 2 s for the first
                          hook report); a BAT without it prints no hooks line.
+                         T0993: then "  agent-menu: ok" when the tab is an Antigravity CLI tab
+                         whose agy wrote its OSC 7501 state (the Tower may open agy's menus);
+                         otherwise (claude, codex, an older BAT) no such line.
   --terminal-id <id>     The tab to set (default: $BAT_TERMINAL_ID, i.e. this tab)
   --agent <id>           With --set-role: only a hint for the agent name (claude / codex / an
                          agent id); the tab's own agent wins
@@ -1629,6 +1632,9 @@ const HOOKS_NONE_REASONS = ['settings-off', 'user-settings-arg', 'claude-hooks-d
  * `  hooks: none (<code>)` / `  hooks: n/a (codex)`; null = no (valid) status. Copy of
  * `hooksStatusLine` (src/lib/hooks-status.ts; electron/__tests__/bat-terminal-set-role.test.ts runs both).
  */
+/** PLAN-071 P4 / T0993 (H-4 (e)): the capability line of an agy Tower (🔴 exact text, CT parses it). */
+const AGENT_MENU_LINE = '  agent-menu: ok'
+
 function hooksLine(status) {
   if (!status || typeof status !== 'object') return null
   if (status.state === 'ok') {
@@ -1700,10 +1706,15 @@ async function runSetRole(ws) {
     // --bat-contract that BAT answered with a hooksStatus (an older BAT answers none: no line)
     const hooks = line ? hooksLine(result.hooksStatus) : null
     if (hooks) console.log(hooks)
+    // PLAN-071 P4 / T0993 (BAT <-> CT contract H-4 (e)): after the hooks line (or the bat-contract line
+    // when there is none), only when BAT answered `agentMenu: 'ok'` — no `none` value
+    const agentMenu = line && result.agentMenu === 'ok' ? AGENT_MENU_LINE : null
+    if (agentMenu) console.log(agentMenu)
     return finish(0, 'OK', {
       ...(typeof result.mode === 'string' && result.mode ? { recordedMode: result.mode } : {}),
       ...(line ? { recordedContract: result.towerContract, batContract: result.batContract } : {}),
       ...(hooks ? { hooks: hooks.trim().slice('hooks: '.length) } : {}),
+      ...(agentMenu ? { agentMenu: 'ok' } : {}),
     })
   }
   const code = result && typeof result === 'object' && typeof result.code === 'string' ? result.code : 'ERROR'

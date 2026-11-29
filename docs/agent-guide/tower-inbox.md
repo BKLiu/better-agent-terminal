@@ -307,6 +307,7 @@ host：`setReading(id, reporter, reading)`，`reporter` = `conn:<connectionId>` 
 | claude-cli 塔台 | `Stop` hook 的 `last_assistant_message` | `scripts/bat-hook.mjs stop` → `terminal:report-hook` → `ReportHookDeps.onStop` → `TowerCardStore.offerHookStop` |
 | Claude Agent 面板塔台 | 面板 query 的 `result`（`subtype: 'success'` 的 `result` 文字） | `ClaudeAgentManager.setTurnResultListener` → `offerPanelMessage` |
 | codex 塔台 | 沒有（D158，T0902 §4） | — |
+| agy（Antigravity CLI）塔台（PLAN-071 P4 / T0993，U-87：A） | OSC 7501 `state=done:app=antigravity` 的 `msg`（base64，PtyManager 只對契約 2 agy 塔台分頁讀並解碼；一回合一張，`source: 'osc'`） | `PtyManager.handleAgyRecord` → `PtyManagerDeps.onAgyTurnMessage` → `TowerCardStore.offerAgyTurnMessage`；細節見 [antigravity-cli.md](antigravity-cli.md)「P4」 |
 
 ### hook 端（`scripts/bat-hook.mjs`）
 
@@ -589,6 +590,7 @@ T0965 只知道「有選單」，不知道選單裡是哪幾題，所以任何�
   - 選單紀錄若因 hook 遺失而沒關（PostToolUse、`stop` 都沒到），Worker 通知與回答會保留到下一個 `user-prompt-submit` / 使用者 Esc / PTY 結束；可按「立即送出」。評估見 T0968 回報區。
   - 回答送出後 CT 才寫了新的 `menu_open`（例：重問 U-n）時，已在佇列裡的回答仍用送出當下的資訊；同一行再送一次會更新。
 - **測試**：`src/lib/__tests__/tower-inbox-menu-open-t0968.test.ts`（CT 的四個範例 `src/types/__tests__/fixtures/ct-tower-state-v640/`，CT commit `7fee085` 的複本）、`electron/__tests__/notify-hold-menu-open-t0968.test.ts`、`src/components/__tests__/inbox-menu-open-t0968.test.tsx`。T0971：`electron/__tests__/notify-hold-menu-hint-t0971.test.ts`（`menuEscPreview` 與實際 Esc 逐案一致、handler、channel 清單）、`src/lib/__tests__/tower-inbox-menu-open-t0971.test.ts`（B-1 / B-2、`inboxMenuHintIdsFromHost`）、`src/components/__tests__/inbox-menu-hint-t0971.test.tsx`（殘留 `menu_open`＋別的選單不顯示、同一選單顯示、舊 host、只剩選單紀錄）。
+- **agy 塔台（PLAN-071 P4 / T0993，BAT ↔ CT H-4 (c)(d)）**：agy 的 OSC `kind=question` 就是 `question`＋選單紀錄（`openedAt` = BAT 收到時間，下一個 OSC 狀態關閉；`TerminalBlockedTracker.observeCodexState`），T0965 / T0968 / T0971 的程式不變、直接適用（P2 的 `questionFromOsc` 已移除）。Esc 之後 agy 收到 `A1: User Skipped`、OSC 變 `working` 才清 `question`，回答再照一般條件送出；同一則最多一個 Esc。能力行 `  agent-menu: ok` 告訴 CT 可以開 `ask_question`。細節見 [antigravity-cli.md](antigravity-cli.md)「P4」。
 
 ### 「📨 待送」在遠端視窗（T0904 建議後續 1）
 

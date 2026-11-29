@@ -635,3 +635,60 @@ describe('bat-terminal --set-role --bat-contract: hooks line (T0910)', () => {
     }
   }, 20000)
 })
+
+/**
+ * PLAN-071 P4 / T0993 (BAT ↔ CT contract H-4 (e)): `  agent-menu: ok` — after the hooks line (or the
+ * bat-contract line when there is none), only for a call with --bat-contract that BAT answered with
+ * `agentMenu: 'ok'`. No `none` value; a call without --bat-contract prints exactly as before.
+ */
+describe('bat-terminal --set-role --bat-contract: agent-menu line (T0993)', () => {
+  const AGY_OK = { state: 'ok', origin: 'plugin', set: 1, agent: 'antigravity' }
+
+  it('after the hooks line', async () => {
+    const remote = await startMockRemote({ result: { ok: true, terminalId: TOWER_ID, role: 'tower', mode: 'on', towerContract: 2, batContract: 2, hooksStatus: AGY_OK, agentMenu: 'ok' } })
+    try {
+      const r = await run(['--set-role', 'tower', '--bat-contract', '2', '--mode', 'on', '--agent', 'antigravity'], { ...remote.env, BAT_TERMINAL_ID: TOWER_ID })
+      expect(r.code).toBe(0)
+      expect(r.stdout.trim().split(/\r?\n/)).toEqual([`✓ Tower role set: ${TOWER_ID}`, '  mode: on', '  bat-contract: 2', '  hooks: ok (plugin, set 1)', '  agent-menu: ok'])
+      expect(helperEvents(remote.dir, 'set-role').at(-1)).toMatchObject({ result: 'OK', agentMenu: 'ok' })
+    } finally {
+      await remote.close()
+    }
+  }, 20000)
+
+  it('after the bat-contract line when BAT answered no valid hooksStatus', async () => {
+    const remote = await startMockRemote({ result: { ok: true, terminalId: TOWER_ID, role: 'tower', towerContract: 2, batContract: 2, agentMenu: 'ok' } })
+    try {
+      const r = await run(['--set-role', 'tower', '--bat-contract', '2'], { ...remote.env, BAT_TERMINAL_ID: TOWER_ID })
+      expect(r.code).toBe(0)
+      expect(r.stdout.trim().split(/\r?\n/)).toEqual([`✓ Tower role set: ${TOWER_ID}`, '  bat-contract: 2', '  agent-menu: ok'])
+    } finally {
+      await remote.close()
+    }
+  }, 20000)
+
+  it('no / another agentMenu value → no line (there is no none value)', async () => {
+    for (const agentMenu of [undefined, 'none', true, 'OK']) {
+      const remote = await startMockRemote({ result: { ok: true, terminalId: TOWER_ID, role: 'tower', towerContract: 2, batContract: 2, hooksStatus: AGY_OK, ...(agentMenu !== undefined ? { agentMenu } : {}) } })
+      try {
+        const r = await run(['--set-role', 'tower', '--bat-contract', '2'], { ...remote.env, BAT_TERMINAL_ID: TOWER_ID })
+        expect(r.code).toBe(0)
+        expect(r.stdout).not.toContain('agent-menu')
+        expect(helperEvents(remote.dir, 'set-role').at(-1)).not.toHaveProperty('agentMenu')
+      } finally {
+        await remote.close()
+      }
+    }
+  }, 60000)
+
+  it('🔴 a call without --bat-contract never prints it, even if BAT answers one', async () => {
+    const remote = await startMockRemote({ result: { ok: true, terminalId: TOWER_ID, role: 'tower', mode: 'yolo', agentMenu: 'ok' } })
+    try {
+      const r = await run(['--set-role', 'tower', '--mode', 'yolo'], { ...remote.env, BAT_TERMINAL_ID: TOWER_ID })
+      expect(r.code).toBe(0)
+      expect(r.stdout.trim().split(/\r?\n/)).toEqual([`✓ Tower role set: ${TOWER_ID}`, '  mode: yolo'])
+    } finally {
+      await remote.close()
+    }
+  }, 20000)
+})

@@ -33,9 +33,15 @@ export function agyInstallCommand(hostPlatform: string | undefined): string {
   return hostPlatform === 'win32' ? AGY_INSTALL_COMMANDS.windows : AGY_INSTALL_COMMANDS.posix
 }
 
+/**
+ * T0993: the assignment a Git Bash (MSYS) tower tab's launch command starts with (`msysArgConvExclusionPrefix`,
+ * src/utils/shell-quote.ts) — skipped, so `agy` after it is still the command.
+ */
+const MSYS_EXCLUSION_PREFIX = /^MSYS2_ARG_CONV_EXCL="(?:[^"\\]|\\.)*"\s+/
+
 /** Whether a launch command (with its `\r`) starts agy (`agy …`, `agy.exe …`, a path to it). */
 export function isAgyLaunchCommand(data: string): boolean {
-  return commandFileName(data.replace(/[\r\n]+$/, '')).toLowerCase() === AGY_COMMAND
+  return commandFileName(data.replace(/[\r\n]+$/, '').replace(MSYS_EXCLUSION_PREFIX, '')).toLowerCase() === AGY_COMMAND
 }
 
 /** The launch command's delay plus 10 s for the shell to answer (the T0600 launch-suspect window). */

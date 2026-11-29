@@ -33,6 +33,12 @@ interface ThumbnailBarProps {
    * `<ws> · Tower`. Listed right after Claude CLI (shown disabled when Claude CLI is).
    */
   onAddClaudeCliAsTower?: () => void
+  /**
+   * PLAN-071 P4 / T0993 (D558): "Open Antigravity as Tower" — an antigravity-cli tab opened as Tower. Listed
+   * right after "Open Claude as Tower", without a tag; disabled with the reason when the registry lists
+   * Antigravity CLI as unavailable.
+   */
+  onAddAgyCliAsTower?: () => void
   onReorder?: (orderedIds: string[]) => void
   showAddButton: boolean
   height?: number
@@ -62,6 +68,7 @@ export function ThumbnailBar({
   onAddClaudeCli,
   onAddClaudeCliWorktree,
   onAddClaudeCliAsTower,
+  onAddAgyCliAsTower,
   onReorder,
   height,
   collapsed = false,
@@ -273,6 +280,33 @@ export function ThumbnailBar({
             if (onAddClaudeCliAsTower) {
               const claudeCliListed = useAgentDefinitions && agentDefinitions.some(def => def.id === 'claude-cli')
               items.push(towerItem(claudeCliListed ? unavailableAgents?.['claude-cli'] : undefined))
+            }
+
+            // PLAN-071 P4 / T0993 (D558): "Open Antigravity as Tower" right after the Claude Tower item (registry and
+            // legacy menus alike), no tag; disabled with Antigravity CLI's reason when the registry lists it unavailable
+            if (onAddAgyCliAsTower) {
+              const agyListed = useAgentDefinitions && agentDefinitions.some(def => def.id === 'antigravity-cli')
+              const agyUnavailable = agyListed ? unavailableAgents?.['antigravity-cli'] : undefined
+              const agyLabel = t('terminal.openAgyAsTower')
+              items.push(agyUnavailable
+                ? (
+                  <div className="thumbnail-add-menu-item disabled" aria-disabled="true" title={agyUnavailable} data-add-menu="agy-tower">
+                    <span className="thumbnail-add-menu-icon" style={{ color: '#1a73e8' }}>▲</span>
+                    {agyLabel}
+                    <span className="thumbnail-add-menu-unavailable">{agyUnavailable}</span>
+                  </div>
+                )
+                : (
+                  <div
+                    className="thumbnail-add-menu-item"
+                    data-add-menu="agy-tower"
+                    title={t('terminal.openAgyAsTowerHint')}
+                    onClick={() => { onAddAgyCliAsTower(); setShowAddMenu(false) }}
+                  >
+                    <span className="thumbnail-add-menu-icon" style={{ color: '#1a73e8' }}>▲</span>
+                    {agyLabel}
+                  </div>
+                ))
             }
 
             // T0989: no other item shows a tag (the registry's `suggested` was a fixed label, not detection)

@@ -84,9 +84,9 @@ agy 讀 `AGENTS.md` 與 `GEMINI.md`（從 cwd 往上到 repo 根），**不讀 `
 
 ### OSC 7501（H-4 (a)(b)）
 
-- `PROGRAM_STATUS_APPS` 加 `antigravity`。解析唯一實作 `parseProgramStatusPayload`（`src/lib/codex-terminal-state.ts`）：**只限 `app=antigravity`**，`state=blocked:kind=permission` → `blockedReason: permission`、`kind=question` → `question`、其他 kind（實測有 `auth`）或沒有 kind → `input`，都是 `source: osc`。🔴 codex / claude 的 `blocked` 照舊一律 `input`（kind 只對 agy 讀）。`title` / `msg` 照舊不解碼、不存、不記日誌（解碼屬 P4）。
+- `PROGRAM_STATUS_APPS` 加 `antigravity`。解析唯一實作 `parseProgramStatusPayload`（`src/lib/codex-terminal-state.ts`）：**只限 `app=antigravity`**，`state=blocked:kind=permission` → `blockedReason: permission`、`kind=question` → `question`、其他 kind（實測有 `auth`）或沒有 kind → `input`，都是 `source: osc`。🔴 codex / claude 的 `blocked` 照舊一律 `input`（kind 只對 agy 讀）。`title` / `msg` 照舊不解碼、不存、不記日誌；唯一例外是契約 2 agy 塔台分頁的 `state=done` `msg`（P4 / T0993，U-87，見下方〈P4〉）。
 - 清除（H-4 (b)）：只由 OSC（`idle` / `working` / `done` / `error` / `clear`）、PTY 結束、recovery；🔴 使用者輸入與滑鼠按下不清除（`TerminalBlockedTracker.blockedByOsc`：以 `source: osc` 判斷，codex 的 `input` 行為不變）。
-- 通知保護：agy 的 `question`（`source: osc`）照一般 prompt reason 保留通知與回答；🔴 P2 不送選單 Esc（`NotifyHoldController.questionFromOsc`，`considerMenuEsc` / `menuEscPreview` 跳過），回答保留到選單關閉；Esc 交接是 P4。
+- 通知保護：agy 的 `question`（`source: osc`）照一般 prompt reason 保留通知與回答。P2 不送選單 Esc（回答保留到選單關閉）；P4（T0993）起契約 2 agy 塔台照 T0965 / T0968 送 Esc，`questionFromOsc` 已移除（見〈P4〉）。
 
 ### Windows 與啟動確認（H-5）
 
@@ -137,13 +137,46 @@ agy 讀 `AGENTS.md` 與 `GEMINI.md`（從 cwd 往上到 repo 根），**不讀 `
 | plugin 安裝 | `agy plugin validate --strict` 通過（只提示沒有 logo）；`agy plugin install <路徑>` 複製到 `~/.gemini/config/plugins/bat-agy` |
 | BAT 以外執行 agy（沒有 `BAT_*`） | 使用者以裝了 plugin 的隔離家目錄走完首次啟動：agy 照常、launcher 靜默 |
 
+## P4：agy 當 CT 塔台（PLAN-071 P4 / T0993）
+
+> 🔴 契約：BAT ↔ CT H-2 / H-3 / H-4 (c)(d)(e)（T0987〈介面契約〉、回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`）＋使用者裁示 U-87：A、D558。CT 端對照：CT 6.5.0-pre.2 HANDOVER（`_handover-2026-11-29-agy-ct-650-pre2-tower.md` § 1、§ 2 四點，BAT D557 已確認一致）。claude / codex 塔台的輸出、選單交接、訊息卡行為逐字不變。
+
+### 選單紀錄與 Esc 交接（H-4 (c)(d)）
+
+- agy 的 OSC `state=blocked:kind=question`（`observeCodexState(id, 'blocked', 'question')`，只有 agy 會給 `question`）開一筆選單紀錄（`openedAt` = BAT 收到的時間；agy 每個序列送兩次，第二次不重設），下一個其他 OSC 狀態（`working` / `idle` / `done` / `error` / `clear` / 其他 kind 的 `blocked`）就關閉。`hasOpenQuestionMenu` / `questionMenuOpenedAt` 照此回答。唯一實作 `TerminalBlockedTracker.observeCodexState`（`electron/terminal-blocked-state.ts`）。codex / claude 的 OSC 永遠是 `input`，不開紀錄；hook 分頁的選單紀錄照舊只由 hook 結束。
+- `NotifyHoldController` 拿掉 P2 的 `questionFromOsc`：T0965 `considerMenuEsc` 與 T0968 `menuEscDecision` / `menuEscPreview` **程式不變**，對契約 2 的 agy 塔台直接適用。BAT 的 Esc 之後 PTY 有輸出 → `closeQuestionMenu` 刪紀錄（OSC 的 `question` 不由它清，等 agy 的 OSC）；agy 收到 `A1: User Skipped`、OSC 變 `working` → `question` 清除 → 照一般條件等安靜後送文字＋Enter（回合還在跑時文字進 agy 的 queued messages，回合結束後以一般使用者訊息送到，T0985 Q15）。同一則回答最多一個 Esc；Esc 沒效果（3 s 沒輸出）→ 保留；模型又開選單 → 回答保留到選單關閉。🔴 前提是 CT 的「收到 `User Skipped` 簡短結束回合、不重開選單」。
+
+### 能力行 `  agent-menu: ok`（H-4 (e)）
+
+- `--set-role` 帶 `--bat-contract` 時，在 `hooks:` 行之後（沒有 `hooks:` 行就在 `bat-contract:` 行之後）多印 `  agent-menu: ok`。條件：分頁 `agentKind` 是 `antigravity`（`antigravity-cli` preset）且這個 PTY 收過 `app=antigravity` 的 OSC 7501（即時輸出，或 BAT 重開後的 replay）。其他情況不印（沒有 `none`）；claude / codex 永遠不印；shell 手打 `agy`（沒有 preset）不印；不帶 `--bat-contract` 的舊呼叫逐字不變。
+- 唯一實作：`PtyManager.agentMenuReady`（`TerminalBlockedTracker.noteAgyOsc` / `hasAgyOsc`，生命週期同 `agentStarted`）→ `setTerminalRole` 回 `agentMenu: 'ok'`（`electron/terminal-role.ts`，在 `hooksStatus` 的 2 s 等待之後讀）→ helper `AGENT_MENU_LINE`（`scripts/bat-terminal.mjs`）。日誌 `[set-role] id=… agent-menu=ok`。
+- CT 只看開工那次 `--set-role --bat-contract 2` 的輸出（D557）；agy 啟動約 0.2 s 就送 `idle`，開工那次一定已收過。
+
+### `hooks:` 提示（H-3）、標題（H-2）
+
+- P2 已做：待辦分頁標頭的 `plugin-outdated` 提示走 agy 版（`hooksStatus.reason.agy-plugin-outdated`，`hooksStatusHint` 依 `agent: 'antigravity'`），`none (agy-plugin-missing)` 也是 agy 自己的句子；縮圖 `🪝✕` 只在 `none` 時顯示（claude 同規則）。P4 只補測試。
+- 標題：`towerTerminalTitle` 以分頁 preset 優先 → `Antigravity CLI · Tower`（P1 已涵蓋），P4 只補測試。
+
+### 回合訊息卡（U-87：A）
+
+- 只對 `antigravity-cli` 分頁、`towerContractStatus === 'match'`（宣告 `--bat-contract 2` 的塔台）：OSC `state=done:app=antigravity:msg=<base64>` 的 `msg` 解碼（UTF-8；`decodeAgyTurnMessage`，`src/lib/agy-turn-message.ts`）成該回合最後一則助理訊息，經 `PtyManagerDeps.onAgyTurnMessage` → `TowerCardStore.offerAgyTurnMessage`（`source: 'osc'`），之後與 claude `Stop` hook 的卡片同一條路：收件即 `redactTerminalSecrets`、`TOWER_CARD_MAX_BYTES` 截斷、只在記憶體、PTY 結束 / recovery 清空。長訊息被 agy 截成第一段 → 照實顯示。
+- 🔴 其他分頁（codex、claude、agy Worker、非契約 2 的 agy 分頁、agy 的 `blocked` 的 `msg`）照舊**不解碼、不存、不記日誌**：scanner 只有在 PtyManager 要求時（`agyDoneMessages`）才讀 `msg`，連原始 base64 都不經手。
+- 去重（`AgyTurnMessageGate`）：agy 每個序列送兩次、回合結束後在輸入框每打一個字就再送一組 `done` → `idle`（T0985 T5）。一個回合一張卡：自上一張卡後有 `working`，或訊息與上一張不同，才算新卡（每個分頁只記雜湊，不記內容）。store 端另有 T0905 的 10 s 去重（key = agy session id）。
+- 日誌：只有解不開時記 `[agy-turn] terminal=… done message not decoded (length=n)`；卡片照 T0905 記 `[tower-cards] … card added source=osc bytes=…`，不記內容。
+- 已知限制：OSC payload 上限 4096（T0811）；比這長的 `done` 序列整個被丟（狀態也看不到），目前實測 agy 會先把長訊息截短。
+
+### 「以塔台開啟 Antigravity」（D558）
+
+- 新分頁「+」選單：終端 ▸ → 以塔台開啟 Claude〔推薦〕→ **以塔台開啟 Antigravity**（不標推薦）→ 其餘（registry 與舊選單兩條分支都一樣）。registry 列出 `antigravity-cli` 且不可用時停用並顯示原因（同 Claude 塔台的規則；沒列出就不停用）。`ThumbnailBar` `onAddAgyCliAsTower`；i18n `terminal.openAgyAsTower` / `openAgyAsTowerHint`。
+- 行為比照 T0644 / T0944：開 `antigravity-cli` 分頁、記 `launchRole: 'tower'`（持久化，⏻ / 還原沿用）、標題經 `setAutoTitle`（`Antigravity CLI · Tower`）。新 session 的啟動命令最後加 `-i /control-tower`（`quoteArgForShell`：`/control-tower` 不需要引號，與 claude 相同），放在自訂參數之後；Windows Git Bash 前面加 T0946 的 `MSYS2_ARG_CONV_EXCL` 前綴。不帶的情況：PTY 仍在跑（還原時沒有啟動命令，T0403）、resume、自訂參數含 `--conversation` / `-r` / `--resume` / `-c` / `--continue`（`userArgsSetAgyResume`）。🔴 不做 `--set-role`（CT 自己宣告）、不注入 `--name`（agy 沒有）。
+- 唯一實作：`towerLaunchPrompt({ …, agent: 'antigravity' })` / `agyTowerLaunchCommand`（`src/lib/tower-launch-prompt.ts`，claude 不帶 `agent` 時逐字不變）；`WorkspaceView` 的 `withAgyTowerLaunchPrompt` 只在新分頁、⏻、還原（PTY 已不在）三處接線，新工作區的預設 agent 分頁不經它。找不到 agy 的提示（`isAgyLaunchCommand`）會跳過開頭的 `MSYS2_ARG_CONV_EXCL=…` 前綴。日誌 `[T0993] agy tower tab terminal=… launch prompt added|skipped (<reason>)`。
+
 ## 已知限制
 
 - helper 派工給 `antigravity-cli` 會送 `agy <prompt>` 而 exit 2（P3 修）；helper 的 `--wait-started` 對 agy 要等 P3 才能實機跑（`agentStarted` 的變化已實測）。
 - agy 的 `SessionStart` 在新對話的第一則訊息才跑：啟動後、送出第一則訊息前 `agentSessionId` 是 null，`hooks:` 行是 `none (agy-plugin-missing)`（`--set-role` 在開工第一回合裡執行時已有回報）。
-- 選單紀錄、Esc 交接、`agent-menu: ok`、OSC `msg` 解碼（P4）；P2 對 agy 分頁不送選單 Esc。
-- 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常。
-- 沒有 `--set-role` 塔台顯示名的特別處理（P4）。
+- 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常；沒有 `agent-menu: ok`、沒有回合訊息卡。
+- agy 的 `ask_question` 多選交接未支援（CT 對 agy 多選先走文字範本）。
 - 縮圖預覽：agy 的主畫面用游標移動原地重畫，`outputPreview` 不是終端模擬，偶爾把兩段併成一行或留下已消失的 spinner 行。
 - 遠端視窗的安裝提示一律給 macOS / Linux 指令（SSH 到 Windows 主機時不對）。
 - 找不到 agy 的判斷靠 shell 的錯誤訊息；其他語系的 shell 訊息不在清單內時不提示（不影響分頁本身）。
@@ -152,10 +185,11 @@ agy 讀 `AGENTS.md` 與 `GEMINI.md`（從 cwd 往上到 repo 根），**不讀 `
 
 - P2（T0988，見上方〈P2〉）：BAT agy plugin（MCP＋hooks）、OSC 7501（`app=antigravity`）狀態、`--wait-started`、`agentKind` / `agentSessionId`、`hooks:` 行、resume。
 - P3：helper 派工組字串（`-i "<prompt>"`、Git Bash `MSYS2_ARG_CONV_EXCL`、信任對話框、yolo 旗標）、CT 端同步。
-- P4：塔台（`--set-role`、回合訊息卡）。
+- P4（T0993，見上方〈P4〉）：選單紀錄與 Esc 交接、`  agent-menu: ok`、回合訊息卡、「以塔台開啟 Antigravity」。
 
 ## 驗證
 
 - 單元測試：`electron/__tests__/antigravity-cli-preset.test.ts`（definition、launch options 只產生 agy 旗標、`gemini-cli` 不變、`--agent` 簡寫）、`src/lib/__tests__/agy-install-hint.test.ts`（renderer preset、外部分頁標題、安裝指令、錯誤訊息樣式含實機 zh-TW pwsh 字串、監看時間窗、觀察者不改變啟動、WorkspaceView 接線 source guard、三個語系字串）。
 - P2 單元測試（T0988）：`src/lib/__tests__/agy-p2-pure.test.ts`（agentKind、OSC 對應表含 codex / claude 不變、`agyOscEnv`、版本門檻、`agyResumeArgs`）、`electron/__tests__/agy-osc-version.test.ts`、`electron/__tests__/agy-tab-p2.test.ts`（PtyManager＋handler：env 只給 Windows agy 分頁、啟動時 osc / none、kind 對應與輸入不清除、plugin 回報只收 agy 分頁、`agentKind` / `agentSessionId` 三種 runtime＋towers 不給 id＋結束紀錄、`hooks:` 三種值、`claude-sessions.json` 的 kind 與舊檔、resume、通知保護不送 Esc、builder、接線 source guard）、`scripts/__tests__/bat-agy-plugin.test.mjs`（plugin 檔案、launcher 靜默、hook 不輸出、hook 組版號一致、不進安裝檔）。
 - 實機：上表；以隔離實例（`--runtime=e2e-…`，自己的 userData 與 Terminal Server）執行，不碰使用者正在用的 BAT。
+- P4 單元測試（T0993）：`electron/__tests__/agy-tower-p4.test.ts`（選單紀錄的開關與 codex / claude 不開、agy 塔台的 Esc 交接含 `menu_open` / 非契約 2 / 權限詢問不送、`agentMenuReady` 與 `--set-role` 回答、OSC `done` 訊息卡一回合一張與 🔴 其他分頁不解碼不記日誌、解碼與去重、啟動參數與 Git Bash 前綴、H-2 標題、H-3 提示鍵）、`electron/__tests__/bat-terminal-set-role.test.ts`〈agent-menu line〉（位置、沒有 `none`、舊呼叫不變）、`src/components/__tests__/agy-tower-entry-t0993.test.tsx`（選單順序兩條分支、停用、點擊、三語系、WorkspaceView 接線 source guard、待辦標頭的 agy 提示）；`electron/__tests__/agy-tab-p2.test.ts` 的通知保護測試改成 P4 的行為（送一次 Esc）。

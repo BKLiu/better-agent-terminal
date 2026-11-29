@@ -472,6 +472,8 @@
     "terminalLabel": "終端",
     "openClaudeAsTower": "以塔台開啟 Claude",
     "openClaudeAsTowerHint": "開啟 Claude CLI 分頁，session 名稱為「<工作區> · Tower」（ListAgents 會顯示），啟動時自動帶入 /control-tower；接續中斷的 session 時不帶。塔台角色仍由 Control Tower 啟動時宣告。",
+    "openAgyAsTower": "以塔台開啟 Antigravity",
+    "openAgyAsTowerHint": "開啟 Antigravity CLI 分頁，啟動時以 -i \"/control-tower\" 自動帶入；接續對話時不帶。塔台角色仍由 Control Tower 啟動時宣告。",
     "addMenuRecommended": "推薦",
     "expandThumbnails": "展開縮圖",
     "collapsePanel": "收合面板",
