@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T0997
 title: "修 BUG-241：e2e `t0787-notify-into-blocked-tower.spec.ts` ⑤ 的日誌斷言排除 T0964 的 `draft set` 診斷行（只改 spec）"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: XS
 created_at: "2026-11-29T17:07:58+08:00"
-updated_at: "2026-11-29T17:07:58+08:00"
+updated_at: "2026-11-29T17:10:16+08:00"
+started_at: "2026-11-29T17:10:16+08:00"
 target_version: "`0.8.1-pre.7`（PLAN-071 批次）"
 depends_on: []
 related:
