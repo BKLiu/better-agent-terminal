@@ -16,6 +16,7 @@ session_ids:
   - "63368ca4-7c65-4480-9b03-79261a7d5029"
 target_version: "`0.8.1-pre.7`（與 PLAN-071 P1～P3、T0989 同版）"
 depends_on: [T0989]
+waiting_user: "U-97"
 related:
   - "使用者更正（D550）：「終端仍放第一項：1. 終端 ▸ 2. 以塔台開啟 Claude〔推薦〕」；T0989（`main` `7e8b292c`，D547～D549）"
 affects_files:
