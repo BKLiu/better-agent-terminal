@@ -650,6 +650,14 @@
 
 ---
 
+### D531 2026-11-29 13:57 — A-29 完成：agy 已登入
+
+- **證據**：使用者截圖：Git Bash 分頁執行 `"$LOCALAPPDATA/agy/bin/agy.exe"` 後顯示 Antigravity CLI 1.5.20 已登入（Google AI Pro）。前兩次失敗是塔台給了 PowerShell 寫法（`&`、`$env:`），分頁是 Git Bash。
+- **處置**：A-29 從 `user_actions` 移除；以跨 session 訊息通知 T0985 Worker 可開始需登入的實測。
+- **相關**：T0985 / D530
+
+---
+
 ### D530 2026-11-29 13:53 — U-84：A → 使用者登入 agy 供 T0985 實測
 
 - **背景**：T0985 Q-1（`q-d731c82d-…`，BAT 通道）：agy 1.5.20 已裝在使用者層；OSC 狀態序列、hooks payload、MCP 子程序是否繼承 `BAT_*`、`/ct-exec` 呼叫字串、resume、用量訊息需登入才能測。涉及使用者帳號 → 升級給使用者（U-84，`worker-question`）。
