@@ -13,7 +13,7 @@ export interface AgentPreset {
   suggested?: boolean; // 標記為推薦選項
 }
 
-export type AgentPresetId = 'claude-code' | 'claude-code-worktree' | 'claude-cli' | 'claude-cli-worktree' | 'gemini-cli' | 'codex-agent' | 'codex-agent-worktree' | 'codex-cli' | 'copilot-cli' | 'none' | (string & {});
+export type AgentPresetId = 'claude-code' | 'claude-code-worktree' | 'claude-cli' | 'claude-cli-worktree' | 'gemini-cli' | 'antigravity-cli' | 'codex-agent' | 'codex-agent-worktree' | 'codex-cli' | 'copilot-cli' | 'none' | (string & {});
 
 export const AGENT_PRESETS: AgentPreset[] = [
   {
@@ -50,6 +50,15 @@ export const AGENT_PRESETS: AgentPreset[] = [
     icon: '◇', 
     color: '#4285f4', 
     command: 'gemini' 
+  },
+  {
+    // PLAN-071 P1 / T0986: Google Antigravity CLI. Not `gemini-cli` (agy has no `--yolo`;
+    // an unknown flag makes it exit 2). Launch flags: `agentRegistry.buildLaunchCommand`.
+    id: 'antigravity-cli',
+    name: 'Antigravity CLI',
+    icon: '▲',
+    color: '#1a73e8',
+    command: 'agy',
   },
   {
     id: 'codex-agent',

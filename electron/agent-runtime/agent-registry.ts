@@ -32,6 +32,9 @@ const CLAUDE_SDK_CAPABILITIES: AgentCapabilities = {
   canShowSubtasks: true,
 }
 
+/** T0986: the values of agy's `--mode` (agy 1.5.20 `--help`); another value is never passed. */
+export const ANTIGRAVITY_MODES = ['accept-edits', 'auto', 'plan'] as const
+
 // ── Built-in Agent Definitions ─────────────────────────────────────
 const BUILTIN_DEFINITIONS: AgentDefinition[] = [
   {
@@ -205,6 +208,51 @@ const BUILTIN_DEFINITIONS: AgentDefinition[] = [
       {
         key: 'yolo',
         label: 'YOLO Mode (auto-approve)',
+        type: 'boolean',
+        defaultValue: false,
+      },
+    ],
+  },
+  {
+    // PLAN-071 P1 / T0986: Google Antigravity CLI (`agy`). Its own preset: `gemini-cli` stays as it
+    // is. agy exits 2 on any flag it does not know and has no `--yolo` / `--name`, so the launch
+    // options map only to flags agy 1.5.20 has (`ANTIGRAVITY_MODES`, `buildLaunchCommand` below).
+    id: 'antigravity-cli',
+    name: 'Antigravity CLI',
+    icon: '▲',
+    color: '#1a73e8',
+    providerId: 'antigravity-cli',
+    providerMode: 'terminal-driven',
+    defaultCommand: 'agy',
+    supportsWorktree: false,
+    supportsStructuredEvents: false,
+    supportsImages: false,
+    supportsResume: false,
+    supportsModelSelection: false,
+    supportsApprovalFlow: false,
+    supportsSandbox: true,
+    supportsYolo: true,
+    launchOptions: [
+      {
+        key: 'mode',
+        label: 'Mode',
+        type: 'select',
+        options: [
+          { value: 'auto', label: 'Auto (default)' },
+          { value: 'accept-edits', label: 'Accept edits' },
+          { value: 'plan', label: 'Plan (read-only)' },
+        ],
+        defaultValue: 'auto',
+      },
+      {
+        key: 'sandbox',
+        label: 'Sandbox',
+        type: 'boolean',
+        defaultValue: false,
+      },
+      {
+        key: 'yolo',
+        label: 'YOLO Mode (skip all permission prompts)',
         type: 'boolean',
         defaultValue: false,
       },
@@ -471,6 +519,17 @@ class AgentRegistry {
           }
           if (opt.key === 'yolo' && (val === true || val === 'true')) {
             parts.push('--yolo')
+          }
+        } else if (definitionId === 'antigravity-cli') {
+          // T0986: only flags agy has — anything else makes it exit 2
+          if (opt.key === 'mode' && typeof val === 'string' && (ANTIGRAVITY_MODES as readonly string[]).includes(val)) {
+            parts.push('--mode', val)
+          }
+          if (opt.key === 'sandbox' && (val === true || val === 'true')) {
+            parts.push('--sandbox')
+          }
+          if (opt.key === 'yolo' && (val === true || val === 'true')) {
+            parts.push('--dangerously-skip-permissions')
           }
         }
       }

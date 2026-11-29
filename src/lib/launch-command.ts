@@ -61,10 +61,29 @@ export async function writeLaunchCommandNow(id: string, data: string, api: Launc
 }
 
 /**
+ * T0986: one renderer-wide observer of the launch commands `sendLaunchCommand` sends (the agy
+ * not-found hint, `src/lib/agy-install-hint.ts`). It only reads: the command, its delay and its
+ * write path are the same with or without it, and a throwing observer changes nothing. The host
+ * never sets one (this module stays without imports).
+ */
+export type LaunchCommandObserver = (id: string, data: string) => void
+let launchCommandObserver: LaunchCommandObserver | null = null
+
+/** Sets (or, with null, removes) the launch command observer. */
+export function setLaunchCommandObserver(observer: LaunchCommandObserver | null): void {
+  launchCommandObserver = observer
+}
+
+/**
  * The launch command `data` (with its `\r`) of tab `id`, `LAUNCH_COMMAND_DELAY_MS` from now — the
  * `setTimeout(() => pty.write(id, data), 500)` of before, through the host's input hold.
  */
 export function sendLaunchCommand(id: string, data: string, api?: LaunchCommandApi): void {
+  try {
+    launchCommandObserver?.(id, data)
+  } catch {
+    // T0986: an observer never affects the launch
+  }
   setTimeout(() => {
     void writeLaunchCommandNow(id, data, api ?? ptyApi()).catch(() => undefined)
   }, LAUNCH_COMMAND_DELAY_MS)

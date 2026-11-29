@@ -403,8 +403,18 @@ export function normalizeAgentAlias(agent: string, isKnownAgent: (agentId: strin
   if (!/^[a-z0-9][a-z0-9._-]*$/.test(lower)) return agent
   if (isKnownAgent(lower)) return lower
   if (isKnownAgent(`${lower}-cli`)) return `${lower}-cli`
+  const alias = AGENT_COMMAND_ALIASES[lower]
+  if (alias && isKnownAgent(alias)) return alias
   return agent
 }
+
+/**
+ * T0986: shorthands that are not `<id>` / `<id>-cli` — a CLI's command name (`agy` = Antigravity CLI;
+ * `antigravity` already resolves through the `-cli` rule above).
+ */
+const AGENT_COMMAND_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  agy: 'antigravity-cli',
+})
 
 /** T0527: the `customEnv.CT_MODE` the helper injects for `--mode yolo`. */
 function isYoloDispatch(customEnv?: Record<string, string>): boolean {

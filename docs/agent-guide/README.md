@@ -4,6 +4,7 @@
 
 | 檔案 | 主題 | 對應 CLAUDE.md 小節 |
 |---|---|---|
+| [antigravity-cli.md](antigravity-cli.md) | Antigravity CLI（`agy`）分頁 preset `antigravity-cli`：顯示名、只對應 agy 真有旗標的 launch options、`--agent agy` / `antigravity`、外部分頁標題、找不到 agy 時的官方安裝指令 toast（啟動命令觀察者、錯誤訊息樣式、時間窗）、agy 讀 `AGENTS.md` / `GEMINI.md` 不讀 `CLAUDE.md`、實機紀錄（滑鼠追蹤、右鍵、滾輪、⏻、BAT 重開）、已知限制、PLAN-071 P2～P4 | Antigravity CLI（agy）分頁（PLAN-071 P1 / T0986） |
 | [bat-mcp-shim.md](bat-mcp-shim.md) | BAT MCP shim（`scripts/bat-mcp.mjs`）與 claude / codex 注入 | BAT MCP shim（PLAN-047 M1 / T0584） |
 | [blocked-state.md](blocked-state.md) | blocked 狀態偵測（claude hooks、`terminal:report-hook`、`scripts/bat-hook.mjs`） | blocked 狀態偵測（PLAN-047 M1b / T0590） |
 | [build-toolchain.md](build-toolchain.md) | Vite 7 toolchain、electron-builder 26 migration notes | Build Toolchain |
