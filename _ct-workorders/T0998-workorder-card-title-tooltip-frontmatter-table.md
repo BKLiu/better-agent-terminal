@@ -66,6 +66,7 @@ memory_overrides:
 - [ ] `npm run test:unit` head 第一次全綠；`npx vite build` exit 0；`npm run typecheck` = 0
 - [ ] 隔離實機紀錄；〈相關通過案例〉
 - [ ] （執行中 #1）「臭蟲」「待辦池」頁籤同樣有標題 tooltip＋精簡 YAML 表格
+- [ ] （執行中 #2）「決策」頁籤標題 tooltip（不加表格）
 
 ## 塔台補充（執行中 #1）
 
@@ -84,6 +85,18 @@ memory_overrides:
 
 **範圍與驗收**：`affects_files` 已含 `src/components/`（涵蓋兩個新檔）；驗收加最後一項（上方清單）。
 **已完成部分**：若已實作「列出全部欄位 / 長欄位收合」，改成精簡欄位清單；其餘已完成的不必重做。
+
+## 塔台補充（執行中 #2）
+
+**時間**：2026-11-29T17:20:09+08:00
+**補充內容**：
+> 使用者 2026-11-29：「決策則只加 Tooltip」（D570）。
+
+**新指示**：
+> 指揮塔「決策」頁籤（`src/components/DecisionsView.tsx`）的每一筆決策標題，滑過時顯示完整標題（編號＋完整標題），沿用 T0998 的 tooltip 做法（同一處實作）。🔴 決策**不加**展開表格（決策沒有 YAML frontmatter）；其他行為不變。測試加一條決策 tooltip。
+
+**範圍與驗收**：`affects_files` 已含 `src/components/`；驗收加「決策頁籤標題 tooltip」。
+**已完成部分**：不影響。
 
 ---
 
