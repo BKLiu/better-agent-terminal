@@ -215,6 +215,53 @@
   min-width: 60px;
 }
 
+/* T0998: short frontmatter table in an expanded card (工單 / 臭蟲 / 待辦池) */
+.ct-fm-summary {
+  margin: 6px 0 2px;
+  cursor: auto;
+}
+
+.ct-fm-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+.ct-fm-table th,
+.ct-fm-table td {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  vertical-align: top;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ct-fm-table thead th {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.ct-fm-table .ct-fm-key {
+  width: 34%;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.ct-fm-table .ct-fm-value {
+  font-family: var(--font-mono);
+  user-select: text;
+}
+
+.ct-fm-hint {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
 /* Action buttons row */
 .ct-order-actions {
   display: flex;

@@ -10,6 +10,11 @@ import {
 } from '../types/bug-tracker'
 import { BugWorkflowIndicator } from './BugWorkflowIndicator'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
+import { CtFrontmatterTable } from './CtFrontmatterTable'
+import { ctItemTooltip, parseCtFrontmatterObject } from '../lib/ct-frontmatter-summary'
+
+/** T0998: the card's own 建立 row already shows `created_at`. */
+const CREATED_SHOWN: ReadonlySet<string> = new Set(['created_at'])
 
 interface BugTrackerViewProps {
   bugs: BugEntry[]
@@ -140,7 +145,7 @@ export function BugTrackerView({ bugs, loading, ctDirPath, showArchived, onShowA
             onClick={() => handleToggle(bug)}
           >
             {/* Row header */}
-            <div className="ct-bug-header">
+            <div className="ct-bug-header" title={ctItemTooltip(bug.id, bug.title)}>
               <span className="ct-bug-id">{bug.id}</span>
               <span className="ct-bug-title">{bug.title}</span>
               <span className={`ct-severity-badge ${bugSeverityColor(bug.severity)}`}>
@@ -173,6 +178,14 @@ export function BugTrackerView({ bugs, loading, ctDirPath, showArchived, onShowA
                     </span>
                   )}
                 </div>
+
+                {detailCache[bug.id] !== undefined && (
+                  <CtFrontmatterTable
+                    frontmatter={parseCtFrontmatterObject(detailCache[bug.id], 'bug')}
+                    kind="bug"
+                    skipKeys={bug.reportedAt ? CREATED_SHOWN : undefined}
+                  />
+                )}
 
                 <BugWorkflowIndicator
                   status={bug.status}

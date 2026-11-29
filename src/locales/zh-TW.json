@@ -785,6 +785,11 @@
     "size": "規模",
     "risk": "風險",
     "subproject": "子專案",
+    "frontmatter": {
+      "field": "欄位",
+      "value": "值",
+      "viewFileHint": "完整內容請按〔📄 瀏覽檔案〕"
+    },
     "tab": {
       "sprint": "總覽",
       "orders": "工單",

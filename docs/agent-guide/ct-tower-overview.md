@@ -141,6 +141,14 @@ todo:                                     # 選填，字串陣列，顯示前 5 
 
 - channel 分類：`PROXIED_CHANNELS`、`PATH_FREE_CHANNELS`（無參數）、`SERVER_PATH_RESULT_CHANNELS`（回傳的檔案路徑只供顯示，維持 server 形式）。
 
+## 卡片標題 tooltip 與 YAML 表格（T0998，D568 / D569 / D570）
+
+- 標題 tooltip：「工單」「臭蟲」「待辦池」「決策」四個頁籤的卡片標頭（`.ct-order-header` / `.ct-bug-header` / `.ct-backlog-header` / `.ct-decision-header`）以原生 `title` 屬性顯示「編號＋完整標題」，標題文字照舊以 CSS 截斷；讀不到的工單顯示完整的讀取錯誤。文字唯一實作 `ctItemTooltip`（`src/lib/ct-frontmatter-summary.ts`）。
+- YAML 表格：「工單」「臭蟲」「待辦池」展開後以兩欄表格（欄位 / 值，元件 `CtFrontmatterTable`）只列重點欄位；🔴 欄位清單只在 `CT_FRONTMATTER_SUMMARY_KEYS`（同檔）改。工單：`id`、`status`、`type`、`priority`、`sizing`、`created_at`、`started_at`、`completed_at`、`target_version`、`depends_on`、`isolation`、`renew_count`；臭蟲：`id`、`status`、`severity`、`created_at`、`updated_at`、`impact`、`links.discovered_in`；待辦池：`id`、`status`、`priority`、`created_at`、`updated_at`。frontmatter 沒有的欄位不列；卡片自己已有的列（工單的 建立 / 開始 / 規模，臭蟲 / 待辦池的 建立）不重複。完整內容由既有〔瀏覽檔案〕查看（工單表格下方一行提示）。決策沒有 frontmatter，只有 tooltip。
+- 值：空值（null、空字串、`[]`、`{}`）顯示 `—`；陣列一行以 `, ` 連接；物件 `k: v; k2: v2`；換行折成空白；超過 `CT_FRONTMATTER_VALUE_MAX_CHARS` = 120 字截斷加 `…`，滑過儲存格顯示全文；欄寬不足時 CSS 再以 `…` 截斷。🔴 一律 React 文字節點（不解譯 HTML / Markdown）。
+- 資料來源（🔴 不新增 IPC / 讀檔 channel）：工單沿用既有讀檔，`parseWorkOrder` 的 frontmatter 路徑把解析後的物件放在 `WorkOrder.frontmatter`；臭蟲 / 待辦池用展開時既有的 `fs.readFile`（`detailCache`）內容，以 `parseCtFrontmatterObject` 解析（`parseFrontmatterYaml`，`schema_kind` 不符或解析失敗 → 不顯示表格）。legacy 檔（沒有 frontmatter）不顯示表格，其他照舊。
+- 表格內的點擊不收合卡片（可選取文字）；按鈕、篩選、計數、臭蟲 / 待辦池展開後的 Markdown 內容不變。
+
 ## 已知限制
 
 - global / 預設兩層不監看：在 BAT 外改 global config 或升級 CT 後，要切回總覽或按 ↻ 才會更新。
@@ -151,4 +159,5 @@ todo:                                     # 選填，字串陣列，顯示前 5 
 ## 驗證清單
 
 - 單元測試：`src/lib/__tests__/ct-tower-overview.test.ts`（摘要有 / 無 / 壞掉、`summary_version` 2、各種不合格的版本與 kind、最後更新 fallback、預設表、config 平 / 巢狀 / 壞掉、三層缺任一層、只在上層出現的鍵、工單分類、無 `status` 的工單檔；T0702：BMad-Guide `T0098` / `T0099-audit-report` 檔頭原文、引用區塊各寫法、報告檔仍 `UNKNOWN`、表頭搶先匹配、`PAUSED`、`TODO` 別名與 drift）；`src/components/__tests__/tower-overview.test.tsx`（畫面各狀態、R4 計數與同編號去重、T0702 計數 / 徽章 / 按鈕 / 總覽列出、R2 來源與被覆蓋值、遠端不支援、R3 sprint 區塊、R5 監看觸發更新與可見 / 重新整理重讀）；`electron/__tests__/ct-config-sources.test.ts`（候選順序、新路徑優先、過大檔案、註冊；T0711 `installs`）；T0711 兩種安裝並存的提示：`ct-tower-overview.test.ts` 的 `dualInstallNotices`、`tower-overview.test.tsx` 的「CT installed both as a zip and as a plugin」；`electron/remote/__tests__/path-aware-channels-coverage.test.ts`、`headless-parity.test.ts`（channel 分類與 headless 註冊）。
+- T0998：`src/lib/__tests__/ct-frontmatter-summary.test.ts`（欄位清單與順序、空值 / 陣列 / 物件 / 數字、截斷與全文、點號欄位、`skipKeys`、Date、非物件、`parseCtFrontmatterObject` 失敗與 kind 不符、tooltip 文字）；`src/components/__tests__/ct-card-tooltip-frontmatter-t0998.test.tsx`（四個頁籤的 tooltip、三個頁籤的表格、HTML 不解譯、解析失敗不顯示表格、表格內點擊不收合、既有按鈕仍在、決策沒有表格）。
 - 實機（T0701 以隔離實例執行，見工單回報區）：BAT 工作區（沒有摘要）、BMad-Guide（有摘要、沒有 sprint-status.yaml）、scratchpad 工作區（摘要 + 巢狀 config）；外部改 `_tower-config.yaml` / 摘要 `todo` → 不按按鈕約 0.6 s 內更新 → 改回原值，`git diff` 乾淨。

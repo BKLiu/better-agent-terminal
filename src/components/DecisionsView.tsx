@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type DecisionEntry } from '../types/decision-log'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
+import { ctItemTooltip } from '../lib/ct-frontmatter-summary'
 
 interface DecisionsViewProps {
   decisions: DecisionEntry[]
@@ -109,7 +110,7 @@ export function DecisionsView({ decisions, loading, rawContent = '', ctDirPath, 
             onClick={() => setExpandedId(prev => prev === decision.id ? null : decision.id)}
           >
             {/* Row header */}
-            <div className="ct-decision-header">
+            <div className="ct-decision-header" title={ctItemTooltip(decision.id, decision.title)}>
               <span className="ct-decision-id">{decision.id}</span>
               <span className="ct-decision-date">{decision.date}</span>
               <span className="ct-decision-title">{decision.title}</span>
