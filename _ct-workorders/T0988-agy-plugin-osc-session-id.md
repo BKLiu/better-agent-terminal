@@ -4,13 +4,16 @@ schema_kind: workorder
 id: T0988
 title: "PLAN-071 P2：agy 的 BAT plugin（MCP＋hooks）、OSC 7501 狀態偵測與啟動確認、runtime 中立 session id（`agentKind` / `agentSessionId`）、`hooks:` 行、resume——照 BAT ↔ CT 契約 H-1 / H-3 / H-4 (a)(b) / H-5"
 type: feature
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-29T15:10:12+08:00"
-updated_at: "2026-11-29T16:05:40+08:00"
+updated_at: "2026-11-29T16:26:18+08:00"
 started_at: "2026-11-29T15:11:25+08:00"
+completed_at: "2026-11-29T16:26:18+08:00"
+session_ids:
+  - "5e9455f4-6826-4610-8184-ddb3c860171a"
 target_version: "`0.8.1-pre.7`（與 P1 T0986、P3 同版發，發版前與使用者確認）"
 depends_on: [T0986]
 related:
@@ -112,4 +115,144 @@ P1（T0986）讓 BAT 能開 agy 分頁。P2 讓 BAT 看得懂 agy：等待使用
 - **是否阻擋後續步驟**：只阻擋實機第二部分；其他都已完成。
 - **塔台答覆 Q-1**：A（使用者 U-98：A，D555）。使用者親自執行 `agy-onboard.ps1` 走完首次啟動畫面（不送訊息、`/quit`）；完成後塔台以跨 session 訊息通知，或看 `agy-runs.txt` 的 "onboarding by the user" 行確認，再跑實機第二部分（只在隔離 headless BAT＋隔離 home，每輪最多一則簡短訊息，列執行時間，keyring 前後記 LastWritten）。收單前使用者仍未完成 → 第二部分標未實測、留給聯合驗收，不再提問。（經 BAT 通道 `q-d731c82d-…` 答覆，16:05 收到）
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE（驗收 7 項都完成；隔離實機兩部分都跑完）
+- **session_id**：5e9455f4-6826-4610-8184-ddb3c860171a
+- **branch**：`ct/T0988`
+- **base_sha**：`b111d6788b7de8d2f85c52caa07e38bd74a846ef`
+- **validated_sha**：`590e2cfd9190655dbd6050d603da8eabbde76265`
+- **head_sha**：`590e2cfd9190655dbd6050d603da8eabbde76265`（= validated_sha）
+- **commit**：`4d6cac65`（主體）、`590e2cfd`（實機發現的兩點修正＋實機紀錄）；工單檔另在主 checkout 提交。未 push。
+- **落點檢查**：PASS。C-0 `repo: better-agent-terminal` = `basename "$CT_HOME"` `better-agent-terminal`；C-1 工單在 `$CT_HOME/_ct-workorders/`；C-3 `affects_files` 前 5 項（`plugins/`、`scripts/bat-hook.mjs`、`scripts/bat-terminal.mjs`、`scripts/bat-mcp.mjs`、`src/lib/codex-terminal-state.ts`）都存在；C-2 無 `branch` 欄位。`CT_HOME` = 主 checkout、`CT_WORKTREE_BRANCH` = `ct/T0988`、`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）。
+- **相依**：worktree 依專案慣例 `npm ci`（exit 0）。
+
+### 結論摘要
+
+1. H-1 / H-3 / H-4 (a)(b) / H-5 照 T0987〈介面契約〉與回覆檔實作；claude / codex 的輸出、欄位、exit code、命令列不變（只增鍵、只增代號、只增 agy 分支）。
+2. BAT agy plugin `plugins/bat-agy/`（`plugin.json`、`hooks.json`、`mcp_config.json`、`scripts/bat-agy-launcher.mjs`）：只註冊 `SessionStart` / `PreInvocation` / `Stop`，launcher 在 `BAT_*` 不齊時靜默 exit 0，hook 一律不輸出，MCP 設定不寫 `env` / 權杖；`agy plugin validate --strict` 通過；README 新增「BAT agy plugin」一節（安裝 `agy plugin install <repo>/plugins/bat-agy`，實測）。
+3. 隔離實機（隔離 headless BAT＋隔離 agy 家目錄，使用者自己走完首次啟動畫面）：`osc` 啟動判定、`permission` / `question` / 打字不清除 / OSC 才清、plugin `SessionStart` → `agentSessionId`、`hooks: none (agy-plugin-missing)` → `ok (plugin, set 1)`、`bat_whoami` 經 MCP、`--conversation=<id>` resume 都成立。
+4. 實機發現兩點並已修（`590e2cfd`，需塔台轉告 CT，見〈給塔台／CT 的事實〉）：① agy 以 `--conversation=<id>` 恢復時**不跑 `SessionStart`**，所以 `PreInvocation` 也帶 `conversationId`；② 使用者按 Esc 取消的回合**不跑 `Stop` hook**，agy 的回合計數改由 OSC `idle` / `clear` 也結束。
+
+### 介面實作對照（H-1 / H-3 / H-4 (a)(b) / H-5）
+
+| 項目 | 實作（唯一位置） | 契約字串 / 欄位 |
+|---|---|---|
+| H-4 (a) OSC 對應 | `parseProgramStatusPayload`（`src/lib/codex-terminal-state.ts`）；`PROGRAM_STATUS_APPS` 加 `antigravity` | 只限 `app=antigravity`：`kind=permission` → `permission`、`kind=question` → `question`、其他 / 沒有 → `input`，`source: osc`；codex / claude 一律 `input`（測試守住） |
+| H-4 (b) 清除 | `TerminalBlockedTracker.blockedByOsc`（`clearForUserInput` / `clearForMousePress` / `closeQuestionMenu`） | 只由 OSC、PTY 結束、recovery；使用者輸入 / 滑鼠不清除 |
+| P2 不送選單 Esc | `NotifyHoldController.questionFromOsc`（`considerMenuEsc`、`menuEscPreview`） | agy 的 OSC `question`：回答保留到選單關閉 |
+| H-5 Windows env | `agyOscEnv`，經 `PtyManager.buildPtyEnv()`（在 `customEnv` 之前，使用者的值優先） | `AGY_CLI_OSC7501=on`，只限 `antigravity-cli`＋win32 主機 |
+| H-5 版本判定 | `createAgyOscVersionCheck`（`electron/agy-osc-version.ts`，`execFile` + 5 s、路徑 + mtime 快取、探測時 `AGY_CLI_DISABLE_AUTO_UPDATE=true`）；使用者分頁 `PtyManager.create` → `PtyManagerDeps.agyWritesOsc`，派工 `createAgentPromptCommandBuilder` 的 `agyWritesOsc` dep；main / headless 接線 | `>= 1.4.0` → `osc`；確認不到 → `none` → `started: unknown`（helper 字串不變） |
+| H-1 欄位 | `agentKindOfPreset` / `agentSessionIdOf`（`src/lib/agent-kind.ts`）；`terminal-query-handlers.ts` `agentSessionOf` | `agentKind`、`agentSessionId`（claude = `claudeSessionId` 同值；antigravity = plugin 的 `conversationId`；codex null）；towers 只 `agentKind`；結束紀錄 `ExitedPtyRecord.agySessionId` |
+| H-1 plugin 回報 | `bat-hook.mjs` `AGY_HOOK_EVENTS` / `agyHookReport`；`terminal:report-hook` 的 `agyReport`；`TerminalBlockedTracker.reportAgyHook` | `origin: 'agy-plugin'`、`set`（`--agy-hook-list`）；只收 `antigravity-cli` 分頁（其他回 `result: 'ignored'`）；agy 分頁收到的 claude 回報回 `ignored`；不碰 `blocked` / `blockedDetection` / `agentStarted` / 回合；`claudeSessionId` 不放 agy 值 |
+| H-1 持久化 | `ClaudeSessionPersistence`（`claude-sessions.json` 項目 `kind: 'antigravity'`）、`PtyManager.restoreAgySessionId` | 沒有 kind = claude（舊檔照讀），其他 kind 略過；headless 不持久化；日誌只記前 8 碼 |
+| H-3 `hooks:` 行 | `computeHooksStatus`（`electron/claude-hooks-status.ts`，`BAT_AGY_HOOK_SET` = 1）、`HOOKS_NONE_REASONS` 加 `agy-plugin-missing`（`src/lib/hooks-status.ts`）、helper 複本（`scripts/bat-terminal.mjs`） | `  hooks: ok (plugin, set <n>)` / `  hooks: ok (plugin, set <n>, plugin-outdated)` / `  hooks: none (agy-plugin-missing)`；提示文字依 runtime（`hooksStatusHint`、`hooksHelpUrl` → README `#bat-agy-plugin`）；claude 文字不變 |
+| resume | `agyResumeArgs`（`src/lib/agy-resume-args.ts`）；`interrupted-agents.ts`（`agySessionId`、`isAgyCliAgent`）；builder 允許 `antigravity-cli` 的 resume；renderer 對話框 | 有 id → `--conversation=<id>`，沒有 → `-c`，自訂參數已選對話 → 不加；不自動 resume、不猜 id |
+| MCP 說明 | `scripts/bat-mcp.mjs` 三個 tool 的 description | 整包轉出，只更新說明 |
+
+### 變更檔案
+
+- 新增（11）：`electron/agy-osc-version.ts`、`src/lib/agent-kind.ts`、`src/lib/agy-resume-args.ts`、`plugins/bat-agy/{plugin.json,hooks.json,mcp_config.json,scripts/bat-agy-launcher.mjs}`、測試 `electron/__tests__/agy-osc-version.test.ts`、`electron/__tests__/agy-tab-p2.test.ts`、`src/lib/__tests__/agy-p2-pure.test.ts`、`scripts/__tests__/bat-agy-plugin.test.mjs`。
+- 修改（38）：`src/lib/codex-terminal-state.ts`、`src/lib/hooks-status.ts`、`electron/{terminal-blocked-state,pty-manager,terminal-query-handlers,claude-hooks-status,claude-session-name-record,interrupted-agents,notify-hold,terminal-command-handlers,main}.ts`、`electron/remote/headless-entry.ts`、`scripts/{bat-hook,bat-mcp,bat-terminal}.mjs`、`src/components/InterruptedAgentsDialog.tsx`、`src/components/inbox/InboxHooksHint.tsx`、`src/stores/interrupted-agents-store.ts`、三個語系檔、文件（README、CLAUDE.md、`docs/agent-guide/{antigravity-cli,blocked-state,worker-launch-confirmation,claude-session-name,tower-inbox}.md`）、既有測試 11 檔（見〈既有測試的修改〉）。合計 49 檔、+2156 / −91。
+
+### 驗證
+
+| 關卡 | 結果 |
+|---|---|
+| `npm run test:unit`（HEAD `590e2cfd` 第一次完整執行） | **PASS**：542 檔通過 / 3 檔略過；9774 passed / 42 skipped / 0 failed |
+| `npm run typecheck` | **0** |
+| `npm run typecheck:electron` | **0** |
+| `npx vite build` | **exit 0** |
+| `npm run test:legacy` | 未跑：沒有改到 `tests/` 收的檔（工單條件「若改到才跑」） |
+| 新測試涵蓋 | OSC 對應表（agy 三種 kind、codex / claude 不變）、`AGY_CLI_OSC7501` 只給 Windows agy 分頁、版本門檻與 `none` 降級、`agentKind` / `agentSessionId` 三種 runtime＋towers 不給 id＋結束紀錄＋持久化舊檔相容、`hooks:` 三種值與舊 claude 代號不變、launcher 靜默、hook 不輸出、`agyResumeArgs`、plugin 回報只收 agy 分頁、通知保護不送 Esc、builder resume、接線 source guard |
+
+### 既有測試的修改（契約要求的增鍵，斷言沒有放寬）
+
+- 對 `whoami` / `list` / `get-state` 回傳做完整比對（`toEqual`）的 8 處補上 `agentKind` / `agentSessionId`（towers 列補 `agentKind`、keys 清單加 `agentKind`），比照 T0642 / T0903 / T0910 加鍵時的做法：`codex-osc-state.test.ts`、`terminal-blocked-state.test.ts`、`tower-questions.test.ts`、`terminal-query-handlers.test.ts`（3 處）、`terminal-list-towers.test.ts`（2 處）、`headless-terminal-query-e2e.test.ts`。
+- `claude-hooks-status.test.ts`：列舉全部代號的清單加 `agy-plugin-missing`（H-3 新代號）。`codex-terminal-state.test.ts`：`PROGRAM_STATUS_APPS` 加 `antigravity`（H-4）。
+- `antigravity-cli-preset.test.ts`：P1 的範圍柵欄「`interrupted-agents.ts` 不得提到 antigravity（P2）」改成「有 `agyResumeArgs`」（resume 是本單範圍 ⑦）；`bat-mcp-launch.ts` 不提 antigravity 的斷言保留。
+- `agent-prompt-command.test.ts`：`Required<AgentPromptCommandDeps>` fixture 補 `agyWritesOsc`（型別要求）。
+- 🔴 `bat-mcp-launch.test.ts` source guard 等未動；`codex-osc-state.test.ts` 的 `this.codexStates.scan(id, data)` source guard 也未動（PtyManager 照舊呼叫它，`scan()` 多回 `events`）。
+
+### 隔離實機（Windows、agy 1.5.20；隔離 headless BAT＋隔離 agy 家目錄）
+
+- 隔離：每次 agy 都以 `USERPROFILE` / `HOME` / `HOMEDRIVE` / `HOMEPATH` 轉到 `<scratchpad>\agy-home`，另設 `GIT_CONFIG_GLOBAL`、`CLAUDE_CONFIG_DIR`、`--log-file <scratchpad>`、`AGY_CLI_DISABLE_AUTO_UPDATE=true`；不轉 `APPDATA`。BAT 端是 in-process headless server（dataDir 暫存目錄），🔴 沒有碰使用者正在用的 BAT 與它的 userData；headless 的 `agy --version` 探測也在隔離 env 下執行。首次啟動畫面（主題、服務條款／隱私權、資料夾信任）由使用者自己走完（Q-1 = A）。
+- keyring `gemini:antigravity` LastWritten（只記時間）：開始前 14:53:38 → 使用者 onboarding 後 16:09:24（使用者那次啟動 agy 時改寫）→ 我的第二部分前後 16:10:35 / 16:22:24 都是 16:09:24（我的執行沒有改到）。
+- 配額：模型訊息共 7 則簡短訊息（live2 3 則、live3 第一次 2 則、live3 修正後 2 則；每輪最多一則）；live2 第一次執行因 pwsh 引號錯誤 agy 沒啟動，打進去的字落到 shell，沒有送給模型。
+- agy log（含帳號 email）收尾時未讀內容即刪除；隔離家目錄 `<scratchpad>\agy-home` 保留（已裝 plugin、已走完首次啟動，可供聯合驗收）。
+
+| 驗收項（工單〈實機〉） | 結果 |
+|---|---|
+| plugin 安裝在隔離 home | ✅ `agy plugin install` 成功；`agy plugin list` = `bat-agy (enabled, 1.0.0)`、1 MCP server、1 hook |
+| `bat_whoami`（`agentKind: antigravity`、`agentSessionId` 有值） | ✅ 查詢：`agentKind: antigravity`、`agentSessionId` 有值、`claudeSessionId: null`；MCP：agy 呼叫 `bat_whoami` 成功（工具核准「允許一次」後，log `tool-call` ok）、回答 `antigravity` |
+| 權限詢問 → `blocked`（`permission`）、Esc → 清除 | ✅（`node -e` 與 MCP 工具核准都是 `permission`；打字不清除；Esc 後 OSC `idle` 清除） |
+| `ask_question` → `question` | ✅（Esc → OSC `working` → 清除）；首次啟動主題選單也是 `question` |
+| `--wait-started` 回 `started` | ⚠️ helper 的 `--wait-started` 只在派工時用，agy 派工是 P3（現在組不出能跑的命令）→ helper 本身未實測；底層 `agentStarted` 已實測：探測成功 → 啟動即 `osc`、`false`，第一個序列 → `true` |
+| BAT 未開時（`BAT_*` 不齊）agy 照常、launcher 靜默 | ✅ 使用者在已裝 plugin 的隔離家目錄、移除 `BAT_*` 的環境走完首次啟動，agy 照常；單元測試以實際行程驗證 exit 0、stdout / stderr 空 |
+| `--set-role --bat-contract 2` → `hooks: ok (plugin, set 1)`／沒裝時 `none (agy-plugin-missing)` | ✅ 沒有 plugin 回報時 `none (agy-plugin-missing)`（等 2 s）；回報後 `ok`（`origin: plugin`、`set: 1`）；`hooks:` 行字串由單元測試守住 |
+| shim 對 `server/discover` 回 method-not-found | ⚠️ 與現況不同：現行 shim 對 `server/discover` 回**完整結果**（modern era，T0584 起），不是 method-not-found；T0985 的問題是探針回「空結果」。agy 對現行 shim 握手正常（`bat_whoami` 成功），所以 shim 不改（改了會動到 claude / codex 的 modern era） |
+| 被中斷後 resume | ✅ `agy --conversation=<id>` 在新 PTY 恢復同一個對話（`PreInvocation` 回報的 id 相同）；main 的 `terminal:resume-interrupted-agent` 路徑以單元測試驗證（builder 組 `agy --conversation=<id>` / `agy -c`）；Electron 的 recovery 對話框未實機 |
+| 非 Windows host | 未實測（沒有環境）：探詢回覆路徑沿用 T0811 |
+
+本單的 agy 執行時間（+08:00；全部在隔離家目錄 `<scratchpad>\agy-home`，🔴 沒有任何一次在真實 home）：
+
+| 時間 | 內容 |
+|---|---|
+| 15:42:17 | `agy plugin --help` |
+| 15:42:27 / 15:42:34 | `agy plugin validate <plugin> --strict`（第一次因缺 `version` 失敗，補上後通過） |
+| 15:42:34～15:42:35 | `agy plugin install <plugin>`、`agy plugin list` |
+| 15:46:34～15:46:42、15:46:54～15:47:02、15:47:26～15:47:35 | 實機第一部分 ×3：互動啟動停在首次主題選單，不送訊息，Ctrl+C |
+| 16:09:24 前後 | 使用者自己執行 `agy-onboard.ps1` 走完首次啟動畫面（塔台通知；log 名 `onboard-20261129-160924`） |
+| 16:10:45～16:10:54 | live2 第一次：harness 等待逾時，agy 剛啟動即結束，沒送訊息 |
+| 16:11:06～16:15:15 | live2 第二次：pwsh 引號錯誤，agy 沒啟動，沒送訊息給模型 |
+| 16:15:47～16:17:24 | live2 第三次：3 則訊息（`bat_whoami`（核准時按 Esc）、`node -e`、`ask_question`） |
+| 16:18:42～16:20:45 | live3：1 則（`bat_whoami`，核准允許一次）＋ resume 啟動與 1 則（當時版本還沒從 `PreInvocation` 取 id） |
+| 16:21:39～16:22:25 | live3（修正後）：1 則 `Reply with OK.`＋ resume 新 PTY 1 則 |
+
+### 相關通過案例判定（R-G003 不回歸）
+
+本 repo 沒有客戶驗收案例表；以既有功能的測試核對（全部在 HEAD 通過，改動不影響其預期結果）：
+
+| 既有功能 | 核對 | 判定 |
+|---|---|---|
+| blocked 偵測 T0590 / T0621 / T0811 / T0918 / T0926 / T0757 | `terminal-blocked-state.test.ts`、`codex-osc-state.test.ts`、`codex-terminal-state.test.ts`、`headless-blocked-state-e2e.test.ts` 等全過；codex `input` 規則改以 `source: osc` 判斷，codex / claude 只會產生 `input`，結果相同 | 不變 |
+| 啟動確認 T0600 | `agentStartedFields` 未改；agy 只新增判定來源 | 不變 |
+| session 名稱與 id T0641 / T0642 / T0643 | `claudeSessionId` / `claudeSessionName` 值與語意不變；towers 仍不給 session id（只加 `agentKind`）；舊 `claude-sessions.json` 照讀（測試） | 不變（只增鍵） |
+| hooks 狀態 T0910 | claude / codex 的 `computeHooksStatus` 分支未動；`hooks:` 文法不變 | 不變（只增 agy 分支與代號） |
+| 通知保護 T0788 / T0904 / T0965 / T0968 | Esc 只對 `source` 不是 osc 的 `question` 照舊；claude 的 `question` 都來自 hook | 不變 |
+| 被中斷 agent 分頁 T0766 / T0767 | claude / codex 的 resume 路徑與參數未變；只多 agy 分支 | 不變 |
+
+### 給塔台／CT 的事實（契約沒有改；需要轉告 CT）
+
+1. **`agentSessionId` 的來源事件多一個**：agy 以 `--conversation=<id>`（及推論 `-c`）恢復時不跑 `SessionStart`，所以 BAT 也從 `PreInvocation` 的 `conversationId` 取同一個值。欄位名、型別、語意（= agy 的 conversation id）不變。
+2. **agy 的 `SessionStart` 在新對話的第一則訊息時才跑**：啟動後、第一則訊息之前 `agentSessionId` 是 null、`hooks:` 是 `none (agy-plugin-missing)`。CT 塔台在開工第一回合裡執行 `--set-role` 時已經有回報（實測 `ok (plugin, set 1)`）；CT 不應在 agy 啟動當下（還沒送訊息）判讀 `hooks:`。
+3. **Esc 取消的回合沒有 `Stop` hook**：BAT 的回合信號本來就來自 OSC，不受影響。
+4. shim 的 `server/discover`：現行回完整結果，agy 握手正常（工單的「回 method-not-found」敘述與現況不同，未改 shim）。
+5. MCP 工具在 agy 的 `--mode accept-edits`（推論 `auto` 亦同）需要核准；yolo Worker 沒有 `--dangerously-skip-permissions` 時呼叫 BAT MCP 會停在 `permission`（U-92：A 的既定代價）。
+
+### 互動紀錄
+
+- [15:11] 開工：讀工單、`_local-rules.md`、T0987〈介面契約〉、回覆檔、T0985 §2–§8；落點 PASS；IN_PROGRESS 提交。
+- [15:2x] 讀 agy 內建文件（`agy-customizations/docs/hooks.md` / `plugins.md` / `mcp_servers.md`，真實家目錄下的唯讀檔）與執行檔字串（只讀、未執行）確認 plugin 格式與 `${PLUGIN_ROOT}` 展開範圍。
+- [15:30] 第一次完整測試 44 失敗：多數是既有測試完整比對回傳物件（契約增鍵）；`scanCodexStates` 回傳形狀改回原樣（不加 `events`），PtyManager 照舊呼叫 `scan()`（source guard 不動）。
+- [15:42] 隔離 home 實測 `agy plugin validate --strict` / `install`；補 `plugin.json` 的 `version`。
+- [15:46] 實機第一部分（不需同意條款）。
+- [15:49] Q-1: 隔離 home 的 agy 首次啟動同意怎麼處理 → A（塔台）: A（U-98：A，D555），使用者自己走完 → Action: 準備 `agy-onboard.ps1`（移除 `BAT_*` / `CT_*`），等待完成。
+- [16:10] 塔台以跨 session 訊息通知使用者已走完（`agy-runs.txt` 沒寫到那一行，以檔案為準，onboarding.json 16:09:36）。
+- [16:11～16:22] 實機第二部分；發現 resume 不跑 `SessionStart`、Esc 回合不跑 `Stop` → 修正並補測試、文件（`590e2cfd`）。
+- [16:24] HEAD 完整驗證全綠，撰寫回報。
+
+### 遭遇問題
+
+- Bash 長指令兩次被 hook 擋（> 7,500 字元），改用 Write 寫腳本再執行（R-G005）。
+- 一次以 `$'\r'` 計數 CR 的迴圈誤判全部檔案為 CRLF；以 `git ls-files --eol` 與 `tr -cd '\r' | wc -c` 確認都是 LF。
+- 這個 session 的 PATH 沒有 `%LOCALAPPDATA%\agy\bin`（agy 安裝在 BAT／本 session 啟動之後），headless 探測回 `agy not on PATH`；照契約降級為 `none`。實機改在測試行程的 PATH 前面加上 agy 目錄驗證 `osc` 路徑。實際使用者若在安裝 agy 前就開著 BAT，要重開 BAT 才會判定成 `osc`（第一個序列出現後仍會變 `osc`）。
+- live2 前兩次執行失敗（harness invoke 5 s 上限、pwsh 引號），都沒有送訊息給模型；第三次起正常。
+- CLAUDE.md 約 102k 字元（原 101.5k，目標 ≤ 100k，上限 150k）：本單只替換 Antigravity 節一句並各加一句，增量約 0.7k。
+
+### 後續建議（給塔台）
+
+1. 回覆 CT：〈給塔台／CT 的事實〉第 1、2 點（`agentSessionId` 也來自 `PreInvocation`；`hooks:` 要在第一則訊息之後判讀）。
+2. P3（派工組字串）實作時，在 Git Bash 與 pwsh 各驗一次 `--wait-started` 對 agy 回 `started`，並沿用本單的 `--settings '<json>'`（pwsh 單引號）寫法。
+3. 版本發佈時 README 版本對照表的「PLAN-071 P2 的發佈版（預計 `0.8.1-pre.7`）」改成實際版號。
+4. 聯合驗收可直接沿用 `<scratchpad>\agy-home`（已裝 plugin、已走完首次啟動）；scratchpad 若被清掉需重走一次首次啟動。
