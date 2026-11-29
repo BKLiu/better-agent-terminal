@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T0991
 title: "合併 `ct/T0988`（PLAN-071 P2：agy plugin、OSC 狀態、session id）→ `main`，合併後跑完整驗證"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T16:26:52+08:00"
-updated_at: "2026-11-29T16:26:52+08:00"
+updated_at: "2026-11-29T16:27:55+08:00"
+started_at: "2026-11-29T16:27:55+08:00"
 target_version: "`0.8.1-pre.7`"
 kind: merge
 merges:
