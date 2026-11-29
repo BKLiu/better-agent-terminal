@@ -4,12 +4,15 @@ schema_kind: workorder
 id: T0989
 title: "新分頁「+」選單：「以塔台開啟 Claude」移到第一項並標「推薦」，「終端 ▸」第二；其他項目不再顯示「建議」標籤"
 type: feature
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: XS
 created_at: "2026-11-29T15:25:53+08:00"
-updated_at: "2026-11-29T15:25:53+08:00"
+started_at: "2026-11-29T15:26:40+08:00"
+updated_at: "2026-11-29T15:26:40+08:00"
+session_ids:
+  - "c766538f-a7aa-40a5-922c-a51f23cb1d97"
 target_version: "`0.8.1-pre.7`（與 PLAN-071 P1～P3 同版，發版前與使用者確認）"
 depends_on: []
 related:
