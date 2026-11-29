@@ -10,8 +10,9 @@ priority: P3
 sizing: M
 created_at: "2026-11-30T07:27:32+08:00"
 started_at: "2026-11-30T07:28:58+08:00"
-updated_at: "2026-11-30T07:28:58+08:00"
+updated_at: "2026-11-30T07:45:38+08:00"
 session_ids: []
+tower_question: open
 depends_on: []
 related:
   - "U-112：B（D609）；PLAN-071 P2（T0988：`plugins/bat-agy/`、`hooks:` 行、`hooksStatusHint`、README「BAT agy plugin」錨點 `AGY_PLUGIN_HELP_URL`）；T0985〈Q6 hooks〉〈MCP 注入方式〉（agy 沒有命令列注入點，`--settings` 不讀 hooks / MCP；agy 1.5.20 `--help` 塔台複查相同）；T0910（claude `bat-hooks` plugin 規則，本單不動）；`docs/agent-guide/antigravity-cli.md`〈P2〉〈BAT agy plugin〉"
@@ -81,3 +82,13 @@ memory_overrides:
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：隔離家目錄的 agy 首次啟動（主題／服務條款／登入）要由誰走完，才能驗收「⏻ 後 `hooks: ok (plugin, set 1)`」？
+- 提問時間：2026-11-30T07:45:27+0800
+- 選項：[A] 使用者在隔離 BAT 實例的 agy 分頁自己走完首次啟動並送 1 則短訊息（Worker 先開好實例、按好「安裝」與 ⏻，等使用者回報後收證據）／[B] 本單實機只驗到「按鈕 → 安裝 → `agy plugin list` 列出」，⏻ 後 `hooks: ok (plugin, set 1)` 改列塔台／使用者後續驗收（步驟與腳本寫進回報區）／[C] 其他
+- Worker 建議：[A]，工單驗收要這項證據；使用者只需約 2 分鐘操作。使用者這時不在就 [B]。
+- 目前進度：產品改動已 commit（`68708c7b`）；隔離實例（打包版、隔離家目錄）已驗：agy 分頁 `hooks: none (agy-plugin-missing)` → 待辦提示有「安裝」→ 按下 → `[agy-plugin] install result=ok exit=0 ms=128 plugin=1.0.0` → 隔離家目錄出現 `bat-agy`、`agy plugin list` 列出 `bat-agy (enabled, 1.0.0)`、日誌沒有 agy 輸出。卡在：⏻ 後 agy 在隔離家目錄要走首次啟動，工單規定 Worker 不得代同意服務條款。
+- 影響範圍：驗收第 4 項（實機 ⏻ 後的證據）；其他驗收不受影響。
+- 阻塞：是（收單前要等答覆）
