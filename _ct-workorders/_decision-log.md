@@ -650,6 +650,14 @@
 
 ---
 
+### D549 2026-11-29 15:32 — U-96：A → T0989 合併進 `main`
+
+- **使用者**：`U-96：A`。
+- **合併**：ff 前 `main` 只在 `_ct-workorders/**` 前進（第 ⑤ 步）→ 整合分支併入 `main` → `--ff-only`：`main` = `7e8b292c`（第 ④ 步確認）；整合 worktree detach；T0989 worktree 以 `git worktree remove` 移除。分支 `ct/T0989`、`ct-merge/T0989` 保留到使用者同意刪除。未 push。通知 CT 塔台轉告使用者。
+- **相關**：T0989 / D548
+
+---
+
 ### D548 2026-11-29 15:32 — T0989 收單；模式 ① 合併待斷點 E
 
 - **收單**：T0989 DONE（`767866f3`，`ct/T0989`）：選單 塔台〔推薦〕→ 終端 → 其餘照舊（registry 與舊選單兩條分支一致）；其他項目不顯示「建議」；新 key `terminal.addMenuRecommended`；Claude CLI 不可用時塔台項目停用且不帶標籤。更新兩條既有斷言（T0644 位置、T0660 `addMenuSuggested` 次數），原因為本需求。驗證：test:unit head 第一次 539 files / 9728 passed、typecheck 0、vite build；隔離實例 e2e `t0644` 1 passed，實機選單順序符合。registry `suggested` 欄位保留未刪（已無讀者，未開單）。
