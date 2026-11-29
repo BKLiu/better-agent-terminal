@@ -7,7 +7,7 @@ status: OPEN
 severity: low
 reproducibility: "觀察一次（T1004 重現腳本：隔離實例、改全域 shell 後 reload → Recovery「重新開始」，收尾時第一輪 Terminal Server 與 8 個 shell 仍在，`app.close()` 後也沒結束）；未驗證是 BAT 行為還是 e2e 收尾問題"
 created_at: "2026-11-29T22:01:42+08:00"
-updated_at: "2026-11-29T22:01:42+08:00"
+updated_at: "2026-11-29T22:13:35+08:00"
 impact:
   - terminal-server
   - recovery
@@ -33,3 +33,23 @@ links:
 ## 處置
 
 - T1005（D584）：隔離實例以單一 reload →「重新開始」重現，檢查舊 server pid 與它的 shell。重現 → 查原因，修正另由塔台決定（改 Terminal Server 會影響 holder key → W6）；沒重現 → 附證據結案。
+
+## T1005 查證（2026-11-29，狀態留給塔台）
+
+**重現：6 / 6（reload 3 次＋改全域 shell 後 reload 3 次）；對照組（不 reload、正常關閉）3 / 3 乾淨。** 隔離實例（主 checkout `main` 的 source build、`--runtime=e2e-t1005-…`），每次 3 個 shell 分頁。
+
+- 實際情形和 T1004 的推測不同：**舊 server 有結束**（收到 `server:shutdown` 後連同 3 個 shell 一起結束）。殘留的是「重新開始」時**多 fork 出來的一個 server**：每次都出現兩個新 server，一個帶著重建的 3 個 shell（樹 6 個程序：shell＋conhost），一個是 pid 檔記的、0 個 PTY。關閉實例只停掉 pid 檔那個，帶 shell 的那個連同 shell 一直留著。T1004 看到的「第一輪 server＋8 個 shell」就是這個（T1004 有 4 個分頁）。
+- 原因（競態，main.ts 與 pty-manager.ts 兩條路各 fork 一次）：
+  1. reload 時主行程還連著同一個 server 的 IPC，`did-finish-load` 重新探測後只設 `pendingRecovery`（`electron/main.ts:2474-2483`），沒有 `holdCreates`、也沒有讓 `PtyManager` 知道接下來會主動換掉這個 server。
+  2. 「重新開始」（`electron/main.ts:5055-5080`）送 `server:shutdown`（5062）→ 舊 server 結束 → `PtyManager` 把它的 IPC `exit` 當成當機（`electron/pty-manager.ts:706-718`）→ `handleServerDeath('ipc-exit')`（2543 起）→ `reforkTerminalServer`（`electron/main.ts:762-794`，2267 接線）fork 出 server A，並在 A 上重建 3 個 PTY。
+  3. 同時 fresh-start 在等 `waitForTerminalServerExit`（`electron/main.ts:507-514`，依 pid 檔判斷，`electron/terminal-server/pid-manager.ts:40-50`）：pid 檔已經是 A 的，A 活著 → 等滿 5 s 記 `fresh start: old server still running after 5000 ms`（5066-5068），接著刪掉 **A 的** pid / port / token 檔（5069-5071），`startTerminalServer()` 再 fork server B（5075，`setServerProcess` 在 744）。
+  4. `setServerProcess` 不解除前一個 server 的監聽、不斷開它的 IPC（`electron/pty-manager.ts:701-724`；只有 `handleServerDeath` 走 `detachServer`，2676-2688）。A 的 IPC 一直連著，`shouldStartIdle()` 為假（`electron/terminal-server/server.ts:376-378`），BAT 開著時永遠不結束；BAT 結束後才開始 30 分鐘的閒置計時（`server.ts:56`）。結束 BAT 的「停止 Terminal Server」只停 pid 檔的 B。
+- 每次的日誌順序都一樣：`reload detected 3 live PTYs` → `IPC process exited — triggering recovery` → `re-forked with pid <A>` → 3 × `server spawned PTY` → 約 5.4 s 後 `fresh start: old server still running after 5000 ms` → `started with pid <B>`。
+- **使用者看得到的影響**（比原本記的大）：「重新開始」後分頁沒有反應：6 / 6 在第一個分頁輸入 `echo` 之後 5 s 內 0 字元輸出（寫入送到 B，B 沒有這些 PTY；有 shell 的是 A）。分頁要 ⏻ 重啟才能用；A 與它的 shell 佔資源、佔 cwd（T1004 刪資料夾 `EPERM`）。另觀察到 reload 組 6 / 6 `app.close()` 20 s 內沒結束（對照組 0 / 3），與殘留的 A 同時出現，原因未查。
+- 不受影響：BAT 重開後的 Recovery（`PtyManager` 還沒連上舊 server，不會收到它的 `exit`；T0578 e2e 的 fresh 情境）、reload 後選「保留」（不送 shutdown）。推測（未測）：先前以 TCP 接回的 server，reload 後選「重新開始」也會經 `tcp-close` 走同一個競態。
+- 建議修法（只動 `electron/main.ts`＋`electron/pty-manager.ts`，**不動 `electron/terminal-server/`**，holder key 不變、不需 W6）：
+  1. fresh-start 送 shutdown 前，`PtyManager` 若連著這個 server（IPC 或 TCP），先以新方法把它標成「刻意替換」：`serverGeneration++`、停 heartbeat、`detachServer()`、關 TCP，讓它的 `exit` / `close` 不觸發 recovery；不 re-fork、不重建。
+  2. `pendingRecovery` 記下 server pid，fresh-start 只等**這個 pid** 結束，不用「pid 檔裡的任何 server」判斷。
+  3. reload 重新探測發現 PTY 時也 `holdCreates`（同 `main.ts:682`）：「重新開始」後 renderer 的 create 送到新 server（照目前設定開新 shell，與 BAT 重開後的「重新開始」一致）；「保留」照舊 `releaseCreatesOnReplayList`。需確認 reload 後 renderer 的 `pty:create` 是在提示之前送出（本單沒查），若是，hold 的時間點要在 `did-finish-load` 之前。
+  4. 驗證：本單的重現腳本（reload / 改設定後 reload，各 3 次：只有一個新 server、分頁 echo 有輸出、關閉後 0 殘留）＋ T0578 / T0704 的既有 e2e 與 `pty-manager` 單元測試。
+- 證據：每輪的結果 JSON、日誌時間線與重現腳本在 T1005 Worker 的 scratchpad（暫存，不進 repo），結果表見 T1005 回報區。
