@@ -65,6 +65,25 @@ memory_overrides:
 - [ ] 值以文字節點顯示；解析失敗不壞；既有按鈕與篩選不變
 - [ ] `npm run test:unit` head 第一次全綠；`npx vite build` exit 0；`npm run typecheck` = 0
 - [ ] 隔離實機紀錄；〈相關通過案例〉
+- [ ] （執行中 #1）「臭蟲」「待辦池」頁籤同樣有標題 tooltip＋精簡 YAML 表格
+
+## 塔台補充（執行中 #1）
+
+**時間**：2026-11-29T17:19:23+08:00
+**補充內容**：
+> 使用者 2026-11-29：「臭蟲與待辦池也一樣，要 Tooltip + yaml 表格，不須完整資料，完整資料由 [瀏覽檔案] 查看」（D569）。
+
+**新指示**：
+> 1. **範圍擴大**：指揮塔「臭蟲」頁籤（`src/components/BugTrackerView.tsx`）與「待辦池」頁籤（`src/components/BacklogView.tsx`）的卡片 / 列，也要有 ① 標題 tooltip（編號＋完整標題）與 ② 展開後的 YAML 資訊表格；三個頁籤盡量共用同一個元件 / 函式（唯一實作）。
+> 2. **表格改為精簡**（三個頁籤都適用，取代原指示「列出所有頂層欄位」）：只列 frontmatter 的**重點欄位**，不列完整資料；完整內容由既有的「瀏覽檔案」查看（表格下方可加一行提示，例「完整內容請按〔瀏覽檔案〕」）。建議欄位（以實際 frontmatter 有的為準，沒有就不列）：
+>    - 工單：`id`、`status`、`type`、`priority`、`sizing`、建立 / 開始 / 完成時間、`target_version`、`depends_on`、`isolation`、`renew_count`（不列 `memory_overrides`、`related`、`affects_files` 這類長欄位）。
+>    - 臭蟲：`id`、`status`、`severity`、建立 / 更新時間、`impact`、`links.discovered_in`（不列 `reproducibility` 等長文）。
+>    - 待辦池（PLAN）：`id`、`status`、`priority`、建立 / 更新時間（不列 `links.related` 等長清單）。
+>    單一值過長時截斷並以 tooltip 顯示全文（或直接截斷），不換成多行長文。欄位清單集中在一處常數，方便之後調整。
+> 3. 原指示中「`memory_overrides` 這類很長的欄位預設收合」不再需要（直接不列）。其他規則（文字節點、不新增 IPC、既有按鈕 / 篩選不變、測試、隔離實機）照舊，並擴及兩個新頁籤。
+
+**範圍與驗收**：`affects_files` 已含 `src/components/`（涵蓋兩個新檔）；驗收加最後一項（上方清單）。
+**已完成部分**：若已實作「列出全部欄位 / 長欄位收合」，改成精簡欄位清單；其餘已完成的不必重做。
 
 ---
 
