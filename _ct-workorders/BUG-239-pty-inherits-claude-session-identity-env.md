@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-239
 title: "BAT 從 Claude Code 底下啟動時，每個新分頁都繼承父 claude 的 session 身分變數（`CLAUDE_CODE_SESSION_ID`、`CLAUDECODE`、跨 session 訊息 socket 與權杖 `CLAUDE_CODE_MESSAGING_*` 等）"
-status: OPEN
+status: FIXING
 severity: medium
 reproducibility: "程式推論＋實測：T0987 查 `electron/pty-manager.ts` `inheritedEnv()`（557–565）/ `buildPtyEnv()`、`electron/terminal-server/server.ts` `buildServerPtyEnv`；CT T0591 實測 Claude 底下啟動的 Codex 看得到同值的 `CLAUDE_CODE_SESSION_ID`；messaging 權杖可被冒用為推論，未實測"
 created_at: "2026-11-29T15:06:57+08:00"
-updated_at: "2026-11-29T15:06:57+08:00"
+updated_at: "2026-11-29T16:57:35+08:00"
 impact:
   - pty-manager
   - terminal-server
@@ -22,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（跨 session 訊息權杖外流到每個分頁；session id 錯置已由 CT 端改判讀規避） |
 | 可重現 | 只在 BAT 本身從 Claude Code 程序底下啟動時（例：在 claude 的 shell 工具裡 `npm run dev`、從 claude 分頁啟動 BAT）；從開始選單 / 安裝捷徑開的 BAT 沒有這些值 |
-| **狀態** | 📂 OPEN |
+| **狀態** | 🔧 FIXING（T0995，D564） |
 | 回報者 | T0987 Worker（2026-11-29）；CT 塔台 T0591 |
 | 影響版本 | 既有行為（`inheritedEnv()` 整份繼承主行程 env） |
 

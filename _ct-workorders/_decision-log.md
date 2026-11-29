@@ -650,6 +650,15 @@
 
 ---
 
+### D564 2026-11-29 16:57 — U-100：A → T0992 合併進 `main`；派 T0995（BUG-239＋BUG-240）
+
+- **使用者**：`U-100：A`。
+- **合併**：第 ⑤ 步 → `--ff-only`：`main` = `fce3b506`；整合 worktree detach；T0992 worktree 移除。分支保留到使用者同意刪除。未 push。
+- **派工**：開 T0995（isolation worktree）一併修 BUG-239（丟掉 Claude session 身分清單，三處）與 BUG-240（先重現；重現才修，比照 T0946 或 `MSYS_NO_PATHCONV`）；兩張 BUG → FIXING。與 P4 T0993 並行（可能同動 `pty-manager.ts` / `shell-quote.ts` / CLAUDE.md，合併時處理）。🔴 BUG-239 若改到 Terminal Server，holder key 會變 → 發 pre.7 前要跑 W6 `windows-upgrade-acceptance.yml`（GitHub runner）。
+- **相關**：PLAN-071 / T0992 / T0994 / T0995 / BUG-239 / BUG-240
+
+---
+
 ### D563 2026-11-29 16:56 — T0994 收單：`ct-merge/T0992` 驗收全綠，待斷點 E
 
 - **收單**：T0994 DONE。merge commit `db0bcc38`（parent1 `a44616d2` = `base_main_sha`、parent2 `d5d1bfb2` = `ct/T0992`，SHA 比對 ①～③ 通過）；無衝突；16 檔 = T0992；範圍外 2 檔只服務 H-9（`src/App.tsx` 面板派工多傳 cwd、`src/types/ct-config-sources.ts` 選填鍵 `antigravity?`）——塔台接受；test:unit 第一次 544 files / 9801 passed、typecheck 0 / 0、vite build。`--close-worker T0994` exit 0。
