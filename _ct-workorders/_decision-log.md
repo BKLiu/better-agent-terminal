@@ -650,6 +650,17 @@
 
 ---
 
+### D612 2026-11-30 07:56 — T1015 收單 DONE（`ct/T1015` `68708c7b`）→ 合併工單 T1016
+
+- **結果**：plugin 以頂層 `build.extraResources` 附帶到 `<resources>/plugins/bat-agy`（不進 asar、不用平台層、不進 server bundle），`verify-packaged-native.js` 新增 `agy-plugin` 逐檔 SHA-256 檢查；`electron/agy-plugin-install.ts`（`execFile` 陣列參數、`shell: false`、60 s、同時只一個、Windows 只認 `agy.exe`、日誌只記結果 / exit / 耗時 / 版本）；本機 `ipcMain.handle('agy-plugin:install')` 拒 helper 與遠端視窗、不 proxied、不進 `HELPER_CHANNEL_ROLES`；`InboxHooksHint` 只在本機 × agy 分頁 × `agy-plugin-missing` / `plugin-outdated` 顯示「安裝」/「更新」，成功提示 ⏻、不自動重開；claude 提示不變；README 標題不變、docs / CLAUDE.md 一句。
+- **驗證**：`test:unit` 559 檔 / 9994 passed、兩個 typecheck 0、vite build 0、`verify:helpers` OK、`build:dir` ＋ `verify-packaged-native --platform win` ✅；隔離打包版實機（測試家目錄）：`hooks: none (agy-plugin-missing)` → 按「安裝」→ `result=ok exit=0` → `agy plugin list` 有 `bat-agy (enabled, 1.0.0)` → ⏻＋使用者走首次啟動（A-32）→ `hooks: ok (plugin, set 1)`；清理完成、未碰真實家目錄。
+- **偏差（接受）**：Q-1 題目以 heredoc 寫進工單（應用 Edit），內容無反斜線、自檢 PASS；偶發 `headless-orphan-pty.test.ts` `ERR_STREAM_PUSH_AFTER_EOF`（測試全過，與本單無關，同 `headless-helper-capability` 那類，列入日誌清查觀察）。
+- **已知限制**：遠端視窗沒有按鈕；BAT 在安裝 agy 前就開著 → `agy-not-found`（要重開 BAT）。
+- **合併**：直接合併判準第 1 條不成立（`main` 自 base 併入 T1013 產品檔），其餘成立、`conflicts: []` → 派 T1016（模式 ①，base `295070b0`）。分頁以 `--worktree keep` 回收。
+- **相關**：T1015 / D609 / D611 / T1016
+
+---
+
 ### D611 2026-11-30 07:46 — U-114：A → T1015 實機最後一步由使用者在隔離視窗走 agy 首次啟動（A-32）
 
 - **背景**：T1015 Q-1（BAT 通道 `q-d8b59d80-7c60…`）：產品改動已 commit（`68708c7b`，`ct/T1015`）；隔離打包版實例已驗到 `agy-plugin-missing` → 「安裝」→ exit 0 → 隔離 home `agy plugin list` 列出 `bat-agy (enabled, 1.0.0)`、日誌無 agy 輸出。剩「⏻ 後 `hooks: ok (plugin, set 1)`」，隔離 home 首次啟動要同意服務條款，Worker 不得代同意。
