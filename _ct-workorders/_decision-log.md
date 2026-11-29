@@ -650,6 +650,16 @@
 
 ---
 
+### D595 2026-11-29 23:49 — T1010 收單、合併（模式 ①）→ BUG-246 FIXED；pre.8 修正全部進 `main`，發版方式交使用者（U-109）
+
+- **T1010**：DONE（Worker 23:48；`ct/T1010` `0140248d`，base `6298f17d`）。實測修正前：① exit 後 ⏻、② 重開且 Terminal Server 已不在、④a 重新宣告後 ⏻、④ Reload →「重新開始」都變 **tower**；③ server recovery 本來就保留 worker。修法：renderer `panelWorkerCreateFields` 對有 T0537 歸屬的 helper Worker 帶 `helperWorker`，主行程與面板 Worker 同一個判定 `decideRebuiltPanelWorkerRole`（再綁 / `restricted`，絕不 tower），並把判定移到 Recovery hold 放行後（D594 的時序觀察）。修正後 ①④a 再綁、②④ `restricted (tower-gone)`，受限 Worker 仍可被塔台 `--close-worker`。unit 557 檔 / 9961 tests、build、兩個 typecheck 0；e2e t1010 PASS＋t1006 / t0578 / t0580 / t0704 / t0576 / t0537 / t0539 共 17 passed。Terminal Server / holder 未改。
+- **合併**：`--worktree-status` behind 2（`main` 只多 `_ct-workorders/`）、dirty 0、conflicts 0、範圍外 0 → 模式 ①：整合 worktree `ct-merge/T1010`（自 `main`）`--no-ff` `b73a8463` → `main` `--ff-only`；`switch --detach`；`--close-worker T1010 --worktree remove`（exit 0）。**BUG-246 → FIXED**（已進 `main`）。
+- **pre.8 內容**（`v0.8.1-pre.7..main`，57 檔 +3040 / −136，未 push 50 個 commit）：BUG-242（T1003）、BUG-244（T1006）、BUG-245＋「▶ 執行」對齊 helper 派工（T1007）、BUG-246（T1010）、agy 多選文件。`electron/terminal-server/`、`scripts/pty-holder.cjs`、`build/`、`pty-holder.ts`、`installer-quit-request.ts`、`upgrade-interruption.ts` 自 pre.7 **都沒變** → holder key 不變，W6 非必要；但 T1006 動了啟動 / Recovery 的 create hold，T1006 建議以打包版跑 t0861（holder 接回）。
+- **交使用者 U-109**：發版方式（塔台推薦：去識別化掃描 → push → desktop-build ×2 → W6（GitHub runner 以真的安裝程式驗 holder 接回，取代本機 t0861）→ 全 PASS 才發 pre.8 → 更版重點與三份文件）。
+- **相關**：T1010 / BUG-246 / D594 / PLAN-071
+
+---
+
 ### D594 2026-11-29 23:25 — T1009 收單、U-108：A → `ct-merge/T1007` ff 進 `main`；派 T1010（含 T1009 的時序觀察）
 
 - **T1009**：DONE（Worker 23:23）。`ct-merge/T1007` merge commit `625d6b20`（parent1 `5b695717` = base、parent2 `318be854` = `ct/T1007`），ort 自動合併 CLAUDE.md / `main.ts` / `pty-manager.ts` 無衝突；樹比對 = T1007 的 39 檔、兩邊同動的三檔逐行核對兩側都完整保留；T1006 × T1007 交會（recovery 重建帶 `helperRole`、fresh-start 不重建改由 `pty:create` 重新判定）沒有遺漏；unit 556 檔 / 9956 tests 全綠、兩個 typecheck 0、build、e2e t1006 9 / 9、收尾 0 殘留。
