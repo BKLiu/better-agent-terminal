@@ -41,4 +41,9 @@ export interface CtAgentInstalls {
 export interface CtInstalls {
   claude: CtAgentInstalls
   codex: CtAgentInstalls
+  /**
+   * PLAN-071 P3 / T0992 (H-9 (b)): agy's manual install (`~/.gemini/config/skills`; agy has no CT
+   * plugin). Optional: a bat-server before T0992 does not send it.
+   */
+  antigravity?: Pick<CtAgentInstalls, 'manual'>
 }

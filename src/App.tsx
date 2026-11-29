@@ -1108,7 +1108,7 @@ export default function App() {
               if (v.enabled) mergedEnv[v.key] = v.value
             }
             // T0710: Codex `$ct-exec` / `$ct:ct-exec` decided and quoted by the host that runs the tab
-            const command = await resolveControlTowerWorkOrderCommand(runtime, 'exec', workOrderId, ctArgs, mergedEnv)
+            const command = await resolveControlTowerWorkOrderCommand(runtime, 'exec', workOrderId, ctArgs, mergedEnv, undefined, activeWorkspace.folderPath)
             await window.electronAPI.pty.createWithCommand({
               id: terminal.id,
               cwd: activeWorkspace.folderPath,
@@ -1129,7 +1129,7 @@ export default function App() {
               if (v.enabled) mergedEnv[v.key] = v.value
             }
             // T0710: Codex `$ct-done` / `$ct:ct-done` decided and quoted by the host that runs the tab
-            const command = await resolveControlTowerWorkOrderCommand(runtime, 'done', workOrderId, ctArgs, mergedEnv)
+            const command = await resolveControlTowerWorkOrderCommand(runtime, 'done', workOrderId, ctArgs, mergedEnv, undefined, activeWorkspace.folderPath)
             await window.electronAPI.pty.createWithCommand({
               id: terminal.id,
               cwd: activeWorkspace.folderPath,

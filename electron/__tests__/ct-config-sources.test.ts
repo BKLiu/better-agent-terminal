@@ -128,6 +128,8 @@ describe('T0710 (3-2): the ct plugin in the default layer', () => {
       tried: [
         path.join(home, '.claude', 'skills', 'control-tower', 'references', 'tower-config.md'),
         path.join(home, '.codex', 'skills', 'control-tower', 'references', 'tower-config.md'),
+        // T0992 (H-9 (a)): agy's CT, the last candidate
+        path.join(home, '.gemini', 'config', 'skills', 'control-tower', 'references', 'tower-config.md'),
       ],
     })
   })
@@ -147,6 +149,7 @@ describe('T0711: installs in the answer', () => {
     expect(result.installs).toEqual({
       claude: { manual: { version: '5.13.2' }, plugin: { version: '5.14.0', marketplace: 'control-tower' } },
       codex: { manual: null, plugin: null },
+      antigravity: { manual: null }, // T0992 (H-9 (b)): only a key added
     })
   })
 })

@@ -1,10 +1,13 @@
 import type { AgentPresetId } from '../types/agent-presets'
 import type { ControlTowerPromptRequest, ControlTowerPromptResult } from '../types/ct-dispatch-prompt'
+import type { ShellFamily } from './shell-quote'
+import { buildAgyPromptCommand } from '../lib/agy-dispatch-command'
 
 export type ControlTowerWorkOrderAction = 'exec' | 'done'
 
 export interface ControlTowerAgentRuntime {
-  command: 'claude' | 'codex'
+  /** PLAN-071 P3 / T0992 (H-9 (c)): `agy` for a workspace whose default agent is `antigravity-cli`. */
+  command: 'claude' | 'codex' | 'agy'
   prefix: '/' | '$'
   argsPresetId: AgentPresetId
 }
@@ -28,6 +31,15 @@ export function resolveControlTowerAgentRuntime(agentPreset?: string): ControlTo
       command: 'codex',
       prefix: '$',
       argsPresetId: 'codex-cli',
+    }
+  }
+
+  // PLAN-071 P3 / T0992 (H-9 (c)): the claude / codex checks above and below are unchanged (T0710)
+  if (agentPreset === 'antigravity-cli') {
+    return {
+      command: 'agy',
+      prefix: '/',
+      argsPresetId: 'antigravity-cli',
     }
   }
 
@@ -99,7 +111,10 @@ export async function resolveControlTowerWorkOrderCommand(
   customArgs = '',
   customEnv?: Record<string, string>,
   host: ControlTowerCommandHost = defaultControlTowerCommandHost(),
+  /** PLAN-071 P3 / T0992: the cwd the tab is created in (agy trusts it, `buildAgyPromptCommand`). */
+  cwd?: string,
 ): Promise<string> {
+  if (runtime.command === 'agy') return resolveAgyWorkOrderCommand(action, workOrderId, customArgs, customEnv, host, cwd)
   if (runtime.command !== 'codex' || !host.resolvePrompt) {
     return buildControlTowerWorkOrderCommand(runtime, action, workOrderId, customArgs)
   }
@@ -119,4 +134,44 @@ export async function resolveControlTowerWorkOrderCommand(
     host.log?.(`[ct-launch] host cannot decide the Codex skill name (${error instanceof Error ? error.message : String(error)}); using $ct-${action}`)
   }
   return buildControlTowerWorkOrderCommand(runtime, action, workOrderId, customArgs)
+}
+
+/**
+ * PLAN-071 P3 / T0992 (H-9 (c)): the panel's one-click dispatch in a workspace whose default agent is
+ * agy — `agy [--settings <trust JSON>] [<custom args>] -i '/ct-exec T####'` (the H-6 order and rules of
+ * the helper dispatch, `buildAgyPromptCommand`), trusting the cwd the tab is created in. The host that
+ * runs the tab answers the prompt and its shell family (`terminal:control-tower-prompt`); a host that
+ * cannot (no handler, refused) → single-quoted (`posix`), which pwsh reads the same way.
+ */
+async function resolveAgyWorkOrderCommand(
+  action: ControlTowerWorkOrderAction,
+  workOrderId: string,
+  customArgs: string,
+  customEnv: Record<string, string> | undefined,
+  host: ControlTowerCommandHost,
+  cwd: string | undefined,
+): Promise<string> {
+  let prompt = `/ct-${action} ${workOrderId.trim()}`
+  let shellFamily: ShellFamily = 'posix'
+  if (host.resolvePrompt) {
+    try {
+      const result = await host.resolvePrompt({
+        agent: 'antigravity-cli',
+        skill: `ct-${action}`,
+        workorder: workOrderId.trim(),
+        ...(customEnv ? { customEnv } : {}),
+      })
+      if (result?.ok) {
+        prompt = result.prompt
+        shellFamily = result.shellFamily
+      } else {
+        host.log?.(`[ct-launch] host refused the CT prompt (${result?.error ?? 'no result'}); agy quoted as posix`)
+      }
+    } catch (error) {
+      host.log?.(`[ct-launch] host cannot answer the CT prompt (${error instanceof Error ? error.message : String(error)}); agy quoted as posix`)
+    }
+  }
+  const built = buildAgyPromptCommand({ baseCommand: 'agy', cwd, extraArgs: customArgs, prompt, shellFamily })
+  host.log?.(`[ct-launch] agy trust trusted=${built.trust} shell=${shellFamily}`)
+  return built.command
 }

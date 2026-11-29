@@ -376,6 +376,7 @@ describe('T0711 detectCtInstalls — manual / plugin / both, with versions', () 
     expect(await detectCtInstalls(host())).toEqual({
       claude: { manual: null, plugin: null },
       codex: { manual: null, plugin: null },
+      antigravity: { manual: null }, // T0992 (H-9 (b)): only a key added
     })
   })
 
@@ -385,6 +386,7 @@ describe('T0711 detectCtInstalls — manual / plugin / both, with versions', () 
     expect(await detectCtInstalls(host())).toEqual({
       claude: { manual: { version: '5.13.2' }, plugin: null },
       codex: { manual: { version: '5.12.0' }, plugin: null },
+      antigravity: { manual: null }, // T0992 (H-9 (b)): only a key added
     })
   })
 
@@ -394,6 +396,7 @@ describe('T0711 detectCtInstalls — manual / plugin / both, with versions', () 
     expect(await detectCtInstalls(host())).toEqual({
       claude: { manual: null, plugin: { version: '5.14.0', marketplace: 'control-tower' } },
       codex: { manual: null, plugin: { version: '5.14.0', marketplace: 'ct-test-mkt' } },
+      antigravity: { manual: null }, // T0992 (H-9 (b)): only a key added
     })
   })
 
@@ -405,6 +408,7 @@ describe('T0711 detectCtInstalls — manual / plugin / both, with versions', () 
     expect(await detectCtInstalls(host())).toEqual({
       claude: { manual: { version: '5.14.0' }, plugin: { version: '5.14.0', marketplace: 'control-tower' } },
       codex: { manual: { version: '5.13.2' }, plugin: { version: '5.14.0', marketplace: 'ct-test-mkt' } },
+      antigravity: { manual: null }, // T0992 (H-9 (b)): only a key added
     })
   })
 
@@ -419,6 +423,7 @@ describe('T0711 detectCtInstalls — manual / plugin / both, with versions', () 
     expect(await detectCtInstalls(host())).toEqual({
       claude: { manual: { version: null }, plugin: { version: null, marketplace: 'control-tower' } },
       codex: { manual: { version: null }, plugin: { version: null, marketplace: 'mkt' } },
+      antigravity: { manual: null }, // T0992 (H-9 (b)): only a key added
     })
   })
 
@@ -429,6 +434,7 @@ describe('T0711 detectCtInstalls — manual / plugin / both, with versions', () 
     expect(await detectCtInstalls(host())).toEqual({
       claude: { manual: null, plugin: null },
       codex: { manual: null, plugin: null },
+      antigravity: { manual: null }, // T0992 (H-9 (b)): only a key added
     })
   })
 

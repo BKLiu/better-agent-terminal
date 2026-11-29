@@ -253,6 +253,14 @@ function newestFirst(installs: CtPluginInstall[]): CtPluginInstall[] {
 }
 
 /** `CLAUDE_CONFIG_DIR`, else `<home>/.claude` (`resolveClaudeConfigDir`, BUG-178 / T0730). */
+/**
+ * PLAN-071 P3 / T0992 (H-9): where agy loads user skills from — `<home>/.gemini/config/skills`
+ * (CT 6.5.0 installs agy's CT there by zip; `<home>/.agents/skills` belongs to Codex, 3-1).
+ */
+export function antigravitySkillsDir(homeDir: string): string {
+  return path.join(homeDir, '.gemini', 'config', 'skills')
+}
+
 export function claudeConfigDir(host: CtInstallHost): string {
   return resolveClaudeConfigDir(host.env, host.homeDir)
 }
@@ -362,13 +370,16 @@ const NO_INSTALLS: CtAgentInstalls = { manual: null, plugin: null }
  *   - plugin: Claude `findClaudeCtPlugins` (user / managed scope, not disabled), newest;
  *     Codex an enabled `[plugins."ct@<mkt>"]` in `config.toml`, version from its cache directory.
  * An unreadable version is `null`, not an error; any failure leaves that agent without installs.
+ * PLAN-071 P3 / T0992 (H-9 (b)): + `antigravity: { manual }` — agy's manual install in
+ * `antigravitySkillsDir` only (agy has no CT plugin); a key added, the others unchanged.
  */
 export async function detectCtInstalls(host: CtInstallHost): Promise<CtInstalls> {
-  const [claude, codex] = await Promise.all([
+  const [claude, codex, antigravity] = await Promise.all([
     detectClaudeInstalls(host).catch(() => NO_INSTALLS),
     detectCodexInstalls(host).catch(() => NO_INSTALLS),
+    findManualInstall([antigravitySkillsDir(host.homeDir)]).then(manual => ({ manual })).catch(() => ({ manual: null })),
   ])
-  return { claude, codex }
+  return { claude, codex, antigravity }
 }
 
 async function detectClaudeInstalls(host: CtInstallHost): Promise<CtAgentInstalls> {

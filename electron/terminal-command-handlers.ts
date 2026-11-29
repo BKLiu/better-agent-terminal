@@ -14,6 +14,7 @@ import { claudeSessionName } from '../src/lib/claude-session-name'
 import { claudeResumeArgs, type ClaudeResumeArgsDecision } from '../src/lib/claude-resume-args'
 import { codexResumeArgs, type CodexResumeArgsDecision } from '../src/lib/codex-resume-args'
 import { agyResumeArgs, type AgyResumeArgsDecision } from '../src/lib/agy-resume-args'
+import { buildAgyPromptCommand, type AgyPromptCommand, type AgyTrustDecision } from '../src/lib/agy-dispatch-command'
 import {
   passThroughDispatchWorkspace,
   type DispatchCwdCheck,
@@ -241,6 +242,13 @@ export interface BuiltAgentCommand {
   codexSkillName?: CodexSkillNameDecision
   /** PLAN-055 B1 / T0766: the `--resume` decision of a resume build (`AgentPromptCommandOptions.resume`); T0767: codex's `resume`. */
   resume?: ClaudeResumeArgsDecision | CodexResumeArgsDecision | AgyResumeArgsDecision
+  /**
+   * PLAN-071 P3 / T0992 (H-6): an agy prompt build — the trust decision of `command` (built for
+   * `AgentPromptCommandOptions.cwd`) and the same command for another spawn cwd (a worktree
+   * dispatch's prepared cwd, H-7). Absent for every other agent.
+   */
+  agyTrust?: AgyTrustDecision
+  agyCommandForCwd?: (cwd: string | null | undefined) => AgyPromptCommand
 }
 
 /** T0710: resolves the Codex CT skill name on this host (`createCodexSkillNameResolver`, electron/ct-install-detect.ts). */
@@ -560,7 +568,17 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
    * payload, so a caller of that channel cannot name a worktree for BAT to record or clean).
    * So does `agentPreset` (BUG-155 / T0639): raw command mode records no agent on the PTY.
    */
-  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: { workorder: string }, dispatchShell?: DispatchShell, agentPreset?: string) => {
+  /** PLAN-071 P3 / T0992 (H-6): the trust decision of an agy dispatch (a path, never a token). */
+  const logAgyTrust = (id: string, trust: AgyTrustDecision, cwd: string | undefined) => {
+    deps.logger.log(`[agent-command] agy trust id=${id} trusted=${trust}${trust === 'cwd' && cwd ? ` cwd=${cwd}` : ''}`)
+    deps.mirrorToBatScripts('agy-trust', { channel: 'terminal:create-agent-command', terminalId: id, trusted: trust })
+  }
+
+  /**
+   * `commandForCwd` (PLAN-071 P3 / T0992, H-7): an isolated agy dispatch — its command is built again
+   * for the prepared worktree cwd (agy trusts the exact cwd only), and the trust decision logged.
+   */
+  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: { workorder: string; commandForCwd?: (cwd: string | undefined) => AgyPromptCommand }, dispatchShell?: DispatchShell, agentPreset?: string) => {
     const ptyManager = deps.getPtyManager()
     let reusedExisting = ptyManager ? ptyManager.isAlive(opts.id) : false
     const customEnv = deps.pickWhitelistedEnv(opts.customEnv)
@@ -638,6 +656,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     // PLAN-047 W1 / T0583: `--isolation worktree` — the Worker runs in its own worktree (created or
     // reused here, after the Recovery hold and before the PTY); BAT adds CT_HOME / CT_WORKTREE*.
     let cwd = opts.cwd
+    let command = opts.command
     let customEnvForPty = opts.customEnv
     let worktree: { record: CtWorktreeRecord; reused: boolean } | null = null
     if (isolation) {
@@ -660,6 +679,12 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
         createdBranch: prepared.createdBranch,
         cwd,
       })
+      if (isolation.commandForCwd) {
+        // T0992 (H-7): agy trusts the exact spawn cwd — the worktree's, known only now
+        const agy = isolation.commandForCwd(cwd)
+        command = agy.command
+        logAgyTrust(opts.id, agy.trust, cwd)
+      }
     }
 
     // BUG-151 / T0598: create-agent-command quoted its command for `dispatchShell` — spawn that one
@@ -690,14 +715,14 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       // BUG-155 / T0639: the preset a BAT tab of the same agent is created with
       ...(agentPreset ? { agentPreset } : {}),
     })
-    if (created && opts.command) {
+    if (created && command) {
       // BUG-151 / T0598: the new tab may have the keyboard focus already (a helper's does not
       // since BUG-152 / T0599) — what is typed into it before the command follows the command
       // instead of being prefixed to it
       ptyManager.holdInputForDispatch?.(opts.id)
       delay(() => {
-        if (ptyManager.writeDispatchCommand) ptyManager.writeDispatchCommand(opts.id, opts.command + '\r')
-        else ptyManager.write(opts.id, opts.command + '\r')
+        if (ptyManager.writeDispatchCommand) ptyManager.writeDispatchCommand(opts.id, command + '\r')
+        else ptyManager.write(opts.id, command + '\r')
       }, 500)
     }
     if (created && !_ctx.windowId) {
@@ -706,7 +731,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       const payload = {
         id: opts.id,
         cwd,
-        command: opts.command,
+        command,
         // T0553: the tab title shows the agent (`<agent> · Worker · <workorder>`)
         ...(typeof opts.agent === 'string' && opts.agent ? { agent: opts.agent } : {}),
         ...(typeof opts.agentName === 'string' && opts.agentName ? { agentName: opts.agentName } : {}),
@@ -802,7 +827,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       return false
     }
     // PLAN-047 W1 / T0583: `--isolation worktree` (skill mode only; absent = not isolated, D152)
-    let isolation: { workorder: string } | undefined
+    let isolation: { workorder: string; commandForCwd?: (cwd: string | undefined) => AgyPromptCommand } | undefined
     if (opts.isolation !== undefined && opts.isolation !== null) {
       if (normalizeIsolationMode(opts.isolation) !== 'worktree') {
         return worktreeFailed('terminal:create-agent-command', opts.id, `unsupported isolation '${String(opts.isolation)}' (expected: worktree)`)
@@ -837,6 +862,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       shellFamily,
       terminalId: opts.id, // T0590
       ...(opts.customEnv ? { customEnv: opts.customEnv } : {}), // T0710: the tab's CODEX_HOME
+      ...(typeof opts.cwd === 'string' ? { cwd: opts.cwd } : {}), // T0992: agy's trust arg
     })
     if (!resolved) return false
 
@@ -896,6 +922,13 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     // cannot carry the worktree, see createWithCommand). T0598: nor the resolved shell — through
     // invokeHandler createWithCommand resolves it again from the same settings. BUG-155 / T0639:
     // nor the agent preset (neither host passes invokeHandler).
+    // PLAN-071 P3 / T0992 (H-7): an isolated agy dispatch builds its trust arg after the worktree is
+    // prepared (its final cwd); otherwise the command above already trusts the request's cwd.
+    if (resolved.agyCommandForCwd && isolation) {
+      isolation = { ...isolation, commandForCwd: resolved.agyCommandForCwd }
+    } else if (resolved.agyTrust) {
+      logAgyTrust(opts.id, resolved.agyTrust, opts.cwd)
+    }
     const result = deps.invokeHandler && !isolation
       ? await deps.invokeHandler('terminal:create-with-command', [commandOptions], _ctx.windowId)
       : await createWithCommand(_ctx, commandOptions, landing, isolation, dispatchShell, resolved.agentId)
@@ -997,6 +1030,11 @@ export interface AgentPromptCommandOptions {
    * none for codex, never `--last`). Other agents: null.
    */
   resume?: { sessionId: string | null; sessionName?: string }
+  /**
+   * PLAN-071 P3 / T0992 (H-6): the cwd the PTY is spawned in (the request's `cwd`), for agy's trust
+   * arg. Other agents ignore it.
+   */
+  cwd?: string
 }
 
 /** Settings fields `buildAgentPromptCommand` reads. */
@@ -1250,6 +1288,25 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
         agentSource,
         argsSource: effectiveArgs.source,
         resume,
+      }
+    }
+    if (agentId === 'antigravity-cli') {
+      // PLAN-071 P3 / T0992 (H-6): `agy [--settings <trust JSON>] [<custom args>] -i <prompt>` — agy takes
+      // no positional prompt (exit 2). The trust arg needs the cwd the PTY is spawned in: a worktree
+      // dispatch builds it again after `ctWorktree.prepare` with `agyCommandForCwd` (H-7).
+      const shellFamily = opts.shellFamily ?? 'posix'
+      const agyCommandForCwd = (cwd: string | null | undefined): AgyPromptCommand =>
+        buildAgyPromptCommand({ baseCommand, cwd, extraArgs, prompt: normalized.prompt, shellFamily })
+      const built = agyCommandForCwd(opts.cwd)
+      return {
+        command: built.command,
+        agentId,
+        prompt: normalized.prompt,
+        prefixNormalized: normalized.normalized,
+        agentSource,
+        argsSource: effectiveArgs.source,
+        agyTrust: built.trust,
+        agyCommandForCwd,
       }
     }
     return {
