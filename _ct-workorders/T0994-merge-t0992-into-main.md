@@ -22,6 +22,7 @@ merge_mode: mechanical
 integration_worktree: 'D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal'
 base_main_sha: a44616d2ac822aaf20c6abc7f5d8a4db61c3d4b4
 merge_target: main
+waiting_user: "U-100"
 depends_on: [T0992]
 related:
   - "D562；T0992（`d5d1bfb2`，base `e307b65a`，16 檔）。BAT `--worktree-status`：`main` 自 base 只在 `_ct-workorders/**` 前進、`conflicts: []`、dirty 0，但 `outOfScopeFiles` = `src/App.tsx`、`src/types/ct-config-sources.ts`（H-9 (b)(c) 的呼叫點與型別，工單 `affects_files` 沒列）→ 判準 3 不成立，派本單"
