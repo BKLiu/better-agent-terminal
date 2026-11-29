@@ -650,6 +650,15 @@
 
 ---
 
+### D576 2026-11-29 17:28 — T0998 收單；合併工單排在 T1000 之後
+
+- **收單**：T0998 DONE（`1daa0c8b`，`ct/T0998`）。四個頁籤標題原生 `title` tooltip（`ctItemTooltip`）；工單 / 臭蟲 / 待辦池展開精簡表格（共用 `CtFrontmatterTable`，欄位清單唯一在 `CT_FRONTMATTER_SUMMARY_KEYS`，值 > 120 字截斷、滑過看全文、文字節點）；決策只有 tooltip；工單表格下方提示「完整內容請按〔瀏覽檔案〕」；不新增 IPC（工單用 `parseWorkOrder` 的 frontmatter、臭蟲 / 待辦池用展開時既有的讀檔）。驗證：test:unit head 第一次 548 files / 9848 passed、typecheck 0、vite build；隔離實例實機四頁籤符合。`--close-worker --worktree keep` exit 0。
+- **記錄**：Worker 發現既有問題（非本單）：未加引號的時間值被 js-yaml 讀成 `Date`，舊的「建立 / 開始」列理論上會出錯；CT 範本一律加引號，暫不處理。
+- **合併**：`main` 產品前進、`conflicts: []`、範圍外 0 → 合併工單 T1001，排在 T1000（整合 worktree 使用中）之後。之後發 pre.7（D575）。
+- **相關**：T0998 / T1000 / D568～D570 / D575
+
+---
+
 ### D575 2026-11-29 17:27 — 使用者：T0998 合併後再一起發 pre.7
 
 - **使用者**：「合併 T0998 再一起發版」。

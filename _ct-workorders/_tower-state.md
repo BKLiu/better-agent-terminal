@@ -4,19 +4,19 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T17:27:43+08:00"
+updated_at: "2026-11-29T17:28:04+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T1001"
-  decision: "D576"
+  decision: "D577"
   bug: "BUG-242"
   plan: "PLAN-072"
   user: "U-103"
   action: "A-31"
 todo:
-  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 已合併進 `main`（`17e5c871`，D540；分支 `ct/T0986`、`ct-merge/T0986` 待使用者同意刪除）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 DONE（D543），U-90～U-95 皆 A（D544 / D545）→ 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（ACKNOWLEDGED，已通知 CT）→ 合成一版（D554，使用者經 CT 轉達「一起做、減少發版」）：P2 T0988 已合併進 `main` `cf96c554`（D559～D561）→ P3 T0992 已合併進 `main` `fce3b506`（D562～D564）；P4 T0993 經 T0996 合併進 `main` `f9ff5707`（D565～D567）；BUG-239 / 240 修正 T0995 經 T0999 合併進 `main` `6bc5eee7`（D571～D574）；BUG-241 修正 T0997 → 合併工單 T1000（D574）；T0998 派工中 → T0998 合併後才發（D575）→ 🔴 發版前跑 W6（BUG-239 改到 Terminal Server）→ P1～P4＋BUG-239 / 240 / 241＋T0989 / T0990 / T0998 發 `0.8.1-pre.7` → 與 CT 6.5.0-pre.2（Worker＋塔台）一輪聯合驗收 → CT 6.5.0 正式版與 BAT 同日發佈"
+  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 已合併進 `main`（`17e5c871`，D540；分支 `ct/T0986`、`ct-merge/T0986` 待使用者同意刪除）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 DONE（D543），U-90～U-95 皆 A（D544 / D545）→ 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（ACKNOWLEDGED，已通知 CT）→ 合成一版（D554，使用者經 CT 轉達「一起做、減少發版」）：P2 T0988 已合併進 `main` `cf96c554`（D559～D561）→ P3 T0992 已合併進 `main` `fce3b506`（D562～D564）；P4 T0993 經 T0996 合併進 `main` `f9ff5707`（D565～D567）；BUG-239 / 240 修正 T0995 經 T0999 合併進 `main` `6bc5eee7`（D571～D574）；BUG-241 修正 T0997 → 合併工單 T1000（D574）；T0998 DONE → 合併工單 T1001（排在 T1000 後，D576）→ T0998 合併後才發（D575）→ 🔴 發版前跑 W6（BUG-239 改到 Terminal Server）→ P1～P4＋BUG-239 / 240 / 241＋T0989 / T0990 / T0998 發 `0.8.1-pre.7` → 與 CT 6.5.0-pre.2（Worker＋塔台）一輪聯合驗收 → CT 6.5.0 正式版與 BAT 同日發佈"
   - "✅ T0989 新分頁選單：以塔台開啟 Claude 第一＋「推薦」、終端第二、其他不標「建議」（D547～D549，已合併進 `main` `7e8b292c`，已告知 CT 塔台；與 pre.7 同版）；使用者更正終端第一、塔台第二 → T0990 已合併進 `main` `94c2feee`（D550～D552）；分支 `ct/T0989`、`ct-merge/T0989`、`ct/T0990`、`ct-merge/T0990` 待使用者同意刪除"
-  - "🔄 T0998 工單 / 臭蟲 / 待辦池卡片標題 tooltip＋精簡 YAML 表格、決策只加 tooltip（使用者附截圖，D568～D570，派工中；與 pre.7 同版）"
+  - "✅ T0998 工單 / 臭蟲 / 待辦池 tooltip＋精簡 YAML 表格、決策 tooltip DONE（D568～D570、D576），待合併 T1001"
   - "✅ BUG-241 FIXED（T0997 `f6d09883`，D572；合併工單 T1000 排在 T0999 之後）"
   - "✅ BUG-240 FIXED（T0995，D571，合併 T0999 中，待 pre.7 驗收）"
   - "✅ BUG-239 FIXED（T0995，D571，合併 T0999 中，待 pre.7 驗收；需 W6）"
