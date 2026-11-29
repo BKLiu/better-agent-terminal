@@ -216,14 +216,15 @@ BAT 開的 Claude CLI 分頁（縮圖列「+」選單的 Claude CLI、「以塔�
 
 Antigravity CLI（`agy`）分頁不需要 plugin 也能用：BAT 從 agy 自己送的狀態序列（OSC 7501，agy `>= 1.4.0`；Windows 上 BAT 替 agy 分頁設 `AGY_CLI_OSC7501=on`）知道它在等你回答（權限 `permission`、提問選單 `question`、其他 `input`）、回合開始與結束、已啟動。agy 不能從命令列帶 MCP 或 hooks，所以 BAT MCP（`bat_whoami` 等唯讀工具）與 session id（`agentSessionId`，被中斷後以 `agy --conversation=<id>` 恢復）要另外安裝 BAT 的 agy plugin `bat-agy`。沒裝時塔台開工的 `--set-role` 印 `  hooks: none (agy-plugin-missing)`，被中斷的分頁改用 `agy -c`（接續這個資料夾最近的對話）。
 
-plugin 只有一個小 launcher：在 BAT 分頁裡執行**該分頁所屬 BAT** 的 `bat-hook.mjs` / `bat-mcp.mjs`（路徑取自分頁環境變數 `BAT_HELPER_DIR`，檔名固定）；不在 BAT 裡（沒有 `BAT_*` 環境變數）就立即結束、什麼都不輸出。hooks 只註冊 `SessionStart` / `PreInvocation` / `Stop`（不註冊會影響工具執行的 `PreToolUse` / `PostToolUse`），一律不輸出任何東西；MCP 設定不寫權杖（MCP 子程序繼承分頁的環境變數）。BAT 不會替你安裝 plugin、也不會改 agy 的設定。需要 `node` 在 PATH 上。
+plugin 只有一個小 launcher：在 BAT 分頁裡執行**該分頁所屬 BAT** 的 `bat-hook.mjs` / `bat-mcp.mjs`（路徑取自分頁環境變數 `BAT_HELPER_DIR`，檔名固定）；不在 BAT 裡（沒有 `BAT_*` 環境變數）就立即結束、什麼都不輸出。hooks 只註冊 `SessionStart` / `PreInvocation` / `Stop`（不註冊會影響工具執行的 `PreToolUse` / `PostToolUse`），一律不輸出任何東西；MCP 設定不寫權杖（MCP 子程序繼承分頁的環境變數）。BAT 只在你按下「安裝」/「更新」時安裝 plugin，不會自動安裝、也不會改 agy 的其他設定。需要 `node` 在 PATH 上。
 
-- **安裝**（在要用的那台主機執行；遠端主機要在遠端執行）：取得 BAT repo（`git clone https://github.com/gowerlin/better-agent-terminal`，或下載 zip 解開），再執行
+- **一鍵安裝**（本機視窗）：BAT 安裝檔附帶這個 plugin。agy 塔台分頁沒有 plugin 時，右側欄「待辦」分頁標頭的提示行有「安裝」按鈕（plugin 較舊時是「更新」）；按下後 BAT 執行 `agy plugin install <BAT 安裝目錄>/resources/plugins/bat-agy`（找 PATH 上的 `agy`，最多 60 秒）。成功後以 ⏻ 重開這個分頁（或開新 agy 分頁）才生效，BAT 不會自動重開分頁；失敗時顯示 exit code 與一行原因。遠端視窗（WSL / SSH / Docker）沒有這個按鈕，請照下一點在遠端主機安裝。
+- **手動安裝**（在要用的那台主機執行；遠端主機要在遠端執行）：取得 BAT repo（`git clone https://github.com/gowerlin/better-agent-terminal`，或下載 zip 解開），再執行
   ```
   agy plugin install <repo 路徑>/plugins/bat-agy
   ```
   agy 會把 plugin 複製到 `~/.gemini/config/plugins/bat-agy`。裝好後重開 agy 分頁（已開著的 agy 不會載入新 plugin）。
-- **升級**：新版 BAT 增加 agy 的 hook 事件而 plugin 較舊時，`hooks:` 行會出現 `plugin-outdated`，以新版 repo 重新執行上面的安裝指令。
+- **升級**：新版 BAT 增加 agy 的 hook 事件而 plugin 較舊時，`hooks:` 行會出現 `plugin-outdated`；按待辦分頁提示行的「更新」，或以新版 repo 重新執行上面的安裝指令。
 - **移除**：`agy plugin uninstall bat-agy`。只解除安裝 BAT 時 plugin 會變成什麼都不做、不會報錯，建議一併移除。
 - agy 讀 `AGENTS.md` / `GEMINI.md`，不讀 `CLAUDE.md`；這是 agy 的行為，BAT 不替你加檔。
 

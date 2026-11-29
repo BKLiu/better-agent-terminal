@@ -18,6 +18,8 @@ import { createAgentPromptCommandBuilder, normalizeAgentAlias } from './terminal
 import { createBatMcpLaunchArgs, registerBatMcpHandlers, type BatMcpHost } from './bat-mcp-launch'
 import { createCodexNoDaemonSupportCheck, createCodexOscVersionCheck } from './codex-osc-version'
 import { createAgyOscVersionCheck } from './agy-osc-version'
+import { bundledAgyPluginDir, createAgyPluginInstaller, handleAgyPluginInstall } from './agy-plugin-install'
+import { AGY_PLUGIN_INSTALL_CHANNEL } from '../src/types/agy-plugin-install'
 import { createCodexSkillNameResolver } from './ct-install-detect'
 import { createClaudeNameSupportCheck } from './claude-version-check'
 import { CLAUDE_SESSION_STORE_FILE, ClaudeSessionPersistence, claudeSessionNameRecords, readClaudeSessionStore } from './claude-session-name-record'
@@ -1208,6 +1210,31 @@ const buildAgentPromptCommand = createAgentPromptCommandBuilder({
   logger,
 })
 
+/**
+ * T1015: `agy plugin install` of the bundled BAT agy plugin (packaged `<resources>/plugins/bat-agy`, dev
+ * `<project-root>/plugins/bat-agy`), on the user's press only; one at a time (electron/agy-plugin-install.ts).
+ */
+const agyPluginInstaller = createAgyPluginInstaller({
+  pluginDir: () => bundledAgyPluginDir({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appRoot: path.join(__dirname, '..') }),
+  logger,
+})
+
+/**
+ * T1015: true only for a window not bound to a remote profile (a detached window answers with its parent's
+ * binding, T0446). Unresolved binding / profile that cannot be looked up / any error → false (fail closed).
+ */
+async function senderIsLocalWindow(wc: Electron.WebContents): Promise<boolean> {
+  try {
+    const binding = await getSenderProfileBinding(wc)
+    if (binding.kind === 'unresolved') return false
+    if (!binding.profileId) return true
+    const profile = await profileManager.getProfile(binding.profileId).catch(() => null)
+    return profile !== null && profile.type !== 'remote'
+  } catch {
+    return false
+  }
+}
+
 /** `BAT_HELPER_DIR` of local PTYs: dev `<project-root>/scripts`, packaged `<install-root>/resources/scripts`. */
 function localHelperDir(): string {
   return app.isPackaged
@@ -2240,6 +2267,10 @@ app.whenReady().then(async () => {
   // (off Linux the handlers answer unknown(not-linux) and nothing is scheduled)
   registerLinuxFontCheckHandlers(getAllWindows)
   startLinuxFontCheck()
+  // T1015 (U-112: B): the BAT agy plugin's one-click install — 🔴 local ipcMain.handle only (not a helper channel,
+  // not proxied), runs only when the user presses the Inbox hint's button, refused for a remote-profile window
+  ipcMain.handle(AGY_PLUGIN_INSTALL_CHANNEL, async (event) =>
+    handleAgyPluginInstall({ senderIsLocal: await senderIsLocalWindow(event.sender) }, agyPluginInstaller, logger))
   // PLAN-038 U1 / T0832: staged uploads under <userData>/uploads — TTL sweep now and every hour
   uploadStaging.startSweeper()
 

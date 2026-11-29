@@ -102,7 +102,17 @@ agy 讀 `AGENTS.md` 與 `GEMINI.md`（從 cwd 往上到 repo 根），**不讀 `
 - 事件對應（`scripts/bat-hook.mjs` `AGY_HOOK_EVENTS`）：`agy-session-start` → `session-start`、`agy-pre-invocation` → `user-prompt-submit`、`agy-stop` → `stop`；前兩個帶 `conversationId` 當 `sessionId`（UUID 才送）。實測（T0988）：`SessionStart` 在新對話的**第一則訊息**時才跑，以 `--conversation=<id>` 恢復時**不跑**，所以 `PreInvocation` 也帶同一個 id（恢復後的分頁才有 `agentSessionId`）；每個回報帶 `origin: 'agy-plugin'` 與 `set`（`--agy-hook-list <n>`）。只讀 `hookEventName` / `conversationId`，🔴 不讀 `lastUserInput`、`transcriptPath`、`workspacePaths`、`cwd`。舊 BAT 的 `bat-hook.mjs` 不認得 `agy-*` 事件 → 什麼都不送。
 - 主機端（`terminal:report-hook` 的 `agyReport`）：🔴 只收 `antigravity-cli` 分頁（其他分頁回 `result: 'ignored'`）；agy 分頁收到 claude 的 hook 回報也回 `ignored`（claude 跑在 agy 裡不是分頁自己的 agent）。`TerminalBlockedTracker.reportAgyHook` 不碰 `blockedDetection` / `blocked` / `agentStarted` / 回合（都來自 OSC）；`session-start` 記 agy session id（與 `claudeSessionId` 分開），`PreInvocation`（每次呼叫模型前都會跑）只有在上一個回合結束後（`Stop`，或 OSC `idle` / `clear`：實測使用者按 Esc 取消的回合不跑 `Stop` hook）才算新回合，交給 `onUserPromptSubmit`（T0964：agy 取走輸入框）。
 - hook 組版號 `BAT_AGY_HOOK_SET` = 1（`electron/claude-hooks-status.ts`；`bat-hook.mjs` 與 launcher `PLUGIN_AGY_HOOK_LIST` 各一份，測試守住），與 claude 的 `BAT_HOOK_SET` 分開。改 agy 的 hook 組時三份一起升。
-- 安裝：`agy plugin install <repo>/plugins/bat-agy`（實測：複製到 `~/.gemini/config/plugins/bat-agy`，`agy plugin list` 顯示 `bat-agy (enabled, 1.0.0)`、1 MCP server、1 hook）。🔴 BAT 不替使用者安裝、不改 agy 設定；plugin 不進安裝檔。README「BAT agy plugin」一節是提示文字引用的標題（`AGY_PLUGIN_HELP_URL` 錨點），🔴 不得改名。
+- 安裝：`agy plugin install <repo>/plugins/bat-agy`（實測：複製到 `~/.gemini/config/plugins/bat-agy`，`agy plugin list` 顯示 `bat-agy (enabled, 1.0.0)`、1 MCP server、1 hook；再裝一次 = `replaced existing installation`、exit 0，所以「更新」也是同一個指令）。🔴 BAT 只在使用者按下待辦分頁的「安裝」/「更新」時安裝（下一節，T1015），不改 agy 的其他設定。README「BAT agy plugin」一節是提示文字引用的標題（`AGY_PLUGIN_HELP_URL` 錨點），🔴 不得改名。
+
+### 一鍵安裝（T1015，U-112：B，D609）
+
+- 為什麼：agy 1.5.20 沒有命令列注入 hooks / MCP 的方式（`--settings` 不讀 hooks / MCP，T0985），只能安裝 plugin。
+- plugin 隨桌面安裝檔附帶：頂層 `build.extraResources` `{ from: 'plugins/bat-agy', to: 'plugins/bat-agy', filter: ['**/*'] }` → `<resources>/plugins/bat-agy`（開發模式用 repo 的 `plugins/bat-agy`；`bundledAgyPluginDir`）。🔴 不用 `build.<platform>.files`（T0546）、不進 app.asar、不進 server bundle（遠端不支援）。打包後檢查 `verify-packaged-native.js` `agy-plugin`（與 repo 檔逐檔 SHA-256 相同、不多不少）。plugin 內容與 `BAT_AGY_HOOK_SET` 不變。
+- 按鈕：待辦分頁標頭的 hooks 提示行（`InboxHooksHint`）在「本機視窗 × `antigravity-cli` 分頁 × `none (agy-plugin-missing)`（安裝）/ agy plugin 的 `ok (plugin, …, plugin-outdated)`（更新）」時多一個按鈕（`agyPluginInstallAction`，`src/lib/agy-plugin-install.ts`；本機視窗 = 沒綁 remote profile，`isLocalBatWindow`）。「怎麼修」連結照舊。縮圖 `🪝✕` 的 tooltip 不加按鈕。claude 的提示（文字、連結、沒有按鈕）不變。
+- 安裝動作：本機 IPC `agy-plugin:install`（`ipcMain.handle`，🔴 不進 `HELPER_CHANNEL_ROLES`、不 proxied、不經 `registerHandler`；handler `handleAgyPluginInstall` 拒 helper 身分（`forbidden`）與綁 remote profile 的視窗（`remote-window`，`senderIsLocalWindow`，main.ts：detached 視窗看父視窗、解析不了一律算遠端））。`createAgyPluginInstaller`（`electron/agy-plugin-install.ts`，不 import electron）：agy 照分頁的找法（`resolveAgyBinary('agy')`：PATH 上第一個 `agy`，Windows 只認 `agy.exe`，🔴 不執行 `.cmd` / `.bat`），`execFile(<agy>, ['plugin', 'install', <plugin 目錄>])`＋`shell: false`＋ 60 s timeout（`AGY_PLUGIN_INSTALL_TIMEOUT_MS`）＋ `AGY_CLI_DISABLE_AUTO_UPDATE=true`；同時只一個（`busy`）。
+- 結果：成功 → 提示「請以 ⏻ 重開這個分頁（或開新 agy 分頁）後生效」，按鈕收起，🔴 不自動重開分頁；失敗 → `plugin-missing` / `agy-not-found`（附官方安裝指令）/ `timeout` / `exit`（exit code）/ `spawn-failed`，加 agy 最後一行訊息（`agyPluginInstallDetail`：去控制字元、遮罩、≤ 200 字，只回給畫面）。字串 `hooksStatus.agyInstall.*`。
+- 日誌：`[agy-plugin] install result=<ok|代號> exit=<n|-> ms=<n> plugin=<版號|unknown>`、`[agy-plugin] install refused (helper|remote-window)`；🔴 不記 agy 的輸出（成功訊息含安裝路徑，可能有帳號資訊）。
+- 實機紀錄見〈驗證〉。
 
 ### `agentKind` / `agentSessionId`（H-1）
 
@@ -228,6 +238,7 @@ agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--i
 - agy 的 `ask_question` 多選：BAT 端交接可用 —— 選單紀錄來自 OSC `kind=question`、`menuEscDecision`（`electron/notify-hold.ts`）只看回答的 `U-n` 與 `menu_open.opened_at`，不分單選 / 多選（T1002 T7 實測：BAT 依 `menu_open` 對 agy 多選選單代按 Esc，之後送 `U-3：A、C`，塔台解析成功）。CT 對 agy 多選的作答方式以 CT 規範為準（T1003 依塔台補充改寫，原寫「未支援」）。
 - 縮圖預覽：agy 的主畫面用游標移動原地重畫，`outputPreview` 不是終端模擬，偶爾把兩段併成一行或留下已消失的 spinner 行。
 - 遠端視窗的安裝提示一律給 macOS / Linux 指令（SSH 到 Windows 主機時不對）。
+- BAT agy plugin 一鍵安裝（T1015）只在本機視窗：遠端視窗（WSL / SSH / Docker）的 agy 在遠端主機，沒有按鈕，要照 README 在遠端主機手動安裝；server bundle 不附帶 plugin。BAT 是在 agy 安裝前就開著時，PATH 上找不到 agy（`agy-not-found`），重開 BAT 後再按。
 - 找不到 agy 的判斷靠 shell 的錯誤訊息；其他語系的 shell 訊息不在清單內時不提示（不影響分頁本身）。
 
 ## 後續階段（PLAN-071）

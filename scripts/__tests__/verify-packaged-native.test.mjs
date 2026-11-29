@@ -12,6 +12,7 @@
 // and is mocked here: the fake packages have no executable, the win CLI runs pass --skip-load-check); mac / linux ship none.
 // T0877 / D298 — no package / directory built for another platform or arch (foreign-platform-package; pure rules in
 // verify-packaged-foreign-platform.test.mjs).
+// T1015 (U-112: B) — `resources/plugins/bat-agy` is exactly the repo's plugins/bat-agy/ on every platform (agy-plugin).
 //
 // Fake electron-builder output trees (release/mac-arm64/*.app, release/linux-unpacked,
 // release/win-unpacked) are built in a temp dir with hand-written Mach-O / ELF / PE headers
@@ -55,6 +56,8 @@ const {
   readAsar,
   readAsarFile,
   runtimeHelperScripts,
+  agyPluginFiles,
+  verifyAgyPlugin,
   verifyPackagedLayout,
   verifyPackagedLinux,
   verifyPackagedMac,
@@ -203,6 +206,14 @@ function writeHelperScripts(resourcesPath, names = runtimeHelperScripts()) {
   for (const name of names) writeFile(path.join(resourcesPath, 'scripts', name), '')
 }
 
+/** T1015: resources/plugins/bat-agy as build.extraResources copies it (the repo's plugins/bat-agy/). */
+const AGY_PLUGIN_SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'bat-agy')
+function writeAgyPlugin(resourcesPath) {
+  for (const { name } of agyPluginFiles()) {
+    writeFile(path.join(resourcesPath, 'plugins', 'bat-agy', ...name.split('/')), readFileSync(path.join(AGY_PLUGIN_SRC, ...name.split('/'))))
+  }
+}
+
 /** T0691: resources/package.json as the afterPack hook writes it (the helpers' version source). */
 function writeHelperVersion(resourcesPath, content = versionManifestContent('better-agent-terminal', APP_VERSION)) {
   writeFile(path.join(resourcesPath, 'package.json'), content)
@@ -236,6 +247,7 @@ function makeApp(outDir, arch, { omit = [], packed = HEALTHY_PACKED } = {}) {
   writeRuntimePackages(resources, 'darwin', arch)
   if (!omit.includes('helpers')) writeHelperScripts(resources)
   if (!omit.includes('version')) writeHelperVersion(resources)
+  if (!omit.includes('agyPlugin')) writeAgyPlugin(resources)
   writeAsar(resources, packed)
   return appPath
 }
@@ -248,6 +260,7 @@ function makeLinux(outDir, arch, claude, { packed = HEALTHY_PACKED, launcher = t
   writeRuntimePackages(resources, 'linux', arch)
   writeHelperScripts(resources)
   writeHelperVersion(resources)
+  writeAgyPlugin(resources)
   if (claude) writeFile(path.join(resources, 'app.asar.unpacked', 'node_modules', '@anthropic-ai', `claude-code-linux-${arch}`, 'claude'), claude)
   // T0800 / BUG-204: the whisper linux set, RUNPATH as the afterPack hook leaves it ($ORIGIN)
   for (const [name, buf] of Object.entries(whisperLinuxFiles(whisperRunpath, ELF_MACHINES[arch]))) {
@@ -265,6 +278,7 @@ function makeWin(outDir, { claude = pe(PE_MACHINES.x64), packed = HEALTHY_PACKED
   if (stdioAddon) writeFile(winStdioInherit.packagedAddonPath(resources), stdioAddon)
   writeHelperScripts(resources)
   writeHelperVersion(resources)
+  writeAgyPlugin(resources)
   if (claude) writeFile(path.join(anthropic, 'claude-code', 'bin', 'claude.exe'), claude)
   writeFile(path.join(anthropic, 'claude-code-win32-x64', 'package.json'), '{}')
   writeFile(path.join(resources, 'app.asar.unpacked', 'node_modules', '@kutalia', 'whisper-node-addon', 'dist', 'win32-x64', 'whisper.node'), pe(PE_MACHINES.x64))
@@ -1260,5 +1274,56 @@ describe('parseArgs', () => {
     expect(() => parseArgs(['--out'])).toThrow(/unknown or incomplete/)
     expect(() => parseArgs(['--arch', ','])).toThrow(/at least one arch/)
     expect(() => parseArgs(['--platform', 'bsd'])).toThrow(/--platform must be one of/)
+  })
+})
+
+describe('agy-plugin (T1015)', () => {
+  it('the repo plugin: plugin.json / hooks.json / mcp_config.json / the launcher', () => {
+    expect(agyPluginFiles().map((f) => f.name)).toEqual(['hooks.json', 'mcp_config.json', 'plugin.json', 'scripts/bat-agy-launcher.mjs'])
+  })
+
+  it('healthy fake packages pass on every platform and report the plugin files', () => {
+    const mac = makeOutDir()
+    makeApp(mac, 'arm64')
+    const macResult = verifyPackagedMac(mac, ['arm64'])
+    expect(macResult.ok).toBe(true)
+    expect(macResult.archs[0].apps[0].layout.agyPlugin).toEqual(agyPluginFiles().map((f) => f.name))
+    const linux = makeOutDir()
+    makeLinux(linux, 'x64', elf(ELF_MACHINES.x64))
+    expect(verifyPackagedLinux(linux, ['x64']).ok).toBe(true)
+    const win = makeOutDir()
+    makeWin(win)
+    expect(verifyPackagedWin(win).ok).toBe(true)
+    const cli = runCli(['--platform', 'win', '--out', win, '--skip-load-check'])
+    expect(cli.code).toBe(0)
+    expect(cli.stdout).toContain('4 BAT agy plugin file(s)')
+  })
+
+  it('missing / different / extra files → agy-plugin (and the CLI hint)', () => {
+    const out = makeOutDir()
+    const resources = makeWin(out, {
+      extra: (res) => {
+        const dir = path.join(res, 'plugins', 'bat-agy')
+        rmSync(path.join(dir, 'mcp_config.json'))
+        writeFileSync(path.join(dir, 'hooks.json'), '{}')
+        writeFileSync(path.join(dir, 'notes.txt'), 'x')
+      },
+    })
+    const result = verifyPackagedWin(out)
+    const problem = result.archs[0].problems.find((p) => p.id === 'agy-plugin')
+    expect(result.archs[0].problems.map((p) => p.id)).toEqual(['agy-plugin'])
+    expect(problem.details).toEqual(['different: hooks.json', 'missing: mcp_config.json', 'extra: notes.txt'])
+    const cli = runCli(['--platform', 'win', '--out', out, '--skip-load-check'])
+    expect(cli.code).toBe(1)
+    expect(cli.stderr).toContain('T1015 agy-plugin')
+    expect(verifyAgyPlugin(resources, agyPluginFiles()).problems).toHaveLength(1)
+  })
+
+  it('no plugin at all on mac → agy-plugin, every file missing', () => {
+    const out = makeOutDir()
+    makeApp(out, 'arm64', { omit: ['agyPlugin'] })
+    const result = verifyPackagedMac(out, ['arm64'])
+    expect(problemIds(result, 'arm64')).toEqual(['agy-plugin'])
+    expect(result.archs[0].apps[0].problems[0].details).toEqual(agyPluginFiles().map((f) => `missing: ${f.name}`))
   })
 })

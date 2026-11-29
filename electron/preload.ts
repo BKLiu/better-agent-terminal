@@ -18,6 +18,7 @@ import type {
 import { VOICE_IPC_CHANNELS } from '../src/types/voice-ipc'
 import type { VoiceAvailability } from '../src/lib/voice-availability'
 import { LINUX_FONT_CHECK_IPC, type LinuxFontCheck } from '../src/lib/linux-font-hint'
+import { AGY_PLUGIN_INSTALL_CHANNEL, type AgyPluginInstallResult } from '../src/types/agy-plugin-install'
 import type { RemoteToolInstallKind, RemoteToolInstallRequest, RemoteToolInstallRequestResult, RemoteToolId, RemoteToolsDetectResult } from '../src/types/remote-tools'
 import type { ClientPathPurpose, ResolvedClientPath } from '../src/lib/client-paths'
 import type { TerminalRoleChangeInfo } from '../src/lib/tower-terminal-title'
@@ -1206,6 +1207,10 @@ const electronAPI = {
       ipcRenderer.on(VOICE_IPC_CHANNELS.availabilityChanged, handler)
       return () => ipcRenderer.removeListener(VOICE_IPC_CHANNELS.availabilityChanged, handler)
     },
+  },
+  // T1015: the BAT agy plugin's one-click install (local main process only; only on the user's press)
+  agyPlugin: {
+    install: () => ipcRenderer.invoke(AGY_PLUGIN_INSTALL_CHANNEL) as Promise<AgyPluginInstallResult>,
   },
   // PLAN-064 / T0827: Linux fontconfig check (Chinese / emoji fonts), local main process only
   fontCheck: {

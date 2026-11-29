@@ -12,7 +12,10 @@
  * - `PLUGIN_AGY_HOOK_LIST` = bat-hook.mjs `BAT_AGY_HOOK_SET` = electron `BAT_AGY_HOOK_SET`
  * - bat-hook.mjs: agy events → `session-start` (+ conversationId) / `user-prompt-submit` / `stop`, origin
  *   `agy-plugin`; only `hookEventName` / `conversationId` read; never stdout
- * - 🔴 the plugin is not in the installer
+ * - T1015 (U-112: B, D609): the plugin ships with the desktop installer (was T0988: not in the installer), so the
+ *   Inbox button can run `agy plugin install <resources>/plugins/bat-agy`: only through the top-level
+ *   `build.extraResources` (🔴 never `build.<platform>.files`, T0546), never inside app.asar, never in the server
+ *   bundle (remote windows are not supported)
  */
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -73,10 +76,22 @@ describe('plugin files', () => {
     for (const event of Object.keys(AGY_HOOK_EVENTS)) expect(HOOK_EVENTS).not.toContain(event)
   })
 
-  it('🔴 not in the installer: build.files / extraResources / asarUnpack never name plugins/', () => {
-    const pkg = readJson(join(ROOT, 'package.json'))
-    const build = JSON.stringify({ files: pkg.build?.files, extraResources: pkg.build?.extraResources, asarUnpack: pkg.build?.asarUnpack })
-    expect(build).not.toMatch(/plugins\/|bat-agy/)
+  it('T1015: in the installer only as one top-level extraResources entry (plugins/bat-agy → plugins/bat-agy)', () => {
+    // T0988 said "not in the installer"; U-112: B (D609) ships it so the one-click install has a copy to install
+    const build = readJson(join(ROOT, 'package.json')).build
+    const entries = build.extraResources.filter((e) => JSON.stringify(e).includes('bat-agy'))
+    expect(entries).toEqual([{ from: 'plugins/bat-agy', to: 'plugins/bat-agy', filter: ['**/*'] }])
+    // 🔴 not in app.asar, not per platform (T0546: build.<platform>.files ships the whole repo)
+    expect(JSON.stringify({ files: build.files, asarUnpack: build.asarUnpack })).not.toMatch(/plugins\/|bat-agy/)
+    for (const platform of ['win', 'mac', 'linux']) {
+      expect(build[platform]?.files).toBeUndefined()
+      expect(JSON.stringify(build[platform] ?? {})).not.toMatch(/bat-agy/)
+    }
+  })
+
+  it('T1015: 🔴 not in the server bundle (remote hosts are not supported by the one-click install)', () => {
+    const script = readFileSync(join(ROOT, 'scripts', 'build-server-bundle.mjs'), 'utf8')
+    expect(script).not.toMatch(/bat-agy|plugins\//)
   })
 })
 

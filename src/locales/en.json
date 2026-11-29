@@ -1922,6 +1922,24 @@
       "agy-plugin-missing": "This agy tab has no report from the BAT agy plugin: its session id and resuming it after an interruption are not available. Waiting-for-you detection and the turn cards use OSC and still work. See \"BAT agy plugin\" in the README to install it, then reopen the tab.",
       "agy-plugin-outdated": "The BAT agy plugin is older than this BAT. Reinstall the plugin (missing events are not reported).",
       "helper": "BAT's helper is broken. Restart BAT; if it persists, reinstall BAT."
+    },
+    "agyInstall": {
+      "install": "Install",
+      "update": "Update",
+      "running": "Installing…",
+      "done": "BAT agy plugin installed. Restart this tab with ⏻ (or open a new agy tab) for it to take effect.",
+      "failed": "Install failed: {{reason}}{{detail}}",
+      "failedExit": "Install failed (agy plugin install exit {{code}}).{{detail}}",
+      "reason": {
+        "busy": "Another install is still running; wait for it to finish.",
+        "forbidden": "This request is not allowed.",
+        "remote-window": "One-click install is not available in a remote window; install it on the remote host as README \"BAT agy plugin\" describes.",
+        "plugin-missing": "The plugin files that ship with BAT are missing; reinstall BAT.",
+        "agy-not-found": "agy is not on PATH. Install Antigravity CLI first ({{command}}), restart BAT, then press again.",
+        "timeout": "agy plugin install did not finish within 60 seconds.",
+        "exit": "agy plugin install failed.",
+        "spawn-failed": "agy could not be started."
+      }
     }
   },
   "notifyHold": {

@@ -590,7 +590,8 @@ describe('source guards', () => {
       expect(build[platform].extraResources).toBeUndefined()
       expect(build[platform].extraFiles).toBeUndefined()
     }
-    expect(build.extraResources.map((e) => e.from)).toEqual(['scripts'])
+    // T1015: + the BAT agy plugin (one-click install); still nothing per platform
+    expect(build.extraResources.map((e) => e.from)).toEqual(['scripts', 'plugins/bat-agy'])
     expect(build.afterPack).toBe('./scripts/version-manifest.cjs')
     expect(build.asarUnpack).toContain('dist-electron/terminal-server.js')
     expect(build.asarUnpack).toContain('node_modules/@lydell/node-pty/**/*')
