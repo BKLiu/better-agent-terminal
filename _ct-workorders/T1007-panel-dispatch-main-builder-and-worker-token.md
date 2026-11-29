@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1007
 title: "指揮塔「▶ 執行」派工改由主行程組命令（claude / codex / agy 與 helper 派工同一套：hooks、BAT MCP、session 名稱、agentKind、Worker 標題；U-105：B），並修 BUG-245：Worker 分頁不再拿塔台權杖（有唯一塔台時綁塔台，否則發受限 Worker 權杖；U-104：B）"
 type: feature
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: L
 created_at: "2026-11-29T22:34:24+08:00"
-updated_at: "2026-11-29T22:34:24+08:00"
+started_at: "2026-11-29T22:36:47+08:00"
+updated_at: "2026-11-29T22:38:21+08:00"
 target_version: "`0.8.1-pre.8`（D588）"
 depends_on: []
 related:
@@ -86,6 +87,16 @@ T1002 / T1003 發現兩件事，使用者都要併入 `0.8.1-pre.8`：
 - [ ] B：一個塔台 → 綁塔台的 worker 權杖；沒有 / 多個 → 受限 Worker；被拒呼叫輸出；一般分頁仍 tower；⏻ / 重開維持
 - [ ] unit / build / 兩個 typecheck 全綠；隔離實例實測表；〈相關通過案例〉
 - [ ] BUG-245 FIXED；docs / CLAUDE.md；確認沒動 Terminal Server / holder
+
+## 塔台補充（執行中 #1）
+
+（2026-11-29 22:37，CT 塔台依 CT 6.5.0 定稿條文回覆，CT D972；BAT D589）
+
+1. **綁塔台的 Worker 要出現在該塔台的 `scope=mine`**：CT 收單前以 `bat_list_terminals scope=mine` 找 `workorder` = 該工單的列取 session id 快照。綁定後的「▶ 執行」分頁必須出現在綁定塔台的 `terminal:list { scope: 'mine' }`，且帶 `workorder` 欄位（與 helper 派工的 Worker 列相同）；該塔台 `--close-worker T####` 照常可用（exit code 表不變）。加測試。
+2. **受限 Worker 不設 `BAT_TOWER_TERMINAL_ID`**（CT 判斷分頁角色只看這個變數；不設 = CT 當成使用者自己開的分頁，ct-exec 不呼叫 bat-notify、直接給手動訊息，最乾淨）。🔴 受限標記不得放在 `BAT_TOWER_TERMINAL_ID`，也不要用會被 CT 誤讀成 Worker 的變數。回報區〈受限 Worker 的 env〉列出受限 Worker 分頁實際的 `BAT_*` / `CT_*` 變數**名稱**（不列值），綁塔台的 Worker 也列一份對照；塔台轉給 CT 補 6.5.0 的角色表。
+3. **在「▶ 執行」分頁跑 `/control-tower`**：`--set-role tower` 被拒時 stderr 要含 `Forbidden`（CT 依此印「此分頁是 Worker 分頁…」提示）、exit 1；從那個分頁派工也是 exit 1。照現有 helper 錯誤輸出即可，確認並在回報區附實際 stderr。
+4. 面板派工不設 `CT_MODE` 不變（CT 當成 `ask`：收尾只預填不 `--submit`、不走 `--ask`）。
+5. 實測證據盡量依 CT 重跑要的格式整理（pre.8 重跑時照做，本單能做多少做多少）：綁塔台的 claude / codex Worker：工單檔（`session_ids`、〈完成狀態〉、收尾通知段）、Worker 的 bat-notify 指令 / 輸出 / exit code、收尾前 `get-state`（`agentKind` / `agentSessionId` / `claudeSessionName` / `workorder`）、bat-log 權杖角色行、塔台收到通知後的 `--close-worker` exit code；受限 Worker：bat-notify / `--ask` 有沒有呼叫、exit code、手動訊息全文、env 名稱清單；`/control-tower`：`--set-role` 的 exit code / stderr。
 
 ---
 

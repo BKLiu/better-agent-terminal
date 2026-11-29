@@ -650,6 +650,15 @@
 
 ---
 
+### D589 2026-11-29 22:38 — CT 回覆 T1007 的 3 點（CT D972）→ T1007 執行中補充 #1；pre.8 重跑證據清單
+
+- **CT**：① 綁塔台後收到不是自己派的 `T#### 完成` 照一般收單，不用來源標記；要 BAT 配合：綁定分頁出現在該塔台 `scope=mine` 並帶 `workorder`、`--close-worker` 照常。② 受限 Worker 可以，CT 不改；CT 只看 `BAT_TOWER_TERMINAL_ID` 判斷角色 → 塔台選「不設」（CT 當使用者分頁，ct-exec 直接給手動訊息），實際變數名稱由 T1007 回報後轉 CT 補 6.5.0 角色表。③ `--set-role` 非 0 不擋開工，stderr 有 `Forbidden` 時印提示。面板派工不設 `CT_MODE` → CT 當 `ask`，幾乎不會送 `--ask`。
+- **處置**：T1007 加〈塔台補充（執行中 #1）〉（1～5）。
+- **pre.8 重跑 CT 端要的檔**：W4b-2 四個檔；綁塔台的 claude / codex Worker（工單檔、bat-notify 指令 / 輸出 / exit code、收尾前 get-state、權杖角色行、塔台收單確認與 `--close-worker` exit code）；受限 Worker（工單檔、bat-notify / `--ask` 是否呼叫與 exit code、手動訊息全文、env 名稱清單）；「▶ 執行」分頁跑 `/control-tower`（狀態面板分頁標題與 BAT 契約欄、Forbidden 提示行、`--set-role` exit code / stderr）。
+- **相關**：T1007 / BUG-245 / D588
+
+---
+
 ### D588 2026-11-29 22:36 — U-104：B、U-105：B → BUG-245＋T1007 併入 pre.8
 
 - **使用者**：U-104 第一次回答「Worker 自己宣告自己是塔台是越權吧」、U-105 問「面板是指非 CLI 的 Agent SDK 面板嗎」→ 塔台說明（是右側欄「塔台 › 指揮塔」工單的「▶ 執行」，開一般終端分頁跑 CLI）並重新列選項 → **U-104：B（pre.8 一次修完）**、**U-105：B（現在開工單併入 pre.8）**。
