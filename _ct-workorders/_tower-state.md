@@ -4,20 +4,20 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T21:44:24+08:00"
+updated_at: "2026-11-29T22:02:55+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
-  workorder: "T1005"
-  decision: "D584"
-  bug: "BUG-244"
+  workorder: "T1006"
+  decision: "D585"
+  bug: "BUG-245"
   plan: "PLAN-072"
   user: "U-104"
   action: "A-32"
 todo:
-  - "🔄 PLAN-071 支援 agy：P1～P4 全部進 `main` 並隨 `v0.8.1-pre.7` 發佈（D580，2026-11-29 18:33）；CT 準備單 T0594 完成（CT D961）→ BAT 聯合驗收 T1002 DONE（D583：BAT 端只有 W4b-2 FAIL，結果在驗收目錄 `results-650/`）→ CT 端判定單 CT T0597 執行中（CT D968）；BUG-242 修正 T1003、BUG-243 重現 T1004（並行）→ 一起發 `0.8.1-pre.8`（需使用者同意）→ 重跑 W4b-2 → CT 6.5.0 正式版與 BAT 對應版本同日發佈"
-  - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 / 243 FIXING（T1003 / T1004）"
+  - "🔄 PLAN-071 支援 agy：P1～P4 全部進 `main` 並隨 `v0.8.1-pre.7` 發佈（D580，2026-11-29 18:33）；CT 準備單 T0594 完成（CT D961）→ BAT 聯合驗收 T1002 DONE（D583：BAT 端只有 W4b-2 FAIL，結果在驗收目錄 `results-650/`）→ CT 端判定單 CT T0597 執行中（CT D968）；BUG-242 修正 T1003（執行中）、BUG-243 結案（D584）、BUG-244 查證 T1005（執行中）→ 一起發 `0.8.1-pre.8`（需使用者同意）→ 重跑 W4b-2 → CT 6.5.0 正式版與 BAT 對應版本同日發佈"
+  - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 FIXING（T1003）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 OPEN 待查（T1005）"
   - "分支待使用者同意刪除：`ct/T0986`～`ct/T0998` 本 session 的 `ct/*` 與 `ct-merge/*`（T0986 / T0988 / T0989 / T0990 / T0992 / T0993 / T0995 / T0997 / T0998）；只留 `ct/T0885`、`ct/T0886`"
-  - "後續候選（未開單）：agy 縮圖預覽原地重畫併行（BUG-175 類）；agy 長對話捲動手感；`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）"
+  - "後續候選（未開單）：agy 縮圖預覽原地重畫併行（BUG-175 類）；agy 長對話捲動手感；`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`ct610-driver.ts` `locatorFor` 對巢狀選單命中父項目（T1004，下次驗收要點子選單前修）"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
   - "PLAN-065 剩餘：per-machine 未提權互動升級（UAC）手動驗收（無法自動化）；降級到 `0.7.4-pre.9` 會結束所有終端且沒有說明（已寫在更版重點〈已知事項〉）"
   - "PLAN-052（IN_PROGRESS）：待 Docker Desktop（Windows / macOS）實機走精靈；後續候選（未開單）：fetch-fingerprint Docker 分支比對憑證指紋、`scripts/docker-acceptance.mjs` 純函式單元測試"

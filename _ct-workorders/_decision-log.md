@@ -650,6 +650,15 @@
 
 ---
 
+### D584 2026-11-29 22:02 — T1004 收單 → BUG-243 結案（NOT_A_DEFECT）；開 BUG-244 → 查證 T1005
+
+- **T1004**：DONE（Worker 22:00；commit `6ad447da` / `485e1251`，沒有產品 commit，`ct/T1004` 與 base 相同 → `--close-worker --worktree remove`，exit 0）。全域 shell = pwsh / Git Bash × 子選單 4 個 shell＋父項目共 10 個組合都正確；T1002 的觀察是驗收驅動 `e2e/manual/ct610-driver.ts:132-135` `locatorFor` 的 `hasText('Git Bash').first()` 命中父項目「終端 ▸」（DOM 包含子選單）→ 開全域 shell。
+- **BUG-243 → CLOSED（NOT_A_DEFECT）**。驅動 locator 改進列入後續候選（pre.8 只重跑 W4b-2，用不到子選單）。
+- **開 BUG-244**（low，OPEN 待查）：T1004 重現時，同一主行程 reload renderer → Recovery「重新開始」後第一輪 Terminal Server 與 8 個 shell 沒結束，`app.close()` 後仍在。→ 研究單 T1005（不改程式、非 worktree，與 T1003 並行）重現並查因。塔台判斷：發 pre.8 前先查清楚；若要修且動到 Terminal Server，holder key 會變 → 需 W6，修不修、併不併 pre.8 等 T1005 結果再定。
+- **相關**：T1004 / T1005 / BUG-243 / BUG-244 / D583
+
+---
+
 ### D583 2026-11-29 21:40 — T1002 收單（BAT 端 1 FAIL）→ BUG-239 / 240 CLOSED；開 BUG-242 / 243 → T1003 / T1004；交 CT 判定
 
 - **T1002**：DONE（Worker 21:37:19；commit `f24270c2` / `e3cc6a11` / `95a03f8a`）。BAT 端判定：R-1、W2-1 / W4a / W5 / W8a、W3-1、W6-1/2、W8b-1、B-239-1、B-240-1、W4b-1、T1-1/3、T5-1、T2-1/2、T3-1、T6-1、T4-1、T1b-1 PASS；**W4b-2 FAIL（BAT 行為）**：面板「▶ 執行」開的 agy 分頁 `agentKind` / `agentSessionId` null、plugin 回報 `ignored`；W9-2 未觸發；T7-1 記錄；W7 `check-w7` 第 3 點與 E-7 兩列差異交 CT。結果檔在驗收目錄 `results-650/`（repo 外），CT 端判定欄留空。S3 面板點擊由 Playwright 自動化，未請使用者協助。Worker 分頁已 `--close-worker`（exit 0）。
