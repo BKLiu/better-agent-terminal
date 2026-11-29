@@ -53,4 +53,5 @@ Google 把 Gemini CLI 的個人使用移到 Antigravity CLI（`agy`）。T0985 �
   - H-6 `-i` 派工參數、兩個 `--settings` 同時出現的合併；H-7 worktree 隔離派工的信任對話框；H-8 強制派 Claude Worker 的 `--agent` 值；H-9 安裝狀態偵測（選做；CT 6.5.0 不出 agy plugin 版，只偵測 zip 手動安裝）
   - CT 分期：6.5.0-pre.1 只做 Worker（依賴 BAT P2＋P3）；6.5.0-pre.2 做塔台（依賴 BAT P4）
 - 正式 HANDOVER：BMad-Guide `_handover-2026-11-29-agy-ct-650-bat-requirements.md`（CT D951）→ BAT 契約設計 T0987 → 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（BAT repo，待寫）。
+- BAT 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（D545）→ CT HANDOVER 改 ACKNOWLEDGED；CT 開 T0592（6.5.0-pre.1，agy 當 Worker，CT D954）：以 `agentSessionId` 鍵判斷支援、強制 Claude 派 `--agent claude-cli`；H-2 / H-4 的塔台端修改放 6.5.0-pre.2。BAT 發 P1～P3 版號時通知 CT，CT 開 pre.1 聯合驗收準備單。
 - 🔴 實測 / 驗收時的 agy 隔離規則（CT T0591、CT D953、BAT D541 / D542）：不在真實 home 執行 agy；把 `USERPROFILE` / `HOME`（含 `HOMEDRIVE` / `HOMEPATH`）轉到測試資料夾，不轉 `APPDATA`；配套 `GIT_CONFIG_GLOBAL`、`CLAUDE_CONFIG_DIR`；登入 keyring（`gemini:antigravity`）無法隔離，前後記 LastWritten，變了只記錄。P2～P4 工單一律寫進這條。
