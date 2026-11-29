@@ -650,6 +650,15 @@
 
 ---
 
+### D605 2026-11-30 06:58 — 使用者「修 agy 縮圖預覽的原地重畫」→ 開 BUG-247（low）→ FIXING（T1013，隔離）
+
+- **問題**：T0986 實機觀察到 agy 主畫面在一般 buffer 原地重畫，縮圖預覽併行、留下已消失的 `Generating …` 行（BUG-175 一類），沒有原始輸出實錄。
+- **決定**：T1013 先在隔離實例收集實錄（最多 2 則短 agy 訊息，用的是使用者配額），寫出原因後在 `src/lib/thumbnail-preview.ts` 既有規則內修：T0667 上限與 150 ms flush 不改、線性、不做終端模擬、不讀 xterm buffer、以通用規則為主不依 preset 分支。會改到既有測試期望值或需要超出限制的做法 → 停下問塔台。
+- **隔離**：`isolation: worktree`（T1012 同時在主 checkout 的 `main` 上改 `e2e/manual/`，檔案不重疊）。
+- **相關**：BUG-247 / BUG-175 / T0667 / T0714 / T0986 / PLAN-071
+
+---
+
 ### D604 2026-11-30 06:56 — 使用者「修 ct610-driver.ts 的 locatorFor」→ T1012：選用 `exact` 整段文字比對
 
 - **問題**：T1004 查明驗收驅動的 `locatorFor`（`e2e/manual/ct610-driver.ts:132-135`）用 `filter({ hasText }).first()`，巢狀選單的父項目「終端 ▸」含子選單文字，先被命中（BUG-243 的原因）。
