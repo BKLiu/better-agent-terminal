@@ -650,6 +650,27 @@
 
 ---
 
+### D593 2026-11-29 23:19 — U-107：A → BUG-246 修正 T1010 併入 pre.8（T1009 合併後派工）
+
+- **使用者 U-107：A**（併入 pre.8）。
+- **T1010**（worktree，M）：先實測重現 helper Worker 的三種重建路徑（⏻ 時 PTY 已結束、BAT 重開且 Terminal Server 已不在、server recovery），再沿用 T1007 的 `decideRebuiltPanelWorkerRole` 規則（再綁原塔台 / `restricted`，絕不升 tower）。依賴 T1007 的程式 → T1009 合併進 `main` 後才派。
+- **BUG-246 → FIXING**。已通知 CT 塔台 T1007 的實測資料（受限 / 綁塔台 env 名稱、helper 輸出）。
+- **pre.8 剩**：T1009（合併 T1007）→ T1010 → 合併 → 發版前檢查（打包版 e2e t0861）→ 使用者同意發版。
+- **相關**：T1009 / T1010 / BUG-246 / D592
+
+---
+
+### D592 2026-11-29 23:17 — T1007 收單 → 合併工單 T1009；BUG-245 FIXED；開 BUG-246（U-107）
+
+- **T1007**：DONE（Worker 23:14；`ct/T1007` `2c019c10` / `318be854`，base `2d750231`，39 檔 +1364 / −111）。A：「▶ 執行」/「補結」改走新 proxied channel `terminal:panel-dispatch`（不在 helper 表、拒 `ctx.helper`），主機以 `createAgentPromptCommandBuilder` 組命令（多選用 `agentArgs`，helper 派工不帶 = 不變），claude / codex / agy 命令與 helper 派工相同，PTY 記 `agentPreset` / `workorder`，標題 `<Agent> · Worker · T####`；舊 bat-server → T1003 的舊路徑。B：`electron/panel-worker-role.ts` 決定角色（唯一塔台 → 綁；0 / 多個 → `restricted`；重建依 D590 Q-3：A，絕不升 tower），`restricted` 只允許 7 個 channel、範圍只有自己，whoami `role: worker`＋`restricted: true`，存檔往返；受限分頁連繼承的 `BAT_TOWER_TERMINAL_ID` 也刪。unit 555 檔 / 9945 tests 全綠（HEAD 第一次完整執行）、build、兩個 typecheck 0；隔離實例 claude / codex / agy × 綁塔台 / 受限 / 兩個塔台、真 agy 一次（D953 隔離、無登入提示、keyring 未變）。Terminal Server / holder 未改 → 不需 W6。Worker 分頁 `--close-worker --worktree keep`（exit 0）。
+- **BUG-245 → FIXED**（待合併與 pre.8 驗收）。
+- **合併**：`main` 自 base 併入 T1006（同動 `main.ts` / `pty-manager.ts` / CLAUDE.md）→ 合併工單 T1009（模式 ①，conflicts 0；`outOfScopeFiles` 3 個屬 `src/**/__tests__/`，判在範圍內），合併後完整驗證＋e2e t1006，重點核對 T1006 / T1007 在 `pty-manager.ts` 的交會。
+- **給 CT 的資料**（T1007 回報區）：受限 Worker env = `BAT_HELPER_DIR` / `BAT_REMOTE_PORT` / `BAT_REMOTE_TOKEN` / `BAT_SESSION` / `BAT_TERMINAL_ID` / `BAT_USER_DATA` / `BAT_WORKSPACE_ID`（無 `BAT_TOWER_TERMINAL_ID`、無 `CT_*`）；綁塔台多 `BAT_TOWER_TERMINAL_ID`；`--set-role` / 派工 / `--close-worker` 在面板 Worker 分頁 exit 1 `Forbidden: role-not-allowed`；受限 bat-notify exit 1 `No target terminal ID`；綁塔台 bat-notify exit 0。→ 轉 CT 塔台。
+- **開 BUG-246**（medium，OPEN）：helper 派工的 Worker 分頁在 PTY 已不在而重建時拿 tower 權杖（BUG-245 同類，程式推論）。使用者已表示這類是越權 → U-107 問是否併入 pre.8（塔台推薦併入：沿用 T1007 的機制，改動小）。
+- **相關**：T1007 / T1009 / BUG-245 / BUG-246 / D588 / D589 / D590
+
+---
+
 ### D591 2026-11-29 22:49 — T1008 收單、U-106：A → `ct-merge/T1006` ff 進 `main`（BUG-244 進 `main`）
 
 - **T1008**：DONE（Worker 22:47）。`ct-merge/T1006` merge commit `3e83bfca`（parent1 `d1b16ad5` = base、parent2 `bfa40ad2` = `ct/T1006`），ort 無衝突（CLAUDE.md auto-merge，T1003 / T1006 兩邊補句都在）；樹比對 = T1006 變更 10 檔、範圍外 0；unit 553 檔 / 9894 tests 全綠、兩個 typecheck 0、build exit 0、e2e t1006 9 / 9、收尾 0 殘留。
