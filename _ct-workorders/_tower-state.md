@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T14:47:04+08:00"
+updated_at: "2026-11-29T14:55:09+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T0988"
-  decision: "D540"
+  decision: "D541"
   bug: "BUG-239"
   plan: "PLAN-072"
   user: "U-90"
   action: "A-30"
 todo:
-  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 DONE、待合併（U-89，D539）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 派工中，結論寫回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md` → P2 待 P1 合併＋契約定案後開 → P3 / P4 待 CT 研究單結論（HANDOVER ACKNOWLEDGED，T0985 事實清單已傳）；整批完成後發 `0.8.1-pre.7`"
+  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 已合併進 `main`（`17e5c871`，D540；分支 `ct/T0986`、`ct-merge/T0986` 待使用者同意刪除）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 派工中，結論寫回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md` → P2 待 P1 合併＋契約定案後開 → P3 / P4 待 CT 研究單結論（HANDOVER ACKNOWLEDGED，T0985 事實清單已傳）；整批完成後發 `0.8.1-pre.7`"
   - "✅ 第一百四十一 session：四個候選全開單（D516）→ T0977 / T0978 / T0980 / T0983（F4＋BUG-238）進 `main`、T0979 研究；`v0.8.1-pre.6` 發佈（W6 九情境 PASS，D526）；A-28 由 T0984 自動化驗收完成（D528）；`main` = `origin/main`"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
   - "PLAN-065 剩餘：per-machine 未提權互動升級（UAC）手動驗收（無法自動化）；降級到 `0.7.4-pre.9` 會結束所有終端且沒有說明（已寫在更版重點〈已知事項〉）"
@@ -25,18 +25,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.6` 已發佈（2026-11-28 20:31，D526），下一版 `0.8.1-pre.7`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
-awaiting_user:
-  - id: "U-89"
-    workorder: "T0986"
-    kind: "decision"
-    source: "breakpoint-E"
-    summary: "T0986（agy 分頁 preset）合併 ct-merge/T0986（bb4d58ac）進 main（--ff-only）"
-    options: ["A 合併（--ff-only）（推薦）", "B 暫不合併"]
-    recommended: "A"
-    created_at: "2026-11-29T14:47:04+08:00"
-menu_open:
-  ids: ["U-89"]
-  opened_at: "2026-11-29T14:47:04+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

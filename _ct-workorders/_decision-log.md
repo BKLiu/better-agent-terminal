@@ -650,6 +650,14 @@
 
 ---
 
+### D540 2026-11-29 14:55 — U-89：A → T0986 合併進 `main`
+
+- **使用者**：`U-89：A`。
+- **合併**：ff 前 `main` 前進到 `099b484b`（只有 `_ct-workorders/**`，收單 SHA 比對第 ⑤ 步）→ 整合分支 `--no-ff` 併入 `main`（`17e5c871`）→ `git merge --ff-only ct-merge/T0986`：`main` = `17e5c871`（第 ④ 步確認）。整合 worktree detach；`--close-worker --worktree remove` exit 3（分頁已關）→ 手動 `git worktree remove`（exit 0）。分支 `ct/T0986`、`ct-merge/T0986` 保留到使用者同意刪除。未 push。
+- **相關**：T0986 / D539 / PLAN-071
+
+---
+
 ### D539 2026-11-29 14:47 — T0986 收單（PLAN-071 P1）；模式 ① 合併待斷點 E
 
 - **收單**：T0986 DONE（`16ac744b`，`ct/T0986`）：preset `antigravity-cli`（`▲ Antigravity CLI`，`agy`；options 只有 `--mode` / `--sandbox` / `--dangerously-skip-permissions`）、`--agent agy` alias、外部標題、找不到 agy 的 toast（新 `src/lib/agy-install-hint.ts`＋`setLaunchCommandObserver`，唯讀）、i18n 三語、docs `antigravity-cli.md`、CLAUDE.md 新節。驗證：test:unit head 第一次 538 files / 9724 passed、vite build、兩個 typecheck = 0。實機（隔離實例）：選單、找不到 agy、工作區預設＋自訂參數、啟動、⏻、BAT 重開 PASS；agy 無滑鼠追蹤、右鍵選單照常、滾輪捲 xterm scrollback。
