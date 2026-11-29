@@ -657,7 +657,8 @@
 - **repo 文件**：`CHANGELOG.md` `[0.8.1-pre.7]`、`release-note.md` 最上方、`README.md` 版本對照表（P2 / P3 兩列改 `>= 0.8.1-pre.7`、新增 agy 塔台列 CT `>= v6.5.0-pre.2`）；`package.json` / lock `0.8.1-pre.7`。
 - **BUG-239 / 240 / 241**：維持 FIXED，隨交付版等驗收（BUG-239 / 240 可由聯合驗收或使用者實機確認；BUG-241 只影響 e2e，CI 不含 → 下次跑 t0787 時確認）。
 - **NSIS 重裝驗收**：本版改了 PTY holder（`terminal-server.js`）→ 屬需要提醒的範圍（D331）；W6 已在 GitHub runner 以真的安裝程式驗過，本機手動 `nsis-reinstall-acceptance.ps1` 由使用者決定。
-- **下一步**：通知 CT 塔台版號 → CT 開 6.5.0-pre.2 聯合驗收準備單（W1～W9＋T1～T6），BAT 主導自動化。
+- **網站**：三文件 push `973185de` → Pages `46253075069` build / deploy / link-check 全 success（lychee 1,711 連結、0 錯誤）；首頁版號 `0.8.1-pre.7`。
+- **下一步**：通知 CT 塔台版號（已送）→ CT 開 6.5.0-pre.2 聯合驗收準備單（W1～W9＋T1～T6），BAT 主導自動化。
 - **相關**：PLAN-071 / D575 / D579
 
 ---
