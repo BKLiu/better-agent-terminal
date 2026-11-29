@@ -650,6 +650,15 @@
 
 ---
 
+### D574 2026-11-29 17:25 — U-102：A → T0995 合併進 `main`；派 T1000（合併 T0997）
+
+- **使用者**：`U-102：A`。
+- **合併**：第 ⑤ 步 → `--ff-only`：`main` = `6bc5eee7`；整合 worktree detach；T0995 worktree 移除。分支保留到使用者同意刪除。未 push。
+- **派工**：T1000（模式 ①，合併 `ct/T0997`；驗收 test:unit＋build＋隔離 t0787 spec）。
+- **相關**：T0995 / T0999 / T0997 / T1000 / BUG-239 / BUG-240 / BUG-241
+
+---
+
 ### D573 2026-11-29 17:25 — T0999 收單：`ct-merge/T0995` 驗收全綠，待斷點 E
 
 - **收單**：T0999 DONE（模式 ①，無衝突）。merge commit `62b950d3`（parent1 `5f7c41b0` = `base_main_sha`、parent2 `2f156c5f` = `ct/T0995`，SHA 比對 ①～③ 通過）；ort 自動合併 6 個同動檔；17 檔 = T0995；範圍外 1 個測試檔（接受）；test:unit 第一次 548 files / 9859 passed、typecheck 0 / 0、vite build。`--close-worker T0999` exit 0。
