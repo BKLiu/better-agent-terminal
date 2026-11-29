@@ -650,6 +650,14 @@
 
 ---
 
+### D558 2026-11-29 16:19 — 加「以塔台開啟 Antigravity」入口，併入 P4、放進 pre.7
+
+- **使用者**：「加入『以塔台開啟 Antigravity』入口，一起放進 pre.7」。
+- **決定**（塔台定細節，使用者可再調）：併入 P4 工單（同屬 agy 塔台）。位置緊接在「以塔台開啟 Claude」之後（終端 → 以塔台開啟 Claude〔推薦〕→ 以塔台開啟 Antigravity → 其餘），**不標「推薦」**（D547 / D550：只有 Claude 塔台標）；Antigravity CLI 不可用時停用。行為比照 T0644 / T0944：開 `antigravity-cli` 分頁、記 `launchRole: 'tower'`（持久化，⏻ / 還原沿用）、新 session 以 `-i "/control-tower"` 帶入（agy 不收位置參數）、Git Bash 套 T0946 前綴、resume 與 PTY 仍在跑時不帶、不做 `--set-role`、標題經 `setAutoTitle`；不注入 `--name`（agy 沒有）。通知 CT 塔台：agy 塔台開法多了這個入口。
+- **相關**：PLAN-071 / D557 / T0644 / T0944 / T0946 / T0990
+
+---
+
 ### D557 2026-11-29 16:15 — CT 6.5.0-pre.2 定稿；確認 CT 補的判斷與 P4 一致
 
 - **CT 塔台**（CT D958，HANDOVER `_handover-2026-11-29-agy-ct-650-pre2-tower.md` DRAFT）：pre.2 規範定稿，§ 1 列 P4 對照位置；請確認 4 點判斷與「沒有 BAT MCP 時以 `hooks:` 值代替 `agentSessionId`」。

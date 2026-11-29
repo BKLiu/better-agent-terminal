@@ -42,7 +42,7 @@ Google 把 Gemini CLI 的個人使用移到 Antigravity CLI（`agy`）。T0985 �
 | P1 | 分頁 preset `antigravity-cli`、`--agent` alias、外部分頁標題、找不到 `agy` 的提示；實機看縮圖 / 右鍵 / 滾輪 | T0986 | — |
 | P2 | BAT agy plugin（MCP＋`SessionStart` / `PreInvocation` / `Stop` hooks，使用者自選安裝）、OSC 7501 白名單＋Windows `AGY_CLI_OSC7501=on`、`--wait-started`、resume（`--conversation=<id>`）、`hooksStatus`；契約 H-1 / H-3 / H-4 (a)(b) / H-5 | T0988 | P1 |
 | P3 | helper 派工 agy Worker（`-i`、`--dangerously-skip-permissions`、Git Bash 前綴、U-86 信任） | 待開 | P2、CT 端 skill 安裝 / 派工表 |
-| P4 | agy 當 CT 塔台（`--set-role --agent` 顯示名、選單交接改看 OSC `kind=question`、U-87 回合訊息卡） | 待開 | P3、CT 研究單結論 |
+| P4 | agy 當 CT 塔台（`--set-role --agent` 顯示名、選單交接改看 OSC `kind=question`、U-87 回合訊息卡）；**新分頁選單加「以塔台開啟 Antigravity」入口**（D558：緊接在「以塔台開啟 Claude」之後、不標「推薦」；開 `antigravity-cli` 分頁、記 `launchRole: 'tower'`、新 session 以 `-i "/control-tower"` 帶入（agy 不收位置參數；Git Bash 套 T0946 的 `MSYS2_ARG_CONV_EXCL` 前綴；resume / PTY 仍在跑時不帶，比照 T0944）） | 待開（P2 收單後與 P3 並行） | P2、CT 6.5.0-pre.2 HANDOVER |
 
 ## CT 協作
 
