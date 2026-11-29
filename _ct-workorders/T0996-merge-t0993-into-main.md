@@ -22,7 +22,6 @@ merge_mode: conflict
 integration_worktree: 'D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal'
 base_main_sha: 3bc36efaf5dfdbbf418140b393ccc61b71f3ebf0
 merge_target: main
-waiting_user: "U-101"
 depends_on: [T0993]
 related:
   - "D565；T0993（`8984fd4c`，base `e307b65a`，30 檔）。BAT `--worktree-status`：`main` 自 base 併入 P3 T0992（`fce3b506`），`conflicts` = `CLAUDE.md`、`docs/agent-guide/antigravity-cli.md`；`outOfScopeFiles` = `src/types/tower-cards.ts`（`source: 'osc'` 型別，U-87 需要）。兩邊都可能同動 `src/components/WorkspaceView.tsx`、語系檔"
