@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T0988
 title: "PLAN-071 P2：agy 的 BAT plugin（MCP＋hooks）、OSC 7501 狀態偵測與啟動確認、runtime 中立 session id（`agentKind` / `agentSessionId`）、`hooks:` 行、resume——照 BAT ↔ CT 契約 H-1 / H-3 / H-4 (a)(b) / H-5"
 type: feature
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-29T15:10:12+08:00"
-updated_at: "2026-11-29T15:10:12+08:00"
+updated_at: "2026-11-29T15:11:25+08:00"
+started_at: "2026-11-29T15:11:25+08:00"
 target_version: "`0.8.1-pre.7`（與 P1 T0986、P3 同版發，發版前與使用者確認）"
 depends_on: [T0986]
 related:
