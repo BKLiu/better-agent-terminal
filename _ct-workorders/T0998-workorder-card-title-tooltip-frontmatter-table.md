@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T0998
 title: "指揮塔「工單」頁籤：卡片標題滑過顯示完整標題（tooltip）；展開後以表格列出工單 YAML frontmatter 的欄位"
 type: feature
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-29T17:16:33+08:00"
-updated_at: "2026-11-29T17:16:33+08:00"
+started_at: "2026-11-29T17:17:25+08:00"
+updated_at: "2026-11-29T17:17:25+08:00"
 target_version: "`0.8.1-pre.7`（與 PLAN-071 批次同版，發版前與使用者確認）"
 depends_on: []
 related:
