@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1014
 title: "合併 `ct/T1013`（BUG-247：agy 分頁縮圖預覽改讀 xterm 畫面）→ `main`，合併後跑完整驗證"
 type: chore
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T07:22:31+08:00"
 started_at: "2026-11-30T07:23:40+08:00"
-updated_at: "2026-11-30T07:23:40+08:00"
+updated_at: "2026-11-30T07:26:27+08:00"
+completed_at: "2026-11-30T07:26:27+08:00"
 kind: merge
 merges:
   - "ct/T1013"
@@ -24,7 +25,8 @@ related:
 affects_files:
   - _ct-workorders/T1014-merge-t1013-into-main.md
 renew_count: 0
-session_ids: []
+session_ids:
+  - "13517712-af8d-4d1b-a63e-ee9bf260287b"
 worker_question_timeout: 30
 interaction:
   mode_hint: yolo
@@ -56,3 +58,57 @@ T1013（BUG-247，U-111：D）完成（`a256a031`，base `08e8ddaa`）。期間 
 ---
 
 ## 回報區
+
+### 完成狀態
+
+- **狀態**：DONE
+- **模式**：① `mechanical`（無衝突）
+- **merge commit**：`99a8b1ce475cbebf5b98e5c4aeb51a6b60be3b6e`（分支 `ct-merge/T1013`，整合 worktree）
+- **parent1**：`998193488a6d467995e47cf185e720b6bbba23e5`（= `base_main_sha`）
+- **parent2**：`a256a031a506bc4c824f1b2c288e900061c249dd`（= `ct/T1013`）
+- **驗收 SHA**：`99a8b1ce`（= merge commit；驗收後 `HEAD` 未變、worktree 乾淨）
+- **session_id**：13517712-af8d-4d1b-a63e-ee9bf260287b
+
+### 落點檢查
+
+- PASS。C-0：`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal`。C-1：工單在 `REPO_ROOT` 下。C-3：`affects_files` 只有 `_ct-workorders/**` → 不適用。C-2：無 `branch` 欄位。
+- `CT_HOME` 未設（非隔離派工）；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）。
+
+### 開工檢查
+
+- 整合 worktree `git status --porcelain` 為空（原本 detached 在 `b73a8463`）。
+- `ct/T1013` = `a256a031a506bc4c824f1b2c288e900061c249dd` ✅
+- `main` = `bb4ceb2f`，`998193488..main` 只有 `_ct-workorders/**`（`T1014-…md`、`_bug-tracker.md`、`_decision-log.md`、`_insights/session-stats/2026-11.json`、`_tower-state.md`）✅
+- `ct-merge/T1013` 不存在 ✅
+
+### 驗收結果
+
+- [x] 樹比對：`git diff --name-only 998193488 99a8b1ce` = 9 個檔，與 `git diff --name-only 08e8ddaa ct/T1013` 完全相同（`CLAUDE.md`、`docs/agent-guide/thumbnail-preview.md`、`src/components/TerminalPanel.tsx`、`src/components/TerminalThumbnail.tsx`、`src/components/__tests__/terminal-thumbnail-screen-preview.test.tsx`、`src/lib/__tests__/fixtures/agy-1.5.20-conpty-redraw.json`、`src/lib/__tests__/terminal-screen-preview.test.ts`、`src/lib/terminal-screen-preview.ts`、`src/lib/thumbnail-preview.ts`）；`git diff main 99a8b1ce -- e2e/manual/` 為空（三個檔保持 `main` 版本）。
+- [x] `npm ci` exit 0（結尾 `electron-winstaller` install script 被擋的警告屬預期，CLAUDE.md「npm 12 install scripts」）。
+- [x] `npm run test:unit` 第一次完整執行即綠：Test Files 559 passed | 3 skipped (562)；Tests 9975 passed | 41 skipped (10016)；64.12 s。
+- [x] `npm run typecheck` exit 0，`error TS` 0 筆。
+- [x] `npm run typecheck:electron` exit 0，`error TS` 0 筆。
+- [x] `npx vite build` exit 0。
+- [x] 主 checkout `git status --porcelain` 為空，沒有與合併檔重疊的髒檔。`main` 目前 = `00f9951d`（本工單 IN_PROGRESS commit），`998193488..main` 仍只有 `_ct-workorders/**` → 塔台 ff 前需依收單 SHA 比對第 5 步在整合分支再 `merge --no-ff main` 一次（產品樹相同）。
+
+### 範圍外檔案
+
+- 無（合併結果相對 `base_main_sha` 的變更 = T1013 的 9 個檔）。
+
+### 遵守的護欄
+
+- 只在整合 worktree 做合併；未 ff `main`、未 push、未建 tag、未觸發 workflow、未刪分支；未用 `--force` / `reset --hard` / rebase / stash / `checkout --` / `restore`。主 checkout 只寫本工單檔。git 指令皆帶 `-c core.longpaths=true`。未執行 claude / agy、未跑 W6、未跑 e2e。
+
+### Commit
+
+- `00f9951d`：工單 IN_PROGRESS（主 checkout）。
+- `99a8b1ce`：merge commit（整合 worktree，分支 `ct-merge/T1013`）。
+- 收尾：本工單回報 commit（主 checkout）。
+
+### 遭遇問題
+
+- 無。
+
+### 互動紀錄
+
+- 無（yolo，未提問）。
