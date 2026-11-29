@@ -25,6 +25,13 @@
  *     never decoded, kept or logged (they hold the prompt and the question text)
  *   - the probe (payload exactly `?`) is counted in `probes`, never a state
  *
+ * PLAN-071 P2 / T0988 (BAT ↔ CT contract H-4 (a)(b), T0987; U-90: A): Antigravity CLI (`app=antigravity`,
+ * agy >= 1.4.0, `AGY_OSC_MIN_VERSION`) writes the same sequence (after the probe answer, or on Windows with
+ * `AGY_CLI_OSC7501=on` in its env, `agyOscEnv`). For `app=antigravity` only, `blocked` carries its kind
+ * (`ProgramStatusEvent.blockedReason`): `kind=permission` → `permission`, `kind=question` → `question`,
+ * any other kind (`auth` seen) or none → `input`. codex / claude stay `input` whatever their kind (the
+ * kind is read for agy alone; `title` / `msg` are still never decoded, kept or logged).
+ *
  * Read-only: the output itself is never changed (xterm drops the unknown OSC).
  * Shared by main / headless (electron/pty-manager.ts `enqueuePtyOutput`, the Terminal Server replay).
  * 🔴 No `electron` / DOM import.
@@ -43,8 +50,29 @@ export const CODEX_IDLE_ALIASES: readonly string[] = ['done', 'error']
 /** `ESC ] 7501 ;` */
 export const CODEX_OSC_PREFIX = '\x1b]7501;'
 
-/** T0811: the `app=` values whose OSC 7501 is read (no `app` = accepted too: codex / claude `state=clear`). */
-export const PROGRAM_STATUS_APPS: readonly string[] = ['codex', 'claude-code']
+/**
+ * T0811: the `app=` values whose OSC 7501 is read (no `app` = accepted too: codex / claude `state=clear`).
+ * T0988: + `antigravity` (agy).
+ */
+export const PROGRAM_STATUS_APPS: readonly string[] = ['codex', 'claude-code', 'antigravity']
+
+/** T0988: agy's `app=` value. */
+export const ANTIGRAVITY_OSC_APP = 'antigravity'
+
+/** T0988 (H-4 (a)): the `blockedReason` an OSC 7501 `blocked` enters. */
+export type ProgramStatusBlockedReason = 'permission' | 'question' | 'input'
+
+/** T0988: one OSC 7501 state record; `blockedReason` on `blocked` only (`input` unless agy said otherwise). */
+export interface ProgramStatusEvent {
+  state: CodexTerminalState
+  blockedReason?: ProgramStatusBlockedReason
+}
+
+/** T0988 (H-4 (a)): agy's `kind=` values that map to a reason of their own (anything else → `input`). */
+const ANTIGRAVITY_KIND_REASONS: ReadonlyMap<string, ProgramStatusBlockedReason> = new Map([
+  ['permission', 'permission'],
+  ['question', 'question'],
+])
 
 /**
  * T0811: what `PtyManager` writes into the PTY for each probe `ESC ] 7501 ; ?` it sees (fixed bytes;
@@ -67,17 +95,35 @@ export const CODEX_OSC_PAYLOAD_MAX = 4096
  * sub-record with `id=`, no / unknown state).
  */
 export function parseCodexOscPayload(payload: string): CodexTerminalState | null {
+  return parseProgramStatusPayload(payload)?.state ?? null
+}
+
+/**
+ * T0988: the record of an OSC 7501 payload — its state and, for `blocked`, the reason (`input`; agy's
+ * `kind=permission` / `kind=question` → `permission` / `question`, H-4 (a)) — or null (as
+ * `parseCodexOscPayload`). Only `state`, `app`, `id` and (agy) `kind` are read.
+ */
+export function parseProgramStatusPayload(payload: string): ProgramStatusEvent | null {
   let state: string | null = null
+  let app: string | null = null
+  let kind: string | null = null
   for (const part of payload.split(/[:;]/)) {
     const eq = part.indexOf('=')
     if (eq < 0) continue
     const key = part.slice(0, eq).trim()
     if (key === 'id') return null // T0811: a sub-agent's record, never the tab's state
-    if (key === 'app' && !PROGRAM_STATUS_APPS.includes(part.slice(eq + 1).trim())) return null
+    if (key === 'app') {
+      app = part.slice(eq + 1).trim()
+      if (!PROGRAM_STATUS_APPS.includes(app)) return null
+    }
     if (key === 'state' && state === null) state = part.slice(eq + 1).trim()
+    if (key === 'kind' && kind === null) kind = part.slice(eq + 1).trim()
   }
-  if (state !== null && CODEX_IDLE_ALIASES.includes(state)) return 'idle'
-  return state !== null && (CODEX_TERMINAL_STATES as readonly string[]).includes(state) ? state as CodexTerminalState : null
+  if (state !== null && CODEX_IDLE_ALIASES.includes(state)) return { state: 'idle' }
+  if (state === null || !(CODEX_TERMINAL_STATES as readonly string[]).includes(state)) return null
+  if (state !== 'blocked') return { state: state as CodexTerminalState }
+  const agyReason = app === ANTIGRAVITY_OSC_APP && kind !== null ? ANTIGRAVITY_KIND_REASONS.get(kind) : undefined
+  return { state: 'blocked', blockedReason: agyReason ?? 'input' }
 }
 
 export interface CodexStateScan {
@@ -110,37 +156,56 @@ function sequenceEnd(text: string, start: number): { end: number; payload: strin
  * prefix) at the end comes back as `tail` for the next chunk.
  */
 export function scanCodexStates(text: string): CodexStateScan {
-  const states: CodexTerminalState[] = []
+  const { events, probes, tail } = scanProgramStatus(text)
+  return { states: events.map(event => event.state), probes, tail }
+}
+
+/** T0988: `scanCodexStates` with each record's `blocked` reason (`events`, in order). */
+export interface ProgramStatusScan {
+  events: ProgramStatusEvent[]
+  probes: number
+  tail: string
+}
+
+/** T0988: the records in `text` with their `blocked` reason — the scan behind `scanCodexStates`. */
+export function scanProgramStatus(text: string): ProgramStatusScan {
+  const events: ProgramStatusEvent[] = []
   let probes = 0
   let i = 0
   for (;;) {
     const start = text.indexOf(CODEX_OSC_PREFIX, i)
     if (start < 0) break
     const found = sequenceEnd(text, start)
-    if (found === 'incomplete') return { states, probes, tail: text.slice(start) }
+    if (found === 'incomplete') return { events, probes, tail: text.slice(start) }
     if (found === 'invalid') {
       i = start + 1
       continue
     }
     if (found.payload === PROBE_PAYLOAD) probes++
     else {
-      const state = parseCodexOscPayload(found.payload)
-      if (state) states.push(state)
+      const event = parseProgramStatusPayload(found.payload)
+      if (event) events.push(event)
     }
     i = found.end
   }
   // the prefix itself split: `…ESC ] 75` | `01;state=…`
   const lastEsc = text.lastIndexOf('\x1b')
   if (lastEsc >= i && lastEsc > text.length - CODEX_OSC_PREFIX.length && CODEX_OSC_PREFIX.startsWith(text.slice(lastEsc))) {
-    return { states, probes, tail: text.slice(lastEsc) }
+    return { events, probes, tail: text.slice(lastEsc) }
   }
-  return { states, probes, tail: '' }
+  return { events, probes, tail: '' }
 }
 
 /** The last codex state in `text` (the Terminal Server replay after BAT reopened), or null. */
 export function lastCodexState(text: string): CodexTerminalState | null {
   const { states } = scanCodexStates(text)
   return states.length > 0 ? states[states.length - 1] : null
+}
+
+/** T0988: the last record in `text` (with its `blocked` reason), or null — the replay's `lastCodexState`. */
+export function lastProgramStatus(text: string): ProgramStatusEvent | null {
+  const { events } = scanProgramStatus(text)
+  return events.length > 0 ? events[events.length - 1] : null
 }
 
 /**
@@ -158,14 +223,15 @@ export class CodexStateScanner {
    * T0811: the states and the probes completed by `chunk` of PTY `id`. A probe split across chunks
    * is counted once, by the chunk that ends it.
    */
-  scan(id: string, chunk: string): { states: CodexTerminalState[]; probes: number } {
+  scan(id: string, chunk: string): { states: CodexTerminalState[]; events: ProgramStatusEvent[]; probes: number } {
     const tail = this.tails.get(id)
     const text = tail ? tail + chunk : chunk
-    if (!tail && !text.includes('\x1b')) return { states: [], probes: 0 }
-    const scan = scanCodexStates(text)
+    if (!tail && !text.includes('\x1b')) return { states: [], events: [], probes: 0 }
+    const scan = scanProgramStatus(text)
     if (scan.tail) this.tails.set(id, scan.tail)
     else if (tail !== undefined) this.tails.delete(id)
-    return { states: scan.states, probes: scan.probes }
+    // T0988: + `events` (each record with its `blocked` reason; `events[i].state === states[i]`)
+    return { states: scan.events.map(event => event.state), events: scan.events, probes: scan.probes }
   }
 
   clear(id: string): void {
@@ -191,5 +257,43 @@ export function codexVersionWritesOsc(versionOutput: string): boolean | null {
   if (major !== rMajor) return major > rMajor
   if (minor !== rMinor) return minor > rMinor
   if (patch !== rPatch) return patch > rPatch
+  return m[4] === undefined
+}
+
+// ── PLAN-071 P2 / T0988 (H-5): Antigravity CLI (agy) ──
+
+/** T0988 (H-5): the first agy release that writes OSC 7501 (changelog 1.4.0; T0985 measured 1.5.20). */
+export const AGY_OSC_MIN_VERSION = '1.4.0'
+
+/**
+ * T0988 (H-5): the env an agy tab gets so it writes OSC 7501 on Windows, where ConPTY drops the answer to
+ * its probe (T0985 T2 / T3). Only for the `antigravity-cli` preset on a Windows PTY host; any other tab /
+ * host gets nothing (a non-Windows host answers the probe, T0811).
+ */
+export const AGY_OSC7501_ENV_KEY = 'AGY_CLI_OSC7501'
+export const AGY_OSC7501_ENV_VALUE = 'on'
+
+export function agyOscEnv(agentPreset: string | undefined, platform: string): Record<string, string> {
+  return agentPreset === 'antigravity-cli' && platform === 'win32' ? { [AGY_OSC7501_ENV_KEY]: AGY_OSC7501_ENV_VALUE } : {}
+}
+
+const AGY_VERSION_RE = /(?:^|[^0-9.])v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/
+
+/** The first `x.y.z[-pre]` of `agy --version` output, or null. */
+export function agyVersionOf(versionOutput: string): string | null {
+  const m = AGY_VERSION_RE.exec(versionOutput)
+  return m ? `${m[1]}.${m[2]}.${m[3]}${m[4] !== undefined ? `-${m[4]}` : ''}` : null
+}
+
+/**
+ * Whether `agy --version` output names an agy that writes OSC 7501 (`>= 1.4.0`; a pre-release of 1.4.0
+ * does not count). null = no version in it.
+ */
+export function agyVersionWritesOsc(versionOutput: string): boolean | null {
+  const m = AGY_VERSION_RE.exec(versionOutput)
+  if (!m) return null
+  const got = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const min = AGY_OSC_MIN_VERSION.split('.').map(Number)
+  for (let i = 0; i < 3; i++) if (got[i] !== min[i]) return got[i] > min[i]
   return m[4] === undefined
 }

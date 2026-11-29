@@ -1912,6 +1912,8 @@
       "no-report": "Reason: claude started but no hook reported; the project's .claude/settings*.json may turn hooks off.",
       "not-launched-by-bat": "Reason: BAT did not start this claude (typed in a shell). Use \"Open Claude as Tower\", or install the bat-hooks plugin.",
       "plugin-outdated": "The bat-hooks plugin has an older event list than this BAT. Run claude plugin update bat-hooks@better-agent-terminal (missing events are not reported).",
+      "agy-plugin-missing": "This agy tab has no report from the BAT agy plugin: its session id and resuming it after an interruption are not available. Waiting-for-you detection and the turn cards use OSC and still work. See \"BAT agy plugin\" in the README to install it, then reopen the tab.",
+      "agy-plugin-outdated": "The BAT agy plugin is older than this BAT. Reinstall the plugin (missing events are not reported).",
       "helper": "BAT's helper is broken. Restart BAT; if it persists, reinstall BAT."
     }
   },
@@ -1959,6 +1961,9 @@
     "resumedUserArgs": "{{title}}: the custom args already choose the session, so --resume was not added",
     "resumedCodexPicker": "Opened codex's resume menu: {{title}}",
     "resumedCodexUserArgs": "{{title}}: the custom args already run codex resume / fork, so resume was not added",
+    "agyContinue": "conversation unknown: continue the latest agy conversation of this folder (agy -c)",
+    "resumeContinue": "Continue latest conversation",
+    "resumedAgyContinue": "Continued the latest agy conversation: {{title}}",
     "resumeFailed": "Could not resume {{title}} ({{reason}})"
   },
   "workerTabs": {

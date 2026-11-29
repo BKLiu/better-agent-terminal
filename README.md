@@ -212,6 +212,21 @@ BAT 開的 Claude CLI 分頁（縮圖列「+」選單的 Claude CLI、「以塔�
 - BAT 自動帶入的 hooks 與 plugin 同時存在時，以自動帶入的為準，每個事件只算一次。
 - claude 自己的設定關掉 hooks（`disableAllHooks`、managed 的 `allowManagedHooksOnly`，或專案 `.claude/settings*.json` 關掉時的 `no-report`）時 plugin 一樣不會執行，請依提示處理自己的設定。
 
+### BAT agy plugin
+
+Antigravity CLI（`agy`）分頁不需要 plugin 也能用：BAT 從 agy 自己送的狀態序列（OSC 7501，agy `>= 1.4.0`；Windows 上 BAT 替 agy 分頁設 `AGY_CLI_OSC7501=on`）知道它在等你回答（權限 `permission`、提問選單 `question`、其他 `input`）、回合開始與結束、已啟動。agy 不能從命令列帶 MCP 或 hooks，所以 BAT MCP（`bat_whoami` 等唯讀工具）與 session id（`agentSessionId`，被中斷後以 `agy --conversation=<id>` 恢復）要另外安裝 BAT 的 agy plugin `bat-agy`。沒裝時塔台開工的 `--set-role` 印 `  hooks: none (agy-plugin-missing)`，被中斷的分頁改用 `agy -c`（接續這個資料夾最近的對話）。
+
+plugin 只有一個小 launcher：在 BAT 分頁裡執行**該分頁所屬 BAT** 的 `bat-hook.mjs` / `bat-mcp.mjs`（路徑取自分頁環境變數 `BAT_HELPER_DIR`，檔名固定）；不在 BAT 裡（沒有 `BAT_*` 環境變數）就立即結束、什麼都不輸出。hooks 只註冊 `SessionStart` / `PreInvocation` / `Stop`（不註冊會影響工具執行的 `PreToolUse` / `PostToolUse`），一律不輸出任何東西；MCP 設定不寫權杖（MCP 子程序繼承分頁的環境變數）。BAT 不會替你安裝 plugin、也不會改 agy 的設定。需要 `node` 在 PATH 上。
+
+- **安裝**（在要用的那台主機執行；遠端主機要在遠端執行）：取得 BAT repo（`git clone https://github.com/gowerlin/better-agent-terminal`，或下載 zip 解開），再執行
+  ```
+  agy plugin install <repo 路徑>/plugins/bat-agy
+  ```
+  agy 會把 plugin 複製到 `~/.gemini/config/plugins/bat-agy`。裝好後重開 agy 分頁（已開著的 agy 不會載入新 plugin）。
+- **升級**：新版 BAT 增加 agy 的 hook 事件而 plugin 較舊時，`hooks:` 行會出現 `plugin-outdated`，以新版 repo 重新執行上面的安裝指令。
+- **移除**：`agy plugin uninstall bat-agy`。只解除安裝 BAT 時 plugin 會變成什麼都不做、不會報錯，建議一併移除。
+- agy 讀 `AGENTS.md` / `GEMINI.md`，不讀 `CLAUDE.md`；這是 agy 的行為，BAT 不替你加檔。
+
 ### 版本對照
 
 <!-- #region compatibility -->
@@ -248,6 +263,7 @@ BAT 開的 Claude CLI 分頁（縮圖列「+」選單的 Claude CLI、「以塔�
 | 塔台開著原生選單時從待辦分頁回答（BAT 代按 Esc 關選單再送出）；選單紀錄開著時 Worker 通知也先保留 | `>= 0.8.1-pre.4` | 不需要（任何契約 v2 的 CT 都可） |
 | 只在回答的題目確實在開著的選單裡時才代按 Esc、題目旁的「會先關掉選單」提示（`inbox_features` 含 `menu`、`menu_open`） | `>= 0.8.1-pre.4` | `>= v6.4.0`（契約仍是 v2；舊 CT 沒有 `menu_open`，BAT 照上一列處理；舊 BAT 搭 CT 6.4 不讀 `menu_open`，照常運作） |
 | `bat-hooks` plugin（選用；手打 `claude`、自訂 `--settings`、關掉 BAT MCP 時才需要）與 `--set-role` 的 `hooks:` 行 | `>= 0.8.0-pre.3`；plugin `1.0.0` | `hooks:` 行：CT `>= v6.1.0` 解析（舊 CT 不帶 `--bat-contract`，不會出現這行） |
+| Antigravity CLI（agy）分頁的等人回答偵測（`blockedReason: permission` / `question` / `input`、`source: osc`）與啟動確認（需 agy `>= 1.4.0`）、`agentKind` / `agentSessionId`、BAT agy plugin（選用，plugin `1.0.0`）與 `hooks:` 行的 `agy-plugin-missing`、被中斷後恢復 | PLAN-071 P2 的發佈版（預計 `0.8.1-pre.7`，與 P1 / P3 同版） | `>= v6.5.0-pre.1`（以 `agentSessionId` 鍵是否存在判斷 BAT 支援；舊 CT 照舊） |
 
 <!-- #endregion compatibility -->
 

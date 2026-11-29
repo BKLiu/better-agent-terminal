@@ -857,6 +857,7 @@ CT 6.2.0 起暫停時（`interactive-prompts: on`）先寫 `awaiting_user` 再�
 
 - 查詢：`terminal:whoami`、`terminal:list` 每列（含 `scope: 'towers'`）、`terminal:get-state` 都多 `hooksStatus`（結束的分頁 `null`）；BAT MCP 的 `bat_whoami` / `bat_get_state` / `bat_list_terminals` 原樣帶出，摘要加 `hooks=…`（全唯讀）。🔴 只有代號與數字，不含路徑、設定檔名、內容或權杖。
 - `--agent` hint：每次 `--set-role` 都覆寫（`noteTowerAgentHint`，沒帶就清除），只用來判斷 codex / claude。
+- **agy 分頁（PLAN-071 P2 / T0988，BAT ↔ CT 契約 H-3）**：preset `antigravity-cli` 的分頁在上面第 1 步之前判斷，只看 BAT agy plugin 的回報（`origin: 'agy-plugin'`，`getHookOriginInfo().agy` / `agySet`）：有 → `{ state: 'ok', origin: 'plugin', set: <agy 組>, agent: 'antigravity' }`（`set` 比 `BAT_AGY_HOOK_SET` 小 → `reason: 'plugin-outdated'`），沒有 → `{ state: 'none', reason: 'agy-plugin-missing' }`。`hooks:` 行文法不變（`  hooks: ok (plugin, set <n>[, plugin-outdated])` / `  hooks: none (agy-plugin-missing)`）；沒有 `injected`、不用 `n/a (antigravity)`；`agent` 欄只影響提示文字（`hooksStatus.reason.agy-plugin-missing` 不加 claude 的前綴、`agy-plugin-outdated`）與連結（`hooksHelpUrl` → README「BAT agy plugin」）。新代號 `agy-plugin-missing` 也在 helper 複本（`scripts/bat-terminal.mjs`）。🔴 舊 BAT 對 agy 塔台會印 `none (not-launched-by-bat)`；`--agent antigravity` 的 hint 不讓沒有 preset 的分頁變成 agy 分頁。細節見 [antigravity-cli.md](antigravity-cli.md)「P2」。
 
 ### `--set-role` 的 `hooks:` 行（§7.2）
 

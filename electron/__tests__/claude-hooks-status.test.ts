@@ -146,7 +146,8 @@ describe('computeHooksStatus (T0910, T0902 §7.2)', () => {
   })
 
   it('every none reason is one of the nine codes CT knows', () => {
-    expect([...HOOKS_NONE_REASONS].sort()).toEqual(['claude-hooks-disabled', 'managed-hooks-only', 'no-endpoint', 'no-report', 'not-launched-by-bat', 'script-missing', 'settings-off', 'unrepresentable-path', 'user-settings-arg'])
+    // T0988 (BAT ↔ CT contract H-3): + agy-plugin-missing
+    expect([...HOOKS_NONE_REASONS].sort()).toEqual(['agy-plugin-missing', 'claude-hooks-disabled', 'managed-hooks-only', 'no-endpoint', 'no-report', 'not-launched-by-bat', 'script-missing', 'settings-off', 'unrepresentable-path', 'user-settings-arg'])
     expect(BAT_HOOK_SET).toBe(LAUNCH_HOOK_SET)
     expect(HOOKS_STATUS_WAIT_MS).toBe(2000)
   })

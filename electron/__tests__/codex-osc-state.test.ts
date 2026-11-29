@@ -386,6 +386,7 @@ describe('query handlers: osc / input (T0621)', () => {
       agentStartedAt: startedAt,
       claudeSessionName: null, // T0642: codex
       claudeSessionId: null,
+      agentKind: null, agentSessionId: null, // T0988 (H-1): no agent preset in this harness
       towerContract: null, // T0903
       hooksStatus: null, // T0910: no launch record / preset in this harness, not a Tower
     })

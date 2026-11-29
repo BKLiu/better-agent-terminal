@@ -149,9 +149,22 @@
  * `set` per origin (a plugin's `set` is its `--hook-list`); `getHookOriginInfo` hands them to
  * `hooksStatus` (electron/claude-hooks-status.ts). Same lifetime; the dedupe rule is unchanged.
  *
+ * PLAN-071 P2 / T0988 (BAT ↔ CT contract H-4 (a)(b) / H-1 / H-3, T0987):
+ *   - agy's OSC 7501 (`app=antigravity`) takes the codex path, but its `blocked` carries a reason
+ *     (`observeCodexState(id, 'blocked', reason)`): `kind=permission` → `permission`, `kind=question` →
+ *     `question`, anything else → `input`, all `source: 'osc'`. An `osc` state (any reason) is cleared
+ *     only by OSC (`idle` / `working` / `done` / `error` / `clear`), the PTY ending and the recovery —
+ *     never by the user's input or a mouse press (the codex `input` rule, now keyed on `source`).
+ *   - the BAT agy plugin (plugins/bat-agy/) reports `origin: 'agy-plugin'` through `reportAgyHook`, never
+ *     `report`: it does not touch `blockedDetection`, `blocked`, `agentStarted` or the turn (all from OSC).
+ *     `session-start` / `user-prompt-submit` (agy runs no SessionStart on a resume) keep the `conversationId` (`getAgySessionId`, apart from `claudeSessionId`: 🔴 the
+ *     claude field never holds an agy value), `user-prompt-submit` (agy `PreInvocation`) counts only as a
+ *     new turn when the previous one ended (`stop`), and every report marks the plugin present with its
+ *     hook set (`getHookOriginInfo().agy` / `agySet`, the `hooks:` line). Same lifetime as `agentStarted`.
+ *
  * 🔴 No `electron` import here (PtyManager and headless use it).
  */
-import type { CodexTerminalState } from '../src/lib/codex-terminal-state'
+import type { CodexTerminalState, ProgramStatusBlockedReason } from '../src/lib/codex-terminal-state'
 import type { HandlerContext } from './remote/handler-registry'
 
 /** What a claude hook reports (this file's tracker). */
@@ -385,7 +398,10 @@ export interface BlockedState {
   event?: HookReportEvent
   /** `permission-request` only; never returned by a query, only logged. */
   toolName?: string
-  /** T0621: `osc` = entered by codex's OSC 7501 (`reason: input`); absent = a claude hook. */
+  /**
+   * T0621: `osc` = entered by codex's OSC 7501 (`reason: input`); absent = a claude hook. T0988: agy's
+   * OSC may enter `permission` / `question` too.
+   */
   source?: 'osc'
 }
 
@@ -481,6 +497,14 @@ export class TerminalBlockedTracker {
    * dropped), whether a dropped `plugin` report was logged, and the latest hook `set` reported.
    */
   private readonly hookOrigins = new Map<string, { injected: boolean; droppedLogged: boolean; set?: number; plugin?: boolean; injectedSet?: number; pluginSet?: number }>()
+  /**
+   * T0988: running PTY id → the BAT agy plugin's reports: present (any report applied), its hook set
+   * (`--agy-hook-list`), the conversation id of its last `session-start`, whether a turn is open
+   * (`PreInvocation` seen since the last `Stop`).
+   */
+  private readonly agyHooks = new Map<string, { set?: number; sessionId?: string; turnOpen: boolean }>()
+  /** T0988: running PTY id → the agy session id Electron restored for it (BAT reopened). */
+  private readonly restoredAgySessions = new Map<string, string>()
 
   constructor(
     private readonly logger?: BlockedTrackerLogger,
@@ -636,7 +660,8 @@ export class TerminalBlockedTracker {
    */
   closeQuestionMenu(id: string, cause: string): boolean {
     const hadMenu = this.questionMenus.delete(id)
-    const cleared = this.states.get(id)?.reason === 'question' ? this.clearAnswered(id, cause) : false
+    // T0988: an OSC `question` (agy) is cleared by its OSC only
+    const cleared = this.states.get(id)?.reason === 'question' && !this.blockedByOsc(id) ? this.clearAnswered(id, cause) : false
     if (hadMenu) this.logger?.log(`[blocked] terminal=${id} question menu closed (${cause})`)
     return hadMenu || cleared
   }
@@ -822,15 +847,73 @@ export class TerminalBlockedTracker {
    * PLAN-068 W9 / T0910: which origins of PTY `id` had a report applied and the latest `set` of each
    * (`hooksStatus`, electron/claude-hooks-status.ts); null = none applied since the PTY started.
    */
-  getHookOriginInfo(id: string): { injected: boolean; plugin: boolean; injectedSet?: number; pluginSet?: number } | null {
+  getHookOriginInfo(id: string): { injected: boolean; plugin: boolean; injectedSet?: number; pluginSet?: number; agy?: true; agySet?: number } | null {
     const entry = this.hookOrigins.get(id)
-    if (!entry || (!entry.injected && !entry.plugin)) return null
+    const agy = this.agyHooks.get(id) // T0988
+    if ((!entry || (!entry.injected && !entry.plugin)) && !agy) return null
     return {
-      injected: entry.injected,
-      plugin: entry.plugin === true,
-      ...(entry.injectedSet !== undefined ? { injectedSet: entry.injectedSet } : {}),
-      ...(entry.pluginSet !== undefined ? { pluginSet: entry.pluginSet } : {}),
+      injected: entry?.injected === true,
+      plugin: entry?.plugin === true,
+      ...(entry?.injectedSet !== undefined ? { injectedSet: entry.injectedSet } : {}),
+      ...(entry?.pluginSet !== undefined ? { pluginSet: entry.pluginSet } : {}),
+      ...(agy ? { agy: true as const, ...(agy.set !== undefined ? { agySet: agy.set } : {}) } : {}),
     }
+  }
+
+  /**
+   * PLAN-071 P2 / T0988: a report of the BAT agy plugin (`origin: 'agy-plugin'`) of running PTY `id` (the
+   * caller checks it runs and is an agy tab). `session-start` / `user-prompt-submit` + `sessionId` (agy's
+   * `conversationId`, already validated; a resumed agy runs no SessionStart) replaces the PTY's agy session id
+   * (`onSessionChange` on a change); `user-prompt-submit` (agy
+   * `PreInvocation`, before every model call) is a new turn only when none is open; `stop` ends it.
+   * `set` (absent = unknown) is the plugin's hook set. 🔴 Never touches `blocked`, `blockedDetection`,
+   * `agentStarted` or the agent turn (file header). `newTurn`: this `user-prompt-submit` opened a turn.
+   */
+  reportAgyHook(id: string, event: 'session-start' | 'user-prompt-submit' | 'stop', sessionId?: string, set?: number): { result: 'unchanged' | 'started'; newTurn: boolean } {
+    let entry = this.agyHooks.get(id)
+    const first = !entry
+    if (!entry) {
+      entry = { turnOpen: false }
+      this.agyHooks.set(id, entry)
+    }
+    if (set !== undefined) entry.set = set
+    let newTurn = false
+    // T0988: `session-start` and `user-prompt-submit` carry the conversation id (a resumed agy runs no SessionStart)
+    if (sessionId !== undefined && entry.sessionId !== sessionId && event !== 'stop') {
+      entry.sessionId = sessionId
+      this.logger?.log(`[agent-start] terminal=${id} agy session=${sessionIdForLog(sessionId)} (agy plugin ${event})`)
+      this.sessionChanged(id)
+    }
+    if (event === 'session-start') {
+      // the conversation id only (above)
+    } else if (event === 'user-prompt-submit') {
+      newTurn = !entry.turnOpen
+      entry.turnOpen = true
+    } else {
+      entry.turnOpen = false
+    }
+    if (first) this.logger?.log(`[hooks] terminal=${id} agy plugin reports${set !== undefined ? ` set=${set}` : ''}`)
+    return { result: first ? 'started' : 'unchanged', newTurn }
+  }
+
+  /**
+   * T0988: the conversation id the BAT agy plugin's last `session-start` of running PTY `id` sent, else the
+   * one restored after BAT reopened (`restoreAgySessionId`), or null.
+   */
+  getAgySessionId(id: string): string | null {
+    return this.agyHooks.get(id)?.sessionId ?? this.restoredAgySessions.get(id) ?? null
+  }
+
+  /**
+   * T0988: puts back the agy session id Electron saved for running PTY `id` (BAT reopened, the Terminal
+   * Server kept the PTY). One reported since wins. True when it was set. Does not mark the plugin present
+   * (the `hooks:` line reads this process's reports only).
+   */
+  restoreAgySessionId(id: string, sessionId: string): boolean {
+    if (this.agyHooks.get(id)?.sessionId !== undefined || !CLAUDE_SESSION_ID_PATTERN.test(sessionId)) return false
+    this.restoredAgySessions.set(id, sessionId)
+    this.logger?.log(`[agent-start] terminal=${id} agy session=${sessionIdForLog(sessionId)} (restored)`)
+    return true
   }
 
   /**
@@ -838,7 +921,7 @@ export class TerminalBlockedTracker {
    * `[codex-state] terminal=<id> → <state>` on a change, `[agent-start] … → started (osc <state>)`,
    * `[blocked] … → blocked reason=input (osc)` / `→ cleared (osc <state>)`.
    */
-  observeCodexState(id: string, state: CodexTerminalState): CodexStateResult {
+  observeCodexState(id: string, state: CodexTerminalState, blockedReason: ProgramStatusBlockedReason = 'input'): CodexStateResult {
     if (this.getDetection(id) === 'hook') return 'ignored'
     if (this.getDetection(id) !== 'osc') this.setDetection(id, 'osc')
     if (this.codexStates.get(id) !== state) {
@@ -851,17 +934,32 @@ export class TerminalBlockedTracker {
     }
     // T0694: the turn; `blocked` happens inside one and leaves it as it is
     if (state === 'working') this.startTurn(id, `osc ${state}`)
-    else if (state !== 'blocked') this.endTurn(id, `osc ${state}`)
+    else if (state !== 'blocked') {
+      this.endTurn(id, `osc ${state}`)
+      // T0988: agy runs no `Stop` hook for a turn the user cancelled (Esc, measured): its end is the OSC's
+      const agy = this.agyHooks.get(id)
+      if (agy) agy.turnOpen = false
+    }
     if (state !== 'blocked') return this.clear(id, `osc ${state}`) ? 'cleared' : 'unchanged'
-    if (this.states.get(id)?.reason === 'input') return 'unchanged'
-    this.states.set(id, { reason: 'input', since: this.now(), source: 'osc' })
+    // T0988 (H-4 (a)): agy's kind gives `permission` / `question`; codex / claude always `input`
+    const current = this.states.get(id)
+    if (current?.reason === blockedReason && current.source === 'osc') return 'unchanged'
+    this.states.set(id, { reason: blockedReason, since: this.now(), source: 'osc' })
     this.permissionPrompts.delete(id)
     this.queuedKeptLogged.delete(id) // T0918
     this.blockedAt.delete(id) // T0790
     this.questionHooks.delete(id) // T0926
-    this.logger?.log(`[blocked] terminal=${id} → blocked reason=input (osc)`)
+    this.logger?.log(`[blocked] terminal=${id} → blocked reason=${blockedReason} (osc)`)
     this.changed(id)
     return 'blocked'
+  }
+
+  /**
+   * T0988 (H-4 (b)): PTY `id` is blocked by an OSC 7501 record (codex `input`, agy `permission` / `question`
+   * / `input`): only OSC, the PTY ending and the recovery clear it.
+   */
+  private blockedByOsc(id: string): boolean {
+    return this.states.get(id)?.source === 'osc'
   }
 
   /**
@@ -875,7 +973,7 @@ export class TerminalBlockedTracker {
     if (typeof data === 'string' && (data === '\x1b' || data.includes('\x03')) && this.questionMenus.delete(id)) {
       this.logger?.log(`[blocked] terminal=${id} question menu closed (user ${data === '\x1b' ? 'Esc' : 'Ctrl+C'})`)
     }
-    if (this.states.get(id)?.reason === 'input') return false
+    if (this.blockedByOsc(id)) return false // T0988: was `reason === 'input'` (only OSC entered it)
     if (this.keptForQueuedPrompts(id, 'user input')) return false
     return this.clearAnswered(id, 'user input')
   }
@@ -888,7 +986,7 @@ export class TerminalBlockedTracker {
    * T0918 / BUG-222: not while 2 or more permission prompts are open (same rule as typed input).
    */
   clearForMousePress(id: string): boolean {
-    if (this.states.get(id)?.reason === 'input') return false
+    if (this.blockedByOsc(id)) return false // T0988: was `reason === 'input'` (only OSC entered it)
     if (this.keptForQueuedPrompts(id, 'mouse press')) return false
     return this.clearAnswered(id, 'mouse press')
   }
@@ -925,6 +1023,8 @@ export class TerminalBlockedTracker {
     this.hookOrigins.clear() // T0905
     this.answeredQuestions.clear() // T0926
     this.questionMenus.clear() // T0965
+    this.agyHooks.clear() // T0988
+    this.restoredAgySessions.clear() // T0988
   }
 
   /** T0600: ms epoch of PTY `id`'s first `session-start`, or null. */
@@ -959,6 +1059,8 @@ export class TerminalBlockedTracker {
     this.hookOrigins.delete(id) // T0905
     this.answeredQuestions.delete(id) // T0926
     this.questionMenus.delete(id) // T0965
+    this.agyHooks.delete(id) // T0988
+    this.restoredAgySessions.delete(id) // T0988
     this.endTurn(id, 'the PTY ended') // T0694
   }
 
@@ -1085,6 +1187,8 @@ export class TerminalBlockedTracker {
     this.codexStates.clear()
     this.sessionIds.clear()
     this.hookOrigins.clear() // T0905
+    this.agyHooks.clear() // T0988
+    this.restoredAgySessions.clear() // T0988
   }
 }
 
@@ -1153,7 +1257,20 @@ export interface ReportHookPtyManager {
   reportHookEvent(id: string, event: HookReportEvent, toolName?: string, sessionId?: string, agentId?: string, at?: bigint): { result: HookReportResult; state: BlockedState | null } | null
   /** T0905: `PtyManager.acceptHookOrigin` (absent: every report is applied, as before T0905). */
   acceptHookOrigin?(id: string, origin?: HookOrigin, set?: number): boolean
+  /**
+   * T0988: a BAT agy plugin report of running PTY `id` (`PtyManager.reportAgyHookEvent`); null = PTY `id`
+   * is not an agy tab (its runtime is another one: the report is not its own). Absent: never applied.
+   */
+  reportAgyHookEvent?(id: string, event: AgyHookReportEvent, sessionId?: string, set?: number, at?: bigint): { result: 'unchanged' | 'started' } | null
+  /** T0988: PTY `id` is an agy tab (claude hook reports are not its own: dropped). Absent: never. */
+  isAgyTerminal?(id: string): boolean
 }
+
+/** T0988: what the BAT agy plugin reports (agy `SessionStart` / `PreInvocation` / `Stop`). */
+export type AgyHookReportEvent = 'session-start' | 'user-prompt-submit' | 'stop'
+export const AGY_HOOK_REPORT_EVENTS: readonly AgyHookReportEvent[] = ['session-start', 'user-prompt-submit', 'stop']
+/** T0988: the `origin` of a BAT agy plugin report (scripts/bat-hook.mjs `HOOK_ORIGIN_AGY_PLUGIN`). */
+export const HOOK_ORIGIN_AGY_PLUGIN = 'agy-plugin'
 
 /** T0905 (D328 R1′): what `onStop` gets of an applied `stop` report — never logged by the handler. */
 export interface StopReport {
@@ -1233,6 +1350,27 @@ export function registerReportHookHandler(deps: ReportHookDeps): void {
     return message ? { ok: false, code, message } : { ok: false, code }
   }
 
+  /**
+   * T0988: a BAT agy plugin report (`origin: 'agy-plugin'`): `{ event: session-start | user-prompt-submit |
+   * stop, sessionId?, set? }` → `{ ok: true, terminalId, result }` (`ignored` = the caller is not an agy tab).
+   * `sessionId` (agy's `conversationId`) only on `session-start`, a UUID (anything else dropped, no error).
+   */
+  const agyReport = (caller: string, event: string, opts: Record<string, unknown>): unknown => {
+    if (!(AGY_HOOK_REPORT_EVENTS as readonly string[]).includes(event)) return fail(caller, event, 'INVALID_ARGS', 'event')
+    // `session-start` and (agy runs no SessionStart on a `--conversation=<id>` resume) `user-prompt-submit`
+    const sessionId = (event === 'session-start' || event === 'user-prompt-submit') && typeof opts.sessionId === 'string' && CLAUDE_SESSION_ID_PATTERN.test(opts.sessionId)
+      ? opts.sessionId
+      : undefined
+    const set = parseHookSet(opts.set)
+    const at = parseHookAt(opts.at)
+    const pm = deps.getPtyManager()
+    if (!pm || !pm.isAlive(caller)) return fail(caller, event, 'NOT_FOUND')
+    const outcome = pm.reportAgyHookEvent?.(caller, event as AgyHookReportEvent, sessionId, set, at) ?? null
+    const result = outcome ? outcome.result : 'ignored'
+    mirror(caller, `agy:${event}`, result, sessionId)
+    return { ok: true, terminalId: caller, result }
+  }
+
   // literal channel name: the IPC binding guards scan for it (proxied-channels-binding.test.ts)
   deps.registerHandler('terminal:report-hook', (ctx: HandlerContext, raw?: unknown) => {
     const caller = ctx.helper?.terminalId
@@ -1240,6 +1378,7 @@ export function registerReportHookHandler(deps: ReportHookDeps): void {
     const event = typeof opts?.event === 'string' ? opts.event : '-'
     if (!caller) return fail(ctx.connectionId ? `client:${ctx.connectionId}` : 'local', event, 'INVALID_ARGS', 'a helper capability is required (the target is the caller itself)')
     if (!opts) return fail(caller, event, 'INVALID_ARGS')
+    if (opts.origin === HOOK_ORIGIN_AGY_PLUGIN) return agyReport(caller, event, opts)
     if (!(HOOK_REPORT_EVENTS as readonly string[]).includes(event)) return fail(caller, event, 'INVALID_ARGS', 'event')
     let toolName: string | undefined
     if (opts.toolName !== undefined && opts.toolName !== null) {
@@ -1264,6 +1403,11 @@ export function registerReportHookHandler(deps: ReportHookDeps): void {
     const set = parseHookSet(opts.set)
     const pm = deps.getPtyManager()
     if (!pm || !pm.isAlive(caller)) return fail(caller, event, 'NOT_FOUND')
+    // T0988: an agy tab takes only the agy plugin's reports (a claude started inside it is not the tab's agent)
+    if (pm.isAgyTerminal?.(caller)) {
+      mirror(caller, event, 'ignored')
+      return { ok: true, terminalId: caller, result: 'ignored' }
+    }
     if (pm.acceptHookOrigin && !pm.acceptHookOrigin(caller, origin, set)) {
       mirror(caller, event, 'duplicate')
       return { ok: true, terminalId: caller, result: 'duplicate' }

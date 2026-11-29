@@ -636,6 +636,7 @@ describe('query state: blocked / tower and pendingQuestions (C-7)', () => {
       pendingQuestions: 3,
       claudeSessionName: null, // T0642
       claudeSessionId: null,
+      agentKind: null, agentSessionId: null, // T0988 (H-1): no agent preset in this harness
       towerContract: null, // T0903
       hooksStatus: null, // T0910
     })

@@ -172,7 +172,7 @@ describe('claude-code OSC 7501 (T0811)', () => {
   })
 
   it('allowed apps only: codex and claude-code', () => {
-    expect(PROGRAM_STATUS_APPS).toEqual(['codex', 'claude-code'])
+    expect(PROGRAM_STATUS_APPS).toEqual(['codex', 'claude-code', 'antigravity']) // T0988 (H-4): + agy
     expect(parseCodexOscPayload('state=idle:app=claude')).toBeNull()
     expect(parseCodexOscPayload('state=idle:app=claude-code-x')).toBeNull()
     expect(parseCodexOscPayload('state=idle:app=Claude-Code')).toBeNull()

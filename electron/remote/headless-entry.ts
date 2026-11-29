@@ -19,6 +19,7 @@ import { registerUploadHandlers } from '../handlers/uploads'
 import { UploadStaging } from '../upload-staging'
 import { createBatMcpLaunchArgs, defaultClaudeSettingsFiles, registerBatMcpHandlers, type BatMcpHost } from '../bat-mcp-launch'
 import { createCodexNoDaemonSupportCheck, createCodexOscVersionCheck } from '../codex-osc-version'
+import { createAgyOscVersionCheck } from '../agy-osc-version'
 import { createCodexSkillNameResolver } from '../ct-install-detect'
 import { registerReportHookHandler } from '../terminal-blocked-state'
 import { WorkerCloseScheduler } from '../close-worker'
@@ -86,6 +87,9 @@ import {
   readHeadlessSettings,
   type HeadlessHandlerRegistration,
 } from './headless-handlers'
+
+/** PLAN-071 P2 / T0988 (H-5): one `agy --version` probe (path + mtime cache) for this server's tabs and dispatches. */
+const headlessAgyOscCheck = createAgyOscVersionCheck({ logger: defaultLogger })
 
 export type { HeadlessHandlerRegistration }
 
@@ -392,6 +396,7 @@ export function createHeadlessPtyModule(opts: {
     })
     manager = new PtyManager({
       emit: host.emit,
+      agyWritesOsc: headlessAgyOscCheck, // T0988 (H-5): an agy tab >= 1.4.0 is `osc` from its launch
       dataDir: host.dataDir,
       dropInheritedEnv: isHeadlessScrubbedEnvKey,
       maxInstances: opts.maxPtys ?? HEADLESS_MAX_PTYS_DEFAULT,
@@ -601,6 +606,7 @@ export function createHeadlessTerminalModule(opts: {
         ...(batMcpLaunchArgs ? { claudeNameSupport: headlessClaudeNameSupport } : {}),
         // T0621 (C-5): the codex on this server, probed here
         codexWritesOsc: createCodexOscVersionCheck({ logger: defaultLogger }),
+        agyWritesOsc: headlessAgyOscCheck, // T0988 (H-5)
         recordBlockedDetection: (terminalId, detection) => opts.getPtyManager()?.setBlockedDetection(terminalId, detection),
         codexSkillName, // T0710
         logger: defaultLogger,

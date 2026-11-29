@@ -13,6 +13,7 @@ import type { ClaudeNameSupport } from './claude-version-check'
 import { claudeSessionName } from '../src/lib/claude-session-name'
 import { claudeResumeArgs, type ClaudeResumeArgsDecision } from '../src/lib/claude-resume-args'
 import { codexResumeArgs, type CodexResumeArgsDecision } from '../src/lib/codex-resume-args'
+import { agyResumeArgs, type AgyResumeArgsDecision } from '../src/lib/agy-resume-args'
 import {
   passThroughDispatchWorkspace,
   type DispatchCwdCheck,
@@ -239,7 +240,7 @@ export interface BuiltAgentCommand {
   /** T0710: the Codex CT skill name and why (`$ct-exec` / `$ct:ct-exec`); codex CT prompts only. */
   codexSkillName?: CodexSkillNameDecision
   /** PLAN-055 B1 / T0766: the `--resume` decision of a resume build (`AgentPromptCommandOptions.resume`); T0767: codex's `resume`. */
-  resume?: ClaudeResumeArgsDecision | CodexResumeArgsDecision
+  resume?: ClaudeResumeArgsDecision | CodexResumeArgsDecision | AgyResumeArgsDecision
 }
 
 /** T0710: resolves the Codex CT skill name on this host (`createCodexSkillNameResolver`, electron/ct-install-detect.ts). */
@@ -1036,6 +1037,11 @@ export interface AgentPromptCommandDeps {
    */
   codexWritesOsc?(baseCommand: string): Promise<boolean>
   /**
+   * PLAN-071 P2 / T0988 (H-5): whether the agy `baseCommand` launches writes OSC 7501 (`agy --version` >=
+   * 1.4.0, `createAgyOscVersionCheck`, electron/agy-osc-version.ts). Absent ⇒ never.
+   */
+  agyWritesOsc?(baseCommand: string): Promise<boolean>
+  /**
    * T0641 (C-3): whether the claude this host launches knows `--name` (`createClaudeNameSupportCheck`,
    * electron/claude-version-check.ts). Absent ⇒ `version-unknown` (no session name).
    */
@@ -1156,9 +1162,9 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
       return codexSkillName.name
     }
     const isCodex = isCodexAgentId(agentId)
-    // T0766: a resume build — no prompt; claude-cli, or (T0767) codex-cli
-    if (opts.resume && agentId !== 'claude-cli' && agentId !== 'claude-cli-worktree' && agentId !== 'codex-cli') {
-      deps.logger.warn(`[agent-command] resume is claude-cli / codex-cli only (agent=${requestedAgent} resolved=${agentId})`)
+    // T0766: a resume build — no prompt; claude-cli, or (T0767) codex-cli, or (T0988) antigravity-cli
+    if (opts.resume && agentId !== 'claude-cli' && agentId !== 'claude-cli-worktree' && agentId !== 'codex-cli' && agentId !== 'antigravity-cli') {
+      deps.logger.warn(`[agent-command] resume is claude-cli / codex-cli / antigravity-cli only (agent=${requestedAgent} resolved=${agentId})`)
       return null
     }
     const skillMode = Boolean(opts.skill && opts.workorder)
@@ -1217,10 +1223,21 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
         }
       }
     }
+    if (agentId === 'antigravity-cli' && opts.terminalId && deps.agyWritesOsc && deps.recordBlockedDetection && await deps.agyWritesOsc(launchBase)) {
+      // PLAN-071 P2 / T0988 (H-5): an agy that writes OSC 7501 (`agy --version` >= 1.4.0) is `osc` from the
+      // launch, so `agentStarted` reads false until its first `app=antigravity` sequence
+      try {
+        deps.recordBlockedDetection(opts.terminalId, 'osc')
+      } catch (error) {
+        deps.logger.warn(`[agent-command] recording blockedDetection osc of ${opts.terminalId} failed: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
     // T0766: `--resume=<id>` after BAT's args, before the custom args (`=` form; no `--fork-session`)
     // T0767: codex → the `resume` subcommand (codex's picker, filtered by the cwd), same place; never `--last`
+    // T0988: agy → `--conversation=<id>` / `-c`, same place (agy has no BAT args before it in P2)
     const resume = !opts.resume ? undefined
       : agentId === 'codex-cli' ? codexResumeArgs(extraArgs)
+      : agentId === 'antigravity-cli' ? agyResumeArgs(opts.resume.sessionId, extraArgs)
       : claudeResumeArgs(opts.resume.sessionId, extraArgs)
     if (resume?.arg) baseCommand = `${baseCommand} ${resume.arg}`
     const commandWithArgs = extraArgs.trim() ? `${baseCommand} ${extraArgs.trim()}` : baseCommand

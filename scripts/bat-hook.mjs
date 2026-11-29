@@ -47,6 +47,23 @@
 // report of that run says `origin: plugin` and `set: <n>` (the plugin's event list version; BAT compares
 // it with its own `BAT_HOOK_SET` → `plugin-outdated`). Every rule above applies to it unchanged.
 //
+// PLAN-071 P2 / T0988 (BAT ↔ CT contract H-1 / H-3, T0987): the BAT agy plugin (plugins/bat-agy/) runs this
+// script through its launcher for the Antigravity CLI's hooks, as `<agy event> --agy-hook-list <n>`:
+//
+//   agy SessionStart  → bat-hook.mjs agy-session-start  → report `session-start` (+ `sessionId` = agy's
+//                                                          `conversationId` when it is a UUID)
+//   agy PreInvocation → bat-hook.mjs agy-pre-invocation → report `user-prompt-submit` (+ `sessionId`, as
+//                                                          SessionStart: a resume runs no SessionStart; BAT
+//                                                          counts a new turn only after a turn ended)
+//   agy Stop          → bat-hook.mjs agy-stop           → report `stop`
+//
+// Every agy report says `origin: 'agy-plugin'` and `set: <n>` (`BAT_AGY_HOOK_SET`, the agy hook set; apart
+// from claude's `BAT_HOOK_SET`). agy's hook JSON is camelCase: only `hookEventName` and (SessionStart / PreInvocation)
+// `conversationId` are read — never `lastUserInput`, `transcriptPath`, `workspacePaths`, `cwd` or anything
+// else. agy runs its hooks synchronously and reads their stdout (`{}` from a PreToolUse denies the tool, a
+// Stop's `{"decision":"continue"}` keeps the agent going): 🔴 the T0590 rules above (exit 0, nothing on
+// stdout, deadline) apply unchanged. A BAT before T0988 does not know these events and reports nothing.
+//
 // Zero external dependencies — Node.js 18+ built-in modules only.
 
 import { realpathSync } from 'fs'
@@ -99,6 +116,25 @@ export const HOOK_LIST_MAX = 1000
 export const ORIGIN_REPORT_EVENTS = ['stop', 'session-start']
 
 /**
+ * PLAN-071 P2 / T0988: the version of the BAT agy plugin's hook set — equal to `BAT_AGY_HOOK_SET` of
+ * electron/claude-hooks-status.ts and the plugin launcher's `PLUGIN_AGY_HOOK_LIST` (a test guards them).
+ */
+export const BAT_AGY_HOOK_SET = 1
+/** T0988: the origin of a BAT agy plugin report (electron/terminal-blocked-state.ts `HOOK_ORIGIN_AGY_PLUGIN`). */
+export const HOOK_ORIGIN_AGY_PLUGIN = 'agy-plugin'
+/** T0988: the agy events (the plugin launcher's arguments) → the report event and agy's `hookEventName`. */
+export const AGY_HOOK_EVENTS = {
+  'agy-session-start': { report: 'session-start', hookEventName: 'SessionStart' },
+  'agy-pre-invocation': { report: 'user-prompt-submit', hookEventName: 'PreInvocation' },
+  'agy-stop': { report: 'stop', hookEventName: 'Stop' },
+}
+
+/** T0988: whether `event` is one of the BAT agy plugin's. */
+export function isAgyHookEvent(event) {
+  return typeof event === 'string' && Object.hasOwn(AGY_HOOK_EVENTS, event)
+}
+
+/**
  * T0910: `origin` / `set` of one run, from the arguments after the event. The `bat-hooks` plugin's
  * launcher passes `--hook-list <n>` (its own event list version): `plugin` + `set: n` on **every** event
  * (an absent origin reads as `injected` and would drop the plugin's later reports, T0905 §7.4); a
@@ -106,6 +142,13 @@ export const ORIGIN_REPORT_EVENTS = ['stop', 'session-start']
  * on `ORIGIN_REPORT_EVENTS` only — every other injected report is sent exactly as before T0910.
  */
 export function reportOrigin(event, args = []) {
+  if (isAgyHookEvent(event)) {
+    // T0988: the agy plugin's launcher passes `--agy-hook-list <n>`; every agy report says `agy-plugin`
+    const agyAt = args.indexOf('--agy-hook-list')
+    const raw = agyAt !== -1 ? args[agyAt + 1] : undefined
+    const n = typeof raw === 'string' && /^[0-9]{1,4}$/.test(raw) ? Number(raw) : NaN
+    return Number.isSafeInteger(n) && n >= 1 && n <= HOOK_LIST_MAX ? { origin: HOOK_ORIGIN_AGY_PLUGIN, set: n } : { origin: HOOK_ORIGIN_AGY_PLUGIN }
+  }
   const at = args.indexOf('--hook-list')
   if (at !== -1) {
     const raw = args[at + 1]
@@ -169,6 +212,7 @@ export function hookStartedAt(hrtime = () => process.hrtime.bigint(), uptime = (
  * `LAST_MESSAGE_MAX_BYTES`) and `messageTruncated: true` when it was cut; no other event reads it.
  */
 export function hookReport(event, input) {
+  if (isAgyHookEvent(event)) return agyHookReport(event, input)
   if (!HOOK_EVENTS.includes(event)) return null
   const fields = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
   const name = typeof fields.hook_event_name === 'string' ? fields.hook_event_name : null
@@ -193,6 +237,25 @@ export function hookReport(event, input) {
     return { event, lastAssistantMessage: cut.text, ...(cut.truncated ? { messageTruncated: true } : {}) }
   }
   return { event }
+}
+
+/**
+ * T0988: what to report for an agy event given agy's hook input (camelCase; null = none / unreadable):
+ * `{ event: 'session-start', sessionId? }` / `{ event: 'user-prompt-submit' }` / `{ event: 'stop' }`, or
+ * null (unknown event, the input names another hook). Only `hookEventName` and (SessionStart /
+ * PreInvocation, which also runs after a `--conversation=<id>` resume) `conversationId` are read.
+ */
+export function agyHookReport(event, input) {
+  if (!isAgyHookEvent(event)) return null
+  const { report, hookEventName } = AGY_HOOK_EVENTS[event]
+  const fields = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
+  if (typeof fields.hookEventName === 'string' && fields.hookEventName !== hookEventName) return null
+  // `conversationId` is in every agy hook payload; SessionStart runs only for a new conversation (not for
+  // `--conversation=<id>` / `-c`, T0988 live run), so PreInvocation carries it too
+  if ((report === 'session-start' || report === 'user-prompt-submit') && typeof fields.conversationId === 'string' && SESSION_ID_PATTERN.test(fields.conversationId)) {
+    return { event: report, sessionId: fields.conversationId }
+  }
+  return { event: report }
 }
 
 /**
@@ -323,7 +386,7 @@ async function main() {
   if (outcome.result !== 'skipped') {
     logEvent('bat-hook', 'report-hook', {
       // `hook`, not `event`: the log record's own `event` is 'report-hook'
-      hook: HOOK_EVENTS.includes(event) ? event : String(event ?? '').slice(0, 40),
+      hook: HOOK_EVENTS.includes(event) || isAgyHookEvent(event) ? event : String(event ?? '').slice(0, 40),
       result: outcome.result,
       ...(outcome.code ? { code: outcome.code } : {}),
       // T0642: the first 8 characters only
@@ -334,6 +397,8 @@ async function main() {
       ...(outcome.messageBytes !== undefined ? { messageBytes: outcome.messageBytes } : {}),
       // T0910: the plugin's reports say so (an injected one logs as before)
       ...(origin.origin === HOOK_ORIGIN_PLUGIN ? { origin: HOOK_ORIGIN_PLUGIN, ...(origin.set ? { hookList: origin.set } : {}) } : {}),
+      // T0988: the agy plugin's reports likewise
+      ...(origin.origin === HOOK_ORIGIN_AGY_PLUGIN ? { origin: HOOK_ORIGIN_AGY_PLUGIN, ...(origin.set ? { hookList: origin.set } : {}) } : {}),
       durationMs: outcome.durationMs,
       terminalId: process.env.BAT_TERMINAL_ID ?? null,
     })
