@@ -11,10 +11,12 @@ function source(file: string): string {
 }
 
 describe('thumbnail bar labels go through i18n (T0660)', () => {
-  it('ThumbnailBar "+" menu uses profiles.addMenuSuggested', () => {
+  it('ThumbnailBar "+" menu tag goes through i18n (T0989: only terminal.addMenuRecommended, no profiles.addMenuSuggested)', () => {
     const code = source('ThumbnailBar.tsx')
     expect(code).not.toMatch(/>suggested</)
-    expect(code.match(/t\('profiles\.addMenuSuggested'\)/g)?.length).toBe(3)
+    expect(code).not.toMatch(/>recommended</)
+    expect(code.match(/t\('profiles\.addMenuSuggested'\)/g)).toBeNull()
+    expect(code.match(/t\('terminal\.addMenuRecommended'\)/g)?.length).toBe(1)
   })
 
   it('TerminalThumbnail Supervisor items use workspace.setSupervisor / removeSupervisor', () => {
