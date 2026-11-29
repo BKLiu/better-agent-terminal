@@ -650,6 +650,14 @@
 
 ---
 
+### D552 2026-11-29 15:40 — U-97：A → T0990 合併進 `main`
+
+- **使用者**：`U-97：A`。
+- **合併**：ff 前 `main` 只在 `_ct-workorders/**` 前進 → 整合分支併入 `main` → `--ff-only`：`main` = `94c2feee`；整合 worktree detach；T0990 worktree 移除。分支保留到使用者同意刪除。未 push。通知 CT 塔台轉告使用者。
+- **相關**：T0990 / D551
+
+---
+
 ### D551 2026-11-29 15:39 — T0990 收單；模式 ① 合併待斷點 E
 
 - **收單**：T0990 DONE（`7c8427d4`，`ct/T0990`）：選單 終端 ▸ → 以塔台開啟 Claude〔推薦〕→ 其餘照 T0989；只改順序斷言（原因＝使用者更正）。驗證：test:unit head 第一次 539 files / 9729 passed、typecheck 0、vite build；隔離實例 e2e `t0644` 1 passed，實機選單順序符合。

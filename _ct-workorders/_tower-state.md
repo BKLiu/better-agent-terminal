@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T15:39:58+08:00"
+updated_at: "2026-11-29T15:40:51+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T0991"
-  decision: "D552"
+  decision: "D553"
   bug: "BUG-240"
   plan: "PLAN-072"
   user: "U-98"
   action: "A-30"
 todo:
   - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 已合併進 `main`（`17e5c871`，D540；分支 `ct/T0986`、`ct-merge/T0986` 待使用者同意刪除）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 DONE（D543），U-90～U-95 皆 A（D544 / D545）→ 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（ACKNOWLEDGED，已通知 CT）→ 依序派工（D546）：P2 T0988 派工中 → P3（派工 H-6 / H-7）→ BUG-239 → 同版發 `0.8.1-pre.7`、通知 CT 聯合驗收 → P4（H-4 選單交接、U-87 卡片，與 CT 6.5.0-pre.2 協作）"
-  - "✅ T0989 新分頁選單：以塔台開啟 Claude 第一＋「推薦」、終端第二、其他不標「建議」（D547～D549，已合併進 `main` `7e8b292c`，已告知 CT 塔台；與 pre.7 同版）；使用者更正終端第一、塔台第二 → T0990 派工中（D550）"
+  - "✅ T0989 新分頁選單：以塔台開啟 Claude 第一＋「推薦」、終端第二、其他不標「建議」（D547～D549，已合併進 `main` `7e8b292c`，已告知 CT 塔台；與 pre.7 同版）；使用者更正終端第一、塔台第二 → T0990 已合併進 `main` `94c2feee`（D550～D552）；分支 `ct/T0989`、`ct-merge/T0989`、`ct/T0990`、`ct-merge/T0990` 待使用者同意刪除"
   - "🔴 BUG-239 OPEN（medium，新分頁繼承父 claude session 身分變數，U-95：A，D545）：與 P2 同動 `pty-manager.ts` env 組裝，排在 P2 之後"
   - "✅ 第一百四十一 session：四個候選全開單（D516）→ T0977 / T0978 / T0980 / T0983（F4＋BUG-238）進 `main`、T0979 研究；`v0.8.1-pre.6` 發佈（W6 九情境 PASS，D526）；A-28 由 T0984 自動化驗收完成（D528）；`main` = `origin/main`"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
@@ -27,18 +27,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.6` 已發佈（2026-11-28 20:31，D526），下一版 `0.8.1-pre.7`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
-awaiting_user:
-  - id: "U-97"
-    workorder: "T0990"
-    kind: "decision"
-    source: "breakpoint-E"
-    summary: "T0990（選單：終端第一、塔台第二）合併 ct-merge/T0990（1fe96a7c）進 main（--ff-only）"
-    options: ["A 合併（--ff-only）（推薦）", "B 暫不合併"]
-    recommended: "A"
-    created_at: "2026-11-29T15:39:58+08:00"
-menu_open:
-  ids: ["U-97"]
-  opened_at: "2026-11-29T15:39:58+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
