@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-28T21:06:52+08:00"
-session: "2026-11-28 21:07 第一百四十一 session 收工（CT v6.4.0，BAT 0.8.1-pre.6）"
+updated_at: "2026-11-29T13:37:27+08:00"
+session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T0985"
   decision: "D529"
@@ -33,6 +33,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🌅 **第一百四十二 session 開工**（2026-11-29 13:37 (UTC+8)，CT v6.4.0；塔台 session `94cab624-f8db-4f4a-8c35-bc058f9f37dc`）。
+>
 > 🛏 **第一百四十一 session 收工**（2026-11-28 21:07 (UTC+8)，CT v6.4.0；塔台 session `67eb2a67-e716-48a5-b7c9-eae3d465406a`）。開工紀錄與第一百三十九 session 收工快照已搬到 [`_archive/state-snapshots/2026-Q4-d.md`](_archive/state-snapshots/2026-Q4-d.md)。
 
 > 最後更新:2026-11-28 21:07 (UTC+8) — **第一百四十一 session 收工**：四個候選全開單（D516）→ T0977 / T0978 / T0980 進 `main`、T0979 研究 → F4＋BUG-238 實作 T0983；W6 九情境 PASS → 發 `v0.8.1-pre.6`；A-28 由自動化驗收 T0984 判完成；`main` = `origin/main`。
