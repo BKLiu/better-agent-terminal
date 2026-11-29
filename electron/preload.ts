@@ -62,7 +62,8 @@ const electronAPI = {
     getCwd: (id: string) => ipcRenderer.invoke('pty:get-cwd', id),
     // T0749 (BUG-182): the host's attention of these tabs now (+ whether each PTY still runs there)
     attentionSnapshot: (ids: string[]) => ipcRenderer.invoke('terminal:attention-snapshot', ids) as Promise<TerminalAttentionSnapshotEntry[]>,
-    createWithCommand: (opts: { id: string; cwd: string; command: string; shell?: string; customEnv?: Record<string, string>; workspaceId?: string }) =>
+    // BUG-242 / T1003: `agentPreset` = the panel dispatch's agy preset only (`controlTowerDispatchAgent`)
+    createWithCommand: (opts: { id: string; cwd: string; command: string; shell?: string; customEnv?: Record<string, string>; workspaceId?: string; agentPreset?: string }) =>
       ipcRenderer.invoke('terminal:create-with-command', opts),
     onOutput: (callback: (id: string, data: string) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, id: string, data: string) => callback(id, data)

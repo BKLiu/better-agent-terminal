@@ -15,7 +15,7 @@ import { CtToast, useCtToast } from './CtToast'
 import { AgentPresetId, getAgentPreset } from '../types/agent-presets'
 import { isClaudeCli, isIntegrated, isWorktreeAgent } from '../types/agent-runtime'
 import type { AgentDefinition } from '../types/agent-runtime'
-import { controlTowerDispatchEnv, resolveControlTowerAgentRuntime, resolveControlTowerWorkOrderCommand } from '../utils/control-tower-launch'
+import { controlTowerDispatchAgent, controlTowerDispatchEnv, resolveControlTowerAgentRuntime, resolveControlTowerWorkOrderCommand } from '../utils/control-tower-launch'
 import { detectShellFamily, quoteCommandPath } from '../utils/shell-quote'
 import { createPtyThenLaunch, createPtyWithReplay, restartOrCreatePty, showPtyNotice } from '../lib/pty-replay'
 import { resetLeftoverMouseTracking } from '../lib/mouse-tracking-reset'
@@ -716,6 +716,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
       command,
       customEnv: controlTowerDispatchEnv(customEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
       workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
+      ...controlTowerDispatchAgent(runtime), // BUG-242 / T1003: an agy tab is an agy tab
     })
     workspaceStore.setFocusedTerminal(terminal.id)
     setActiveTab('terminal')
@@ -738,6 +739,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
       command,
       customEnv: controlTowerDispatchEnv(customEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
       workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
+      ...controlTowerDispatchAgent(runtime), // BUG-242 / T1003: an agy tab is an agy tab
     })
     workspaceStore.setFocusedTerminal(terminal.id)
     setActiveTab('terminal')

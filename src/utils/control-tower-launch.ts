@@ -95,6 +95,21 @@ export function controlTowerDispatchEnv(customEnv: Record<string, string> = {}):
   return { MSYS_NO_PATHCONV: '1', ...customEnv }
 }
 
+/** BUG-242 / T1003: the only agent preset a panel dispatch tab is created with (the main process accepts no other). */
+export const PANEL_DISPATCH_AGY_PRESET = 'antigravity-cli'
+
+/**
+ * BUG-242 / T1003: the agent fields of a panel one-click dispatch tab (ct-exec / ct-done), spread into the
+ * `pty.createWithCommand` payload at all four call sites (App.tsx / WorkspaceView.tsx). agy →
+ * `{ agentPreset: 'antigravity-cli' }`, so the main process records the tab as an agy tab exactly as a
+ * helper dispatch does (`agentKind` / `agentSessionId`, Windows `AGY_CLI_OSC7501=on`, `osc` from the launch
+ * for agy >= 1.4.0, BAT agy plugin reports accepted). claude / codex → `{}` (unchanged: their panel command
+ * has no BAT hooks / MCP args, and a `claude-cli` preset would add the embedded-only `DISABLE_UPDATES`).
+ */
+export function controlTowerDispatchAgent(runtime: ControlTowerAgentRuntime): { agentPreset?: typeof PANEL_DISPATCH_AGY_PRESET } {
+  return runtime.command === 'agy' ? { agentPreset: PANEL_DISPATCH_AGY_PRESET } : {}
+}
+
 export interface ControlTowerCommandHost {
   resolvePrompt?(request: ControlTowerPromptRequest): Promise<ControlTowerPromptResult>
   log?(...args: unknown[]): void

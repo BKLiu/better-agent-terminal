@@ -566,7 +566,8 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
   /**
    * `isolation` comes from create-agent-command only (T0583: never from the create-with-command
    * payload, so a caller of that channel cannot name a worktree for BAT to record or clean).
-   * So does `agentPreset` (BUG-155 / T0639): raw command mode records no agent on the PTY.
+   * So does `agentPreset` (BUG-155 / T0639): raw command mode records no agent on the PTY — except the
+   * panel's agy dispatch from a window (BUG-242 / T1003, `panelDispatchAgentPreset`; never a helper).
    */
   /** PLAN-071 P3 / T0992 (H-6): the trust decision of an agy dispatch (a path, never a token). */
   const logAgyTrust = (id: string, trust: AgyTrustDecision, cwd: string | undefined) => {
@@ -811,7 +812,12 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     if (isolation !== undefined && isolation !== null) {
       return worktreeFailed('terminal:create-with-command', String((opts as { id?: unknown }).id ?? 'n/a'), '--isolation worktree needs --skill and --workorder (raw command mode is not isolated)')
     }
-    return createWithCommand(ctx, opts as TerminalCommandOptions)
+    // BUG-242 / T1003: the panel's one-click agy dispatch records its preset (never a helper's payload)
+    const panelPreset = panelDispatchAgentPreset(ctx, opts)
+    if (panelPreset.requested) {
+      deps.logger.log(`[agent-command] panel dispatch id=${String((opts as { id?: unknown }).id ?? 'n/a')} agentPreset=${panelPreset.agentPreset ?? `ignored (${panelPreset.ignored})`}`)
+    }
+    return createWithCommand(ctx, opts as TerminalCommandOptions, undefined, undefined, undefined, panelPreset.agentPreset)
   })
 
   deps.registerHandler('terminal:create-agent-command', async (_ctx, rawOpts) => {
@@ -1102,6 +1108,29 @@ export const CODEX_DISPATCH_NO_UPDATE_CHECK = 'check_for_update_on_startup=false
 /** T0621 (C-6): the user's own args already set `check_for_update_on_startup` (then BAT adds nothing). */
 export function userArgsSetCodexUpdateCheck(extraArgs: string | undefined): boolean {
   return /check_for_update_on_startup/.test(extraArgs ?? '')
+}
+
+/** BUG-242 / T1003: the presets a `terminal:create-with-command` payload may record (the panel's agy dispatch). */
+export const PANEL_DISPATCH_AGENT_PRESETS: readonly string[] = ['antigravity-cli']
+
+/**
+ * BUG-242 / T1003: the agent preset `terminal:create-with-command` records on the new PTY from its payload —
+ * the panel's one-click agy dispatch (`controlTowerDispatchAgent`, src/utils/control-tower-launch.ts) sends
+ * `agentPreset: 'antigravity-cli'`, so the tab is an agy tab as a helper agy dispatch is (`agentKindOfPreset`,
+ * `agyOscEnv`, `noteAgyLaunch`, BAT agy plugin reports). 🔴 A helper (capability connection) never records one
+ * from this payload (raw command mode records no agent, BUG-155 / T0639), and only
+ * `PANEL_DISPATCH_AGENT_PRESETS` are taken (a `claude-cli` preset would add `DISABLE_UPDATES`). Single place
+ * of the decision.
+ */
+export function panelDispatchAgentPreset(
+  ctx: { helper?: unknown },
+  opts: unknown,
+): { requested: boolean; agentPreset?: string; ignored?: 'helper' | 'not-allowed' } {
+  const raw = opts && typeof opts === 'object' ? (opts as { agentPreset?: unknown }).agentPreset : undefined
+  if (raw === undefined || raw === null || raw === '') return { requested: false }
+  if (ctx.helper) return { requested: true, ignored: 'helper' }
+  if (typeof raw !== 'string' || !PANEL_DISPATCH_AGENT_PRESETS.includes(raw)) return { requested: true, ignored: 'not-allowed' }
+  return { requested: true, agentPreset: raw }
 }
 
 export function toTerminalDrivenAgentId(agentId: string): string {

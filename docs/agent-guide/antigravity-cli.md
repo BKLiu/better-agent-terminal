@@ -169,6 +169,7 @@ agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--i
 - (a) `ct:read-config-sources` 預設層：手動安裝候選最後加 `~/.gemini/config/skills/control-tower/references/tower-config.md`（`ctConfigCandidates`，`electron/handlers/ct-config.ts`；位置規則 `antigravitySkillsDir`，`electron/ct-install-detect.ts`）。
 - (b) `detectCtInstalls` 回傳多 `antigravity: { manual }`（只找 `~/.gemini/config/skills`；`~/.agents/skills` 仍歸 Codex；agy 沒有 CT plugin），既有鍵不變；總覽的雙重安裝提示不變（只看 claude / codex）。
 - (c) 塔台面板「執行」/「補結」：工作區預設 agent 是 `antigravity-cli` 時，`resolveControlTowerAgentRuntime` 回 `agy`，`resolveControlTowerWorkOrderCommand` 以同一個 `buildAgyPromptCommand` 組命令、信任工作區資料夾（分頁的 cwd）；shell family 取自 host 的 `terminal:control-tower-prompt`，host 答不出來（舊 bat-server）→ 以單引號（posix，pwsh 也讀得懂）。日誌 `[ct-launch] agy trust trusted=… shell=…`。claude / codex 的判斷順序與命令不變（T0710）。
+- (d) 面板派工的分頁也是 agy 分頁（BUG-242 / T1003）：四個呼叫點（`App.tsx` / `WorkspaceView.tsx` 的執行與補結）把 `controlTowerDispatchAgent(runtime)`（`src/utils/control-tower-launch.ts`，agy → `{ agentPreset: 'antigravity-cli' }`，其他 `{}`）展開進 `pty.createWithCommand` 的 payload；主行程 `terminal:create-with-command` 只經 `panelDispatchAgentPreset`（`electron/terminal-command-handlers.ts`）收下：🔴 helper（`ctx.helper`）的 payload 一律不收（raw command mode 不記 agent，BUG-155 / T0639 不變），只收 `PANEL_DISPATCH_AGENT_PRESETS`（`antigravity-cli`；claude / codex 不收：面板命令沒有 BAT hooks / MCP 參數，`claude-cli` preset 還會加 embedded 專用的 `DISABLE_UPDATES`）。PTY 記下 preset 後與 helper 派工相同：`agentKind: antigravity`、plugin `session-start` → `agentSessionId`、Windows `AGY_CLI_OSC7501=on`、agy ≥ 1.4.0 啟動即 `osc`。日誌 `[agent-command] panel dispatch id=… agentPreset=antigravity-cli | ignored (helper|not-allowed)`。命令字串與 `MSYS_NO_PATHCONV=1`（T0995）不變；舊 bat-server 不認得這個欄位 → 照舊（遠端視窗要等 bat-server 更新）。
 
 ### P3 實機紀錄（T0992，2026-11-29，Windows、agy 1.5.20、隔離 headless BAT＋隔離家目錄）
 
@@ -222,7 +223,8 @@ agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--i
 - PowerShell 5.1（`powershell.exe`，只在沒有 pwsh 7 時是預設 shell）把含雙引號的參數交給原生程式時不跳脫雙引號，信任 JSON 會被拆壞（agy 讀不到 → 跳信任對話框；PowerShell 7.3 之前的已知行為，T0992 未實測 5.1）；pwsh 7 正常（T0992 實測）。派工 shell 請用 pwsh 7、Git Bash 或 cmd。
 - ~~面板一鍵派工的分頁沒有 `MSYS_NO_PATHCONV`：預設 shell 是 Git Bash 時 `/ct-exec …` 可能被改寫~~ → BUG-240 / T0995 已修：面板派工分頁帶 `MSYS_NO_PATHCONV=1`（`controlTowerDispatchEnv`），claude 與 agy 一併，見 [ct-plugin-install.md](ct-plugin-install.md)〈面板一鍵派工〉。
 - agy 的 `SessionStart` 在新對話的第一則訊息才跑：啟動後、送出第一則訊息前 `agentSessionId` 是 null，`hooks:` 行是 `none (agy-plugin-missing)`（`--set-role` 在開工第一回合裡執行時已有回報）。
-- 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常；沒有 `agent-menu: ok`、沒有回合訊息卡。
+- 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常；沒有 `agent-menu: ok`、沒有回合訊息卡。面板一鍵派工的 agy 分頁 T1003 起有 preset（見〈P3〉(d)）。
+- 面板一鍵派工的分頁（各 agent）沒有塔台可綁：權杖 `role=tower`（沒有 `BAT_TOWER_TERMINAL_ID` 的分頁一律如此，`buildLocalHelperEnv`）、Worker 完成時沒有自動通知（走手動訊息）、標題是 `New Terminal`（helper 派工經 `terminal:created-externally` 才有 `<agent> · Worker · T####`）。設計如此，T1003 未改。
 - agy 的 `ask_question` 多選交接未支援（CT 對 agy 多選先走文字範本）。
 - 縮圖預覽：agy 的主畫面用游標移動原地重畫，`outputPreview` 不是終端模擬，偶爾把兩段併成一行或留下已消失的 spinner 行。
 - 遠端視窗的安裝提示一律給 macOS / Linux 指令（SSH 到 Windows 主機時不對）。
