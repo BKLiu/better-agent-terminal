@@ -650,6 +650,17 @@
 
 ---
 
+### D543 2026-11-29 15:04 — T0987 收單：agy 介面契約 H-1～H-9；D-1～D-6 交使用者
+
+- **收單**：T0987 DONE（`3c1be1b6`，只改工單檔）。BAT 回覆：接受 6（H-1 `agentKind` / `agentSessionId`、H-3 `ok (plugin, set <n>)` / `none (agy-plugin-missing)`、H-5、H-6、H-7、H-8 `--agent claude-cli`）、修改 2（H-2：`--set-role --agent` 不認得的值一律 exit 0，從 T0562 起如此，CT 不能拿 exit code 當支援信號；H-4：不新增 `blockedReason`，`kind=permission` / `question` 對既有值，能力行 `  agent-menu: ok`）、延後 1（H-9）。版號建議 P1＋P2＋P3 同版（`0.8.1-pre.7`），P4 同版或後一版。
+- **實測重點**：agy `--settings` 重複時只取最後一個、不合併；信任比對是精確 cwd 字串、不存檔；worktree 派工要用 prepare 後的最終 cwd 組信任參數（P3 注意）；`ANTIGRAVITY_APP_DATA_DIR` 不是覆寫；Windows 只有 `USERPROFILE` 有效。
+- 🔴 **真實 home**：執行中 #1 到達前，Worker 在真實 home 執行 agy 約 26 次（子指令 15、互動啟動 11，不送 prompt、不用配額），改寫了 `~/.gemini/antigravity-cli/` 狀態檔與 `credential-user-scope`，14:53:38 keyring 很可能被 token 刷新改寫一次——即 CT T0591 § 1.3 觀察到的變動。原工單只寫「只在 scratchpad 測試目錄」，沒有明寫要轉 home，屬塔台指示不夠明確；之後 P2～P4 照 D542 規則寫。
+- **交使用者**：D-1～D-6 → U-90～U-95（D-6：新分頁丟掉繼承的 Claude session 身分變數，含跨 session 訊息 socket / 權杖，推薦開獨立 BUG）。回覆檔待裁示後寫。
+- **其他**：`--close-worker T0987 --delay-ms 10000` exit 0；session 快照略過。
+- **相關**：PLAN-071 / T0987 / D538 / D541 / D542
+
+---
+
 ### D542 2026-11-29 15:01 — CT U-22：A：agy 聯合驗收的隔離規則
 
 - **CT 塔台**（CT D953）：6.5.0 agy 聯合驗收在本機把 `USERPROFILE` / `HOME` 轉到新資料夾；不轉 `APPDATA`；配套 `GIT_CONFIG_GLOBAL`、`CLAUDE_CONFIG_DIR`；登入 keyring 共用，驗收前後記 LastWritten，變了只記錄、不判 FAIL；驗收期間不在真實 home 執行 agy。
