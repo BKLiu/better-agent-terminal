@@ -650,6 +650,40 @@
 
 ---
 
+### D577 2026-11-29 17:35 — T1000 收單：`ct-merge/T0997` 驗收全綠，待斷點 E
+
+- **收單**：T1000 DONE（模式 ①，無衝突）。merge commit `07111d58`（parent1 `6bc5eee7` = `base_main_sha`、parent2 `f6d09883` = `ct/T0997`，SHA 比對 ①～③ 通過）；樹比對只有 t0787 spec；test:unit 第一次 548 files / 9859 passed、vite build；隔離 e2e t0787 2 passed。`--close-worker T1000` exit 0。
+- **斷點 E**：交使用者（U-103）；ff 後派 T1001（合併 T0998）。
+- **相關**：T0997 / T1000 / BUG-241
+
+---
+
+### D576 2026-11-29 17:28 — T0998 收單；合併工單排在 T1000 之後
+
+- **收單**：T0998 DONE（`1daa0c8b`，`ct/T0998`）。四個頁籤標題原生 `title` tooltip（`ctItemTooltip`）；工單 / 臭蟲 / 待辦池展開精簡表格（共用 `CtFrontmatterTable`，欄位清單唯一在 `CT_FRONTMATTER_SUMMARY_KEYS`，值 > 120 字截斷、滑過看全文、文字節點）；決策只有 tooltip；工單表格下方提示「完整內容請按〔瀏覽檔案〕」；不新增 IPC（工單用 `parseWorkOrder` 的 frontmatter、臭蟲 / 待辦池用展開時既有的讀檔）。驗證：test:unit head 第一次 548 files / 9848 passed、typecheck 0、vite build；隔離實例實機四頁籤符合。`--close-worker --worktree keep` exit 0。
+- **記錄**：Worker 發現既有問題（非本單）：未加引號的時間值被 js-yaml 讀成 `Date`，舊的「建立 / 開始」列理論上會出錯；CT 範本一律加引號，暫不處理。
+- **合併**：`main` 產品前進、`conflicts: []`、範圍外 0 → 合併工單 T1001，排在 T1000（整合 worktree 使用中）之後。之後發 pre.7（D575）。
+- **相關**：T0998 / T1000 / D568～D570 / D575
+
+---
+
+### D575 2026-11-29 17:27 — 使用者：T0998 合併後再一起發 pre.7
+
+- **使用者**：「合併 T0998 再一起發版」。
+- **決定**：`0.8.1-pre.7` 等 T0998（四個頁籤 tooltip / 精簡表格，執行中）與 T1000（合併 T0997）都進 `main` 後才發。發版流程（使用者此句視為授權推送與發版）：push 前去識別化檢查 → push `main` → `desktop-build.yml`（A：`v0.8.1-pre.6` 交付版、B：`main`）→ W6 `windows-upgrade-acceptance.yml`（BUG-239 改到 Terminal Server，必跑）→ 綠燈後 `pre-release.yml -f version=0.8.1-pre.7` → 更版重點、CHANGELOG / release-note / README（含 BAT ↔ CT 版本對照：agy 需 CT ≥ 6.5.0）、Pages / link-check → 通知 CT 版號開聯合驗收。W6 或 CI 失敗就停下回報，不發版。
+- **相關**：PLAN-071 / T0998 / T1000 / D554
+
+---
+
+### D574 2026-11-29 17:25 — U-102：A → T0995 合併進 `main`；派 T1000（合併 T0997）
+
+- **使用者**：`U-102：A`。
+- **合併**：第 ⑤ 步 → `--ff-only`：`main` = `6bc5eee7`；整合 worktree detach；T0995 worktree 移除。分支保留到使用者同意刪除。未 push。
+- **派工**：T1000（模式 ①，合併 `ct/T0997`；驗收 test:unit＋build＋隔離 t0787 spec）。
+- **相關**：T0995 / T0999 / T0997 / T1000 / BUG-239 / BUG-240 / BUG-241
+
+---
+
 ### D573 2026-11-29 17:25 — T0999 收單：`ct-merge/T0995` 驗收全綠，待斷點 E
 
 - **收單**：T0999 DONE（模式 ①，無衝突）。merge commit `62b950d3`（parent1 `5f7c41b0` = `base_main_sha`、parent2 `2f156c5f` = `ct/T0995`，SHA 比對 ①～③ 通過）；ort 自動合併 6 個同動檔；17 檔 = T0995；範圍外 1 個測試檔（接受）；test:unit 第一次 548 files / 9859 passed、typecheck 0 / 0、vite build。`--close-worker T0999` exit 0。
