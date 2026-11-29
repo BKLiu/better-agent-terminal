@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-30T07:04:41+08:00",
+ "generated_at": "2026-11-30T07:22:54+08:00",
  "generator": {
   "script": "ct-session-stats.py",
   "version": "0.2.0"
@@ -13272,6 +13272,97 @@
     "2.1.332"
    ],
    "workorder": "T1012"
+  },
+  {
+   "agents_invoked": {},
+   "attribution": {
+    "conflict": false,
+    "source": "frontmatter",
+    "sources": {
+     "frontmatter": 1
+    }
+   },
+   "by_mcp_server": {
+    "bat": 2
+   },
+   "by_tool": {
+    "Bash": 83,
+    "Edit": 5,
+    "Grep": 1,
+    "Read": 1,
+    "ToolSearch": 1,
+    "Write": 10,
+    "mcp__bat__bat_wait_question": 2
+   },
+   "counts": {
+    "api_requests": 93,
+    "failures": 2,
+    "same_file_read_ge3": 0,
+    "subagent_files": 0,
+    "tool_calls": 103
+   },
+   "end": "2026-11-29T23:22:11Z",
+   "est_usd": 9.7439,
+   "failures_by_tool": {
+    "Bash": 2
+   },
+   "renews": 0,
+   "sessions": 1,
+   "skills_invoked": {
+    "ct-exec": 1
+   },
+   "start": "2026-11-29T22:59:17Z",
+   "stuck": {
+    "max_consecutive_failures": 2,
+    "max_failures_in_10_calls": 2,
+    "near_repeat_fail_pairs_j50": 1,
+    "repeat_fail_groups_norm": 0
+   },
+   "stuck_signal": false,
+   "subagent_tokens": {
+    "cache_read": 0,
+    "cache_write": 0,
+    "cache_write_1h": 0,
+    "cache_write_5m": 0,
+    "input": 0,
+    "output": 0
+   },
+   "tokens": {
+    "cache_read": 25753056,
+    "cache_write": 337321,
+    "cache_write_1h": 337321,
+    "cache_write_5m": 0,
+    "input": 188,
+    "output": 94700
+   },
+   "top_tools": [
+    [
+     "Bash",
+     83
+    ],
+    [
+     "Write",
+     10
+    ],
+    [
+     "Edit",
+     5
+    ],
+    [
+     "mcp__bat__bat_wait_question",
+     2
+    ],
+    [
+     "Grep",
+     1
+    ]
+   ],
+   "type": "implementation",
+   "unpriced_tokens": 0,
+   "versions": [
+    "2.1.332"
+   ],
+   "workorder": "T1013"
   }
  ]
 }
