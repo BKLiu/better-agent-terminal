@@ -9,7 +9,7 @@ repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T21:38:42+08:00"
-updated_at: "2026-11-29T21:42:08+08:00"
+updated_at: "2026-11-29T22:04:44+08:00"
 started_at: "2026-11-29T21:42:08+08:00"
 target_version: "`0.8.1-pre.8`（CT 6.5.0 正式版前，D583）"
 depends_on: []
@@ -77,6 +77,14 @@ memory_overrides:
 - [ ] 查證三項（claude 面板派工、`role=tower`、標題）有結論
 - [ ] unit / build / 兩個 typecheck 全綠；〈相關通過案例〉
 - [ ] BUG-242 FIXED；docs / CLAUDE.md 更新；是否改到 holder key
+
+## 塔台補充（執行中 #1）
+
+（2026-11-29 22:04，CT 端判定 CT T0597〈給 BAT 的事項〉轉來，BAT D585）
+
+1. **權杖角色升為必交項（仍不實作）**：CT 指出面板「▶ 執行」開的 Worker 分頁拿到 `role=tower` 權杖（沒有 `BAT_TOWER_TERMINAL_ID`），Worker 因此能跑 `--set-role` / 派工 / `--answer`。請在回報區〈權杖角色〉寫清楚：① 角色在哪裡決定（`檔:行`），是否所有 renderer 建立的分頁（「+ 終端」、還原、面板派工）都是 tower；② claude 面板派工是否相同；③ 修法選項（例如面板派工分頁改發 worker 權杖並綁定工作區已宣告的塔台分頁、沒有塔台時給什麼；或維持現狀的理由），每個選項對既有流程（面板派工 Worker 收尾、使用者在該分頁再開 `/control-tower`、T0575 / D149 / D167）的影響與工作量。🔴 本單仍不改 `HELPER_CHANNEL_ROLES` / `buildLocalHelperEnv` / 權杖發放規則：會改權限模型，由塔台交使用者決定後另行處理。
+2. **文件**：`docs/agent-guide/antigravity-cli.md`〈已知限制〉「agy 的 `ask_question` 多選交接未支援」一條與 T1002 T7 實測不符（BAT 依 `menu_open` 對 agy 多選選單也代按 Esc，之後送 `U-3：A、C`，塔台解析成功）。請核對程式（`menuEscDecision` 不分單選 / 多選）後改寫這條：BAT 端交接可用；CT 對 agy 多選的作答方式以 CT 規範為準。同步檢查 CLAUDE.md 有沒有同樣的說法。
+3. 驗收對照：本單收單後 pre.8 會重跑 W4b-2，CT 只看 `T0003.md`、`get-state-worker.json`（收尾前取）、`conversations.txt`、`bat-log.txt`；本單實測時若方便，以同樣四項整理證據。
 
 ---
 

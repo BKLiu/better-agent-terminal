@@ -650,6 +650,15 @@
 
 ---
 
+### D585 2026-11-29 22:04 — CT 端判定完成（CT T0597，CT D969）→ T1003 執行中補充 #1；pre.8 時程回覆 CT
+
+- **CT 結果**：CT 6.5.0-pre.2 沒有擋正式版的行為錯誤、CT 端不需補跑。34 格：PASS 31、FAIL 1（W8a 輕微：CT agy 派工摘要少一句，信任行為正確，併入 CT 6.5.0 定稿修文）、記錄 1（T7）、不判 1（B-239）。W4b-2 CT 端 PASS（`agentKind` null 照 CT 條文處理）；BAT 端仍 FAIL → BUG-242 / T1003。
+- **CT 給 BAT 的事項**：① 面板「▶ 執行」開的 Worker 分頁拿到 `role=tower` 權杖 → 併入 T1003 為必交查證項（原因、範圍、修法選項）；🔴 塔台判斷：改權杖角色會改權限模型（T0575 / D149 / D167），不在本單直接實作，T1003 回報後交使用者決定。② pre.8 重跑 W4b-2 交四個檔（`T0003.md`、收尾前的 `get-state-worker.json`、`conversations.txt`、`bat-log.txt`），結果記進該情境，含權杖角色。③ `docs/agent-guide/antigravity-cli.md`「agy 多選交接未支援」與 T7 實測不符 → T1003 改寫。④ BUG-243、`ORIGINAL_PATH`、pre.6 shell 分頁 agy 無偵測：CT 不需處理。
+- **處置**：T1003 加〈塔台補充（執行中 #1）〉（不是 Renew）；回覆 CT：pre.8 在 T1003 收單、T1005 查證、權杖角色決定之後，經使用者同意發版，確定後通知。CT 6.5.0 定稿開單時機由 CT 使用者決定，照 D957 與 BAT 對應版本同日發佈。
+- **相關**：T1003 / T1005 / BUG-242 / BUG-244 / D583 / D584
+
+---
+
 ### D584 2026-11-29 22:02 — T1004 收單 → BUG-243 結案（NOT_A_DEFECT）；開 BUG-244 → 查證 T1005
 
 - **T1004**：DONE（Worker 22:00；commit `6ad447da` / `485e1251`，沒有產品 commit，`ct/T1004` 與 base 相同 → `--close-worker --worktree remove`，exit 0）。全域 shell = pwsh / Git Bash × 子選單 4 個 shell＋父項目共 10 個組合都正確；T1002 的觀察是驗收驅動 `e2e/manual/ct610-driver.ts:132-135` `locatorFor` 的 `hasText('Git Bash').first()` 命中父項目「終端 ▸」（DOM 包含子選單）→ 開全域 shell。
