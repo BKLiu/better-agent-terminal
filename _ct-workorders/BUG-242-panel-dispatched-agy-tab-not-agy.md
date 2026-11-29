@@ -3,11 +3,15 @@ schema_version: 1
 schema_kind: bug
 id: BUG-242
 title: "指揮塔面板「▶ 執行」開的 agy Worker 分頁不被當成 agy 分頁：`agentKind` / `agentSessionId` 為 null、BAT agy plugin 回報被 `ignored`、沒有 OSC 狀態（`blockedDetection: none`）"
-status: FIXING
+status: FIXED
 severity: medium
 reproducibility: "實測重現（T1002 S3：交付版 `v0.8.1-pre.7` 隔離實例、Git Bash、面板對 T0003 按「▶ 執行」→ `bat_get_state` `agentKind: null`、`agentSessionId: null`、`blockedDetection: none`、`hooksStatus: null`；debug log `agy:session-start … ignored`）"
 created_at: "2026-11-29T21:38:42+08:00"
-updated_at: "2026-11-29T21:38:42+08:00"
+updated_at: "2026-11-29T22:22:15+08:00"
+fixed_at: "2026-11-29T22:22:15+08:00"
+fix_commits:
+  - "82ecef53（ct/T1003：面板派工 agy 分頁記 agentPreset）"
+  - "a4bcd32d（ct/T1003：docs，agy 多選交接說明）"
 impact:
   - control-tower-panel
   - agy
@@ -21,7 +25,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（契約 H-1 / H-4 對面板派工的 agy Worker 不成立：CT 看不到 `agentSessionId`、斷點 D 看不到 permission / question；helper 派工（W2）正常） |
 | 可重現 | ✅ T1002 實測重現（證據在驗收目錄 `results-650/W4b.md`、`W4b/get-state-worker.json`、`W4b/bat-log.txt`） |
-| **狀態** | ⏳ FIXING（T1003） |
+| **狀態** | ✅ FIXED（T1003，分支 `ct/T1003` `82ecef53`；待合併與 `0.8.1-pre.8` 重跑 W4b-2） |
 | 回報者 | T1002 Worker（2026-11-29） |
 | 影響版本 | `0.8.1-pre.7`（T0992 起面板可一鍵派 agy） |
 
@@ -39,3 +43,9 @@ links:
 ## 處置
 
 - T1003（D583）：修正後隨 `0.8.1-pre.8` 發佈，聯合驗收只重跑 W4b-2（BAT 端）。
+
+## 修正（T1003，2026-11-29）
+
+- 原因（已查證）：面板派工經 `terminal:create-with-command`，主行程刻意不從這個 payload 記 `agentPreset`（BUG-155 / T0639，`electron/terminal-command-handlers.ts` `createWithCommand` 的 `agentPreset` 參數只由 `create-agent-command` 傳入），而 agy 的判定全看 PTY 的 `agentPreset`（`PtyManager.isAgyTerminal` / `getAgentKind` / `buildPtyEnv` 的 `agyOscEnv` / `noteAgyLaunch`）。
+- 修法：renderer 四個呼叫點展開 `controlTowerDispatchAgent(runtime)`（`src/utils/control-tower-launch.ts`，agy → `{ agentPreset: 'antigravity-cli' }`）；主行程只經 `panelDispatchAgentPreset` 收下（helper 的 payload 一律不收、只收 `antigravity-cli`）。命令字串、`MSYS_NO_PATHCONV=1`、契約欄位、權杖規則、Terminal Server / holder 都沒改。
+- 隔離實例實測（開發版、`--runtime=e2e-t1003-…`）：面板「▶ 執行」開的 agy 分頁 `agentKind: antigravity`、`agentSessionId` = conversation id、`hooksStatus: ok (plugin)`、plugin `session-start` → `started`；真 agy 1.5.20：`blockedDetection=osc (agy >= 1.4.0)`、session = `agy conversations list` 的 id。claude / codex 面板派工不變。細節見 T1003 回報區。
