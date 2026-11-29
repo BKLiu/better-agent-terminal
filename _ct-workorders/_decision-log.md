@@ -650,6 +650,16 @@
 
 ---
 
+### D579 2026-11-29 17:43 — T1001 收單、T0998 合併進 `main`；開始發 pre.7（去識別化 → push）
+
+- **收單**：T1001 DONE（模式 ①，無衝突）。merge commit `adfe75d9`（parent1 `b4cf4498` = `base_main_sha`、parent2 `1daa0c8b` = `ct/T0998`，SHA 比對 ①～③ 通過）；14 檔 = T0998、範圍外 0；語系檔三檔合法、新 key 都在；test:unit 第一次 550 files / 9874 passed、typecheck 0 / 0、vite build。
+- **合併**：使用者 D575「合併 T0998 再一起發版」即為本次斷點 E 的確認 → 第 ⑤ 步 → `--ff-only`：`main` = `20bd2de2`；整合 worktree detach；T0998 worktree 移除。
+- **去識別化**（`.private/` 檢查樣式＋金鑰樣式，掃 `origin/main..main` 新增行 10,208 行與 commit 訊息 467 行）：客戶 / 測試者 / 帳號 / claude-mem / 金鑰 0；家目錄路徑 1 筆（T0998 回報區截圖路徑）→ 改成 `<使用者資料夾>\…` 後重掃。注意：該路徑仍在 T0998 的收單 commit 歷史中（未改寫歷史，淨差異已清除）。
+- **下一步**：push `main` → desktop-build A（`v0.8.1-pre.6`）/ B（`main`）→ W6 → `pre-release.yml -f version=0.8.1-pre.7`。
+- **相關**：T0998 / T1001 / D575
+
+---
+
 ### D578 2026-11-29 17:39 — U-103：A → T0997 合併進 `main`；派 T1001（合併 T0998）
 
 - **使用者**：`U-103：A`。

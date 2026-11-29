@@ -154,7 +154,7 @@ memory_overrides:
   - 臭蟲 BUG-241：tooltip 完整；表格 `id`、`status = FIXED`、`severity = low`、`created_at`、`updated_at`、`impact = e2e`、`links.discovered_in`；工作流程指示與 Markdown 內容照舊。
   - 待辦池 PLAN-071：tooltip 完整；表格 `id`、`status`、`priority = medium`、`created_at`、`updated_at`。
   - 決策：tooltip =「D528 T0984 收單：…」完整；展開後沒有表格。
-  - 截圖（本機 scratchpad，未提交）：`C:\Users\Gower\AppData\Local\Temp\claude\aaf799ebb8dd9b9e\a504cb84-1ebc-4d9d-9669-def8b37fb5ef\scratchpad\shots\t0998-orders.png`、`…\shots\t0998-bug.png`、`…\shots\t0998-plan.png`。
+  - 截圖（本機 scratchpad，未提交）：`<使用者資料夾>\AppData\Local\Temp\claude\…\scratchpad\shots\t0998-orders.png`、`…\shots\t0998-bug.png`、`…\shots\t0998-plan.png`。
 
 ### 相關通過案例
 
