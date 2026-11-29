@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T0987
 title: "PLAN-071：BAT ↔ CT 的 agy 介面契約設計——逐項定案 CT HANDOVER H-1～H-9（欄位名、字串、exit code、最低版號、與既有契約的相容），並查 agy 設定目錄能否隔離"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T14:44:37+08:00"
-updated_at: "2026-11-29T14:44:37+08:00"
+updated_at: "2026-11-29T14:45:37+08:00"
+started_at: "2026-11-29T14:45:37+08:00"
 target_version: "—（設計，不改產品）"
 depends_on: []
 related:
@@ -56,6 +57,22 @@ CT 塔台 2026-11-29 發正式 HANDOVER（CT D951）：CT 6.5.0 支援 agy（run
 - [ ] H-4 / H-6 / H-7 的行為細節有證據（程式位置或實測）
 - [ ] agy 設定目錄隔離的結論與證據
 - [ ] 需要使用者裁示的選項（含推薦）
+
+## 塔台補充（執行中 #1）
+
+**時間**：2026-11-29T14:59:30+08:00
+**補充內容**：
+> CT 塔台 T0591 已實測 agy 設定目錄隔離（BMad-Guide `_ct-workorders/T0591-report-ct650-prep.md`，CT commit 31c578f，可唯讀參考）：agy 沒有設定目錄參數 / 變數，但資料目錄跟著 `USERPROFILE` / `HOME`（含 `HOMEDRIVE` / `HOMEPATH`）走；轉到新資料夾後設定、skills、MCP、plugin、session 紀錄、log 都寫進新資料夾，真實 `~/.gemini`、`~/.agents`、`%LOCALAPPDATA%\agy`、`%APPDATA%\antigravity` 前後相同。登入**無法隔離**（認證管理員只有一個 `gemini:antigravity` 項目），隔離後不用重登，但 token 刷新可能改寫該項目；不要轉 `APPDATA`（推論會要求重登）；配套 `GIT_CONFIG_GLOBAL`、`CLAUDE_CONFIG_DIR`。
+> CT 另觀察到真實 home 在 14:38～14:56 有 agy 在跑（14:51 `onboarding.json`、`credential-user-scope` 被改寫，14:53 keyring LastWritten 改變，14:55～14:56 pid 36900）。CT 另提縱深防禦建議（不依賴）：BAT 本機 PTY 會把 `CLAUDE_CODE_*`（含 `CLAUDE_CODE_SESSION_ID`）傳給子程序（`pty-manager.ts:557-565`）。
+
+**新指示**：
+> 1. 〈agy 設定目錄隔離〉直接引用 T0591 的結論，不必重測；若你已測過，對照兩邊結果寫一段即可。
+> 2. 🔴 之後若還要執行 agy，一律把 `USERPROFILE` / `HOME`（含 `HOMEDRIVE` / `HOMEPATH`）轉到 scratchpad 的資料夾再跑，不在真實 home 執行；不轉 `APPDATA`。
+> 3. 回報區列出本單**每次**執行 agy 的時間（起訖）與是否在真實 home，供塔台回覆 CT 的時間對照。
+> 4. H-1 順帶回答：新分頁要不要不繼承 `CLAUDE_CODE_SESSION_ID` 等 `CLAUDE_CODE_*`（查 `pty-manager.ts` 該段、`buildPtyEnv` / `buildServerPtyEnv` 的現行行為與影響面，例如是否有 BAT 自己的功能依賴它），寫成建議＋選項，由塔台轉使用者；本單不改程式。
+
+**範圍與驗收**：`affects_files` 不變；驗收不變。
+**已完成部分**：不影響。
 
 ---
 
