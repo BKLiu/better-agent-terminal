@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-244
 title: "同一主行程內 renderer reload 後 Recovery「重新開始」會 fork 兩個 Terminal Server：分頁沒反應（要 ⏻ 重啟），帶 shell 的那個 server 殘留到 BAT 結束後 30 分鐘"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "實測重現 6 / 6（T1005：reload 3 次＋改全域 shell 後 reload 3 次；對照組不 reload 3 / 3 乾淨）"
 created_at: "2026-11-29T22:01:42+08:00"
-updated_at: "2026-11-29T22:49:24+08:00"
+updated_at: "2026-11-30T01:18:19+08:00"
+closed_at: "2026-11-30T01:18:19+08:00"
+closed_reason: "交付版 `v0.8.1-pre.8`：T1011 R8-B244 e2e t1006 對交付版 9 / 9 PASS（D599）"
 impact:
   - terminal-server
   - recovery
@@ -21,7 +23,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（T1005 重新核定：「重新開始」後分頁沒反應、程序殘留；只在同一主行程內 reload（View → Reload）後選「重新開始」） |
 | 可重現 | ✅ T1005 6 / 6 |
-| **狀態** | 🔧 FIXED（T1006 `bfa40ad2`，分支 `ct/T1006`，待合併與部署驗證） |
+| **狀態** | 🚫 CLOSED（交付版 `v0.8.1-pre.8`：T1011 R8-B244 e2e t1006 對交付版 9 / 9 PASS（D599）） |
 | 回報者 | T1004 Worker（2026-11-29） |
 | 影響版本 | 待查 |
 
@@ -68,3 +70,7 @@ links:
 ## 塔台合併（2026-11-29 22:49）
 
 - T1008 合併驗收全綠 → 使用者 U-106：A → `ct-merge/T1006` `--ff-only` 進 `main`（`8e43cba0`，D591）。待 `0.8.1-pre.8` 發佈後交付版驗證再 CLOSED。
+
+## 塔台結案（2026-11-30 01:18）
+
+- 交付版 `v0.8.1-pre.8`：T1011 R8-B244 e2e t1006 對交付版 9 / 9 PASS（D599）。依 R-G003「修正已進入交付版並實測」改 CLOSED。

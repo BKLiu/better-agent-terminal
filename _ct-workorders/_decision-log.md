@@ -650,6 +650,16 @@
 
 ---
 
+### D599 2026-11-30 01:18 — T1011 收單（BAT 端 0 FAIL）→ BUG-244 / 246 CLOSED；交 CT 重判
+
+- **T1011**：DONE（Worker 01:16；commit `fabb6a1b` / `b90b26a3`）。交付版 `v0.8.1-pre.8` win.zip SHA-256 與 Release digest 相符。BAT 端：R8-W4b PASS（受限 agy Worker：`agentKind: antigravity`、`agentSessionId` = conversation id = `session_ids`、`restricted (no-tower)`、手動訊息）、R8-BC PASS（綁塔台 claude：`worker tower=…`、`--name`、`hooksStatus: ok (injected, set 2)`、`scope=mine` 帶 `workorder`、bat-notify 0、`--close-worker` 0）、R8-BX 未觸發（無 Codex 登入）、R8-RC PASS（受限 claude）、R8-CT PASS（`--set-role` exit 1 Forbidden、開工不擋；派工降級未觸發）、R8-B246 PASS（t1010 對交付版）、R8-B244 PASS（t1006 對交付版 9 / 9）。偏差：BAT 自備 fixture T0021 / T0031；R8-BC 的 Enter 與關分頁由腳本代送（非條款 / 登入）；claude 資料夾信任對話框選 Yes。Worker 分頁 `--close-worker`（exit 0）。
+- **BUG-244 / BUG-246 → CLOSED**（只涉 BAT 行為，交付版實測 PASS）。**BUG-242 / 245** BAT 端 PASS，牽涉 CT 判定 → 等 CT 重判再 CLOSED。
+- **交 CT**：重判請求＋三項觀察（`--set-role` Forbidden 時面板仍印「不支援（BAT 太舊）」、宣告失敗前已寫 `bat_contract: 2`、E-7 `credential-user-scope` 照舊）。
+- **後續候選**：R8-BX（需有 Codex 登入的隔離 home，使用者同意才做）。
+- **相關**：T1011 / BUG-242 / 244 / 245 / 246 / D598
+
+---
+
 ### D598 2026-11-30 00:40 — 網站修正；CT 回覆重跑預期（CT D973）→ 派聯合重跑 T1011
 
 - **網站**：第一次 Pages `46285098583` build 失敗：release-note 裡裸寫的 `<Agent>` 被 VitePress 當成未閉合的 Vue 元素（`releases.md (11:171): Element is missing end tag`）→ 改成程式碼格式、本機 `vitepress build` 成功 → commit `77c2ea00`、同步 `gh release edit` → Pages `46285240190` build / link-check / deploy 全 success。教訓：更版重點裡的角括號占位一律放進反引號。

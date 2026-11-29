@@ -3,12 +3,14 @@ schema_version: 1
 schema_kind: bug
 id: BUG-246
 title: "helper 派工的 Worker 分頁在 PTY 已不在而重建時（BAT 重開還原、⏻ 時 PTY 已結束）拿到塔台權杖（BUG-245 同類，越權）"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "已重現（T1010 隔離實例 e2e `e2e/t1010-rebuilt-helper-worker-role.spec.ts`）：⏻ 時 shell 已結束、BAT 重開時 Terminal Server 已不在、View → Reload 後「重新開始」三條都發 `role=tower`；Terminal Server recovery 保留角色（不受影響）"
 created_at: "2026-11-29T23:16:30+08:00"
-updated_at: "2026-11-29T23:47:15+08:00"
+updated_at: "2026-11-30T01:18:19+08:00"
 fixed_in: "0140248d（ct/T1010）"
+closed_at: "2026-11-30T01:18:19+08:00"
+closed_reason: "交付版 `v0.8.1-pre.8`：T1011 R8-B246 e2e t1010 對交付版 PASS，重建後從不 tower（D599）"
 impact:
   - helper-capability
   - worker-tabs
@@ -22,7 +24,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（與 BUG-245 同類：Worker 能派工、宣告塔台、回答；使用者裁示這類情形是越權） |
 | 可重現 | ✅ 100%（T1010 e2e，三條重建路徑） |
-| **狀態** | 🔧 FIXED（T1010 `0140248d`，分支 `ct/T1010`；待合併與發版驗收） |
+| **狀態** | 🚫 CLOSED（交付版 `v0.8.1-pre.8`：T1011 R8-B246 e2e t1010 對交付版 PASS，重建後從不 tower（D599）） |
 | 回報者 | T1003 / T1007 Worker（2026-11-29） |
 | 影響版本 | 既有（T0575 起） |
 
@@ -55,3 +57,7 @@ links:
 - 結果 `1 passed`：派工 / ③ recovery / ① ⏻ / ④a 再宣告後 ⏻ → `worker tower=<塔台>`；② 停 Terminal Server 後重開、④ View → Reload →「重新開始」→ `restricted (tower-gone)`；任何路徑都不是 `tower`；之後塔台 `--close-worker` exit 0。
 - 另以 `e2e/t1006-reload-fresh-start.spec.ts` 對交付版跑 BUG-244（選做）：9 passed。
 - BAT 端判定：**PASS**（`ACC650/results-650/R8-B246.md`）。狀態由塔台改。
+
+## 塔台結案（2026-11-30 01:18）
+
+- 交付版 `v0.8.1-pre.8`：T1011 R8-B246 e2e t1010 對交付版 PASS，重建後從不 tower（D599）。依 R-G003「修正已進入交付版並實測」改 CLOSED。
