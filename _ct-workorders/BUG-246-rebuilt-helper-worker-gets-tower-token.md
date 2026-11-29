@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-246
 title: "helper 派工的 Worker 分頁在 PTY 已不在而重建時（BAT 重開還原、⏻ 時 PTY 已結束）拿到塔台權杖（BUG-245 同類，越權）"
-status: OPEN
+status: FIXING
 severity: medium
 reproducibility: "程式推論（T1003〈權杖角色〉①、T1007〈後續建議〉）：`buildLocalHelperEnv` 只在 `customEnv.BAT_TOWER_TERMINAL_ID` 有值時發 worker 權杖；重建的分頁沒有這個值 → tower。未實測"
 created_at: "2026-11-29T23:16:30+08:00"
-updated_at: "2026-11-29T23:16:30+08:00"
+updated_at: "2026-11-29T23:19:03+08:00"
 impact:
   - helper-capability
   - worker-tabs
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（與 BUG-245 同類：Worker 能派工、宣告塔台、回答；使用者裁示這類情形是越權） |
 | 可重現 | ❓ 程式推論，待實測 |
-| **狀態** | 🔴 OPEN（U-107 待使用者決定是否併入 pre.8） |
+| **狀態** | ⏳ FIXING（T1010，U-107：A，D593；T1009 合併後派工） |
 | 回報者 | T1003 / T1007 Worker（2026-11-29） |
 | 影響版本 | 既有（T0575 起） |
 
@@ -32,4 +32,4 @@ links:
 
 ## 處置
 
-- 待使用者 U-107 決定是否併入 `0.8.1-pre.8`（D592）。可沿用 T1007 的 `decideRebuiltPanelWorkerRole` / `restricted` 角色與 T0537 已存的 Worker 歸屬。
+- 使用者 U-107：A → 併入 `0.8.1-pre.8`，T1010（先實測重現；T1009 合併後派工，D593）。可沿用 T1007 的 `decideRebuiltPanelWorkerRole` / `restricted` 角色與 T0537 已存的 Worker 歸屬。

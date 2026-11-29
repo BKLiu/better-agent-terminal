@@ -650,6 +650,16 @@
 
 ---
 
+### D593 2026-11-29 23:19 — U-107：A → BUG-246 修正 T1010 併入 pre.8（T1009 合併後派工）
+
+- **使用者 U-107：A**（併入 pre.8）。
+- **T1010**（worktree，M）：先實測重現 helper Worker 的三種重建路徑（⏻ 時 PTY 已結束、BAT 重開且 Terminal Server 已不在、server recovery），再沿用 T1007 的 `decideRebuiltPanelWorkerRole` 規則（再綁原塔台 / `restricted`，絕不升 tower）。依賴 T1007 的程式 → T1009 合併進 `main` 後才派。
+- **BUG-246 → FIXING**。已通知 CT 塔台 T1007 的實測資料（受限 / 綁塔台 env 名稱、helper 輸出）。
+- **pre.8 剩**：T1009（合併 T1007）→ T1010 → 合併 → 發版前檢查（打包版 e2e t0861）→ 使用者同意發版。
+- **相關**：T1009 / T1010 / BUG-246 / D592
+
+---
+
 ### D592 2026-11-29 23:17 — T1007 收單 → 合併工單 T1009；BUG-245 FIXED；開 BUG-246（U-107）
 
 - **T1007**：DONE（Worker 23:14；`ct/T1007` `2c019c10` / `318be854`，base `2d750231`，39 檔 +1364 / −111）。A：「▶ 執行」/「補結」改走新 proxied channel `terminal:panel-dispatch`（不在 helper 表、拒 `ctx.helper`），主機以 `createAgentPromptCommandBuilder` 組命令（多選用 `agentArgs`，helper 派工不帶 = 不變），claude / codex / agy 命令與 helper 派工相同，PTY 記 `agentPreset` / `workorder`，標題 `<Agent> · Worker · T####`；舊 bat-server → T1003 的舊路徑。B：`electron/panel-worker-role.ts` 決定角色（唯一塔台 → 綁；0 / 多個 → `restricted`；重建依 D590 Q-3：A，絕不升 tower），`restricted` 只允許 7 個 channel、範圍只有自己，whoami `role: worker`＋`restricted: true`，存檔往返；受限分頁連繼承的 `BAT_TOWER_TERMINAL_ID` 也刪。unit 555 檔 / 9945 tests 全綠（HEAD 第一次完整執行）、build、兩個 typecheck 0；隔離實例 claude / codex / agy × 綁塔台 / 受限 / 兩個塔台、真 agy 一次（D953 隔離、無登入提示、keyring 未變）。Terminal Server / holder 未改 → 不需 W6。Worker 分頁 `--close-worker --worktree keep`（exit 0）。
