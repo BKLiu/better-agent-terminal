@@ -70,6 +70,15 @@
 - helper 派工套用落點工作區的生效參數（main 讀 `findWorkspaceAgentSettings`，`electron/dispatch-workspace.ts`）；raw command 模式不加參數；detached 視窗唯讀；headless 派工沒有工作區層級。
 - 完整規則、遠端行為、驗證清單：[docs/agent-guide/workspace-agent-launch.md](docs/agent-guide/workspace-agent-launch.md)
 
+## Antigravity CLI（agy）分頁（PLAN-071 P1 / T0986）
+
+- 用途：preset `antigravity-cli`（顯示名 `Antigravity CLI`，指令 `agy`，選單在 Gemini CLI 之後）；BAT 不內嵌 agy（D535），用系統安裝的 `agy`。
+- 🔴 `gemini-cli` 不動、不改指 `agy`；agy 不認得的旗標一律 exit 2，launch options 只對應 agy 真有的旗標（`--mode accept-edits|auto|plan`、`--sandbox`、yolo = `--dangerously-skip-permissions`），唯一實作 `buildLaunchCommand` 的 `antigravity-cli` 分支與 `ANTIGRAVITY_MODES`（`electron/agent-runtime/agent-registry.ts`）。
+- `--agent agy` / `antigravity` → `antigravity-cli`（`normalizeAgentAlias` 的 `AGENT_COMMAND_ALIASES`）；外部分頁標題 `KNOWN_AGENT_COMMANDS.agy`。helper 派工目前送 `agy <prompt>` 會 exit 2（P3 修）；沒有 BAT MCP / hooks / OSC / resume（P2）。
+- 找不到 agy：唯一實作 `src/lib/agy-install-hint.ts`（經 `setLaunchCommandObserver` 唯讀觀察 `sendLaunchCommand`，比對分頁輸出），`WorkspaceView` 顯示官方安裝指令 toast；🔴 不寫 PTY、不安裝、不下載、不記錄輸出，觀察者不得改變啟動命令 / 延遲 / 寫入路徑。
+- agy 讀 `AGENTS.md` / `GEMINI.md`，不讀 `CLAUDE.md`（U-88：只說明，不替使用者加檔）。
+- 完整選項表、提示規則、實機紀錄、已知限制、後續階段：[docs/agent-guide/antigravity-cli.md](docs/agent-guide/antigravity-cli.md)
+
 ## Worker 分頁回收（PLAN-041 / T0535，D144；等安靜 T0545，D145）
 
 - **契約**（PLAN-041「介面契約」，CT-T011 依此撰寫，不得單方更改）：`node "$BAT_HELPER_DIR/bat-terminal.mjs" --close-worker T#### --notify-id "$BAT_TERMINAL_ID" [--delay-ms <n>]`；exit `0` 已排程 / `3` NOT_FOUND / `4` NOT_OWNER / `5` AMBIGUOUS / `6` BUSY（只留供舊 BAT 相容）/ `1` 用法錯誤、連線失敗、BAT 太舊。

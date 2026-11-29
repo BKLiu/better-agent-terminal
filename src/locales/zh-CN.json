@@ -892,6 +892,9 @@
         "title": "Claude {{version}} — 版本提醒"
       }
     },
+    "antigravityCli": {
+      "notFound": "此标签页的 shell 找不到 Antigravity CLI（agy）。请用官方命令安装：{{command}} ——若已安装，请重新启动 BAT，新标签页才会拿到更新后的 PATH。"
+    },
     "codexCli": {
       "elevatedDaemonDisabled": "BAT 正以系统管理员权限运行，Codex CLI 已自动停用后台 daemon 启动（-c features.daemon_auto_start=false）——Codex 拒绝在提权令牌下启动 daemon。若在此终端手动运行 codex，请加上 --no-daemon。"
     },

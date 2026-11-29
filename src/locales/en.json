@@ -893,6 +893,9 @@
         "title": "Claude {{version}} — version notice"
       }
     },
+    "antigravityCli": {
+      "notFound": "Antigravity CLI (agy) was not found in this tab's shell. Install it with the official command: {{command}} — if agy is already installed, restart BAT so new tabs get the updated PATH."
+    },
     "codexCli": {
       "elevatedDaemonDisabled": "BAT is running with administrator privileges, so Codex CLI was launched with its background daemon disabled (-c features.daemon_auto_start=false) — Codex refuses to start the daemon from an elevated token. If you run codex manually in this terminal, add --no-daemon."
     },

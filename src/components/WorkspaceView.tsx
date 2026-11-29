@@ -32,6 +32,7 @@ import { retryOnceWhenRemoteConnected } from '../lib/remote-not-connected'
 import { usePtyLimitNotice } from '../hooks/usePtyLimitNotice'
 import { CLAUDE_OPEN_LOGIN_TERMINAL_EVENT, openClaudeLoginTerminal, type ClaudeOpenLoginTerminalDetail } from '../lib/claude-login-guide'
 import { REMOTE_UNSUPPORTED_AGENT_PRESETS } from '../lib/remote-unsupported'
+import { agyInstallCommand, subscribeAgyNotFound } from '../lib/agy-install-hint'
 import { BATCH_CLOSE_RECENT_OUTPUT_MS, isRecentlyPrinting } from '../lib/terminal-attention'
 // BUG-048: eager-load pending reveal bus so the listener registers before FileTree lazy-mounts
 import '../state/fileTreeRevealBus'
@@ -211,6 +212,22 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
   }
   // T0424: remote PTY cap refusals → terminal notice + toast (instead of a blank terminal).
   usePtyLimitNotice(workspace.id, addNoticeToast)
+  // PLAN-071 P1 / T0986: an Antigravity CLI tab of this workspace whose shell cannot find `agy` →
+  // one toast with the official install command (BAT installs nothing). A remote window's host is
+  // assumed to be macOS / Linux (the posix command).
+  const agyHintRef = useRef<{ ids: Set<string>; remote: boolean; show: (text: string) => void; text: (command: string) => string }>(null!)
+  agyHintRef.current = {
+    ids: new Set(terminals.map(term => term.id)),
+    remote: !!isRemoteConnected,
+    show: text => addNoticeToast(text, 'warning', 20000),
+    text: command => t('toast.antigravityCli.notFound', { command }),
+  }
+  useEffect(() => subscribeAgyNotFound(terminalId => {
+    const hint = agyHintRef.current
+    if (!hint.ids.has(terminalId)) return
+    const platform = hint.remote ? 'linux' : window.electronAPI?.platform
+    hint.show(hint.text(agyInstallCommand(platform)))
+  }), [])
   const [showCloseConfirm, setShowCloseConfirm] = useState<string | null>(null)
   // PLAN-041 / T0538: "Close reported Worker tabs" — the Tower and the Worker tabs listed in its confirm
   const [batchCloseWorkers, setBatchCloseWorkers] = useState<{ towerId: string; ids: string[] } | null>(null)

@@ -28,6 +28,7 @@ const KNOWN_AGENT_COMMANDS: Record<string, string> = {
   codex: 'codex-cli',
   gemini: 'gemini-cli',
   copilot: 'copilot-cli',
+  agy: 'antigravity-cli', // T0986
 }
 
 /** The first word of a shell command line, unquoted (`& '<path>'` from pwsh included). */
