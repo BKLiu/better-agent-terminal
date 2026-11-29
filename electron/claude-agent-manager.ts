@@ -27,6 +27,7 @@ import type { HostDeps, HostEmit, HostNotification, HostNotifier } from './handl
 // bypassPlan = plan mode (read-only exploration) + auto-approve all tool permissions
 type AppPermissionMode = PermissionMode | 'bypassPlan'
 import { broadcastHub } from './remote/broadcast-hub'
+import { withoutClaudeSessionIdentityEnv } from './claude-session-env'
 
 // BAT built-in curated model list (always available, shown first)
 const BAT_BUILTIN_MODELS: Array<{ value: string; displayName: string; description: string }> = [
@@ -170,6 +171,10 @@ export function claudeTodoToolsEnv(env: NodeJS.ProcessEnv = process.env): Record
 // adds `ELECTRON_RUN_AS_NODE=1` to this spawn env only. It used to be written into the main
 // process's global `process.env` while a query ran, so every other child process started meanwhile
 // (git, gh, terminals …) got it too.
+// BUG-239 / T0995: the inherited Claude session identity of a claude that started BAT is left out
+// (electron/claude-session-env.ts): the SDK passes its env to the panel's claude as is (it only sets
+// `CLAUDE_CODE_ENTRYPOINT=sdk-ts` when that is unset, and keeps `CLAUDECODE`). With nothing to add and
+// nothing to leave out the result is `{}` as before (the SDK then uses `process.env`).
 export function sdkSpawnEnv(
   runtime: Pick<ResolvedRuntime, 'source'>,
   { electronRunAsNode = false }: { electronRunAsNode?: boolean } = {},
@@ -179,7 +184,9 @@ export function sdkSpawnEnv(
     ...claudeTodoToolsEnv(process.env),
     ...(electronRunAsNode ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
   }
-  return Object.keys(extra).length > 0 ? { env: { ...process.env, ...extra } } : {}
+  const { env: inherited, dropped } = withoutClaudeSessionIdentityEnv(process.env)
+  if (Object.keys(extra).length === 0 && dropped.length === 0) return {}
+  return { env: { ...inherited, ...extra } }
 }
 
 /**

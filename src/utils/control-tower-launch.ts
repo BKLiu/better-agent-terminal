@@ -83,6 +83,18 @@ export function buildControlTowerWorkOrderCommand(
   return `${runtime.command} ${prompt}${suffix}`
 }
 
+/**
+ * BUG-240 / T0995: the env of a panel one-click dispatch tab (ct-exec / ct-done, every agent):
+ * `MSYS_NO_PATHCONV=1` under the tab's own env, exactly as the helper dispatch gives its Worker tabs
+ * (`scripts/bat-terminal.mjs`, BUG-075 / T0341). Without it a Windows Git Bash (MSYS) default shell rewrites
+ * the `/ct-exec T####` argument of claude / agy into `C:/Program Files/Git/ct-exec T####` (T0995 measured it
+ * in an isolated BAT). The tab's own value (workspace / global env vars) wins. Other shells ignore the
+ * variable; no other tab and no other command gets it.
+ */
+export function controlTowerDispatchEnv(customEnv: Record<string, string> = {}): Record<string, string> {
+  return { MSYS_NO_PATHCONV: '1', ...customEnv }
+}
+
 export interface ControlTowerCommandHost {
   resolvePrompt?(request: ControlTowerPromptRequest): Promise<ControlTowerPromptResult>
   log?(...args: unknown[]): void

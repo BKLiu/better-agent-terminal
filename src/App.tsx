@@ -30,7 +30,7 @@ import { CtToast, useCtToast } from './components/CtToast'
 import { applyTowerContract, claimTowerContractHint, clearTowerContract, towerContractHint } from './stores/tower-contract-store'
 import { useRuntimeToasts } from './hooks/useRuntimeToasts'
 import { useRemoteToolInstall } from './hooks/useRemoteToolInstall'
-import { resolveControlTowerAgentRuntime, resolveControlTowerWorkOrderCommand } from './utils/control-tower-launch'
+import { controlTowerDispatchEnv, resolveControlTowerAgentRuntime, resolveControlTowerWorkOrderCommand } from './utils/control-tower-launch'
 import { isWslWindowsDrivePath, winToWsl } from './utils/wsl-path'
 import { isRemoteNotConnectedError, loadNowOrWhenRemoteConnected, REMOTE_LIMIT_ERROR_CODE, remoteConnectFailureNotice, subscribeRemoteWindowStatus } from './lib/remote-not-connected'
 import type { AppState, EnvVariable, TerminalInstance, DockablePanel, DockZone, DockingConfig } from './types'
@@ -1113,7 +1113,7 @@ export default function App() {
               id: terminal.id,
               cwd: activeWorkspace.folderPath,
               command,
-              customEnv: mergedEnv,
+              customEnv: controlTowerDispatchEnv(mergedEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
               workspaceId: activeWorkspace.id,  // T0176: BAT_WORKSPACE_ID env injection
             })
             workspaceStore.setFocusedTerminal(terminal.id)
@@ -1134,7 +1134,7 @@ export default function App() {
               id: terminal.id,
               cwd: activeWorkspace.folderPath,
               command,
-              customEnv: mergedEnv,
+              customEnv: controlTowerDispatchEnv(mergedEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
               workspaceId: activeWorkspace.id,  // T0176: BAT_WORKSPACE_ID env injection
             })
             workspaceStore.setFocusedTerminal(terminal.id)

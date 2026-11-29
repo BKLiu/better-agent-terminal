@@ -26,6 +26,7 @@ import { TOWER_LAUNCH_PROMPT } from '../src/lib/tower-launch-prompt'
 import type { InterruptedAgentSource } from './interrupted-agents'
 import { describePtyFdGuardSkip, guardPtySpawnFds, type PtyFdGuardDeps, type PtyFdGuardOutcome } from './pty-spawn-fd-guard'
 import { holderKeyOfDir } from './pty-holder'
+import { claudeSessionEnvDropLine, isClaudeSessionIdentityEnvKey } from './claude-session-env'
 import {
   claudeHooksRecords,
   computeHooksStatus,
@@ -270,7 +271,9 @@ export interface PtyManagerDeps {
    * T0390: drop inherited `process.env` keys before the PTY env is built (true = drop).
    * Headless passes a BAT_* filter so a bat-server started from inside a BAT terminal
    * does not leak that session's `BAT_HELPER_DIR` / `BAT_REMOTE_TOKEN` / `BAT_TOWER_TERMINAL_ID`
-   * into remote shells. Undefined = inherit everything (Electron, pre-T0390 behaviour).
+   * into remote shells. Undefined = inherit everything (pre-T0390 behaviour).
+   * BUG-239 / T0995: Electron passes `isClaudeSessionIdentityEnvKey` (electron/claude-session-env.ts), headless
+   * `isHeadlessScrubbedEnvKey` (BAT_* + the same list).
    */
   dropInheritedEnv?: (key: string) => boolean
   /**
@@ -574,16 +577,31 @@ export class PtyManager implements CloseWorkerPtyManager {
     this.fdGuard = deps.fdGuard ?? { platform: process.platform, fileExists: (p) => fs.existsSync(p) }
   }
 
-  /** `process.env` minus the keys the host asked to drop (T0390). */
+  /**
+   * `process.env` minus the keys the host asked to drop (T0390). BUG-239 / T0995: both hosts drop the inherited
+   * Claude session identity (Electron `isClaudeSessionIdentityEnvKey`, headless `isHeadlessScrubbedEnvKey`);
+   * the dropped names of that list are logged when they change (names and count, never a value).
+   */
   private inheritedEnv(): NodeJS.ProcessEnv {
     const drop = this.deps.dropInheritedEnv
     if (!drop) return process.env
     const env: NodeJS.ProcessEnv = {}
+    const droppedIdentity: string[] = []
     for (const [key, value] of Object.entries(process.env)) {
       if (!drop(key)) env[key] = value
+      else if (isClaudeSessionIdentityEnvKey(key)) droppedIdentity.push(key)
+    }
+    const line = claudeSessionEnvDropLine('PTY env', droppedIdentity)
+    const signature = line ?? ''
+    if (signature !== this.loggedIdentityDrop) {
+      this.loggedIdentityDrop = signature
+      if (line) logger.log(line)
     }
     return env
   }
+
+  /** BUG-239 / T0995: the last `[pty-env]` line logged by `inheritedEnv` ('' = none). */
+  private loggedIdentityDrop = ''
 
   /**
    * T0140: `BAT_HELPER_DIR` env entry, omitted when the host has no helper dir.

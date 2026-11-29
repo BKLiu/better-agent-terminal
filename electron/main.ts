@@ -91,6 +91,7 @@ import { broadcastHub } from './remote/broadcast-hub'
 import { PROXIED_CHANNELS } from './remote/protocol'
 import { ALWAYS_LOCAL_CHANNELS } from './remote/headless-channel-status'
 import { createPtyUploadDisposer, isHeadlessScrubbedEnvKey } from './remote/headless-entry'
+import { claudeSessionEnvDropLine, isClaudeSessionIdentityEnvKey, withoutClaudeSessionIdentityEnv } from './claude-session-env'
 import { RemoteServer } from './remote/remote-server'
 import {
   buildLocalHelperEnv,
@@ -516,10 +517,15 @@ async function waitForTerminalServerExit(userDataPath: string, timeoutMs: number
  * T0575 (T0574 gap 4): the env the Terminal Server inherits — `process.env` without
  * `BAT_REMOTE_*`. The server spreads its own env under every PTY's, so a BAT started inside
  * another BAT's tab would otherwise hand that outer session's credentials to its tabs.
+ * BUG-239 / T0995: nor the Claude session identity of a claude that started BAT (electron/claude-session-env.ts);
+ * the same env goes to the PTY holder spawn (holderSpawnSpec). Logged once per start: names and count only.
  */
 function terminalServerInheritedEnv(): NodeJS.ProcessEnv {
   const { BAT_REMOTE_PORT: _port, BAT_REMOTE_TOKEN: _token, ...env } = process.env
-  return env
+  const { env: kept, dropped } = withoutClaudeSessionIdentityEnv(env)
+  const line = claudeSessionEnvDropLine('Terminal Server start env', dropped)
+  if (line) logger.log(line)
+  return kept
 }
 
 /**
@@ -1362,6 +1368,7 @@ function createElectronPtyDeps(): PtyManagerDeps {
     agyWritesOsc: agyOscVersionCheck, // T0988 (H-5): an agy tab >= 1.4.0 is `osc` from its launch
     dataDir: app.getPath('userData'),
     helperDir: localHelperDir(),
+    dropInheritedEnv: isClaudeSessionIdentityEnvKey, // BUG-239 / T0995: not the session that started BAT
     // PLAN-044 / T0566: the usage-limit scheduler reads each tab's screen from the live output.
     onPtyOutput: (id, data) => {
       usageLimitScheduler?.onOutput(id, data)

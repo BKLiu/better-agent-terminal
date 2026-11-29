@@ -16,6 +16,7 @@ import {
   type ServerResponse,
 } from './protocol'
 import { guardPtySpawnFds, type PtyFdGuardDeps } from '../pty-spawn-fd-guard'
+import { withoutClaudeSessionIdentityEnv } from '../claude-session-env'
 import { installSharedConout, releaseEndedPtyInput, type SharedConoutResult } from './shared-conout'
 
 // Load @lydell/node-pty at runtime — same pattern as pty-manager.ts
@@ -73,12 +74,14 @@ export const UNAUTHENTICATED_MAX_BUFFER = 64 * 1024
 /**
  * The env a PTY starts with: the server's env without its own settings, then the env the
  * host sent (`PtyManager.buildPtyEnv`, wins over the server's), then the terminal defaults.
+ * BUG-239 / T0995: the server's env also loses the Claude session identity it may have inherited
+ * (electron/claude-session-env.ts; main already leaves it out of the fork env). The host env is not filtered.
  */
 export function buildServerPtyEnv(
   serverEnv: NodeJS.ProcessEnv,
   hostEnv: Record<string, string> | undefined,
 ): Record<string, string> {
-  const inherited: Record<string, string | undefined> = { ...serverEnv }
+  const inherited: Record<string, string | undefined> = withoutClaudeSessionIdentityEnv(serverEnv).env
   for (const key of TERMINAL_SERVER_OWN_ENV_KEYS) delete inherited[key]
   const ptyEnv: Record<string, string | undefined> = {
     ...inherited,

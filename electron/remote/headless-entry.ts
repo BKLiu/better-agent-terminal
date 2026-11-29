@@ -81,6 +81,7 @@ import {
   writeSecretFile,
 } from './secrets'
 import { acquireLock, releaseLock } from './lockfile'
+import { isClaudeSessionIdentityEnvKey } from '../claude-session-env'
 import { HelperCapabilityRegistry, type HelperTowerSpawnQuota } from './helper-capability'
 import {
   createHeadlessDefaultHandlers,
@@ -102,9 +103,13 @@ export type { HeadlessHandlerRegistration }
  * BAT_TERMINAL_ID / BAT_WORKSPACE_ID afterwards, and (T0433) the per-PTY helper
  * env from `buildHeadlessHelperEnv` — BAT_REMOTE_TOKEN there is the PTY's
  * capability, never the server token (no getRemoteServerInfo on headless).
+ * BUG-239 / T0995: plus the Claude session identity of a claude that started bat-server
+ * (`isClaudeSessionIdentityEnvKey`, electron/claude-session-env.ts; user settings such as
+ * `CLAUDE_CONFIG_DIR` stay). The same rule covers every consumer of this filter (PTYs, git,
+ * remote-tools probes, worktree env).
  */
 export function isHeadlessScrubbedEnvKey(key: string): boolean {
-  return key.toUpperCase().startsWith('BAT_')
+  return key.toUpperCase().startsWith('BAT_') || isClaudeSessionIdentityEnvKey(key)
 }
 
 /** T0404: no authenticated client for this long ⇒ every PTY is killed. */

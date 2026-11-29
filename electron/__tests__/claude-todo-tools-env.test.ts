@@ -14,8 +14,10 @@ vi.mock('electron', () => new Proxy({}, {
 }))
 
 import { claudeTodoToolsEnv, sdkSpawnEnv } from '../claude-agent-manager'
+import { CLAUDE_SESSION_IDENTITY_ENV_KEYS } from '../claude-session-env'
 
-const KEYS = ['CLAUDE_CODE_ENABLE_TODO_TOOLS', 'CLAUDE_CODE_ENABLE_TASKS', 'DISABLE_UPDATES'] as const
+// T0995: + the runner's own Claude session identity (this suite may run inside claude; BUG-239 leaves it out)
+const KEYS = ['CLAUDE_CODE_ENABLE_TODO_TOOLS', 'CLAUDE_CODE_ENABLE_TASKS', 'DISABLE_UPDATES', 'CLAUDE_CONFIG_DIR', ...CLAUDE_SESSION_IDENTITY_ENV_KEYS] as const
 const saved: Record<string, string | undefined> = {}
 
 beforeEach(() => {
@@ -78,5 +80,33 @@ describe('sdkSpawnEnv (T0725)', () => {
   it('does not write to process.env', () => {
     sdkSpawnEnv({ source: 'embedded' })
     expect(process.env.CLAUDE_CODE_ENABLE_TODO_TOOLS).toBeUndefined()
+  })
+})
+
+describe('sdkSpawnEnv leaves out the inherited Claude session identity (BUG-239 / T0995)', () => {
+  it('both runtimes: no identity name or value; user settings and the BAT additions stay', () => {
+    process.env.CLAUDECODE = '1'
+    process.env.CLAUDE_CODE_SESSION_ID = 'fake-parent-session'
+    process.env.CLAUDE_CODE_ENTRYPOINT = 'cli'
+    process.env.CLAUDE_CODE_MESSAGING_TOKEN = 'fake-parent-token'
+    process.env.CLAUDE_CONFIG_DIR = '/home/tester/.claude-alt'
+    for (const source of ['embedded', 'system'] as const) {
+      const { env } = sdkSpawnEnv({ source }, { electronRunAsNode: true })
+      for (const key of CLAUDE_SESSION_IDENTITY_ENV_KEYS) expect(env, `${source} ${key}`).not.toHaveProperty(key)
+      expect(Object.values(env ?? {}).join(' ')).not.toMatch(/fake-parent/)
+      expect(env?.CLAUDE_CONFIG_DIR).toBe('/home/tester/.claude-alt')
+      expect(env?.ELECTRON_RUN_AS_NODE).toBe('1') // T0814: still only in options.env
+    }
+    expect(process.env.CLAUDE_CODE_SESSION_ID).toBe('fake-parent-session') // process.env untouched
+    expect(process.env.ELECTRON_RUN_AS_NODE).toBeUndefined()
+  })
+
+  it('system runtime with nothing to add: an env (without the identity) only while there is one to leave out', () => {
+    process.env.CLAUDE_CODE_ENABLE_TODO_TOOLS = '0'
+    expect(sdkSpawnEnv({ source: 'system' })).toEqual({})
+    process.env.CLAUDE_PID = '4242'
+    const { env } = sdkSpawnEnv({ source: 'system' })
+    expect(env).not.toHaveProperty('CLAUDE_PID')
+    expect(env?.CLAUDE_CODE_ENABLE_TODO_TOOLS).toBe('0')
   })
 })
