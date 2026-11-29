@@ -4,13 +4,16 @@ schema_kind: workorder
 id: T0993
 title: "PLAN-071 P4：agy 當 CT 塔台——選單紀錄與 Esc 交接（H-4 (c)(d)）、`  agent-menu: ok` 能力行（H-4 (e)）、`hooks:` 提示（H-3）、塔台標題（H-2）、回合訊息卡解碼 OSC `done` msg（U-87）、新分頁選單「以塔台開啟 Antigravity」入口"
 type: feature
-status: IN_PROGRESS
+status: DONE
 started_at: "2026-11-29T16:34:08+08:00"
+completed_at: "2026-11-29T17:06:23+08:00"
+session_ids:
+  - "1e41f014-0936-44c7-bd8c-a7812e5bcc99"
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-29T16:32:13+08:00"
-updated_at: "2026-11-29T16:34:08+08:00"
+updated_at: "2026-11-29T17:06:23+08:00"
 target_version: "`0.8.1-pre.7`（P1～P4＋BUG-239 合成一版，D554）"
 depends_on: [T0988]
 related:
@@ -95,4 +98,118 @@ P2 讓 BAT 看得懂 agy 的狀態與 session id。P4 讓 agy 能當 CT 塔台�
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE
+- **完成時間**：2026-11-29T17:06:23+08:00
+- **branch**：`ct/T0993`
+- **base_sha**：`e307b65aa97e768ebe499d7e67e837134bf3d194`
+- **validated_sha**：`8984fd4c4394a2a0e6c04b3de258120b923bc398`
+- **head_sha**：`8984fd4c4394a2a0e6c04b3de258120b923bc398`（= validated_sha）
+- **產品 commit**：`8984fd4c` feat(agy): T0993 PLAN-071 P4 — agy as CT Tower（1 個 commit，30 個檔）
+- **session_id**：1e41f014-0936-44c7-bd8c-a7812e5bcc99
+
+### 落點檢查
+
+- **結果**：PASS。C-0：`repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal`（REPO_ROOT = worktree `.bat-worktrees/better-agent-terminal/T0993`）。C-1：工單在 `$CT_HOME/_ct-workorders/` 下。C-3：`affects_files` 抽查的檔都在（資訊用）。C-2：無 `branch` 欄位。
+- `CT_HOME` 已設定、`CT_WORKTREE_BRANCH` = `ct/T0993`；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（證據，不比對）；`CT_MODE` = yolo；`BAT_REMOTE_TOKEN` 已設定。
+
+### 結論摘要
+
+1. **H-4 (c)(d) 選單交接**：agy 的 OSC `kind=question` 開選單紀錄（`openedAt` = BAT 收到時間；agy 送兩次的同一序列不重設），下一個其他 OSC 狀態關閉（`TerminalBlockedTracker.observeCodexState`）。`NotifyHoldController` 拿掉 P2 的 `questionFromOsc`（兩處），T0965 `considerMenuEsc` / T0968 `menuEscDecision` / T0971 `menuEscPreview` 程式不變，直接適用契約 2 agy 塔台。claude / codex 的 OSC 永遠是 `input`，不開紀錄。
+2. **H-4 (e) 能力行**：`PtyManager.agentMenuReady`（agy preset 分頁＋這個 PTY 收過 `app=antigravity` OSC，含 BAT 重開後 replay）→ `setTerminalRole` 只在帶 `--bat-contract` 時回 `agentMenu: 'ok'`（在 `hooksStatus` 的 2 s 等待後讀）→ helper 在 `hooks:` 行之後（沒有就在 `bat-contract:` 行之後）印 `  agent-menu: ok`。沒有 `none` 版本；claude / codex 永不印；舊呼叫逐字不變。
+3. **H-3 / H-2**：P2 已涵蓋（agy 的 `plugin-outdated` / `agy-plugin-missing` 提示鍵與連結；`Antigravity CLI · Tower` 標題），本單只補測試。
+4. **U-87 回合訊息卡**：只對 `antigravity-cli`＋`towerContractStatus === 'match'` 的分頁，scanner 才讀 `state=done` 的 `msg`（`agyDoneMessages`），PtyManager 解碼（`decodeAgyTurnMessage`）、一回合一張（`AgyTurnMessageGate`：上一張後有 `working` 或內容不同才算）→ `onAgyTurnMessage` → `TowerCardStore.offerAgyTurnMessage`（`source: 'osc'`，遮罩、截斷、只在記憶體同 T0905）。其他分頁連原始 base64 都不經手、不記日誌。
+5. **D558 入口**：「+」選單「以塔台開啟 Antigravity」在「以塔台開啟 Claude」之後、不標推薦（registry 與舊選單兩條分支），registry 列出 Antigravity CLI 且不可用時停用並顯示原因；開 `antigravity-cli` 分頁、`launchRole: 'tower'`、`setAutoTitle('Antigravity CLI · Tower')`；新 session（新開、⏻、還原且 PTY 已不在）命令最後加 `-i /control-tower`（`towerLaunchPrompt({ agent: 'antigravity' })` / `agyTowerLaunchCommand`，經 `quoteArgForShell`：`/control-tower` 不需引號，與 claude 相同；Git Bash 前綴 T0946）；PTY 仍在跑 / resume / 自訂參數含 `--conversation` / `-r` / `--resume` / `-c` / `--continue` 不帶；不做 `--set-role`、不注入 `--name`。
+6. 隔離實機（headless BAT＋T0988 隔離 agy 家目錄）三段全部成立：`agent-menu: ok`＋`hooks: ok (plugin, set 1)`、`/control-tower` 送達（stub skill 回固定字）、`ask_question` → 待辦回答 → BAT 送 1 次 Esc → OSC `working` → 回答以一般訊息送到、每回合一張 `osc` 卡。隔離 Electron e2e 驗入口（假的 `agy`，不執行真 agy）。
+
+### 介面對照（契約 H-2 / H-3 / H-4 (c)(d)(e)＋CT pre.2 HANDOVER § 1 / § 2）
+
+| 項目 | 契約要求 | 實作 | 一致 |
+|---|---|---|---|
+| H-4 (c) 選單紀錄 | agy `kind=question` 開紀錄（`openedAt` = 收到時間），下一個 OSC 狀態關閉；T0965 / T0968 不改程式 | `observeCodexState`；notify-hold 只刪 `questionFromOsc` | ✅ |
+| H-4 (d) Esc 之後 | `A1: User Skipped` → `working` → 一般條件 → 文字＋Enter；同一則最多一個 Esc；又開選單 → 保留 | 單元測試＋實機（Esc 1 次、`working` 清 `question`、回答送出、第 3 回合有卡） | ✅ |
+| H-4 (e) 能力行 | 帶 `--bat-contract`；`hooks:` 後（無則 `bat-contract:` 後）；agy kind＋收過 agy OSC；無 `none`；claude / codex 不印 | `agentMenuReady` / `agentMenu` / `AGENT_MENU_LINE` | ✅ |
+| H-3 | `plugin-outdated` 印 agy 提示（HANDOVER § 2 第 3 點） | P2 已有，補 UI 測試 | ✅ |
+| H-2 | `Antigravity CLI · Tower` | P1 已有，補測試 | ✅ |
+| HANDOVER § 2 第 1、2 點 | 能力行只看開工那次、只在契約 v2 算數 | BAT 端：開工那次（agy 啟動後約 0.2 s 已送 OSC）就印；實機第一次 `--set-role` 即 `agentMenu: ok` | ✅（CT 端判斷） |
+| HANDOVER § 2 第 4 點 | 「BAT 若要提供 agy 的塔台入口，請告知」 | 本單提供「以塔台開啟 Antigravity」（D558）→ **需由塔台通知 CT 改文件**（見〈後續建議〉1） | ⚠️ 待通知 |
+| U-87 | 只對契約 2 塔台分頁解碼 OSC `done` `msg`，收件即遮罩、只在記憶體 | 見結論 4 | ✅ |
+
+### 變更檔案（`8984fd4c`）
+
+- 產品：`src/lib/codex-terminal-state.ts`（`ProgramStatusScanOptions` / `AgyOscRecord` / `hasAgyProgramStatus`；events 形狀不變）、`src/lib/agy-turn-message.ts`（新）、`electron/terminal-blocked-state.ts`、`electron/pty-manager.ts`、`electron/notify-hold.ts`、`electron/terminal-role.ts`、`electron/tower-cards.ts`、`src/types/tower-cards.ts`（`source: 'osc'`）、`electron/main.ts`、`electron/remote/headless-entry.ts`、`scripts/bat-terminal.mjs`、`src/lib/tower-launch-prompt.ts`、`src/lib/agy-install-hint.ts`（找不到 agy 提示跳過 MSYS 前綴）、`src/components/ThumbnailBar.tsx`、`src/components/WorkspaceView.tsx`、`src/locales/{en,zh-TW,zh-CN}.json`。
+- 測試：`electron/__tests__/agy-tower-p4.test.ts`（新，23）、`src/components/__tests__/agy-tower-entry-t0993.test.tsx`（新，10）、`electron/__tests__/bat-terminal-set-role.test.ts`（追加 4）、`e2e/t0993-open-agy-as-tower.spec.ts`（新）。
+- 文件：`docs/agent-guide/antigravity-cli.md`（新增〈P4〉節）、`tower-inbox.md`、`blocked-state.md`、`tower-tab-title.md`、`claude-session-name.md`、`CLAUDE.md`（「Antigravity CLI」加一條 P4、「blocked 狀態偵測」與「塔台回合訊息卡」各改一句 U-87 例外；標題未改）。
+
+### 既有斷言的修改（只在需求改變處）
+
+1. `electron/__tests__/agy-tab-p2.test.ts`〈notify hold〉：P2「agy OSC question 不送 Esc、`menuEscPreview` 回 `via: null`」→ P4「`via: 'question'`、送 1 次 Esc、OSC 清掉後回答送出、Esc 只有一個」（H-4 (c)(d) 需求改變）。
+2. `electron/__tests__/codex-osc-state.test.ts` source guard：`/this\.codexStates\.scan\(id, data\)/` → `/this\.codexStates\.scan\(id, data[,)]/`（`scan` 多了選用的 agy 參數；仍守住「tap 只讀、不改 data」）。
+- 其他既有斷言未改：T0989 / T0990 / T0644 的選單順序測試不傳 `onAddAgyCliAsTower`，順序照舊；新順序在新測試檔驗（兩條分支）。
+
+### 驗證
+
+| 關卡 | 結果 |
+|---|---|
+| worktree `npm ci` | exit 0 |
+| `npm run test:unit`（HEAD `8984fd4c` 第一次完整執行） | **545 files passed / 3 skipped；9820 tests passed / 42 skipped；exit 0** |
+| `npm run typecheck` | 0 |
+| `npm run typecheck:electron` | 0 |
+| `npx vite build` | exit 0 |
+| e2e `t0993-open-agy-as-tower.spec.ts`（新，隔離實例、假 `agy`） | 1 passed：選單第 3 項、無推薦標籤；分頁 `antigravity-cli` / `launchRole: tower` / `Antigravity CLI · Tower`；agy argv = `["--mode","plan","-i","/control-tower"]`；⏻ 再帶一次；一般 Antigravity CLI argv 只有自訂參數；reload（Recovery「保留」）不再送啟動命令、`launchRole` 保留。截圖 `e2e-results/t0993/`（不入版控） |
+| e2e `t0644-open-claude-as-tower.spec.ts`（不回歸） | 1 passed |
+| e2e `t0787-notify-into-blocked-tower.spec.ts`（不回歸，fake API） | ⑤ codex 1 passed；主測試 1 failed，**既有問題、與本單無關**：⑤（`--ask --no-pty-write`）斷言「這段期間沒有任何 `[notify-hold]` 行」，但測試自己在 `mark.debug` 之後往塔台打 `[[T0727:…]] go`（32 字元），T0964 加的 `[notify-hold] draft set … cause=printable bytes=32` 診斷日誌就被抓到。本單沒有改草稿追蹤；建議另開單修 spec 的過濾（見〈後續建議〉2） |
+
+### 隔離實機（Windows、agy 1.5.20、pwsh 7；headless BAT＋隔離 agy 家目錄）
+
+- 隔離：沿用 T0988 的隔離家目錄（T0988 session scratchpad 的 `agy-home`，已裝 BAT agy plugin、已走完首次畫面）；每次 agy 都以 `USERPROFILE` / `HOME` / `HOMEDRIVE` / `HOMEPATH` 轉向，另設 `GIT_CONFIG_GLOBAL`、`CLAUDE_CONFIG_DIR`、`--log-file <scratchpad>`、`AGY_CLI_DISABLE_AUTO_UPDATE=true`；不轉 `APPDATA`。BAT 端是本 worktree 程式的 in-process headless server（暫存 dataDir），🔴 沒有碰使用者的 BAT 與 userData。agy log（含帳號）收尾時未讀內容即刪除。隔離家目錄放的 stub skill `.gemini/config/skills/control-tower/SKILL.md`（只要求回一個固定字）每輪結束即刪除（已確認不存在）。
+- agy 執行起訖（+08:00）：① 16:58:38 ~ 16:59:24、② 17:00:07 ~ 17:02:49、③ 17:03:43 ~ 17:04:29。每輪 3 則簡短訊息（啟動 prompt、ask_question 要求、回答 `U-1：A`）。
+- keyring（`gemini:antigravity*`，只讀 LastWritten）：前 `count=1 lastWritten=2026-11-29T16:09:24+08:00`（本單開始前即是此值）；第 ①、② 輪後不變；**第 ③ 輪後變成 `2026-11-29T17:04:24+08:00`**（該輪結束時，agy 自己更新登入權杖；keyring 依 CT T0591 無法隔離，內容未讀）。
+- 結果（第 ③ 輪；①② 輪除第 3 張卡外相同）：
+
+| 項目 | 結果 |
+|---|---|
+| 啟動命令 | `agyTowerLaunchCommand` 組出，以 `-i /control-tower` 結尾 |
+| `/control-tower` 送達 | 第一張卡（13 bytes）內容等於 stub skill 要求的固定字（只比對布林） |
+| `--set-role tower --bat-contract 2 --mode on --agent antigravity`（agy 起來後立即） | `towerContract 2`、`hooksStatus ok (plugin, set 1)`、**`agentMenu: 'ok'`**；回合後再宣告一次相同 |
+| `ask_question` | `blocked` / `question` / `source: osc`；待辦回答 `U-1：A` → `held`（reason question） |
+| Esc 交接 | `menu esc waits (output)` → `menu esc … (question)`（1 次）→ OSC `working`：`question menu closed (osc working)`、`cleared (osc working)` → `menu esc answered` → `sent … part=text` / `part=enter` |
+| 回答送達 | 文字在 agy 輸入框；Enter 由視窗執行（契約 2 塔台的 B0 路徑，headless 沒有視窗，測試腳本代視窗寫 `\r`）→ 模型第 ③ 回合回覆（第 3 張卡內容等於要求的固定字）。①② 輪沒有代送 Enter，文字停在輸入框（預期） |
+| 回合訊息卡 | 3 張、`source: osc`、13 / 7 / 8 bytes、皆未截斷，依序等於三個要求的固定字；同回合重複 `done` 沒有多出卡片；PTY 結束清空 |
+| claude 塔台對照（不回歸） | 以隔離實例 e2e：t0644 passed、t0787（fake API claude 塔台的通知保護）除既有 ⑤ 斷言問題外通過；單元測試全綠 |
+
+### 相關通過案例判定（R-G003 不回歸）
+
+| 案例 | 判定 |
+|---|---|
+| 通知保護 T0788 / T0904 / T0917 / T0940 / T0964 | 不變：只刪 agy 專用的 `questionFromOsc`；claude / codex 分頁 `source` 不是 osc+question，路徑同前；`notify-hold*.test.ts` 全綠、t0787 除既有 ⑤ 外通過 |
+| T0965 / T0968 / T0971 選單交接 | 程式不變；hook 分頁選單紀錄仍只由 hook 結束（新測試守住 `observeCodexState` 對 hook 分頁 `ignored`）；`notify-hold-question-menu` / `-menu-open-t0968` / `-menu-hint-t0971` 全綠 |
+| 回合訊息卡 T0905 / T0909 / T0931 / T0934 | `offerHookStop` / `offerPanelMessage` 不變；新增 `source: 'osc'` 只多一個值，UI 不依 source 分支；`tower-cards*.test.ts` 全綠 |
+| 塔台標題與契約閘門 T0562 / T0903 / T0949 | `setTerminalRole` 只在 `agentMenuReady` 為真時多一個鍵；`terminal-role*.test.ts`（`toEqual` 回應形狀）全綠；helper 舊呼叫逐字不變（新測試） |
+| hooks 狀態 T0910 | `hooks:` 行與等待不變（`bat-terminal-set-role.test.ts` T0910 段全綠） |
+| 以塔台開啟 Claude T0644 / T0944 / T0946 / T0978 | claude 分支 `towerLaunchPrompt` 不帶 `agent` 時逐字不變（新測試）；`startClaudeCliPty` 未改；t0644 e2e passed；`tower-launch-prompt.test.ts` 全綠 |
+| 選單順序 T0989 / T0990 | 既有測試未改且全綠（不傳新 callback）；新項只在傳入 `onAddAgyCliAsTower` 時出現於第 3 項 |
+
+### 子代理與 Workflow 使用
+
+無（未使用子代理或 Workflow）。
+
+### 互動紀錄
+
+- [16:34] 開工：落點 PASS，工單改 IN_PROGRESS（`769f47a2`）。
+- [16:58–17:04] 隔離實機三輪；第 ① 輪發現以輸出比對字串會誤中自己打的提示 → 改成比對卡片內容（只記布林）；第 ② 輪發現第 3 回合不會發生（headless 沒有視窗執行契約 2 塔台的送出 Enter）→ 第 ③ 輪由腳本代視窗寫 `\r`。
+- 無塔台提問（yolo，沒有需要塔台裁示的範圍內選擇）。
+
+### 遭遇問題
+
+- 本機 Bash 的 heredoc 會把 `\\` 收成 `\`：數次以 heredoc 組 Python 改檔失敗（原子性斷言擋下，未寫壞檔），改用 Edit / Write。
+- `CLAUDE.md` 102,902 字元（本單前約 102.2k，已超過 T0595 的 100k 目標、未到 150k 上限）；本單只加三處短句。
+- OSC payload 上限 4096（T0811）：比這長的 agy `done` 序列整個被丟（狀態也看不到）；實測 agy 會先把長訊息截短，記入 docs 已知限制。
+
+### 後續建議（給塔台）
+
+1. **通知 CT**：BAT 已提供「以塔台開啟 Antigravity」入口（D558；CT pre.2 HANDOVER § 2 第 4 點請 BAT 告知），CT 文件「開 Antigravity CLI 分頁後輸入 `/control-tower`」可改寫成使用此入口（啟動參數 `-i /control-tower`，不必手打）。
+2. 開單修 `e2e/t0787-notify-into-blocked-tower.spec.ts` ⑤ 的斷言：排除測試自己打字造成的 `[notify-hold] draft set …`（T0964 起的既有失敗；本單未改此 spec）。
+3. 聯合驗收（D554 / D957）可直接沿用 T0988 隔離家目錄（已裝 plugin）與本單的實機腳本流程；記得契約 2 塔台的送出 Enter 由視窗執行，headless 驗收要代送。
+4. 與 P3 T0992 合併時，`CLAUDE.md`「Antigravity CLI」節、`docs/agent-guide/antigravity-cli.md`、語系檔可能衝突：本單只新增段落與句子，未重排其他內容。
