@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.4.0"
+ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T05:53:15+08:00"
-session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
+updated_at: "2026-11-30T06:54:06+08:00"
+session: "2026-11-30 06:54 第一百四十三 session 開工（CT v6.5.0）"
 next_ids:
   workorder: "T1012"
   decision: "D604"
@@ -35,6 +35,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🌅 **第一百四十三 session 開工**（2026-11-30 06:54 (UTC+8)，CT v6.5.0；塔台 session `cb7f4927-d690-46bb-add4-0eec1afb9618`）。
+>
 > 🌅 **第一百四十二 session 開工**（2026-11-29 13:37 (UTC+8)，CT v6.4.0；塔台 session `94cab624-f8db-4f4a-8c35-bc058f9f37dc`）。
 >
 > 🛏 **第一百四十一 session 收工**（2026-11-28 21:07 (UTC+8)，CT v6.4.0；塔台 session `67eb2a67-e716-48a5-b7c9-eae3d465406a`）。開工紀錄與第一百三十九 session 收工快照已搬到 [`_archive/state-snapshots/2026-Q4-d.md`](_archive/state-snapshots/2026-Q4-d.md)。
