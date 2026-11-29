@@ -16,7 +16,7 @@ export interface HandlerContext {
 /** T0582: a helper connection's capability binding as handlers see it (a copy). */
 export interface HandlerHelperIdentity {
   terminalId: string
-  role: 'tower' | 'worker'
+  role: 'tower' | 'worker' | 'restricted' // BUG-245 / T1007: + restricted
   towerId?: string
 }
 

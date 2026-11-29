@@ -516,7 +516,8 @@ describe('main.ts wiring (T0575 source guard)', () => {
   it('PTY env comes from buildLocalHelperEnv; the server token never goes into a PTY', () => {
     const deps = main.match(/function createElectronPtyDeps\(\): PtyManagerDeps \{([\s\S]*?)\n\}/)
     expect(deps).not.toBeNull()
-    expect(deps![1]).toContain('helperEnv: (id, customEnv) => buildLocalHelperEnv(')
+    // BUG-245 / T1007: + the third argument (a restricted panel Worker)
+    expect(deps![1]).toContain('helperEnv: (id, customEnv, envOpts) => buildLocalHelperEnv(')
     expect(deps![1]).toContain('localHelperCapabilities.revokeTerminal(id)')
     expect(main).not.toMatch(/getRemoteServerInfo/)
     expect(deps![1]).not.toContain('currentToken')

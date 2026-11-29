@@ -181,6 +181,8 @@ function toTerminalInstance(saved: Partial<TerminalInstance>, workspaceMap: Map<
     ...workerOwnership(t),
     ...(t.remoteOrigin === true ? { remoteOrigin: true } : {}),
     ...(t.launchRole === 'tower' ? { launchRole: 'tower' as const } : {}),
+    // BUG-245 / T1007: a panel-dispatched Worker tab (saved before T1007: none)
+    ...(t.panelWorker === 'worker' || t.panelWorker === 'restricted' ? { panelWorker: t.panelWorker } : {}),
     scrollbackBuffer: [],
     pid: undefined,
   }
@@ -738,6 +740,29 @@ class WorkspaceStore {
   }
 
   /**
+   * BUG-245 / T1007: tab `id` is a Worker the Control Tower panel dispatched (`terminal:panel-dispatch`): the role
+   * main chose (`panelWorker`), its work order and — bound — its Tower (`towerTerminalId`, the T0537 ownership a
+   * helper-dispatched Worker saves too). Saved with the tab by the caller's `save()`.
+   */
+  setPanelWorker(id: string, info: { role: 'worker' | 'restricted'; workorder: string; towerTerminalId?: string }): void {
+    this.state = {
+      ...this.state,
+      terminals: this.state.terminals.map(t => {
+        if (t.id !== id) return t
+        const { towerTerminalId: _previous, ...rest } = t
+        return {
+          ...rest,
+          panelWorker: info.role,
+          workorder: info.workorder,
+          ...(info.role === 'worker' && info.towerTerminalId ? { towerTerminalId: info.towerTerminalId } : {}),
+        }
+      })
+    }
+
+    this.notify()
+  }
+
+  /**
    * T0562 / D147: `terminal:role-changed` (`bat-terminal.mjs --set-role tower`; every window gets
    * it — the caller checks this window holds the tab). The tab is titled `<agent> · Tower` when its
    * title is still BAT's (`isDefaultTerminalTitle`, an earlier Tower title included); a title the
@@ -1205,6 +1230,7 @@ class WorkspaceStore {
         remoteOrigin: t.remoteOrigin,
         autoTitle: t.autoTitle,
         launchRole: t.launchRole,
+        panelWorker: t.panelWorker, // BUG-245 / T1007
       }))
       const data = JSON.stringify({
         workspaces: this.state.workspaces,

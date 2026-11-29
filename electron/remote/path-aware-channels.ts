@@ -73,6 +73,8 @@ export const PATH_ARG_SCHEMA: Readonly<Record<string, PathArgSchema>> = {
   // ({ id, cwd, command | agent/prompt, ... })
   'terminal:create-with-command': { kind: 'object-fields', index: 0, fields: ['cwd'] },
   'terminal:create-agent-command': { kind: 'object-fields', index: 0, fields: ['cwd'] },
+  // BUG-245 / T1007: ({ id, cwd, skill, workorder, agent, agentArgs, customEnv?, workspaceId?, workspaceName? })
+  'terminal:panel-dispatch': { kind: 'object-fields', index: 0, fields: ['cwd'] },
   // T0406: ([roots]) — Electron main sends its windows' folderPaths in client form;
   // this schema (RemoteClient.invoke) is the one and only toServer conversion.
   'workspace:sync-roots': 'array-of-strings',

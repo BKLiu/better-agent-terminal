@@ -116,6 +116,14 @@ export interface TerminalInstance {
    * job). Saved with the tab.
    */
   launchRole?: 'tower';
+  /**
+   * BUG-245 / T1007: a Worker tab the Control Tower panel dispatched ("▶ 執行" / "補結") through
+   * `terminal:panel-dispatch` — main chose its helper role: `worker` (bound to `towerTerminalId`, the
+   * workspace's only declared Tower) or `restricted` (no Tower). A new PTY of this tab (BAT reopened, ⏻ after
+   * the shell ended) sends it with `pty:create` (`panelWorkerCreateFields`, src/lib/panel-worker.ts), so the
+   * tab never gets a tower token. Saved with the tab; older saves have none (unchanged).
+   */
+  panelWorker?: 'worker' | 'restricted';
 }
 
 /** PLAN-047 W1 / T0583: a `--isolation worktree` Worker's worktree (main's `CtWorktreeRecord`). */
@@ -152,6 +160,12 @@ export interface CreatePtyOptions {
    * Not passed on to the PTY; a server before T0951 ignores it.
    */
   holdInputUntilLaunch?: boolean;
+  /**
+   * BUG-245 / T1007: a saved panel Worker tab (`TerminalInstance.panelWorker`) created again — main decides its
+   * helper role (bound again to `towerTerminalId` while that tower runs declared, else restricted;
+   * electron/panel-worker-role.ts). Not passed on to the PTY; a server before T1007 ignores it.
+   */
+  panelWorker?: { towerTerminalId?: string };
 }
 
 /**

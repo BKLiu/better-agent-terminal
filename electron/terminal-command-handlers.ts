@@ -22,9 +22,11 @@ import {
   type DispatchWorkspaceResolution,
 } from './dispatch-workspace'
 import { normalizeWorkorderId } from './close-worker'
+import { applyPanelWorkerRole, decidePanelWorkerRole, describePanelWorkerRole } from './panel-worker-role'
 import type { HandlerHelperIdentity } from './remote/handler-registry'
 import type { CodexSkillNameDecision } from './ct-install-detect'
 import type { ControlTowerPromptRequest, ControlTowerPromptResult } from '../src/types/ct-dispatch-prompt'
+import type { PanelDispatchRequest, PanelDispatchResult } from '../src/types/panel-dispatch'
 import {
   CT_WORKTREE_ENV_KEYS,
   CtWorktreeService,
@@ -70,7 +72,11 @@ interface TerminalPtyManager {
      * `claudeCliUpdateGuardEnv`). Never from a create-with-command payload (raw command mode).
      */
     agentPreset?: string
+    /** BUG-245 / T1007: a restricted panel Worker (`terminal:panel-dispatch` only). */
+    helperRole?: 'restricted'
   }): boolean
+  /** BUG-245 / T1007: the workspace's running declared towers (`terminal:panel-dispatch` binds to the only one). */
+  listDeclaredTowers?(workspaceId: string): string[]
   write(id: string, data: string): void
   /** BUG-151 / T0598: input for `id` waits until `writeDispatchCommand` wrote the command. */
   holdInputForDispatch?(id: string): void
@@ -256,6 +262,50 @@ export type CodexSkillNameResolver = (skill: string, customEnv?: Record<string, 
 
 /** T0710: the panel's one-click dispatch asks the host for its CT prompt (src/utils/control-tower-launch.ts). */
 export const CONTROL_TOWER_PROMPT_CHANNEL = 'terminal:control-tower-prompt'
+
+/**
+ * BUG-245 / T1007 (U-105: B, U-104: B): the panel's one-click dispatch ("▶ 執行" / "補結") — the host builds the
+ * command with the helper dispatch's builder (`createAgentPromptCommandBuilder`: BAT hooks / MCP / `--name=`,
+ * codex skill name, agy trust) and decides the Worker's helper role (`decidePanelWorkerRole`). Proxied (a remote
+ * window's bat-server answers; an older one has no handler → the renderer uses `terminal:create-with-command` as
+ * before). 🔴 Not a helper channel (not in `HELPER_CHANNEL_ROLES`), and the handler refuses `ctx.helper`.
+ */
+export const PANEL_DISPATCH_CHANNEL = 'terminal:panel-dispatch'
+
+/** BUG-245 / T1007: the agents the panel dispatches (`resolveControlTowerAgentRuntime().argsPresetId`). */
+export const PANEL_DISPATCH_AGENTS: readonly string[] = ['claude-cli', 'codex-cli', 'antigravity-cli']
+
+export type { PanelDispatchRequest, PanelDispatchResult }
+
+/** BUG-245 / T1007: the request, validated; or why not. */
+export function parsePanelDispatchRequest(raw: unknown): { ok: true; request: PanelDispatchRequest } | { ok: false; error: string } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'payload' }
+  const r = raw as Record<string, unknown>
+  if (typeof r.id !== 'string' || !/^[a-zA-Z0-9._-]+$/.test(r.id)) return { ok: false, error: 'id' }
+  if (typeof r.cwd !== 'string' || !r.cwd) return { ok: false, error: 'cwd' }
+  if (r.skill !== 'ct-exec' && r.skill !== 'ct-done') return { ok: false, error: 'skill' }
+  const workorder = typeof r.workorder === 'string' ? r.workorder.trim() : ''
+  if (!WORKORDER_ID_PATTERN.test(workorder)) return { ok: false, error: 'workorder' }
+  if (typeof r.agent !== 'string' || !PANEL_DISPATCH_AGENTS.includes(r.agent)) return { ok: false, error: 'agent' }
+  if (r.agentArgs !== undefined && typeof r.agentArgs !== 'string') return { ok: false, error: 'agentArgs' }
+  if (r.customEnv !== undefined && !isStringRecord(r.customEnv)) return { ok: false, error: 'customEnv' }
+  if (r.workspaceId !== undefined && typeof r.workspaceId !== 'string') return { ok: false, error: 'workspaceId' }
+  if (r.workspaceName !== undefined && typeof r.workspaceName !== 'string') return { ok: false, error: 'workspaceName' }
+  return {
+    ok: true,
+    request: {
+      id: r.id,
+      cwd: r.cwd,
+      skill: r.skill,
+      workorder,
+      agent: r.agent,
+      agentArgs: typeof r.agentArgs === 'string' ? r.agentArgs : '',
+      ...(r.customEnv ? { customEnv: r.customEnv as Record<string, string> } : {}),
+      ...(typeof r.workspaceId === 'string' && r.workspaceId ? { workspaceId: r.workspaceId } : {}),
+      ...(typeof r.workspaceName === 'string' && r.workspaceName.trim() ? { workspaceName: r.workspaceName.trim().slice(0, 200) } : {}),
+    },
+  }
+}
 
 export interface TerminalCommandHandlerDeps {
   registerHandler(channel: string, handler: Handler): void
@@ -579,7 +629,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
    * `commandForCwd` (PLAN-071 P3 / T0992, H-7): an isolated agy dispatch — its command is built again
    * for the prepared worktree cwd (agy trusts the exact cwd only), and the trust decision logged.
    */
-  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: { workorder: string; commandForCwd?: (cwd: string | undefined) => AgyPromptCommand }, dispatchShell?: DispatchShell, agentPreset?: string) => {
+  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: { workorder: string; commandForCwd?: (cwd: string | undefined) => AgyPromptCommand }, dispatchShell?: DispatchShell, agentPreset?: string, helperRole?: 'restricted') => {
     const ptyManager = deps.getPtyManager()
     let reusedExisting = ptyManager ? ptyManager.isAlive(opts.id) : false
     const customEnv = deps.pickWhitelistedEnv(opts.customEnv)
@@ -715,6 +765,8 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       ...(worktree ? { worktree: worktree.record } : {}),
       // BUG-155 / T0639: the preset a BAT tab of the same agent is created with
       ...(agentPreset ? { agentPreset } : {}),
+      // BUG-245 / T1007: a restricted panel Worker (`terminal:panel-dispatch` only)
+      ...(helperRole ? { helperRole } : {}),
     })
     if (created && command) {
       // BUG-151 / T0598: the new tab may have the keyboard focus already (a helper's does not
@@ -953,6 +1005,73 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     return result
   })
 
+  // BUG-245 / T1007: the panel's one-click dispatch, built by the host like a helper dispatch (see PANEL_DISPATCH_CHANNEL)
+  deps.registerHandler(PANEL_DISPATCH_CHANNEL, async (ctx, rawRequest): Promise<PanelDispatchResult | DispatchRefusal | WorktreeFailedResult | { ok: false; code: 'FORBIDDEN' | 'INVALID_ARGS'; error: string } | boolean> => {
+    if (ctx.helper) {
+      deps.logger.warn(`[panel-dispatch] refused: helper terminal=${ctx.helper.terminalId} (not a helper channel)`)
+      return { ok: false, code: 'FORBIDDEN', error: `${PANEL_DISPATCH_CHANNEL} is not a helper channel` }
+    }
+    const parsed = parsePanelDispatchRequest(rawRequest)
+    if (!parsed.ok) {
+      deps.logger.warn(`[panel-dispatch] refused: invalid ${parsed.error}`)
+      return { ok: false, code: 'INVALID_ARGS', error: `invalid ${parsed.error}` }
+    }
+    const request = parsed.request
+    const ptyManager = deps.getPtyManager()
+    // U-104: B — exactly one declared Tower in the workspace → bound to it; otherwise a restricted Worker
+    const role = decidePanelWorkerRole(ptyManager ?? {}, request.workspaceId, request.id)
+    const applied = applyPanelWorkerRole(request.customEnv, role)
+    const dispatchShell = resolveDispatchShell(undefined, deps.readPersistedSettingsSync(), deps, ptyManager)
+    const shellFamily = detectShellFamily(dispatchShell.quoting)
+    const resolved = await deps.buildAgentPromptCommand({
+      agent: request.agent,
+      agentArgs: request.agentArgs, // the panel's effective args (same as before T1007), not re-resolved here
+      skill: request.skill,
+      workorder: request.workorder,
+      ...(request.workspaceId ? { workspaceId: request.workspaceId } : {}),
+      ...(request.workspaceName ? { workspaceName: request.workspaceName } : {}),
+      shellFamily,
+      terminalId: request.id,
+      customEnv: applied.customEnv,
+      cwd: request.cwd,
+    })
+    if (!resolved) return false
+    if (resolved.codexSkillName) {
+      deps.logger.log(`[agent-command] codex skill id=${request.id} name=$${resolved.codexSkillName.name} reason=${resolved.codexSkillName.reason}`)
+    }
+    if (resolved.agyTrust) logAgyTrust(request.id, resolved.agyTrust, request.cwd)
+    deps.logger.log(`[panel-dispatch] id=${request.id} skill=${request.skill} workorder=${request.workorder} agent=${resolved.agentId} shell family=${shellFamily} from=${dispatchShell.from} role=${describePanelWorkerRole(role)}`)
+    deps.mirrorToBatScripts('panel-dispatch', {
+      channel: PANEL_DISPATCH_CHANNEL,
+      terminalId: request.id,
+      workorder: request.workorder,
+      agentId: resolved.agentId,
+      role: role.role,
+      ...(role.role === 'worker' ? { towerTerminalId: role.towerTerminalId } : { reason: role.reason }),
+    })
+    const agentName = agentDisplayName(resolved.agentId)
+    const result = await createWithCommand(ctx, {
+      id: request.id,
+      cwd: request.cwd,
+      command: resolved.command,
+      customEnv: applied.customEnv,
+      ...(request.workspaceId ? { workspaceId: request.workspaceId } : {}),
+      workorder: request.workorder, // T0535: `--close-worker`, the tower's `scope=mine` row
+      agent: resolved.agentId,
+      ...(agentName ? { agentName } : {}),
+    }, undefined, undefined, dispatchShell, resolved.agentId, applied.helperRole)
+    if (result !== true) return result as DispatchRefusal | WorktreeFailedResult | boolean
+    return {
+      ok: true,
+      terminalId: request.id,
+      agentId: resolved.agentId,
+      ...(agentName ? { agentName } : {}),
+      workorder: normalizeWorkorderId(request.workorder) ?? request.workorder,
+      role: role.role,
+      ...(role.role === 'worker' ? { towerTerminalId: role.towerTerminalId } : {}),
+    }
+  })
+
   // T0710: the panel's one-click dispatch (src/utils/control-tower-launch.ts) — the CT prompt for
   // this host, quoted for the shell `terminal:create-with-command` starts without a `shell`
   // (`$ct:ct-exec` is a variable in PowerShell and inside bash double quotes). Proxied: a remote
@@ -1041,6 +1160,11 @@ export interface AgentPromptCommandOptions {
    * arg. Other agents ignore it.
    */
   cwd?: string
+  /**
+   * BUG-245 / T1007: the custom args to use as they are (the panel's effective args, `terminal:panel-dispatch`) —
+   * the workspace / Settings lookup is skipped. Absent (helper dispatch) → resolved here as before.
+   */
+  agentArgs?: string
 }
 
 /** Settings fields `buildAgentPromptCommand` reads. */
@@ -1201,7 +1325,9 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
     const requestedAgent = explicitAgent ?? defaultAgent.agent
     const agentSource: BuiltAgentCommand['agentSource'] = explicitAgent ? 'explicit' : defaultAgent.source
     const agentId = toTerminalDrivenAgentId(requestedAgent)
-    const effectiveArgs = resolveEffectiveAgentArgs(workspace, settings, [agentId, requestedAgent])
+    const effectiveArgs: { args: string; source?: AgentLaunchSource } = typeof opts.agentArgs === 'string'
+      ? { args: opts.agentArgs.trim() } // T1007: the panel's effective args
+      : resolveEffectiveAgentArgs(workspace, settings, [agentId, requestedAgent])
     const extraArgs = effectiveArgs.args
 
     await deps.ensureElevationApplied()

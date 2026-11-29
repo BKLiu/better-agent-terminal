@@ -38,14 +38,21 @@ describe('controlTowerDispatchEnv', () => {
 describe('call sites (source guard)', () => {
   const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
-  it('the panel exec / done dispatches in App.tsx and WorkspaceView.tsx pass controlTowerDispatchEnv', () => {
+  // BUG-245 / T1007: the four call sites hand the tab env to `dispatchControlTowerWorkOrder`, which adds
+  // MSYS_NO_PATHCONV for both paths (the host's `terminal:panel-dispatch` and the fallback create-with-command)
+  it('the panel exec / done dispatches pass their env to dispatchControlTowerWorkOrder, which applies controlTowerDispatchEnv', () => {
     const app = read('src/App.tsx')
-    expect(app.match(/customEnv: controlTowerDispatchEnv\(mergedEnv\)/g)).toHaveLength(2)
-    expect(app).not.toMatch(/customEnv: mergedEnv,/)
+    expect(app.match(/customEnv: mergedEnv,\n/g)).toHaveLength(2)
+    expect(app.match(/dispatchControlTowerWorkOrder\(\{/g)).toHaveLength(2)
     const view = read('src/components/WorkspaceView.tsx')
-    expect(view.match(/customEnv: controlTowerDispatchEnv\(customEnv\)/g)).toHaveLength(2)
+    expect(view.match(/dispatchControlTowerWorkOrder\(\{/g)).toHaveLength(2)
+    const launch = read('src/utils/control-tower-launch.ts')
+    const dispatch = launch.slice(launch.indexOf('export async function dispatchControlTowerWorkOrder('))
+    expect(dispatch.match(/const customEnv = controlTowerDispatchEnv\(input\.customEnv\)/g)).toHaveLength(1)
+    // both payloads carry the dispatch env
+    expect(dispatch.match(/^\s+customEnv,$/gm)).toHaveLength(2)
     // the T0710 host prompt still sees the tab's own env (its CODEX_HOME), not the dispatch env
-    expect(view.match(/resolveControlTowerWorkOrderCommand\(runtime, '(exec|done)', workOrderId, ctArgs, customEnv,/g)).toHaveLength(2)
+    expect(dispatch).toMatch(/resolveControlTowerWorkOrderCommand\(input\.runtime, input\.action, input\.workOrderId, input\.ctArgs, input\.customEnv,/)
   })
 
   it('no other renderer code sets MSYS_NO_PATHCONV', () => {

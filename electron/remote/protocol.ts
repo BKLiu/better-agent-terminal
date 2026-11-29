@@ -89,6 +89,10 @@ export const PROXIED_CHANNELS = new Set([
   // T0710: the CT prompt of the panel's one-click dispatch, decided and quoted by the host that
   // runs the tab (electron/terminal-command-handlers.ts); an older bat-server has no handler
   'terminal:control-tower-prompt',
+  // BUG-245 / T1007: the panel's one-click dispatch, built by the host that runs the tab (like a helper
+  // dispatch) and its Worker role decided there; never in HELPER_CHANNEL_ROLES; an older bat-server has no
+  // handler (the renderer falls back to terminal:create-with-command)
+  'terminal:panel-dispatch',
   // T0749 (BUG-182): the attention of the window's tabs on the host now (electron/terminal-attention.ts);
   // a remote window asks after reconnecting; an older bat-server has no handler
   'terminal:attention-snapshot',

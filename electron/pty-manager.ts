@@ -98,6 +98,12 @@ interface PtyInstance {
    */
   worktree?: CtWorktreeRecord
   /**
+   * BUG-245 / T1007: a panel-dispatched Worker without a Tower (`terminal:panel-dispatch`, main decides) —
+   * its helper capability is the restricted worker one (`helperEnv` `restricted`). Kept by `restart` and
+   * the Terminal Server recovery, like `workorder`; never from a helper request.
+   */
+  helperRole?: 'restricted'
+  /**
    * T0565 / D148: the role a program in this tab declared (`bat-terminal.mjs --set-role tower`,
    * `terminal:set-role`) and the CT mode it declared with it (`--mode`; undefined = never given).
    * Kept by `restart` and the Terminal Server recovery; gone with the instance when the PTY ends.
@@ -139,6 +145,8 @@ export interface PtyTerminalInfo {
   towerTerminalId?: string
   workorder?: string
   agentPreset?: string
+  /** BUG-245 / T1007: a restricted panel Worker (`PtyInstance.helperRole`). */
+  helperRole?: 'restricted'
   role?: 'tower'
   towerMode?: CtMode
   /** PLAN-068 W0 / T0903: the contract a Tower declared (`--bat-contract`; absent = none). */
@@ -179,13 +187,20 @@ export const EXITED_PTY_RECORD_TTL_MS = 10 * 60_000
 export const EXITED_PTY_TAIL_MAX_CHARS = 32 * 1024
 
 /** T0535: `CreatePtyOptions` + the work order of a helper-dispatched Worker (main-side only); T0583: + its worktree. */
-export type PtyManagerCreateOptions = CreatePtyOptions & { workorder?: string; worktree?: CtWorktreeRecord }
+export type PtyManagerCreateOptions = CreatePtyOptions & {
+  workorder?: string
+  worktree?: CtWorktreeRecord
+  /** BUG-245 / T1007: main-side only (`terminal:panel-dispatch`, `pty:create` of a saved panel Worker tab). */
+  helperRole?: 'restricted'
+}
 
 /** T0525 (BUG-131): what a PTY's env is built from; recorded on the instance for rebuilds. */
 interface PtyEnvSpec {
   customEnv: Record<string, string>
   workspaceId?: string
   agentPreset?: string
+  /** BUG-245 / T1007: a restricted panel Worker — no `BAT_TOWER_TERMINAL_ID` at all (CT reads it as the role). */
+  helperRole?: 'restricted'
 }
 
 /**
@@ -316,7 +331,7 @@ export interface PtyManagerDeps {
    * server token never goes through it. Inherited `BAT_REMOTE_*` it does not supply are dropped
    * from the PTY env (a BAT started inside a BAT tab, T0575). Undefined = nothing extra.
    */
-  helperEnv?: (id: string, customEnv: Record<string, string>) => Record<string, string>
+  helperEnv?: (id: string, customEnv: Record<string, string>, opts?: { restricted?: boolean }) => Record<string, string>
   /**
    * PLAN-044 / T0566: every chunk of live PTY output (direct and Terminal Server), as it is
    * queued for the `pty:output` broadcast — not the T0108 replay of a reconnected Terminal
@@ -617,10 +632,11 @@ export class PtyManager implements CloseWorkerPtyManager {
   }
 
   /** T0433: `deps.helperEnv` for a PTY about to be spawned; a throwing host yields none. */
-  private helperEnvFor(id: string, customEnv: Record<string, string>): Record<string, string> {
+  private helperEnvFor(id: string, customEnv: Record<string, string>, helperRole?: 'restricted'): Record<string, string> {
     if (!this.deps.helperEnv) return {}
     try {
-      return this.deps.helperEnv(id, customEnv)
+      // BUG-245 / T1007: the third argument only for a restricted Worker (other PTYs: the call is unchanged)
+      return helperRole === 'restricted' ? this.deps.helperEnv(id, customEnv, { restricted: true }) : this.deps.helperEnv(id, customEnv)
     } catch (e) {
       logger.warn(`[PtyManager] helperEnv failed id=${id}:`, e)
       return {}
@@ -694,6 +710,8 @@ export class PtyManager implements CloseWorkerPtyManager {
     for (const key of ['BAT_REMOTE_PORT', 'BAT_REMOTE_TOKEN']) {
       if (!(key in helperEnv) && !(key in customEnv)) delete env[key]
     }
+    // BUG-245 / T1007: a restricted Worker reports to no Tower — not even one inherited from the env BAT started with
+    if (spec.helperRole === 'restricted') delete env.BAT_TOWER_TERMINAL_ID
     return env
   }
 
@@ -1365,6 +1383,19 @@ export class PtyManager implements CloseWorkerPtyManager {
     return [...this.instances.keys()]
   }
 
+  /**
+   * BUG-245 / T1007: the running PTYs of workspace `workspaceId` that declared `--set-role tower`
+   * (`terminal:panel-dispatch` binds its Worker to the only one).
+   */
+  listDeclaredTowers(workspaceId: string): string[] {
+    if (!workspaceId) return []
+    const ids: string[] = []
+    for (const [id, instance] of this.instances) {
+      if (instance.role === 'tower' && instance.workspaceId === workspaceId) ids.push(id)
+    }
+    return ids
+  }
+
   /** T0582: what the helper query channels read about running PTY `id` (null = not running). */
   getTerminalInfo(id: string): PtyTerminalInfo | null {
     const instance = this.instances.get(id)
@@ -1377,6 +1408,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       ...(towerTerminalId ? { towerTerminalId } : {}),
       ...(instance.workorder ? { workorder: instance.workorder } : {}),
       ...(instance.agentPreset ? { agentPreset: instance.agentPreset } : {}),
+      ...(instance.helperRole ? { helperRole: instance.helperRole } : {}), // BUG-245 / T1007
       ...(instance.role ? { role: instance.role } : {}),
       ...(instance.role === 'tower' && instance.towerMode ? { towerMode: instance.towerMode } : {}),
       ...(instance.role === 'tower' && instance.towerContract !== undefined ? { towerContract: instance.towerContract } : {}),
@@ -1918,6 +1950,8 @@ export class PtyManager implements CloseWorkerPtyManager {
 
   create(options: PtyManagerCreateOptions): boolean {
     const { id, cwd, type, shell: shellOverride, customEnv = {}, workspaceId, agentPreset } = options
+    // BUG-245 / T1007: a restricted panel Worker (main-side only, like workorder)
+    const helperRole = options.helperRole === 'restricted' ? 'restricted' as const : undefined
     // T0535: recorded only when it is a valid work order id (same grammar as --workorder)
     const workorder = normalizeWorkorderId(options.workorder) ?? undefined
     // T0583: the worktree of an isolated Worker (main-side only, like workorder)
@@ -1928,7 +1962,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       logger.warn(`[PtyManager] pty:create REFUSED id=${id} — PTY limit reached (${this.instances.size}/${limit})`)
       throw new PtyLimitError(limit)
     }
-    const envSpec: PtyEnvSpec = { customEnv, workspaceId, agentPreset }
+    const envSpec: PtyEnvSpec = { customEnv, workspaceId, agentPreset, ...(helperRole ? { helperRole } : {}) }
     this.noteAgyLaunch(id, agentPreset) // T0988 (H-5)
 
     const shell = shellOverride || this.getDefaultShell()
@@ -1963,6 +1997,7 @@ export class PtyManager implements CloseWorkerPtyManager {
         if (existing && !existing.agentPreset && agentPreset) existing.agentPreset = agentPreset
         if (existing && !existing.workorder && workorder) existing.workorder = workorder
         if (existing && !existing.worktree && worktree) existing.worktree = worktree
+        if (existing && !existing.helperRole && helperRole) existing.helperRole = helperRole
         return true
       }
       // T0983: a server that kept this id's self-exited PTY releases it before the spawn
@@ -1975,11 +2010,11 @@ export class PtyManager implements CloseWorkerPtyManager {
         cwd,
         cols: 120,
         rows: 30,
-        env: this.buildPtyEnv(id, envSpec, this.helperEnvFor(id, customEnv)),
+        env: this.buildPtyEnv(id, envSpec, this.helperEnvFor(id, customEnv, helperRole)),
       })
       // T0112: Store shell/args so handleServerDeath() can rebuild after crash.
       // T0525: + what the env was built from, so the rebuild can build it again.
-      this.instances.set(id, { process: null, type, cwd, usePty: true, shell, shellArgs: args, awaitingCreated: true, customEnv, workspaceId, agentPreset, workorder, worktree })
+      this.instances.set(id, { process: null, type, cwd, usePty: true, shell, shellArgs: args, awaitingCreated: true, customEnv, workspaceId, agentPreset, workorder, worktree, ...(helperRole ? { helperRole } : {}) })
       logger.log(`[PtyManager] pty:create ${id} → Terminal Server`)
       return true
     }
@@ -2002,7 +2037,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     // Fallback: direct PTY spawn (node-pty or child_process)
     let usedPty = false
     // T0433: once per spawned PTY (the child_process fallback reuses it)
-    const helperEnv = this.helperEnvFor(id, customEnv)
+    const helperEnv = this.helperEnvFor(id, customEnv, helperRole)
 
     if (ptyAvailable && pty) {
       try {
@@ -2032,7 +2067,7 @@ export class PtyManager implements CloseWorkerPtyManager {
           this.handleDirectExit(id, ptyProcess, exitCode)
         })
 
-        this.instances.set(id, { process: ptyProcess, type, cwd, usePty: true, customEnv, workspaceId, agentPreset, workorder, worktree, ...(isValidPid(ptyProcess.pid) ? { pid: ptyProcess.pid } : {}) })
+        this.instances.set(id, { process: ptyProcess, type, cwd, usePty: true, customEnv, workspaceId, agentPreset, workorder, worktree, ...(helperRole ? { helperRole } : {}), ...(isValidPid(ptyProcess.pid) ? { pid: ptyProcess.pid } : {}) })
         usedPty = true
         logger.log('Created terminal using node-pty')
       } catch (e) {
@@ -2091,7 +2126,7 @@ export class PtyManager implements CloseWorkerPtyManager {
         // Send initial message
         this.broadcast('pty:output', id, `[Terminal - child_process mode]\r\n`)
 
-        this.instances.set(id, { process: childProcess, type, cwd, usePty: false, customEnv, workspaceId, agentPreset, workorder, worktree, ...(isValidPid(childProcess.pid) ? { pid: childProcess.pid } : {}) })
+        this.instances.set(id, { process: childProcess, type, cwd, usePty: false, customEnv, workspaceId, agentPreset, workorder, worktree, ...(helperRole ? { helperRole } : {}), ...(isValidPid(childProcess.pid) ? { pid: childProcess.pid } : {}) })
         logger.log('Created terminal using child_process fallback')
       } catch (error) {
         logger.error('Failed to create terminal:', error)
@@ -2396,7 +2431,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     if (instance) {
       const type = instance.type
       const customEnv = instance.customEnv ? { ...instance.customEnv } : undefined
-      const { workspaceId, agentPreset, workorder, worktree, role, towerMode, towerContract, towerAgent } = instance
+      const { workspaceId, agentPreset, workorder, worktree, helperRole, role, towerMode, towerContract, towerAgent } = instance
       this.kill(id)
       const ok = this.create({
         id, cwd, type, shell,
@@ -2405,6 +2440,7 @@ export class PtyManager implements CloseWorkerPtyManager {
         ...(agentPreset ? { agentPreset } : {}),
         ...(workorder ? { workorder } : {}),
         ...(worktree ? { worktree } : {}),
+        ...(helperRole ? { helperRole } : {}), // BUG-245 / T1007
       })
       if (ok && role) {
         this.setTerminalRole(id, role, towerMode, towerContract)
@@ -2630,8 +2666,8 @@ export class PtyManager implements CloseWorkerPtyManager {
         const customEnv = inst.customEnv ?? {}
         const env = this.buildPtyEnv(
           id,
-          { customEnv, workspaceId: inst.workspaceId, agentPreset: inst.agentPreset },
-          this.helperEnvFor(id, customEnv),
+          { customEnv, workspaceId: inst.workspaceId, agentPreset: inst.agentPreset, ...(inst.helperRole ? { helperRole: inst.helperRole } : {}) },
+          this.helperEnvFor(id, customEnv, inst.helperRole),
         )
         this.sendToServer({
           type: 'pty:create',

@@ -223,8 +223,8 @@ agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--i
 - PowerShell 5.1（`powershell.exe`，只在沒有 pwsh 7 時是預設 shell）把含雙引號的參數交給原生程式時不跳脫雙引號，信任 JSON 會被拆壞（agy 讀不到 → 跳信任對話框；PowerShell 7.3 之前的已知行為，T0992 未實測 5.1）；pwsh 7 正常（T0992 實測）。派工 shell 請用 pwsh 7、Git Bash 或 cmd。
 - ~~面板一鍵派工的分頁沒有 `MSYS_NO_PATHCONV`：預設 shell 是 Git Bash 時 `/ct-exec …` 可能被改寫~~ → BUG-240 / T0995 已修：面板派工分頁帶 `MSYS_NO_PATHCONV=1`（`controlTowerDispatchEnv`），claude 與 agy 一併，見 [ct-plugin-install.md](ct-plugin-install.md)〈面板一鍵派工〉。
 - agy 的 `SessionStart` 在新對話的第一則訊息才跑：啟動後、送出第一則訊息前 `agentSessionId` 是 null，`hooks:` 行是 `none (agy-plugin-missing)`（`--set-role` 在開工第一回合裡執行時已有回報）。
-- 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常；沒有 `agent-menu: ok`、沒有回合訊息卡。面板一鍵派工的 agy 分頁 T1003 起有 preset（見〈P3〉(d)）。
-- 面板一鍵派工的分頁（各 agent）沒有塔台可綁：權杖 `role=tower`（沒有 `BAT_TOWER_TERMINAL_ID` 的分頁一律如此，`buildLocalHelperEnv`）、Worker 完成時沒有自動通知（走手動訊息）、標題是 `New Terminal`（helper 派工經 `terminal:created-externally` 才有 `<agent> · Worker · T####`）。設計如此，T1003 未改。
+- 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常；沒有 `agent-menu: ok`、沒有回合訊息卡。面板一鍵派工的 agy 分頁 T1003 起有 preset（見〈P3〉(d)）；T1007 起由主機組命令（`terminal:panel-dispatch`，與 helper 派工同一個 builder），舊 bat-server 才走〈P3〉(d) 的 payload。
+- ~~面板一鍵派工的分頁沒有塔台可綁：權杖 `role=tower`、沒有自動通知、標題 `New Terminal`~~ → BUG-245 / T1007 已改：工作區恰好一個已宣告塔台 → Worker 綁該塔台（worker 權杖、自動通知、該塔台可 `--close-worker`）；沒有或多個 → 受限 Worker（不能派工 / `--set-role` / 回答 / 通知，見 [remote-tower-notify.md](remote-tower-notify.md)）；標題 `<Agent> · Worker · T####`。舊 bat-server 仍是 T1003 的行為。
 - agy 的 `ask_question` 多選：BAT 端交接可用 —— 選單紀錄來自 OSC `kind=question`、`menuEscDecision`（`electron/notify-hold.ts`）只看回答的 `U-n` 與 `menu_open.opened_at`，不分單選 / 多選（T1002 T7 實測：BAT 依 `menu_open` 對 agy 多選選單代按 Esc，之後送 `U-3：A、C`，塔台解析成功）。CT 對 agy 多選的作答方式以 CT 規範為準（T1003 依塔台補充改寫，原寫「未支援」）。
 - 縮圖預覽：agy 的主畫面用游標移動原地重畫，`outputPreview` 不是終端模擬，偶爾把兩段併成一行或留下已消失的 spinner 行。
 - 遠端視窗的安裝提示一律給 macOS / Linux 指令（SSH 到 Windows 主機時不對）。

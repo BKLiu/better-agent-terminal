@@ -15,7 +15,8 @@ import { CtToast, useCtToast } from './CtToast'
 import { AgentPresetId, getAgentPreset } from '../types/agent-presets'
 import { isClaudeCli, isIntegrated, isWorktreeAgent } from '../types/agent-runtime'
 import type { AgentDefinition } from '../types/agent-runtime'
-import { controlTowerDispatchAgent, controlTowerDispatchEnv, resolveControlTowerAgentRuntime, resolveControlTowerWorkOrderCommand } from '../utils/control-tower-launch'
+import { dispatchControlTowerWorkOrder, resolveControlTowerAgentRuntime } from '../utils/control-tower-launch'
+import { applyPanelDispatchOutcome, panelWorkerCreateFields } from '../lib/panel-worker'
 import { detectShellFamily, quoteCommandPath } from '../utils/shell-quote'
 import { createPtyThenLaunch, createPtyWithReplay, restartOrCreatePty, showPtyNotice } from '../lib/pty-replay'
 import { resetLeftoverMouseTracking } from '../lib/mouse-tracking-reset'
@@ -537,7 +538,8 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
             agentPreset,
             shell,
             customEnv,
-            workspaceId: workspace.id  // T0176: BAT_WORKSPACE_ID env injection
+            workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
+            ...panelWorkerCreateFields(terminal), // BUG-245 / T1007: main decides a panel Worker's role again
           }
           if (!agentPreset || agentPreset === 'none') {
             void createPtyWithReplay(createOpts, restorePtyApi)
@@ -708,21 +710,25 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     const runtime = resolveControlTowerAgentRuntime(workspaceStore.getEffectiveDefaultAgent(workspace.id).agent)
     const ctArgs = workspaceStore.getEffectiveAgentArgs(workspace.id, runtime.argsPresetId)
     const customEnv = mergeEnvVars(settings.globalEnvVars, workspace.envVars)
-    // T0710: Codex `$ct-exec` / `$ct:ct-exec` decided and quoted by the host that runs the tab
-    const command = await resolveControlTowerWorkOrderCommand(runtime, 'exec', workOrderId, ctArgs, customEnv, undefined, workspace.folderPath)
-    await window.electronAPI.pty.createWithCommand({
-      id: terminal.id,
+    // BUG-245 / T1007: the host builds the Worker like a helper dispatch and decides its role
+    // (an older bat-server: the T0710 / BUG-240 / BUG-242 path, `dispatchControlTowerWorkOrder`)
+    const outcome = await dispatchControlTowerWorkOrder({
+      terminalId: terminal.id,
+      runtime,
+      action: 'exec',
+      workOrderId,
+      ctArgs,
+      customEnv,
       cwd: workspace.folderPath,
-      command,
-      customEnv: controlTowerDispatchEnv(customEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
-      workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
-      ...controlTowerDispatchAgent(runtime), // BUG-242 / T1003: an agy tab is an agy tab
+      workspaceId: workspace.id,
+      workspaceName: workspace.alias || workspace.name,
     })
+    applyPanelDispatchOutcome(terminal.id, outcome)
     workspaceStore.setFocusedTerminal(terminal.id)
     setActiveTab('terminal')
     try { localStorage.setItem(TAB_KEY, 'terminal') } catch { /* ignore */ }
     workspaceStore.save()
-  }, [workspace.id, workspace.folderPath, workspace.envVars, workspace.defaultAgent])
+  }, [workspace.id, workspace.folderPath, workspace.envVars, workspace.defaultAgent, workspace.alias, workspace.name])
 
   // Remedial close a Control Tower work order (ct-done) in a new terminal
   const handleDoneWorkOrder = useCallback(async (workOrderId: string) => {
@@ -731,21 +737,25 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     const runtime = resolveControlTowerAgentRuntime(workspaceStore.getEffectiveDefaultAgent(workspace.id).agent)
     const ctArgs = workspaceStore.getEffectiveAgentArgs(workspace.id, runtime.argsPresetId)
     const customEnv = mergeEnvVars(settings.globalEnvVars, workspace.envVars)
-    // T0710: Codex `$ct-done` / `$ct:ct-done` decided and quoted by the host that runs the tab
-    const command = await resolveControlTowerWorkOrderCommand(runtime, 'done', workOrderId, ctArgs, customEnv, undefined, workspace.folderPath)
-    await window.electronAPI.pty.createWithCommand({
-      id: terminal.id,
+    // BUG-245 / T1007: the host builds the Worker like a helper dispatch and decides its role
+    // (an older bat-server: the T0710 / BUG-240 / BUG-242 path, `dispatchControlTowerWorkOrder`)
+    const outcome = await dispatchControlTowerWorkOrder({
+      terminalId: terminal.id,
+      runtime,
+      action: 'done',
+      workOrderId,
+      ctArgs,
+      customEnv,
       cwd: workspace.folderPath,
-      command,
-      customEnv: controlTowerDispatchEnv(customEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
-      workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
-      ...controlTowerDispatchAgent(runtime), // BUG-242 / T1003: an agy tab is an agy tab
+      workspaceId: workspace.id,
+      workspaceName: workspace.alias || workspace.name,
     })
+    applyPanelDispatchOutcome(terminal.id, outcome)
     workspaceStore.setFocusedTerminal(terminal.id)
     setActiveTab('terminal')
     try { localStorage.setItem(TAB_KEY, 'terminal') } catch { /* ignore */ }
     workspaceStore.save()
-  }, [workspace.id, workspace.folderPath, workspace.envVars, workspace.defaultAgent])
+  }, [workspace.id, workspace.folderPath, workspace.envVars, workspace.defaultAgent, workspace.alias, workspace.name])
 
   const handleAddClaudeAgent = useCallback(() => {
     const agentTerminal = workspaceStore.addTerminal(workspace.id, 'claude-code' as AgentPresetId)
@@ -1135,6 +1145,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
           customEnv: mergeEnvVars(settingsStore.getSettings().globalEnvVars, workspace.envVars),
           workspaceId: workspace.id,
           ...(launchesAgent ? { holdInputUntilLaunch: true } : {}),
+          ...panelWorkerCreateFields(terminal), // BUG-245 / T1007: a new PTY of a panel Worker tab
         })
         window.electronAPI.debug.log(`[BUG-137] restart terminal=${id} via=${outcome.via} ok=${outcome.ok}${outcome.ok ? ` spawned=${outcome.spawned}` : ` reason=${outcome.reason}`}`)
         if (!outcome.ok) {

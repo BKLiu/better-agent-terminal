@@ -296,6 +296,8 @@ export function buildHeadlessHelperEnv(opts: {
   inheritedEnv?: NodeJS.ProcessEnv
   /** T0456: `PATH` separator; default `path.delimiter`. */
   pathDelimiter?: string
+  /** BUG-245 / T1007: a restricted panel Worker (PtyManager `helperRole`); same rule as `buildLocalHelperEnv`. */
+  restricted?: boolean
 }): Record<string, string> {
   const { id, customEnv, capabilities, endpoint, helperDir } = opts
   const exists = opts.exists ?? fs.existsSync
@@ -304,14 +306,17 @@ export function buildHeadlessHelperEnv(opts: {
     opts.log?.(`[headless] helper env skipped: terminal=${id} (helpers missing from ${helperDir})`)
     return {}
   }
-  const towerId = typeof customEnv.BAT_TOWER_TERMINAL_ID === 'string' ? customEnv.BAT_TOWER_TERMINAL_ID : undefined
+  const restricted = opts.restricted === true
+  const towerId = !restricted && typeof customEnv.BAT_TOWER_TERMINAL_ID === 'string' ? customEnv.BAT_TOWER_TERMINAL_ID : undefined
   let token: string
   try {
-    token = capabilities.issue(id, { towerId })
+    token = capabilities.issue(id, restricted ? { restricted: true } : { towerId })
   } catch (error) {
     opts.log?.(`[headless] helper env skipped: terminal=${id} (${error instanceof Error ? error.message : String(error)})`)
     return {}
   }
+  // BUG-245 / T1007: the role only (never the token), as the local `[helper-cap] issued:` line
+  if (restricted) opts.log?.(`[headless] helper capability issued: terminal=${id} role=restricted`)
   const binDir = path.join(path.dirname(helperDir), 'bin')
   const helperNode = path.join(binDir, 'node')
   return {
@@ -408,13 +413,14 @@ export function createHeadlessPtyModule(opts: {
       dropInheritedEnv: isHeadlessScrubbedEnvKey,
       maxInstances: opts.maxPtys ?? HEADLESS_MAX_PTYS_DEFAULT,
       helperEnv: capabilities && getEndpoint
-        ? (id, customEnv) => buildHeadlessHelperEnv({
+        ? (id, customEnv, envOpts) => buildHeadlessHelperEnv({
             id,
             customEnv,
             capabilities,
             endpoint: getEndpoint(),
             helperDir: opts.helperDir,
             log: message => defaultLogger.log(message),
+            ...(envOpts?.restricted ? { restricted: true } : {}), // BUG-245 / T1007
           })
         : undefined,
       onPtyExit: id => {

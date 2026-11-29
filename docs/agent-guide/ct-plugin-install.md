@@ -69,7 +69,11 @@ bat-scripts.log 另有 `codex-skill-name` 事件（`terminalId` / `name` / `reas
 
 ### 面板一鍵派工（塔台面板「執行」/「補結」）
 
-renderer 不能讀檔，經 proxied channel `terminal:control-tower-prompt` 由視窗綁定的主機判斷：
+T1007（U-105：B，BUG-245）起由主機組命令：四個呼叫點（`App.tsx` / `WorkspaceView.tsx` 的執行與補結）都呼叫 `dispatchControlTowerWorkOrder`（`src/utils/control-tower-launch.ts`）→ proxied `terminal:panel-dispatch`（`electron/terminal-command-handlers.ts`，本機與 headless 共用；🔴 不在 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`）。參數 `{ id, cwd, skill, workorder, agent, agentArgs, customEnv?, workspaceId?, workspaceName? }`：`agent` = 面板 runtime 的 `argsPresetId`（`claude-cli` / `codex-cli` / `antigravity-cli`，`resolveControlTowerAgentRuntime` 的對應不變）、`agentArgs` = 工作區生效參數（`getEffectiveAgentArgs`，主機不再查找）、`customEnv` = `controlTowerDispatchEnv(<分頁 env>)`。主機以 helper 派工同一個 `createAgentPromptCommandBuilder` 組命令（claude：`--settings=` hooks、`--mcp-config=`、`--name=<ws> · Worker · T####`；codex：`-c mcp_servers.bat.*`、`check_for_update_on_startup=false`、`codexSkillName`；agy：`buildAgyPromptCommand` 的信任 `--settings`），PTY 記 `agentPreset` 與 `workorder`，並決定 Worker 角色（見 [remote-tower-notify.md](remote-tower-notify.md) 權杖範圍表 `restricted` 列）。回傳 `{ ok: true, terminalId, agentId, agentName?, workorder, role, towerTerminalId? }`，renderer 以 `applyPanelDispatchOutcome`（`src/lib/panel-worker.ts`）設標題 `<Agent> · Worker · T####`（`setAutoTitle`）與分頁的 `panelWorker` / `workorder` / `towerTerminalId`。不設 `CT_MODE`（照舊手動收尾）。日誌：主機 `[panel-dispatch] id=… skill=… workorder=… agent=… role=…`，renderer `[ct-launch] panel dispatch …`。
+
+舊 bat-server 沒有 `terminal:panel-dispatch`（`No handler for channel`）→ renderer 走 T1007 前的路徑（下列各點，含 BUG-240 env 與 BUG-242 agy preset）；其他失敗或主機拒絕 → 不另建。
+
+T1007 前的路徑（舊 bat-server 的 fallback）：renderer 不能讀檔，經 proxied channel `terminal:control-tower-prompt` 由視窗綁定的主機判斷：
 
 - 參數 `{ agent, skill, workorder, customEnv? }`（`agent` = 工作區生效 agent 的 preset，renderer 送 `codex-cli`；`skill` = `ct-exec` / `ct-done`；`workorder` 必須符合 `WORKORDER_ID_PATTERN`）。
 - 回傳 `{ ok: true, prompt, quotedPrompt, shellFamily, skillName? }` 或 `{ ok: false, error }`。`quotedPrompt` 是依 `terminal:create-with-command` 不帶 `shell` 時會啟動的 shell（`resolveDispatchShell`，與 BUG-151 / T0598 同一套）加好引號的字串。

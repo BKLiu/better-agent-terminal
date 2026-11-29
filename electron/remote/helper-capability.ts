@@ -23,6 +23,11 @@
  *     (its own questions); tower → `question:answer` (`towerId` = its own terminal, then only the
  *     questions sent to it); both → `question:list` / `question:wait` (read-only, scoped in the
  *     handler, electron/tower-questions.ts)
+ *   - BUG-245 / T1007 (U-104: B, D590): role `restricted` — a Worker the panel dispatched ("▶ 執行") while its
+ *     workspace had no (single) declared Tower. Bound to no tower: only `terminal:report-hook` and the read-only
+ *     queries about itself (`whoami` / `list` scope=mine / `get-state` / `read-output` / `wait` /
+ *     `worktree:terminal-status`); never dispatch, `--set-role`, `--close-worker`, questions or notify / write /
+ *     keypress. Only main decides it (`terminal:panel-dispatch`, a saved panel Worker tab); persisted like the others.
  *
  * PLAN-047 / T0575 (D149): Electron's local PTYs get these capabilities too (`buildLocalHelperEnv`),
  * no longer the full server token, and a tower may call `terminal:create-with-command` (raw command
@@ -48,7 +53,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'crypto'
 import * as fs from 'fs'
 import * as path from 'path'
 
-export type HelperCapabilityRole = 'tower' | 'worker'
+export type HelperCapabilityRole = 'tower' | 'worker' | 'restricted'
 
 export interface HelperCapability {
   terminalId: string
@@ -149,6 +154,8 @@ function parsePersistedRecord(raw: unknown): PersistedHelperCapability | null {
     return { digest, terminalId, role, towerId, issuedAt }
   }
   if (role === 'tower' && towerId === undefined) return { digest, terminalId, role, issuedAt }
+  // BUG-245 / T1007: a restricted Worker is bound to no tower
+  if (role === 'restricted' && towerId === undefined) return { digest, terminalId, role, issuedAt }
   return null
 }
 
@@ -176,18 +183,22 @@ export class HelperCapabilityRegistry {
   /**
    * Issues the capability of PTY `terminalId` and returns its token. One live token per
    * PTY: issuing again (re-create / restart) revokes the previous one. `towerId` makes
-   * it a worker capability bound to that tower.
+   * it a worker capability bound to that tower. BUG-245 / T1007: `restricted` makes it a restricted Worker
+   * (bound to no tower; `towerId` is then ignored).
    * T0576: a *pending* restored capability of the terminal is kept (`CapabilityEntry.pending`);
    * `settleRestored` later keeps one of the two.
    */
-  issue(terminalId: string, opts: { towerId?: string } = {}): string {
+  issue(terminalId: string, opts: { towerId?: string; restricted?: boolean } = {}): string {
     if (!isTerminalId(terminalId)) throw new Error('helper capability: invalid terminal id')
-    const towerId = opts.towerId || undefined
+    const restricted = opts.restricted === true
+    const towerId = restricted ? undefined : opts.towerId || undefined
     if (towerId !== undefined && !isTerminalId(towerId)) throw new Error('helper capability: invalid tower id')
     this.revokeWhere(entry => entry.capability.terminalId === terminalId && !entry.pending, false)
     const token = HELPER_CAPABILITY_TOKEN_PREFIX + randomBytes(CAPABILITY_TOKEN_BYTES).toString('base64url')
     const digest = digestOf(token)
-    const capability: HelperCapability = towerId
+    const capability: HelperCapability = restricted
+      ? { terminalId, role: 'restricted' }
+      : towerId
       ? { terminalId, towerId, role: 'worker' }
       : { terminalId, role: 'tower' }
     this.entries.set(digest.toString('hex'), { digest, capability, issuedAt: this.now() })
@@ -220,7 +231,7 @@ export class HelperCapabilityRegistry {
       if (!record || this.entries.has(record.digest)) continue
       const capability: HelperCapability = record.towerId
         ? { terminalId: record.terminalId, towerId: record.towerId, role: 'worker' }
-        : { terminalId: record.terminalId, role: 'tower' }
+        : { terminalId: record.terminalId, role: record.role === 'restricted' ? 'restricted' : 'tower' }
       this.revoked.delete(record.digest)
       this.entries.set(record.digest, { digest: Buffer.from(record.digest, 'hex'), capability, issuedAt: record.issuedAt, pending: true })
       restored++
@@ -405,18 +416,19 @@ export const HELPER_CHANNEL_ROLES: Readonly<Record<string, readonly HelperCapabi
   // PLAN-047 M1 / T0582: read-only queries (electron/terminal-query-handlers.ts). Every role may
   // call them; the handler answers by the caller's capability and checks the target with
   // `authorizeHelperQueryTarget` (NOT_OWNER), not here.
-  'terminal:whoami': ['tower', 'worker'],
-  'terminal:list': ['tower', 'worker'],
-  'terminal:get-state': ['tower', 'worker'],
-  'terminal:read-output': ['tower', 'worker'],
-  'terminal:wait': ['tower', 'worker'],
+  // BUG-245 / T1007: + `restricted` (about itself only: `authorizeHelperQueryTarget` / `authorizeHelperListScope`)
+  'terminal:whoami': ['tower', 'worker', 'restricted'],
+  'terminal:list': ['tower', 'worker', 'restricted'],
+  'terminal:get-state': ['tower', 'worker', 'restricted'],
+  'terminal:read-output': ['tower', 'worker', 'restricted'],
+  'terminal:wait': ['tower', 'worker', 'restricted'],
   // PLAN-047 W1-2 / T0585: read-only worktree status of an isolated Worker
   // (electron/worktree-status-handlers.ts), same scope rule (`authorizeHelperQueryTarget`, output).
-  'worktree:terminal-status': ['tower', 'worker'],
+  'worktree:terminal-status': ['tower', 'worker', 'restricted'],
   // PLAN-047 M1b-1 / T0590: a claude hook of this tab (scripts/bat-hook.mjs) reports `blocked` /
   // its clearing. The target is always the caller itself (electron/terminal-blocked-state.ts); a
-  // tab without a tower holds a tower capability, so both roles.
-  'terminal:report-hook': ['tower', 'worker'],
+  // tab without a tower holds a tower capability, so both roles. BUG-245 / T1007: + `restricted` (hooks / agy plugin).
+  'terminal:report-hook': ['tower', 'worker', 'restricted'],
   // PLAN-048 / T0607 (D156): Worker asks its Tower (electron/tower-questions.ts). Writes: a worker
   // asks / cancels its own (the target is always its tower), a tower answers what was sent to it;
   // reads: both roles, scoped by the handler.
@@ -462,7 +474,8 @@ export interface HelperQueryScopeContext {
 
 /** T0582: the caller's query role (see `HelperQueryRole`). */
 export function helperQueryRole(caller: HelperCapability, ctx: Pick<HelperQueryScopeContext, 'getTerminalRole'>): HelperQueryRole {
-  if (caller.role === 'worker') return 'worker'
+  // BUG-245 / T1007 (Q-2: A, D590): a restricted Worker reads `worker` (whoami adds `restricted: true`)
+  if (caller.role === 'worker' || caller.role === 'restricted') return 'worker'
   return ctx.getTerminalRole(caller.terminalId) === 'tower' ? 'tower' : 'shell'
 }
 
@@ -474,6 +487,7 @@ export type HelperQueryScopeDecision = { ok: true } | { ok: false; code: 'NOT_OW
  *   - any capability: itself
  *   - tower capability (declared or not): + the Workers it dispatched (`isWorkerOf`)
  *   - worker capability: + its tower, `metadata` only (never its output)
+ *   - restricted capability (BUG-245 / T1007): itself only
  * The workspace / towers listings of a declared tower (`terminal:list scope=workspace|towers`,
  * `authorizeHelperListScope`) are metadata only and do not open any other channel. Anything else →
  * NOT_OWNER.
@@ -821,27 +835,36 @@ export function buildLocalHelperEnv(opts: {
   capabilities: HelperCapabilityRegistry
   endpoint: LocalHelperEndpoint | null
   log?: (message: string) => void
+  /** BUG-245 / T1007: a restricted panel Worker (PtyManager `helperRole`); wins over `BAT_TOWER_TERMINAL_ID`. */
+  restricted?: boolean
 }): Record<string, string> {
   const { id, customEnv, capabilities, endpoint } = opts
   if (!endpoint) {
     opts.log?.(`[helper-cap] not issued: terminal=${id} (RemoteServer not listening)`)
     return {}
   }
-  const towerId = typeof customEnv.BAT_TOWER_TERMINAL_ID === 'string' && customEnv.BAT_TOWER_TERMINAL_ID
+  const restricted = opts.restricted === true
+  const towerId = !restricted && typeof customEnv.BAT_TOWER_TERMINAL_ID === 'string' && customEnv.BAT_TOWER_TERMINAL_ID
     ? customEnv.BAT_TOWER_TERMINAL_ID
     : undefined
   let token: string
   try {
-    token = capabilities.issue(id, { towerId })
+    token = capabilities.issue(id, restricted ? { restricted: true } : { towerId })
   } catch (error) {
     opts.log?.(`[helper-cap] not issued: terminal=${id} (${error instanceof Error ? error.message : String(error)})`)
     return {}
   }
-  opts.log?.(`[helper-cap] issued: terminal=${id} role=${towerId ? `worker tower=${towerId}` : 'tower'}`)
+  opts.log?.(`[helper-cap] issued: terminal=${id} role=${helperCapabilityRoleLabel(restricted, towerId)}`)
   return {
     BAT_REMOTE_PORT: String(endpoint.port),
     BAT_REMOTE_TOKEN: token,
   }
+}
+
+/** BUG-245 / T1007: the role part of the `[helper-cap] issued:` log line (local and headless). Never a token. */
+export function helperCapabilityRoleLabel(restricted: boolean, towerId: string | undefined): string {
+  if (restricted) return 'restricted'
+  return towerId ? `worker tower=${towerId}` : 'tower'
 }
 
 /** T0576: the file Electron keeps its local capability records in, under userData. */
