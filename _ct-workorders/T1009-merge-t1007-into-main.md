@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1009
 title: "合併 `ct/T1007`（「▶ 執行」改由主機組命令＋BUG-245 受限 / 綁塔台 Worker 權杖）→ `main`，合併後跑完整驗證與 e2e t1006"
 type: chore
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T23:16:30+08:00"
-updated_at: "2026-11-29T23:16:30+08:00"
+started_at: "2026-11-29T23:17:57+08:00"
+updated_at: "2026-11-29T23:17:57+08:00"
 target_version: "`0.8.1-pre.8`"
 kind: merge
 merges:
