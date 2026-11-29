@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1011
 title: "BAT ↔ CT 聯合重跑：BAT `v0.8.1-pre.8` × CT 6.5.0-pre.2（W4b-2 受限 agy Worker、綁塔台 claude / codex Worker、受限 claude Worker、「▶ 執行」分頁跑 `/control-tower`；B-242 / B-245 / B-246），BAT 主導、BAT 端判定"
 type: verification
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T00:38:48+08:00"
-updated_at: "2026-11-30T00:38:48+08:00"
+started_at: "2026-11-30T00:40:51+08:00"
+updated_at: "2026-11-30T00:40:51+08:00"
 target_version: "交付版 `v0.8.1-pre.8`"
 depends_on: []
 related:
