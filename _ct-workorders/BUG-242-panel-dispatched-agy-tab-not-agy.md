@@ -49,3 +49,9 @@ links:
 - 原因（已查證）：面板派工經 `terminal:create-with-command`，主行程刻意不從這個 payload 記 `agentPreset`（BUG-155 / T0639，`electron/terminal-command-handlers.ts` `createWithCommand` 的 `agentPreset` 參數只由 `create-agent-command` 傳入），而 agy 的判定全看 PTY 的 `agentPreset`（`PtyManager.isAgyTerminal` / `getAgentKind` / `buildPtyEnv` 的 `agyOscEnv` / `noteAgyLaunch`）。
 - 修法：renderer 四個呼叫點展開 `controlTowerDispatchAgent(runtime)`（`src/utils/control-tower-launch.ts`，agy → `{ agentPreset: 'antigravity-cli' }`）；主行程只經 `panelDispatchAgentPreset` 收下（helper 的 payload 一律不收、只收 `antigravity-cli`）。命令字串、`MSYS_NO_PATHCONV=1`、契約欄位、權杖規則、Terminal Server / holder 都沒改。
 - 隔離實例實測（開發版、`--runtime=e2e-t1003-…`）：面板「▶ 執行」開的 agy 分頁 `agentKind: antigravity`、`agentSessionId` = conversation id、`hooksStatus: ok (plugin)`、plugin `session-start` → `started`；真 agy 1.5.20：`blockedDetection=osc (agy >= 1.4.0)`、session = `agy conversations list` 的 id。claude / codex 面板派工不變。細節見 T1003 回報區。
+
+## T1011 交付版驗收紀錄（2026-11-30）
+
+- 版本：GitHub Release `v0.8.1-pre.8` 的 win.zip（SHA-256 與 Release digest 相符），隔離實例 `--runtime=e2e-r8-w4b`，CT 6.5.0-pre.2、agy 1.5.20＋`bat-agy 1.0.0`，Git Bash，工作區沒有塔台（沿用 T1002 S3 的做法，含繼承假值與工作區 `CLAUDE_CODE_SESSION_ID` 假值）。
+- 面板「▶ 執行」對 T0003 開出的 agy 分頁：`agentKind: antigravity`、`agentSessionId` = 該次 `agy conversations list` 的 id、`blockedDetection: osc`、`hooksStatus: ok`；agy plugin `session-start` → `started`（pre.7 是 `ignored`）；標題 `Antigravity CLI · Worker · T0003`。Worker 工單 `session_ids` 與 BAT `agentSessionId`、conversation id 同值。
+- BAT 端判定：W4b-2 **PASS**。CT 端判定交 CT 塔台（結果檔 `ACC650/results-650/R8-W4b.md`，ACC650 在 repo 外）。狀態由塔台改。

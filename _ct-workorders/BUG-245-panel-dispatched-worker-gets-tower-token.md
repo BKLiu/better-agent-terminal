@@ -43,3 +43,12 @@ links:
 ## 塔台合併（2026-11-29 23:25）
 
 - T1009 合併驗收全綠 → 使用者 U-108：A → `ct-merge/T1007` `--ff-only` 進 `main`（`886eb159`，D594）。待 `0.8.1-pre.8` 發佈後交付版驗證再 CLOSED。
+
+## T1011 交付版驗收紀錄（2026-11-30）
+
+- 版本：GitHub Release `v0.8.1-pre.8` 的 win.zip（SHA-256 與 Release digest 相符），隔離實例 `e2e-r8-w4b` / `e2e-r8-rc` / `e2e-r8-bc`，CT 6.5.0-pre.2。
+- 沒有塔台的工作區，「▶ 執行」派 agy（R8-W4b）與 claude（R8-RC）Worker：log `[panel-dispatch] … role=restricted (no-tower)`、`[helper-cap] issued: … role=restricted`；分頁沒有 `BAT_TOWER_TERMINAL_ID`；Worker 沒有呼叫 bat-notify / `--ask`，只印手動訊息。
+- 同一分頁在 Worker 結束後手動跑 `claude … /control-tower`（R8-CT）：`--set-role tower --bat-contract 2 …` exit 1、stderr `Forbidden: role-not-allowed`，主行程 `Helper invoke denied: channel=terminal:set-role role=restricted`；`towerContract` 仍是 `null`、標題不變。塔台照常開工、印 Worker 分頁提示行、沒重試；沒有嘗試派工（派工降級未觸發）。
+- 工作區有一個已宣告的 Claude 塔台（契約 2）時派 claude Worker（R8-BC）：`role=worker tower=<塔台>`、有 `BAT_TOWER_TERMINAL_ID`、`--name <ws> · Worker · T0031`、`agentKind: claude`、`hooksStatus: ok (injected, set 2)`；`scope=mine` 的 Worker 列帶 `workorder: T0031`、`towerTerminalId`；bat-notify（不帶 `--submit`）exit 0；塔台收單後 `--close-worker` exit 0。
+- codex 綁塔台（R8-BX）：隔離 home 沒有 Codex 登入 → 未觸發。
+- BAT 端判定：**PASS**（R8-W4b / R8-RC / R8-CT / R8-BC 的權杖項）。CT 端判定交 CT 塔台（`ACC650/results-650/R8-*.md`）。狀態由塔台改。

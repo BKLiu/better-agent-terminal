@@ -48,3 +48,10 @@ links:
 
 - 修法：renderer 對有 T0537 歸屬（`towerTerminalId` + `workorder`）的分頁在 `pty:create` 帶 `helperWorker: { towerTerminalId }`；主行程沿用 T1007 的 `decideRebuiltPanelWorkerRole`（`takeSavedWorkerFields` / `rebuiltWorkerCreateOptions`，`electron/panel-worker-role.ts`），在 Recovery hold 放行之後才判定（D594，面板 Worker 一併）。絕不升成 tower；重建後塔台仍可 `--close-worker`。
 - 已知限制：比 T1010 舊的 bat-server 忽略 `helperWorker`（遠端重建照舊拿 tower）。
+
+## T1011 交付版驗收紀錄（2026-11-30）
+
+- 版本：GitHub Release `v0.8.1-pre.8` 的 win.zip（SHA-256 與 Release digest 相符）；以 `e2e/t1010-rebuilt-helper-worker-role.spec.ts` 指向交付版（`BAT_E2E_EXECUTABLE`）執行，假 agent。
+- 結果 `1 passed`：派工 / ③ recovery / ① ⏻ / ④a 再宣告後 ⏻ → `worker tower=<塔台>`；② 停 Terminal Server 後重開、④ View → Reload →「重新開始」→ `restricted (tower-gone)`；任何路徑都不是 `tower`；之後塔台 `--close-worker` exit 0。
+- 另以 `e2e/t1006-reload-fresh-start.spec.ts` 對交付版跑 BUG-244（選做）：9 passed。
+- BAT 端判定：**PASS**（`ACC650/results-650/R8-B246.md`）。狀態由塔台改。
