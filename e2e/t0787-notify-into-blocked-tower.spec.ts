@@ -376,8 +376,11 @@ test(PROBE
       expect(r.messageSentToModel, ctx).toBe(false)
       expect((r.blockedLines as string[]).filter(l => /cleared \(user input\)/.test(l)), `${ctx}: the Worker's Enter is not user input`).toEqual([])
       if (t.mode === 'ask-no-pty-write') {
-        // ⑤: nothing for the PTY, nothing held (T0716)
-        expect(linesSince(T, markDebug, /\[notify-hold\]/), ctx).toEqual([])
+        // ⑤: nothing for the PTY, nothing held (T0716). T0997 / BUG-241: the test's own typing of the prompt
+        // (`[[T0727:…]] go`, after `markDebug`) logs T0964's draft diagnostics `[notify-hold] draft set …`;
+        // only that line is left out — every other `[notify-hold]` line (held / sent / skipped / dropped /
+        // cancelled …) still fails the trial.
+        expect(linesSince(T, markDebug, /\[notify-hold\]/).filter(l => !/\[notify-hold\] draft set /.test(l)), ctx).toEqual([])
         return
       }
       expect(linesSince(T, markDebug, /\[notify-hold\] held/).length, `${ctx}: held`).toBeGreaterThan(0)
