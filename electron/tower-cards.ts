@@ -8,6 +8,9 @@
  *                                              `ReportHookDeps.onStop` → `offerHookStop`)
  *   Claude Agent panel Tower (`panel`)       → the panel's turn result (`ClaudeAgentManager`
  *                                              `setTurnResultListener` → `offerPanelMessage`)
+ *   agy Tower (`osc`, PLAN-071 P4 / T0993)   → its OSC 7501 `state=done` `msg`, decoded by PtyManager
+ *                                              for a contract-2 agy Tower tab only, one per turn
+ *                                              (`PtyManagerDeps.onAgyTurnMessage` → `offerAgyTurnMessage`)
  *
  * Rules (🔴 all of them):
  * - Kept only for a tab whose state is `match` (`towerContractStatus`, src/lib/tower-contract.ts: a
@@ -83,6 +86,8 @@ export interface TowerCardStoreDeps {
   isAlive?(id: string): boolean
   /** `PtyManager.getClaudeSessionId` — the de-duplication key of a hook card (absent / null = none). */
   getSessionId?(id: string): string | null
+  /** T0993: `PtyManager.getAgySessionId` — the de-duplication key of an agy (`osc`) card (absent / null = none). */
+  getAgySessionId?(id: string): string | null
   /** Literal secrets masked besides the patterns (the server token). */
   knownSecrets?(): readonly string[]
   /** `tower-cards:changed` to the windows (Electron) / the connected clients (headless). */
@@ -153,6 +158,17 @@ export class TowerCardStore {
       return 'empty'
     }
     return this.add(id, 'hook', report.message.text, report.message.truncated === true, this.deps.getSessionId?.(id) ?? null)
+  }
+
+  /**
+   * PLAN-071 P4 / T0993 (U-87: A): the turn's last assistant message of agy Tower tab `id` (its OSC `done`
+   * `msg`, decoded; PtyManager offers it for a contract-2 agy Tower tab only and once per turn). Checked again
+   * here; any other tab's is dropped without a log line (🔴 its `msg` is not even read upstream). Masked, cut
+   * and de-duplicated like a hook card (key: the agy session id when the plugin reported one).
+   */
+  offerAgyTurnMessage(id: string, text: string): TowerCardOfferResult {
+    if (!this.isContractTower(id)) return 'not-tower'
+    return this.add(id, 'osc', text, false, this.deps.getAgySessionId?.(id) ?? null)
   }
 
   /** The turn result of Claude Agent panel `id` (its session id is the tab id). Kept only for a panel Tower. */

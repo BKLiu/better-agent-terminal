@@ -32,6 +32,12 @@
  * any other kind (`auth` seen) or none → `input`. codex / claude stay `input` whatever their kind (the
  * kind is read for agy alone; `title` / `msg` are still never decoded, kept or logged).
  *
+ * PLAN-071 P4 / T0993 (H-4 (c)(e), U-87: A): the scan can also report each `app=antigravity` record
+ * (`ProgramStatusScanOptions.onAgy`: the menu record, the `agent-menu: ok` line) and, only when the caller
+ * asks for it (`agyDoneMessages`: PtyManager does for a contract-2 agy Tower tab alone), the raw `msg` of its
+ * `state=done` — the turn's last assistant message in base64, decoded by src/lib/agy-turn-message.ts. 🔴 No
+ * other record's `msg` (codex, claude, agy `blocked`, a non-Tower agy tab) is ever read, kept or logged.
+ *
  * Read-only: the output itself is never changed (xterm drops the unknown OSC).
  * Shared by main / headless (electron/pty-manager.ts `enqueuePtyOutput`, the Terminal Server replay).
  * 🔴 No `electron` / DOM import.
@@ -167,8 +173,45 @@ export interface ProgramStatusScan {
   tail: string
 }
 
+/**
+ * T0993: an `app=antigravity` record the scan found — `index` into `ProgramStatusScan.events`, and the raw
+ * (base64, undecoded) `msg` of a `state=done` when the caller asked for it.
+ */
+export interface AgyOscRecord {
+  index: number
+  doneMessage?: string
+}
+
+/** T0993: what `scanProgramStatus` also reports (absent = exactly as before). */
+export interface ProgramStatusScanOptions {
+  /** Called for each `app=antigravity` record, in order, after its event was added. */
+  onAgy?(record: AgyOscRecord): void
+  /** 🔴 Only for a contract-2 agy Tower tab: hand `state=done`'s `msg` to `onAgy` (else it is never read). */
+  agyDoneMessages?: boolean
+}
+
+/**
+ * T0993: whether `payload` is an agy record, and (`wantMessage`) the raw `msg` of its `state=done`. Reads
+ * `app`, `state` and — only then — `msg`; nothing else.
+ */
+function agyOscRecordOf(payload: string, wantMessage: boolean): { doneMessage?: string } | null {
+  let app: string | null = null
+  let state: string | null = null
+  let msg: string | null = null
+  for (const part of payload.split(/[:;]/)) {
+    const eq = part.indexOf('=')
+    if (eq < 0) continue
+    const key = part.slice(0, eq).trim()
+    if (key === 'app' && app === null) app = part.slice(eq + 1).trim()
+    else if (key === 'state' && state === null) state = part.slice(eq + 1).trim()
+    else if (key === 'msg' && msg === null && wantMessage) msg = part.slice(eq + 1).trim()
+  }
+  if (app !== ANTIGRAVITY_OSC_APP) return null
+  return wantMessage && state === 'done' && msg ? { doneMessage: msg } : {}
+}
+
 /** T0988: the records in `text` with their `blocked` reason — the scan behind `scanCodexStates`. */
-export function scanProgramStatus(text: string): ProgramStatusScan {
+export function scanProgramStatus(text: string, options?: ProgramStatusScanOptions): ProgramStatusScan {
   const events: ProgramStatusEvent[] = []
   let probes = 0
   let i = 0
@@ -184,7 +227,12 @@ export function scanProgramStatus(text: string): ProgramStatusScan {
     if (found.payload === PROBE_PAYLOAD) probes++
     else {
       const event = parseProgramStatusPayload(found.payload)
-      if (event) events.push(event)
+      if (event) {
+        events.push(event)
+        // T0993: an agy record (and, when asked for, its `done` message) — after its event
+        const agy = options?.onAgy ? agyOscRecordOf(found.payload, options.agyDoneMessages === true) : null
+        if (agy) options!.onAgy!({ index: events.length - 1, ...agy })
+      }
     }
     i = found.end
   }
@@ -200,6 +248,13 @@ export function scanProgramStatus(text: string): ProgramStatusScan {
 export function lastCodexState(text: string): CodexTerminalState | null {
   const { states } = scanCodexStates(text)
   return states.length > 0 ? states[states.length - 1] : null
+}
+
+/** T0993: whether `text` holds an `app=antigravity` record (the replay after BAT reopened: `agent-menu`). */
+export function hasAgyProgramStatus(text: string): boolean {
+  let found = false
+  scanProgramStatus(text, { onAgy: () => { found = true } })
+  return found
 }
 
 /** T0988: the last record in `text` (with its `blocked` reason), or null — the replay's `lastCodexState`. */
@@ -223,11 +278,11 @@ export class CodexStateScanner {
    * T0811: the states and the probes completed by `chunk` of PTY `id`. A probe split across chunks
    * is counted once, by the chunk that ends it.
    */
-  scan(id: string, chunk: string): { states: CodexTerminalState[]; events: ProgramStatusEvent[]; probes: number } {
+  scan(id: string, chunk: string, options?: ProgramStatusScanOptions): { states: CodexTerminalState[]; events: ProgramStatusEvent[]; probes: number } {
     const tail = this.tails.get(id)
     const text = tail ? tail + chunk : chunk
     if (!tail && !text.includes('\x1b')) return { states: [], events: [], probes: 0 }
-    const scan = scanProgramStatus(text)
+    const scan = scanProgramStatus(text, options) // T0993: + `options` (agy records)
     if (scan.tail) this.tails.set(id, scan.tail)
     else if (tail !== undefined) this.tails.delete(id)
     // T0988: + `events` (each record with its `blocked` reason; `events[i].state === states[i]`)

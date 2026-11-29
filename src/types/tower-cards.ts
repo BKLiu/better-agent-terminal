@@ -9,8 +9,11 @@
  * neither read nor change the cards.
  */
 
-/** Where a card came from: a claude-cli Tower's `Stop` hook, or a Claude Agent panel Tower's turn result. */
-export type TowerCardSource = 'hook' | 'panel'
+/**
+ * Where a card came from: a claude-cli Tower's `Stop` hook, a Claude Agent panel Tower's turn result, or
+ * (PLAN-071 P4 / T0993, U-87) an agy Tower's OSC 7501 `state=done` `msg` (`osc`).
+ */
+export type TowerCardSource = 'hook' | 'panel' | 'osc'
 
 export interface TowerCard {
   /** Unique on the host while it runs (`tc-<boot>-<n>`). */

@@ -17,7 +17,9 @@ import type { CtMode } from './ct-mode'
 import type { TowerDeclaration } from './terminal-role'
 import type { CtWorktreeRecord } from './ct-worktree'
 import { LaunchSuspectWatcher, TerminalBlockedTracker, type BlockedDetection, type BlockedState, type HookOrigin, type HookReportEvent, type HookReportResult } from './terminal-blocked-state'
-import { agyOscEnv, CodexStateScanner, lastProgramStatus, PROGRAM_STATUS_PROBE_REPLY } from '../src/lib/codex-terminal-state'
+import { agyOscEnv, CodexStateScanner, hasAgyProgramStatus, lastProgramStatus, PROGRAM_STATUS_PROBE_REPLY, type AgyOscRecord } from '../src/lib/codex-terminal-state'
+import { AgyTurnMessageGate, decodeAgyTurnMessage } from '../src/lib/agy-turn-message'
+import { towerContractStatus } from '../src/lib/tower-contract'
 import { agentKindOfPreset, type AgentKind } from '../src/lib/agent-kind'
 import { launchCommandEndsWithPrompt } from '../src/lib/launch-command'
 import { TOWER_LAUNCH_PROMPT } from '../src/lib/tower-launch-prompt'
@@ -374,6 +376,13 @@ export interface PtyManagerDeps {
    * per `create` of such a tab. Undefined = never (the tab stays `none` until a sequence is seen).
    */
   agyWritesOsc?: (baseCommand: string) => Promise<boolean>
+  /**
+   * PLAN-071 P4 / T0993 (U-87: A): the turn's last assistant message of a contract-2 agy Tower tab — its OSC
+   * `state=done` `msg`, decoded (src/lib/agy-turn-message.ts), one per turn — for the Tower turn cards
+   * (`TowerCardStore.offerAgyTurnMessage`). 🔴 Never called for any other tab (their `msg` is never read).
+   * A throwing listener is logged and ignored. Undefined = the `msg` is never read.
+   */
+  onAgyTurnMessage?: (id: string, text: string) => void
 }
 
 /** T0404: `pty:create` refused because the manager already runs `maxInstances` PTYs. */
@@ -502,6 +511,8 @@ export class PtyManager implements CloseWorkerPtyManager {
   private launchSuspect = new LaunchSuspectWatcher(logger)
   // T0621: codex's OSC 7501 in the live output (read only) → `blockedTracker.observeCodexState`
   private codexStates = new CodexStateScanner()
+  /** T0993 (U-87): one turn card per agy turn of a contract-2 agy Tower tab (a hash per tab, never the text). */
+  private readonly agyTurnMessages = new AgyTurnMessageGate()
   // PLAN-068 W9 / T0910: `--set-role --bat-contract` waiting for a PTY's first hook report, and the
   // `hooksStatus` last sent per declared-contract Tower (`terminal:hooks-status` on a change only)
   private hookReportWaiters: Map<string, Set<() => void>> = new Map()
@@ -894,6 +905,8 @@ export class PtyManager implements CloseWorkerPtyManager {
         logger.log(`[PtyManager] replay: PTY ${id} last codex state=${codexState.state}${codexState.blockedReason && codexState.blockedReason !== 'input' ? ` reason=${codexState.blockedReason}` : ''}`)
         this.blockedTracker.observeCodexState(id, codexState.state, codexState.blockedReason)
       }
+      // T0993 (H-4 (e)): an agy tab's records before BAT reopened count for `agent-menu` (no turn card)
+      if (this.instances.has(id) && this.isAgyTerminal(id) && hasAgyProgramStatus(data)) this.blockedTracker.noteAgyOsc(id)
     }
   }
 
@@ -1018,6 +1031,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     this.blockedTracker.clearStarted(id) // T0600
     this.launchSuspect.clear(id)
     this.codexStates.clear(id) // T0621
+    this.agyTurnMessages.clear(id) // T0993
     // T0910: the hook reports are gone with the process (a ⏻ restart's Tower sends its new status)
     this.wakeHookReportWaiters(id)
     this.refreshHooksStatus(id)
@@ -1043,10 +1057,18 @@ export class PtyManager implements CloseWorkerPtyManager {
     this.launchSuspect.output(id, data) // T0600 option B
     // T0621: read only — the data goes to the renderer unchanged. T0811: + claude's, and its probe
     // T0988: + agy's (`app=antigravity`), whose `blocked` carries a reason
-    const scan = this.codexStates.scan(id, data)
-    for (const event of scan.events) {
+    // T0993: an agy tab's records (the `agent-menu` line, the turn card); 🔴 the `done` message is read
+    // only for a contract-2 agy Tower tab (`agyTowerTurnCards`), never for any other tab
+    const agyTab = this.isAgyTerminal(id)
+    const agyRecords: AgyOscRecord[] = []
+    const scan = this.codexStates.scan(id, data, agyTab
+      ? { onAgy: record => { agyRecords.push(record) }, agyDoneMessages: this.agyTowerTurnCards(id) }
+      : undefined)
+    let nextAgy = 0
+    scan.events.forEach((event, index) => {
       if (this.instances.has(id)) this.blockedTracker.observeCodexState(id, event.state, event.blockedReason)
-    }
+      for (; nextAgy < agyRecords.length && agyRecords[nextAgy].index === index; nextAgy++) this.handleAgyRecord(id, event.state, agyRecords[nextAgy])
+    })
     if (scan.probes > 0) this.replyToProgramStatusProbes(id, scan.probes)
     if (this.deps.onPtyOutput) {
       try {
@@ -1636,6 +1658,44 @@ export class PtyManager implements CloseWorkerPtyManager {
       this.blockedTracker.setDetection(id, 'osc')
       logger.log(`[agent-start] terminal=${id} blockedDetection=osc (agy >= 1.4.0)`)
     }, e => logger.warn(`[PtyManager] agy version check failed id=${id}:`, e))
+  }
+
+  // ── PLAN-071 P4 / T0993: agy as a CT Tower (H-4 (c)(e), U-87) ──
+
+  /**
+   * T0993 (U-87: A): whether running PTY `id`'s OSC `done` message makes a Tower turn card — an agy tab (agent
+   * kind `antigravity`) whose Tower state is `match` (declared with `--bat-contract 2`), with a listener.
+   */
+  private agyTowerTurnCards(id: string): boolean {
+    return !!this.deps.onAgyTurnMessage && this.instances.has(id) && this.isAgyTerminal(id)
+      && towerContractStatus(this.getTerminalRole(id), this.getTowerContract(id)) === 'match'
+  }
+
+  /** T0993: one `app=antigravity` record of running PTY `id` (its event's `state`), in output order. */
+  private handleAgyRecord(id: string, state: string, record: AgyOscRecord): void {
+    if (!this.instances.has(id)) return
+    this.blockedTracker.noteAgyOsc(id)
+    this.agyTurnMessages.noteState(id, state)
+    if (record.doneMessage === undefined || !this.agyTowerTurnCards(id)) return
+    const text = decodeAgyTurnMessage(record.doneMessage)
+    if (text === null) {
+      logger.log(`[agy-turn] terminal=${id} done message not decoded (length=${record.doneMessage.length})`)
+      return
+    }
+    if (!this.agyTurnMessages.accept(id, text)) return // sent again (T0985 T5): one card per turn
+    try {
+      this.deps.onAgyTurnMessage?.(id, text)
+    } catch (e) {
+      logger.warn(`[PtyManager] onAgyTurnMessage listener failed id=${id}:`, e)
+    }
+  }
+
+  /**
+   * T0993 (H-4 (e)): the `  agent-menu: ok` line of `--set-role … --bat-contract` — running PTY `id` is an agy
+   * tab (agent kind `antigravity`) that wrote an `app=antigravity` OSC 7501 record. claude / codex: never.
+   */
+  agentMenuReady(id: string): boolean {
+    return this.instances.has(id) && this.isAgyTerminal(id) && this.blockedTracker.hasAgyOsc(id)
   }
 
   /** T0988: PTY `id` runs the Antigravity CLI preset (`antigravity-cli`). */
@@ -2504,6 +2564,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       // T0590: the rebuilt shells run no claude yet (T0600: nor `agentStarted`; T0621: nor codex)
       this.blockedTracker.clearAll('Terminal Server recovery')
       this.codexStates.dispose()
+      this.agyTurnMessages.dispose() // T0993
       // T0910: no hook report survives; a declared Tower's status changes (and nobody waits on a dead one)
       for (const id of [...this.instances.keys()]) {
         this.wakeHookReportWaiters(id)
@@ -2675,6 +2736,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       this.blockedTracker.dispose()
       this.launchSuspect.dispose()
       this.codexStates.dispose()
+      this.agyTurnMessages.dispose() // T0993
       return
     }
     for (const [id] of this.instances) {

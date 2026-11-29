@@ -25,7 +25,7 @@ import { registerTabResumeHandler, type ResumeInterruptedAgentResult } from '../
 import { codexResumeCommand } from '../lib/codex-resume-args'
 import { withBatMcpLaunchArgs } from '../lib/bat-mcp-launch'
 import { claudeSessionName } from '../lib/claude-session-name'
-import { towerLaunchCommandPrefix, towerLaunchPrompt } from '../lib/tower-launch-prompt'
+import { agyTowerLaunchCommand, towerLaunchCommandPrefix, towerLaunchPrompt } from '../lib/tower-launch-prompt'
 import { towerTerminalTitle } from '../lib/tower-terminal-title'
 import { getShellFromSettings, rememberTerminalShell } from '../lib/terminal-drop'
 import { retryOnceWhenRemoteConnected } from '../lib/remote-not-connected'
@@ -176,6 +176,21 @@ function mergeEnvVars(global: EnvVariable[] = [], workspace: EnvVariable[] = [])
     }
   }
   return result
+}
+
+/**
+ * PLAN-071 P4 / T0993 (D558): an Antigravity CLI tab opened as Tower (`launchRole: 'tower'`) starts a new agy
+ * session with `-i "/control-tower"` after the custom args (+ the Git Bash prefix): `towerLaunchPrompt` /
+ * `agyTowerLaunchCommand` decide, this only reads the tab. Called only where a new PTY gets the launch command
+ * (new tab, ⏻ restart, a restored tab whose PTY is gone); any other preset / tab → `command` unchanged.
+ */
+function withAgyTowerLaunchPrompt(terminalId: string, preset: string | undefined, command: string, customArgs: string | undefined, shell: string | undefined): string {
+  if (preset !== 'antigravity-cli') return command
+  const launchRole = workspaceStore.getState().terminals.find(t => t.id === terminalId)?.launchRole
+  if (launchRole !== 'tower') return command
+  const decision = towerLaunchPrompt({ launchRole, resume: false, customArgs, shellFamily: detectShellFamily(shell ?? ''), agent: 'antigravity' })
+  window.electronAPI?.debug?.log(`[T0993] agy tower tab terminal=${terminalId}: launch prompt ${decision.arg ? 'added' : 'skipped'} (${decision.reason})`)
+  return agyTowerLaunchCommand(command, decision, shell)
 }
 
 // Track which workspaces have been initialized (outside component to persist across renders)
@@ -538,12 +553,12 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
             ).then((cmd: string | null) => {
               if (cmd) {
                 noticeCodexDaemonRef.current(cmd)
-                sendLaunchCommand(terminal.id, appendArgs(cmd) + '\r')
+                sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, agentPreset, appendArgs(cmd), extraArgs, shell) + '\r')
               } else if (settings.agentAutoCommand) {
                 const preset = getAgentPreset(agentPreset)
                 if (preset?.command) {
                   const cmd = preset.command
-                  sendLaunchCommand(terminal.id, appendArgs(cmd) + '\r')
+                  sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, agentPreset, appendArgs(cmd), extraArgs, shell) + '\r')
                 } else releaseLaunchHold(terminal.id)
               } else releaseLaunchHold(terminal.id)
             }).catch(() => {
@@ -551,7 +566,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
                 const preset = getAgentPreset(agentPreset)
                 if (preset?.command) {
                   const cmd = preset.command
-                  sendLaunchCommand(terminal.id, appendArgs(cmd) + '\r')
+                  sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, agentPreset, appendArgs(cmd), extraArgs, shell) + '\r')
                   return
                 }
               }
@@ -947,13 +962,22 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     return () => window.removeEventListener(CLAUDE_OPEN_LOGIN_TERMINAL_EVENT, handleOpenLoginTerminal)
   }, [workspace.id, workspace.folderPath, workspace.envVars])
 
-  /** Unified handler — routes through the agent registry to add any agent type */
-  const handleAddAgent = useCallback(async (definitionId: string) => {
+  /**
+   * Unified handler — routes through the agent registry to add any agent type.
+   * PLAN-071 P4 / T0993: `options.launchRole: 'tower'` ("Open Antigravity as Tower", `antigravity-cli` only)
+   * records the tab's role (persisted, ⏻ / restore keep it) and gives it the Tower title; its launch command
+   * gets `-i "/control-tower"` (`withAgyTowerLaunchPrompt`). No `--set-role` (CT declares it), no `--name`.
+   */
+  const handleAddAgent = useCallback(async (definitionId: string, options?: { launchRole?: 'tower' }) => {
     const preset = definitionId as AgentPresetId
-    const terminal = workspaceStore.addTerminal(workspace.id, preset)
+    const asTower = options?.launchRole === 'tower' && definitionId === 'antigravity-cli'
+    const terminal = workspaceStore.addTerminal(workspace.id, preset, asTower ? { launchRole: 'tower' } : undefined)
 
-    // Update title from registry definition if not set by preset
-    if (terminal.title === 'New Terminal') {
+    // T0562 / T0993: a BAT title (the one `--set-role tower` would give), so the user's rename still wins
+    if (asTower) {
+      workspaceStore.setAutoTitle(terminal.id, towerTerminalTitle({ agentPreset: preset }))
+    } else if (terminal.title === 'New Terminal') {
+      // Update title from registry definition if not set by preset
       const def = agentDefinitions.find(d => d.id === definitionId)
       if (def) {
         workspaceStore.setAutoTitle(terminal.id, def.name)
@@ -996,7 +1020,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
         .then(cmd => cmd ? withBatMcpLaunchArgs(cmd, definitionId, shell, addExtraArgs, terminal.id) : cmd) // T0584 / T0590
       if (launchCmd) {
         noticeCodexDaemonRef.current(launchCmd)
-        sendLaunchCommand(terminal.id, addAppendArgs(launchCmd) + '\r')
+        sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, preset, addAppendArgs(launchCmd), addExtraArgs, shell) + '\r')
         return
       }
     } catch { /* fallback below */ }
@@ -1006,12 +1030,17 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
       const agentPreset = getAgentPreset(definitionId)
       if (agentPreset?.command) {
         const cmd = agentPreset.command
-        sendLaunchCommand(terminal.id, addAppendArgs(cmd) + '\r')
+        sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, preset, addAppendArgs(cmd), addExtraArgs, shell) + '\r')
         return
       }
     }
     releaseLaunchHold(terminal.id) // T0951: no command after all — the held input as it is
   }, [workspace.id, workspace.folderPath, workspace.envVars, startClaudeCliPty, agentDefinitions])
+
+  // PLAN-071 P4 / T0993 (D558): "Open Antigravity as Tower" — always an antigravity-cli tab (`launchRole: 'tower'`)
+  const handleAddAgyCliAsTower = useCallback(() => {
+    void handleAddAgent('antigravity-cli', { launchRole: 'tower' })
+  }, [handleAddAgent])
 
   const isDebugMode = window.electronAPI?.debug?.isDebugMode
 
@@ -1122,7 +1151,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
               .then(cmd => cmd ? withBatMcpLaunchArgs(cmd, terminal.agentPreset, shell, restartExtraArgs, id) : cmd) // T0584 / T0590
             if (launchCmd) {
               noticeCodexDaemonRef.current(launchCmd)
-              sendLaunchCommand(id, restartAppendArgs(launchCmd) + '\r')
+              sendLaunchCommand(id, withAgyTowerLaunchPrompt(id, terminal.agentPreset, restartAppendArgs(launchCmd), restartExtraArgs, shell) + '\r')
               return
             }
           } catch { /* ignore */ }
@@ -1538,6 +1567,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
         onAddClaudeCli={handleAddClaudeCli}
         onAddClaudeCliWorktree={isDebugMode && isGitRepo ? handleAddClaudeCliWorktree : undefined}
         onAddClaudeCliAsTower={handleAddClaudeCliAsTower}
+        onAddAgyCliAsTower={handleAddAgyCliAsTower}
         onReorder={handleReorderTerminals}
         showAddButton={true}
         height={thumbnailSettings.height}

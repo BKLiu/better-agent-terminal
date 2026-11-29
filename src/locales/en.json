@@ -473,6 +473,8 @@
     "terminalLabel": "Terminal",
     "openClaudeAsTower": "Open Claude as Tower",
     "openClaudeAsTowerHint": "A Claude CLI tab whose session is named \"<workspace> · Tower\" (shown by ListAgents) that starts claude with /control-tower. Resuming an interrupted session does not add it. The Tower role is still declared by Control Tower when it starts.",
+    "openAgyAsTower": "Open Antigravity as Tower",
+    "openAgyAsTowerHint": "An Antigravity CLI tab that starts agy with -i \"/control-tower\". Resuming a conversation does not add it. The Tower role is still declared by Control Tower when it starts.",
     "addMenuRecommended": "recommended",
     "expandThumbnails": "Expand Thumbnails",
     "collapsePanel": "Collapse Panel",

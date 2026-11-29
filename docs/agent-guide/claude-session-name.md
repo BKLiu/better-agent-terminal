@@ -140,6 +140,12 @@
   - 使用者手動改分頁名稱不影響 session 名稱（名稱看 `launchRole`，不看標題）。
 - 驗證清單：`src/stores/__tests__/workspace-store.launchRole.test.ts`、`src/lib/__tests__/tower-launch-prompt.test.ts`（T0944：帶 / 不帶的情況、三種 shell 的引號、命令組裝與接線 source guard；T0946：Git Bash 的前置變數、其他 shell 逐字不變）、`src/utils/__tests__/shell-quote-msys.test.ts`（T0946：判斷、前置變數形狀；Windows 有 Git Bash 時以真的 Git Bash 執行 node 印 argv，比對加 / 不加前置變數的結果）、`src/components/__tests__/open-claude-as-tower-menu.test.tsx`、`electron/__tests__/claude-session-name-launch.test.ts`（tower 分支 guard）；e2e `e2e/t0644-open-claude-as-tower.spec.ts`（新入口 / 既有入口 / ⏻ 重啟 / reload；截圖存 `e2e-results/t0644/`）。
 
+## 以塔台開啟 Antigravity（PLAN-071 P4 / T0993，D558）
+
+- 入口：「+」選單「以塔台開啟 Claude」之後的第三項「以塔台開啟 Antigravity」（en `Open Antigravity as Tower`、zh-CN `以塔台打开 Antigravity`；`terminal.openAgyAsTower` / `openAgyAsTowerHint`），🔴 不帶「推薦」（「推薦」仍只給 Claude 塔台）。registry 列出 Antigravity CLI 且不可用時以同一原因停用（同 Claude 塔台規則）；registry 與舊選單兩條分支順序相同。`ThumbnailBar` `onAddAgyCliAsTower` → `WorkspaceView.handleAddAgent('antigravity-cli', { launchRole: 'tower' })`。
+- 行為：`antigravity-cli` 分頁、`launchRole: 'tower'`（持久化，⏻ / 還原沿用）、標題 `Antigravity CLI · Tower`（`setAutoTitle`）；新 session 的啟動命令最後加 `-i /control-tower`（agy 不收位置參數；自訂參數之後、`quoteArgForShell`；Git Bash 前綴同 T0946）。不帶：PTY 仍在跑、resume、自訂參數含 `--conversation` / `-r` / `--resume` / `-c` / `--continue`。🔴 不做 `--set-role`、不注入 `--name`（agy 沒有這個旗標）。
+- 唯一實作 `towerLaunchPrompt({ agent: 'antigravity' })` / `agyTowerLaunchCommand`（`src/lib/tower-launch-prompt.ts`）；claude 分支逐字不變。細節見 [antigravity-cli.md](antigravity-cli.md)「P4」。
+
 ## 列出所有塔台：`terminal:list { scope: 'towers' }`（T0643，PLAN-050 C，契約 C-6）
 
 用途：從一般分頁開的塔台在 ListAgents 上是 `<ws> · <短 ID>`，看不出角色（R2 (a)）；CT 問 BAT「這台機器上有哪些塔台、各自的 session 名稱」，再到 ListAgents 對名稱。D167：使用者同意放寬 D149，讓已宣告的塔台列出同一 BAT 內所有工作區的塔台分頁，只有識別用的 metadata。

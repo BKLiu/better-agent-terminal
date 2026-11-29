@@ -15,7 +15,8 @@
  *   - H-3: hooksStatus `none (agy-plugin-missing)` → `ok (plugin, set 1)`; outdated; the `hooks:` line
  *   - claude-sessions.json: `kind: 'antigravity'` entries; an old file reads as before; restore
  *   - interrupted agy tabs: snapshot keeps the agy id apart, resume `--conversation=<id>` / `-c`
- *   - notify hold: no menu Esc for an OSC `question` (P2; held until the menu closes)
+ *   - notify hold: an OSC `question` of a contract-2 agy Tower — P2 sent no menu Esc (held until the menu
+ *     closed); P4 / T0993 (H-4 (c)(d)) changed that: one Esc, then the answer (more in agy-tower-p4.test.ts)
  */
 import * as fs from 'fs'
 import { createRequire } from 'module'
@@ -470,7 +471,8 @@ describe('interrupted agy tabs: resume', () => {
   })
 })
 
-describe('notify hold: no menu Esc for agy\'s OSC question (P2)', () => {
+// T0993 (H-4 (c)(d)): the requirement changed — was "no Esc, held until the menu closes" (P2)
+describe('notify hold: agy\'s OSC question gets one menu Esc (P4 / T0993; P2 sent none)', () => {
   class FakeManager implements NotifyHoldPtyManager {
     blocked = new Map<string, BlockedState>()
     writes: string[] = []
@@ -488,20 +490,23 @@ describe('notify hold: no menu Esc for agy\'s OSC question (P2)', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
 
-  it('a contract-2 agy Tower in an OSC question: the answer is held, no Esc; sent once the menu closed', async () => {
+  it('a contract-2 agy Tower in an OSC question: one Esc (P4), the answer once agy\'s OSC moved on', async () => {
     const pm = new FakeManager()
     const controller = new NotifyHoldController({ getPtyManager: () => pm, emitKeypress: () => true, logger: { log: () => {} }, now: () => Date.now() })
     pm.blocked.set('tower', { reason: 'question', since: Date.now(), source: 'osc' })
     controller.onBlockedChange('tower')
+    expect(controller.menuEscPreview('tower', { ids: ['U-1'], openedAt: null } as never)).toMatchObject({ via: 'question' })
     expect(controller.enqueueAnswer('tower', 'U-1：A')).toMatchObject({ ok: true, held: true })
     await vi.advanceTimersByTimeAsync(30_000)
-    expect(pm.writes).toEqual([])
-    expect(controller.menuEscPreview('tower', { ids: ['U-1'], openedAt: null } as never)).toMatchObject({ via: null, ids: [] })
+    expect(pm.writes).toEqual(['\x1b'])
+    controller.onPtyOutput('tower', 'repaint') // output after the Esc's 3 s window: nothing new
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(pm.writes).toEqual(['\x1b']) // still `question` until agy's OSC `working`
     pm.blocked.delete('tower')
     controller.onBlockedChange('tower')
     await vi.advanceTimersByTimeAsync(10_000)
     expect(pm.writes).toContain('U-1：A')
-    expect(pm.writes).not.toContain('\x1b')
+    expect(pm.writes.filter(w => w === '\x1b')).toHaveLength(1)
     controller.dispose()
   })
 })

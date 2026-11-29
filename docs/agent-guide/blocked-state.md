@@ -107,7 +107,7 @@
   - **解析**（唯一實作 `src/lib/codex-terminal-state.ts`，codex 規則不變）：
     - 白名單 `PROGRAM_STATUS_APPS` = `codex` / `claude-code`，其他 `app=` 整個序列丟掉；沒有 `app` 照舊接受（codex 與 claude 的 `state=clear` 都不帶）。
     - 🔴 帶 `id=` 的紀錄（claude 背景子代理的子紀錄 `state=working|blocked:app=claude-code:id=…`、結束時 `state=clear:id=…`，不帶 app）**一律不影響分頁狀態**；沒有 `id` 的 `state=clear` 才是分頁 clear。
-    - 🔴 只讀 `state`（接受與否另看 `app` / `id`）；`kind`、`progress`、`title`、`msg` 不解碼、不存、不記日誌（內容是指令與提問文字）。未知的 key 與 `state` 值忽略。
+    - 🔴 只讀 `state`（接受與否另看 `app` / `id`）；`kind`、`progress`、`title`、`msg` 不解碼、不存、不記日誌（內容是指令與提問文字）。未知的 key 與 `state` 值忽略。例外（都只限 `app=antigravity`，見 [antigravity-cli.md](antigravity-cli.md)）：T0988 讀 agy `blocked` 的 `kind`；**T0993（U-87：A）除了契約 2 agy 塔台分頁的 `state=done` `msg`**（解碼成回合訊息卡；scanner 只在 PtyManager 對這種分頁要求時才讀，其他分頁照舊不讀不存不記），以及 agy 的 `kind=question` 開選單紀錄（H-4 (c)）。
     - 長度上限 4096（claude 的 `blocked` 帶 `msg` 實測 130 字元、理論上限約 2.8k；舊上限 128 會整個丟掉最重要的 `blocked`）。
   - **轉換**：與 codex 同一個 `observeCodexState`、同一張表：第一個序列把 `none` 改成 `osc`（已是 `hook` → 忽略）、`agentStarted: true`；`blocked`（任何 `kind`，含 `auth` 與不帶 kind）→ `blocked` / `input`；`working` / `idle` / `done` / `error` / `clear` → 清除；回合 `working` 開始、`idle` / `done` / `error` / `clear` 結束。使用者輸入不清 `input`（claude 自己送轉換）。
   - **已知限制**：

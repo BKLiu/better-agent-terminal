@@ -368,6 +368,8 @@ export function createHeadlessPtyModule(opts: {
   keypressReceivers?: () => number
   /** T0788: the held-notification controller of this PtyManager. */
   onNotifyHold?: (controller: NotifyHoldController) => void
+  /** PLAN-071 P4 / T0993 (U-87): `PtyManagerDeps.onAgyTurnMessage` (a contract-2 agy Tower's turn message). */
+  onAgyTurnMessage?: (id: string, text: string) => void
 } = {}): HandlerModule {
   return (register, host) => {
     const capabilities = opts.helperCapabilities
@@ -421,6 +423,8 @@ export function createHeadlessPtyModule(opts: {
         notifyHold.onPtyOutput(id, data) // T0940: claude's single-key survey (read only)
       },
       onUserPromptSubmit: id => { notifyHold.onPromptSubmitted(id) }, // T0964 / BUG-235
+      // PLAN-071 P4 / T0993 (U-87): a contract-2 agy Tower's turn message → the query module's turn cards
+      ...(opts.onAgyTurnMessage ? { onAgyTurnMessage: opts.onAgyTurnMessage } : {}),
 
       onBlockedChange: id => {
         opts.onBlockedChange?.(id) // T0609
@@ -738,6 +742,7 @@ export function createHeadlessTerminalQueryModule(opts: {
       getTowerContract: id => opts.getPtyManager()?.getTowerContract(id),
       isAlive: id => opts.getPtyManager()?.isAlive(id) ?? false,
       getSessionId: id => opts.getPtyManager()?.getClaudeSessionId(id) ?? null,
+      getAgySessionId: id => opts.getPtyManager()?.getAgySessionId(id) ?? null, // T0993
       ...(opts.knownSecrets ? { knownSecrets: opts.knownSecrets } : {}),
       emit: (channel, payload) => host.emit(channel, payload),
       logger: defaultLogger,
@@ -1149,6 +1154,7 @@ export function createHeadlessHandlerModules(opts: {
       notifyHold = controller
       opts.pty?.onNotifyHold?.(controller)
     },
+    onAgyTurnMessage: (id, text) => { towerCards?.offerAgyTurnMessage(id, text) }, // T0993 (U-87)
   })
   return [
     ptyModule, // T0390

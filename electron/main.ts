@@ -1368,6 +1368,8 @@ function createElectronPtyDeps(): PtyManagerDeps {
       notifyHold?.onPtyOutput(id, data) // T0940: claude's single-key survey (read only)
     },
     onUserPromptSubmit: (id) => { notifyHold?.onPromptSubmitted(id) }, // T0964 / BUG-235: claude took the input box
+    // PLAN-071 P4 / T0993 (U-87): a contract-2 agy Tower's turn message (its OSC `done` msg) → a turn card
+    onAgyTurnMessage: (id, text) => { towerCards?.offerAgyTurnMessage(id, text) },
     // T0576: the T0108 replay list (or [] when the server died) settles the restored capabilities
     onSurvivingPtys: (ids) => {
       const alive = new Set(ids)
@@ -3148,6 +3150,7 @@ function registerProxiedHandlers() {
     getTowerContract: id => ptyManager?.getTowerContract(id),
     isAlive: id => ptyManager?.isAlive(id) ?? false,
     getSessionId: id => ptyManager?.getClaudeSessionId(id) ?? null,
+    getAgySessionId: id => ptyManager?.getAgySessionId(id) ?? null, // T0993
     knownSecrets: () => [remoteServer.currentToken],
     emit: terminalEmit,
     logger,

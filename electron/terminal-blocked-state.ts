@@ -162,6 +162,12 @@
  *     new turn when the previous one ended (`stop`), and every report marks the plugin present with its
  *     hook set (`getHookOriginInfo().agy` / `agySet`, the `hooks:` line). Same lifetime as `agentStarted`.
  *
+ * PLAN-071 P4 / T0993 (H-4 (c)(e)): an agy OSC `kind=question` (`observeCodexState(id, 'blocked',
+ * 'question')`) opens the menu record (`hasOpenQuestionMenu` / `questionMenuOpenedAt`, `openedAt` = receipt;
+ * the same record sent again keeps it) and the next other OSC state closes it — so T0965 / T0968's menu Esc
+ * (electron/notify-hold.ts, unchanged) applies to a contract-2 agy Tower. `noteAgyOsc` / `hasAgyOsc`: the PTY
+ * wrote an `app=antigravity` record (the `  agent-menu: ok` line). Same lifetime as `agentStarted`.
+ *
  * 🔴 No `electron` import here (PtyManager and headless use it).
  */
 import type { CodexTerminalState, ProgramStatusBlockedReason } from '../src/lib/codex-terminal-state'
@@ -505,6 +511,11 @@ export class TerminalBlockedTracker {
   private readonly agyHooks = new Map<string, { set?: number; sessionId?: string; turnOpen: boolean }>()
   /** T0988: running PTY id → the agy session id Electron restored for it (BAT reopened). */
   private readonly restoredAgySessions = new Map<string, string>()
+  /**
+   * T0993 (H-4 (e)): running PTY ids that wrote an `app=antigravity` OSC 7501 record (`noteAgyOsc`; the
+   * `  agent-menu: ok` line). Same lifetime as `agentStarted`.
+   */
+  private readonly agyOsc = new Set<string>()
 
   constructor(
     private readonly logger?: BlockedTrackerLogger,
@@ -940,6 +951,13 @@ export class TerminalBlockedTracker {
       const agy = this.agyHooks.get(id)
       if (agy) agy.turnOpen = false
     }
+    // T0993 (H-4 (c)): agy's `kind=question` (the only OSC `question`) opens the menu record — BAT's receipt
+    // time; the sequence sent again keeps it — and any other OSC state closes it
+    if (state === 'blocked' && blockedReason === 'question') {
+      if (!this.questionMenus.has(id)) this.questionMenus.set(id, { openedAt: this.now() })
+    } else if (this.questionMenus.delete(id)) {
+      this.logger?.log(`[blocked] terminal=${id} question menu closed (osc ${state})`)
+    }
     if (state !== 'blocked') return this.clear(id, `osc ${state}`) ? 'cleared' : 'unchanged'
     // T0988 (H-4 (a)): agy's kind gives `permission` / `question`; codex / claude always `input`
     const current = this.states.get(id)
@@ -952,6 +970,16 @@ export class TerminalBlockedTracker {
     this.logger?.log(`[blocked] terminal=${id} → blocked reason=${blockedReason} (osc)`)
     this.changed(id)
     return 'blocked'
+  }
+
+  /** T0993 (H-4 (e)): running PTY `id` wrote an `app=antigravity` OSC 7501 record (PtyManager, live or replay). */
+  noteAgyOsc(id: string): void {
+    this.agyOsc.add(id)
+  }
+
+  /** T0993: whether running PTY `id` wrote an `app=antigravity` record since it started. */
+  hasAgyOsc(id: string): boolean {
+    return this.agyOsc.has(id)
   }
 
   /**
@@ -1025,6 +1053,7 @@ export class TerminalBlockedTracker {
     this.questionMenus.clear() // T0965
     this.agyHooks.clear() // T0988
     this.restoredAgySessions.clear() // T0988
+    this.agyOsc.clear() // T0993
   }
 
   /** T0600: ms epoch of PTY `id`'s first `session-start`, or null. */
@@ -1061,6 +1090,7 @@ export class TerminalBlockedTracker {
     this.questionMenus.delete(id) // T0965
     this.agyHooks.delete(id) // T0988
     this.restoredAgySessions.delete(id) // T0988
+    this.agyOsc.delete(id) // T0993
     this.endTurn(id, 'the PTY ended') // T0694
   }
 
@@ -1189,6 +1219,7 @@ export class TerminalBlockedTracker {
     this.hookOrigins.clear() // T0905
     this.agyHooks.clear() // T0988
     this.restoredAgySessions.clear() // T0988
+    this.agyOsc.clear() // T0993
   }
 }
 
