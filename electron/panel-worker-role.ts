@@ -9,6 +9,12 @@
  *   - a saved panel Worker tab whose PTY is gone and is created again (BAT reopened, ⏻ after the shell ended;
  *     Q-3: A, D590): bound again when the tower it saved still runs, is still a declared tower and is in the same
  *     workspace; otherwise restricted. 🔴 Never a tower capability.
+ *   - BUG-246 / T1010 (U-107: A, D593): a saved helper-dispatched Worker tab (`--notify-id` dispatch; the T0537
+ *     ownership `towerTerminalId` + `workorder` saved with the tab) whose PTY is created again — the same rule
+ *     (`pty:create`'s `helperWorker`). A PTY that still runs keeps its env (`pty:restart`, T0576), and the
+ *     Terminal Server recovery rebuilds with the env it had (T0704): neither comes here.
+ *   - D594: the decision is made when the PTY is created — after a Recovery hold (T0578 / T1006) is released,
+ *     not when the request arrives.
  *
  * 🔴 Only main decides: the dispatch IPC refuses a helper; `pty:create`'s `panelWorker` comes from BAT's own saved
  * tab (a window — `pty:create` is not a helper channel), and it can only bind to a running declared tower or
@@ -77,9 +83,48 @@ export function describePanelWorkerRole(role: PanelWorkerRole): string {
 /**
  * `pty:create`'s `panelWorker` field (a saved panel Worker tab, src/lib/panel-worker.ts): `{ towerTerminalId? }`.
  * Anything else → null (not a panel Worker tab: the create is unchanged).
+ * BUG-246 / T1010: also `helperWorker` (a saved helper-dispatched Worker tab), same shape.
  */
 export function parsePanelWorkerField(raw: unknown): { towerTerminalId?: string } | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const tower = (raw as { towerTerminalId?: unknown }).towerTerminalId
   return typeof tower === 'string' && tower ? { towerTerminalId: tower } : {}
+}
+
+/** Which saved Worker tab a `pty:create` is (the log tag only; both kinds follow the same rule). */
+export type SavedWorkerKind = 'panel' | 'helper'
+
+/**
+ * BUG-246 / T1010: the saved-Worker part of a `pty:create` payload, taken out of it. `panelWorker` (T1007) and
+ * `helperWorker` (T1010, the T0537 ownership of a helper-dispatched Worker tab) are the same request — "this saved
+ * Worker tab, bound to that tower when it was saved"; `panelWorker` wins when both are sent. `helperRole` is never
+ * taken from a payload. `options` is the payload without the three keys (a copy only when one was there).
+ */
+export function takeSavedWorkerFields<T extends object>(payload: T): {
+  options: Omit<T, 'panelWorker' | 'helperWorker' | 'helperRole'>
+  saved: { kind: SavedWorkerKind; towerTerminalId?: string } | null
+} {
+  if (!('panelWorker' in payload) && !('helperWorker' in payload) && !('helperRole' in payload)) {
+    return { options: payload, saved: null }
+  }
+  const { panelWorker, helperWorker, helperRole: _role, ...options } = payload as T & { panelWorker?: unknown; helperWorker?: unknown; helperRole?: unknown }
+  const panel = parsePanelWorkerField(panelWorker)
+  if (panel) return { options, saved: { kind: 'panel', ...panel } }
+  const helper = parsePanelWorkerField(helperWorker)
+  return { options, saved: helper ? { kind: 'helper', ...helper } : null }
+}
+
+/**
+ * BUG-246 / T1010 (D594): the env / PtyManager field of a saved Worker tab's new PTY — `decideRebuiltPanelWorkerRole`
+ * then `applyPanelWorkerRole`. 🔴 Called when the PTY is about to be created (after a Recovery hold is released),
+ * so the towers it reads are the ones running then (after View → Reload → "fresh start" the old declarations are gone).
+ */
+export function rebuiltWorkerCreateOptions<T extends { id: string; workspaceId?: string; customEnv?: Record<string, string> }>(
+  ctx: PanelWorkerRoleContext,
+  options: T,
+  saved: { towerTerminalId?: string },
+): { options: T & { helperRole?: 'restricted' }; role: PanelWorkerRole } {
+  const role = decideRebuiltPanelWorkerRole(ctx, options.workspaceId, saved.towerTerminalId, options.id)
+  const applied = applyPanelWorkerRole(options.customEnv, role)
+  return { options: { ...options, customEnv: applied.customEnv, ...(applied.helperRole ? { helperRole: applied.helperRole } : {}) }, role }
 }

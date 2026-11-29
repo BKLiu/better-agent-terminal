@@ -166,6 +166,12 @@ export interface CreatePtyOptions {
    * electron/panel-worker-role.ts). Not passed on to the PTY; a server before T1007 ignores it.
    */
   panelWorker?: { towerTerminalId?: string };
+  /**
+   * BUG-246 / T1010: a saved helper-dispatched Worker tab (the T0537 ownership `towerTerminalId` + `workorder`)
+   * created again — main decides its role by the same rule as `panelWorker` (never a tower capability).
+   * Not passed on to the PTY; a server before T1010 ignores it.
+   */
+  helperWorker?: { towerTerminalId: string };
 }
 
 /**
