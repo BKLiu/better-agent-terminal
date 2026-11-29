@@ -650,6 +650,15 @@
 
 ---
 
+### D603 2026-11-30 05:53 — CT 6.5.0 正式版發佈（CT D978）→ README 對照表改 `v6.5.0`；PLAN-071 DONE
+
+- **CT**：`v6.5.0` 取代 6.4.0 成為穩定版；公開站 `gowerlin/Control-Tower` main `f5723a4`（2026-11-30 05:44 +0800，Pages 成功）；Release `ct-v6.5.0`（05:46:16 +0800，Latest，11 個 zip）；marketplace `ct` / `ct-guide` 6.5.0。CT 端 BUG-007（session id 讀到繼承的 `CLAUDE_CODE_SESSION_ID`）實跑 Codex / agy 通過已結案。
+- **BAT README**：版本對照表 agy 四列的 CT 欄改為 `>= v6.5.0`（「▶ 執行」對齊列原為「任何版本」，依 CT 要求改為 `>= v6.5.0` 並補 CT 6.5.0 的說法：受限 Worker 不通知 / 手動訊息、面板不設 `CT_MODE` 照 ask、Worker 分頁開塔台時「分頁標題」顯示「未設定（Worker 分頁）」、`restricted` 只當診斷）。本機 `vitepress build` 成功後 push。
+- **PLAN-071 → DONE**（`_backlog.md` 移到 Completed）。後續候選列在 PLAN 文末與塔台待辦。
+- **相關**：PLAN-071 / D601 / CT D976 / CT D978
+
+---
+
 ### D602 2026-11-30 05:04 — 使用者「刪除分支」→ 本 session 的 `ct/*`、`ct-merge/*` 已刪
 
 - 27 個本機分支（`ct/T0986`～`ct/T1010`、`ct-merge/T0986`～`ct-merge/T1010`）都已是 `main` 的祖先，以 `git branch -d` 刪除；遠端沒有這些分支。保留 `ct/T0885`（D307，worktree 保留）、`ct/T0886`。
