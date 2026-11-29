@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T0993
 title: "PLAN-071 P4：agy 當 CT 塔台——選單紀錄與 Esc 交接（H-4 (c)(d)）、`  agent-menu: ok` 能力行（H-4 (e)）、`hooks:` 提示（H-3）、塔台標題（H-2）、回合訊息卡解碼 OSC `done` msg（U-87）、新分頁選單「以塔台開啟 Antigravity」入口"
 type: feature
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-11-29T16:34:08+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-29T16:32:13+08:00"
-updated_at: "2026-11-29T16:32:13+08:00"
+updated_at: "2026-11-29T16:34:08+08:00"
 target_version: "`0.8.1-pre.7`（P1～P4＋BUG-239 合成一版，D554）"
 depends_on: [T0988]
 related:
