@@ -650,6 +650,16 @@
 
 ---
 
+### D586 2026-11-29 22:16 — T1005 收單：BUG-244 重現 6 / 6 → medium、修正 T1006 併入 pre.8
+
+- **T1005**：DONE（Worker 22:14；commit `99301f76`）。reload →「重新開始」6 / 6 重現，對照組 3 / 3 乾淨。實際原因和 T1004 推測不同：舊 server 有結束，但 `PtyManager` 把 `server:shutdown` 後的 IPC `exit` 當成當機而 re-fork server A 並重建 PTY；fresh-start 依 pid 檔等到 5 s 逾時後刪掉 A 的檔、再 fork server B。分頁寫入送到 B、shell 在 A → 分頁沒反應（要 ⏻），A 殘留到 BAT 結束後 30 分鐘。BAT 重開後的 Recovery、reload 後選「保留」不受影響。Worker 分頁已 `--close-worker`（exit 0）。
+- **BUG-244 → medium、FIXING**。
+- **塔台判斷**（記憶「批次修正後一次發版」、斷點 C 塔台代決）：既有缺陷（不是 pre.7 帶進來的），但使用者看得到（View → Reload 後選「重新開始」分頁就壞掉），修法只動 `main.ts`＋`pty-manager.ts`、holder key 不變、不需 W6 → 開 T1006（worktree）併入 `0.8.1-pre.8`，T1005 的重現腳本整理成正式 e2e。與 T1003 可能同動 `pty-manager.ts`，各改自己的段落、合併時序列化。
+- **pre.8 仍等**：T1003（BUG-242＋權杖角色查證）、T1006、使用者對權杖角色的決定、發版同意。
+- **相關**：T1005 / T1006 / BUG-244 / T1003 / D584 / D585
+
+---
+
 ### D585 2026-11-29 22:04 — CT 端判定完成（CT T0597，CT D969）→ T1003 執行中補充 #1；pre.8 時程回覆 CT
 
 - **CT 結果**：CT 6.5.0-pre.2 沒有擋正式版的行為錯誤、CT 端不需補跑。34 格：PASS 31、FAIL 1（W8a 輕微：CT agy 派工摘要少一句，信任行為正確，併入 CT 6.5.0 定稿修文）、記錄 1（T7）、不判 1（B-239）。W4b-2 CT 端 PASS（`agentKind` null 照 CT 條文處理）；BAT 端仍 FAIL → BUG-242 / T1003。

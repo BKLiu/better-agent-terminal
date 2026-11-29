@@ -2,12 +2,12 @@
 schema_version: 1
 schema_kind: bug
 id: BUG-244
-title: "（待查）同一個主行程內 renderer reload 後在 Recovery 提示選「重新開始」，前一個 Terminal Server 與它的 shell 可能沒有結束（T1004 觀察）"
-status: OPEN
-severity: low
-reproducibility: "觀察一次（T1004 重現腳本：隔離實例、改全域 shell 後 reload → Recovery「重新開始」，收尾時第一輪 Terminal Server 與 8 個 shell 仍在，`app.close()` 後也沒結束）；未驗證是 BAT 行為還是 e2e 收尾問題"
+title: "同一主行程內 renderer reload 後 Recovery「重新開始」會 fork 兩個 Terminal Server：分頁沒反應（要 ⏻ 重啟），帶 shell 的那個 server 殘留到 BAT 結束後 30 分鐘"
+status: FIXING
+severity: medium
+reproducibility: "實測重現 6 / 6（T1005：reload 3 次＋改全域 shell 後 reload 3 次；對照組不 reload 3 / 3 乾淨）"
 created_at: "2026-11-29T22:01:42+08:00"
-updated_at: "2026-11-29T22:13:35+08:00"
+updated_at: "2026-11-29T22:16:51+08:00"
 impact:
   - terminal-server
   - recovery
@@ -15,13 +15,13 @@ links:
   discovered_in: "T1004（回報區〈遭遇問題〉2、〈給塔台的後續建議〉2）"
   related: [T1004, T0578, T0704, T0540]
 ---
-# BUG-244 —（待查）reload 後「重新開始」可能留下舊 Terminal Server
+# BUG-244 — reload 後「重新開始」fork 兩個 Terminal Server
 
 | 欄位 | 內容 |
 |------|------|
-| 嚴重度 | 🟢 low（暫定；若重現，舊 server 與 shell 會一直佔資源與 cwd，可能升級） |
-| 可重現 | ❓ 觀察一次，待 T1005 重現 |
-| **狀態** | 🔴 OPEN（待查，T1005） |
+| 嚴重度 | 🟡 medium（T1005 重新核定：「重新開始」後分頁沒反應、程序殘留；只在同一主行程內 reload（View → Reload）後選「重新開始」） |
+| 可重現 | ✅ T1005 6 / 6 |
+| **狀態** | ⏳ FIXING（T1006，D586） |
 | 回報者 | T1004 Worker（2026-11-29） |
 | 影響版本 | 待查 |
 
@@ -53,3 +53,7 @@ links:
   3. reload 重新探測發現 PTY 時也 `holdCreates`（同 `main.ts:682`）：「重新開始」後 renderer 的 create 送到新 server（照目前設定開新 shell，與 BAT 重開後的「重新開始」一致）；「保留」照舊 `releaseCreatesOnReplayList`。需確認 reload 後 renderer 的 `pty:create` 是在提示之前送出（本單沒查），若是，hold 的時間點要在 `did-finish-load` 之前。
   4. 驗證：本單的重現腳本（reload / 改設定後 reload，各 3 次：只有一個新 server、分頁 echo 有輸出、關閉後 0 殘留）＋ T0578 / T0704 的既有 e2e 與 `pty-manager` 單元測試。
 - 證據：每輪的結果 JSON、日誌時間線與重現腳本在 T1005 Worker 的 scratchpad（暫存，不進 repo），結果表見 T1005 回報區。
+
+## 塔台裁示（2026-11-29 22:16）
+
+- 已重現 → severity 改 medium、FIXING；修正 T1006 照〈T1005 查證〉建議 1～3，只動 `main.ts`＋`pty-manager.ts`（holder key 不變、不需 W6），併入 `0.8.1-pre.8`；T1005 重現腳本整理成正式 e2e（D586）。
