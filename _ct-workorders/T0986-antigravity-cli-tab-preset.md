@@ -34,6 +34,7 @@ affects_files:
 renew_count: 0
 isolation: worktree
 worker_question_timeout: 30
+waiting_user: "U-89"
 interaction:
   mode_hint: yolo
   interactive: false
