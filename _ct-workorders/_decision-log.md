@@ -650,6 +650,17 @@
 
 ---
 
+### D610 2026-11-30 07:30 — T1014 收單 DONE＋斷點 E U-113：A → `ct/T1013` 進 `main` `58ba9e27`
+
+- **T1014**：模式 ①，merge commit `99a8b1ce`（parent1 `99819348` = base、parent2 `a256a031` = `ct/T1013`）；樹比對 = T1013 的 9 個檔、`e2e/manual/` 保持 `main` 版本；`test:unit` 559 檔 / 9975 passed、typecheck / typecheck:electron 0、vite build 0。
+- **SHA 比對第 5 步**：`main` 期間只在 `_ct-workorders/**` 前進（塔台記帳、T1014 / T1015 工單 commit）→ 整合分支再 `merge --no-ff main` 兩次（`c7e803dc`、最後 `58ba9e27`），產品樹與驗收時相同、不重跑。
+- **斷點 E**（auto-session `on`，非 yolo 一律暫停）：U-113：A → `git merge --ff-only ct-merge/T1013`，`main` = `58ba9e27`；`main` 對 ff 前只多 T1013 的 9 個檔。
+- **清理**：`git worktree remove` T1013（乾淨）、整合 worktree `switch --detach`；分支 `ct/T1013`、`ct-merge/T1013` 保留到使用者同意刪除。未 push。
+- **BUG-247**：維持 FIXED，下一版發佈後實機開 agy 分頁送一則訊息看縮圖 → CLOSED。
+- **相關**：T1013 / T1014 / BUG-247 / D608
+
+---
+
 ### D609 2026-11-30 07:27 — U-112：B → BAT agy plugin 改為一鍵安裝（使用者按了才裝），T1015
 
 - **問題**：使用者看到 agy 塔台「沒有 BAT agy plugin 的回報」提示，問能否像 claude 由 BAT 注入。查證：claude 有 `--settings=` / `--mcp-config=`；agy 1.5.20 `--help` 只有 `--settings`，T0985 已確認它不讀 hooks / MCP（hooks 鍵在 schema 標「Not read from settings.json」），agy 只從檔案（`~/.gemini/config/`、工作區 `.agents/`、plugin）載入 → 沒有命令列注入點，必須安裝 plugin。

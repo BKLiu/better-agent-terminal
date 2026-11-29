@@ -44,7 +44,7 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 修復時間 | 連結 |
 |----|------|--------|---------|------|
-| BUG-247 | agy 分頁的縮圖預覽在原地重畫時併行、留下舊的 `Generating …` 行；T1013 `a256a031`（`ct/T1013`，agy 分頁改讀 xterm 畫面，U-111：D），合併工單 T1014，待發版實機驗證 | 🟢 low | 2026-11-30 | [BUG-247](BUG-247-agy-thumbnail-preview-inplace-redraw.md) |
+| BUG-247 | agy 分頁的縮圖預覽在原地重畫時併行、留下舊的 `Generating …` 行；T1013 `a256a031`，經 T1014 合併進 `main` `58ba9e27`（agy 分頁改讀 xterm 畫面，U-111：D，D610），待發版實機驗證 | 🟢 low | 2026-11-30 | [BUG-247](BUG-247-agy-thumbnail-preview-inplace-redraw.md) |
 | BUG-241 | e2e t0787 ⑤ 斷言被 T0964 的 `draft set` 診斷日誌誤中；T0997 `f6d09883`（只改 spec），待合併 | 🟢 low | 2026-11-29 | [BUG-241](BUG-241-t0787-spec-draft-log-false-positive.md) |
 
 ## 🧪 驗收中 (VERIFY)
