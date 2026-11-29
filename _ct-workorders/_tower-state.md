@@ -4,15 +4,15 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T15:50:22+08:00"
+updated_at: "2026-11-29T16:05:33+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
   workorder: "T0991"
-  decision: "D555"
+  decision: "D556"
   bug: "BUG-240"
   plan: "PLAN-072"
   user: "U-99"
-  action: "A-30"
+  action: "A-31"
 todo:
   - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 已合併進 `main`（`17e5c871`，D540；分支 `ct/T0986`、`ct-merge/T0986` 待使用者同意刪除）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 DONE（D543），U-90～U-95 皆 A（D544 / D545）→ 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（ACKNOWLEDGED，已通知 CT）→ 合成一版（D554，使用者經 CT 轉達「一起做、減少發版」）：P2 T0988 派工中 → 收單後 P3 與 P4 並行 → BUG-239 → P1～P4＋BUG-239＋T0989 / T0990 發 `0.8.1-pre.7` → 與 CT 6.5.0-pre.2（Worker＋塔台）一輪聯合驗收 → CT 6.5.0 正式版與 BAT 同日發佈"
   - "✅ T0989 新分頁選單：以塔台開啟 Claude 第一＋「推薦」、終端第二、其他不標「建議」（D547～D549，已合併進 `main` `7e8b292c`，已告知 CT 塔台；與 pre.7 同版）；使用者更正終端第一、塔台第二 → T0990 已合併進 `main` `94c2feee`（D550～D552）；分支 `ct/T0989`、`ct-merge/T0989`、`ct/T0990`、`ct-merge/T0990` 待使用者同意刪除"
@@ -27,18 +27,13 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.6` 已發佈（2026-11-28 20:31，D526），下一版 `0.8.1-pre.7`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
-awaiting_user:
-  - id: "U-98"
-    workorder: "T0988"
-    kind: "decision"
-    source: "worker-question"
-    summary: "T0988 Q-1：要不要親自在隔離 home 走一次 agy 首次啟動（主題、服務條款同意），讓 Worker 實測 plugin 第二部分"
-    options: ["A 我執行 agy-onboard.ps1、自己走完首次畫面、不送訊息、/quit 後回覆已完成（推薦）", "B 不走，第二部分標未實測、留給聯合驗收"]
-    recommended: "A"
-    created_at: "2026-11-29T15:50:22+08:00"
-menu_open:
-  ids: ["U-98"]
-  opened_at: "2026-11-29T15:50:22+08:00"
+user_actions:
+  - id: "A-30"
+    title: "（T0988 實測）在 PowerShell 執行 agy-onboard.ps1，於隔離 home 走完 agy 首次畫面（主題、服務條款、信任），不送訊息，/quit"
+    ref: "T0988"
+    kind: "manual"
+    command: 'pwsh -NoProfile -File "$env:LOCALAPPDATA/Temp/claude/7e6f9655d1bc4e94/5e9455f4-6826-4610-8184-ddb3c860171a/scratchpad/agy-onboard.ps1"'
+    created_at: "2026-11-29T16:05:33+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

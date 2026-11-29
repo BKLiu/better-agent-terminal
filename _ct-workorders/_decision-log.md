@@ -650,6 +650,15 @@
 
 ---
 
+### D555 2026-11-29 16:05 — U-98：A → 使用者親自走 agy 首次畫面（隔離 home），A-30
+
+- **背景**：T0988 Q-1（`q-d731c82d-80980bd8…`）：P2 程式 / 測試 / 文件完成（`ct/T0988` `4d6cac65`，unit 9769 passed、typecheck 0 / 0、build），隔離實機第一部分完成（osc 啟動判定、`question`、`hooks: none (agy-plugin-missing)`、plugin validate / install；keyring 未變）。第二部分需同意服務條款，Worker 不得代為同意 → 升級使用者。塔台先讀過 `agy-onboard.ps1`：只移除 `BAT_*` / `CT_*`、把 `USERPROFILE` / `HOME` / `HOMEDRIVE` / `HOMEPATH` / `GIT_CONFIG_GLOBAL` / `CLAUDE_CONFIG_DIR` 轉到 scratchpad、關自動更新、帶 `--log-file`，不碰真實設定。
+- **使用者**：`U-98：A`。
+- **處置**：`--answer` exit 0；寫 A-30（`manual`）；使用者完成後塔台以跨 session 訊息通知 Worker；收單前仍未完成 → 第二部分標未實測。
+- **相關**：T0988 / D542
+
+---
+
 ### D554 2026-11-29 15:48 — 使用者（經 CT 轉達）：BAT 與 CT 一起做、減少發版 → P1～P4 合成一版、一輪聯合驗收
 
 - **使用者指示**（CT 塔台轉達）：「與 BAT 協調，一起做，減少發版次數。」CT 提議：BAT P4 現在就和 P2 / P3 並行；P1～P4＋BUG-239＋T0989 / T0990 合成一版（`0.8.1-pre.7`）；CT 不單獨驗收 6.5.0-pre.1，直接做 6.5.0-pre.2（Worker＋塔台）；聯合驗收一輪（W1～W9＋T1～T6，照 6.4.0 模式、D953 隔離）；通過後 CT 6.5.0 正式版與 BAT 對應版本同日發佈。取代 D553 的「pre.7 之後才開 P4」。
