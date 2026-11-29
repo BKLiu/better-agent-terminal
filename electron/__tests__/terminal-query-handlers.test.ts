@@ -187,10 +187,10 @@ describe('authorizeHelperQueryTarget / helperQueryRole (T0582 scope table)', () 
     expect(helperQueryRole({ terminalId: 'x', role: 'tower' }, sc)).toBe('shell')
   })
 
-  it('role table: the five channels for tower and worker; authorizeHelperInvoke lets them through', () => {
+  it('role table: the five channels for tower and worker (T1007: + restricted, itself only); authorizeHelperInvoke lets them through', () => {
     expect(HELPER_QUERY_CHANNELS).toEqual(['terminal:whoami', 'terminal:list', 'terminal:get-state', 'terminal:read-output', 'terminal:wait'])
     for (const channel of HELPER_QUERY_CHANNELS) {
-      expect(HELPER_CHANNEL_ROLES[channel]).toEqual(['tower', 'worker'])
+      expect(HELPER_CHANNEL_ROLES[channel]).toEqual(['tower', 'worker', 'restricted'])
       expect(authorizeHelperInvoke(tower, channel, [{ terminalId: 'anything' }])).toEqual({ ok: true })
       expect(authorizeHelperInvoke(worker, channel, [])).toEqual({ ok: true })
     }

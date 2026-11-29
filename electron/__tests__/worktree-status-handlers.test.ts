@@ -309,8 +309,8 @@ describe('worktree:terminal-status — after the Worker tab closed (T0589)', () 
 })
 
 describe('worktree:terminal-status — role table and wiring', () => {
-  it('both roles may invoke it (the handler scopes the target)', () => {
-    expect(HELPER_CHANNEL_ROLES['worktree:terminal-status']).toEqual(['tower', 'worker'])
+  it('both roles may invoke it (the handler scopes the target; T1007: + restricted, itself only)', () => {
+    expect(HELPER_CHANNEL_ROLES['worktree:terminal-status']).toEqual(['tower', 'worker', 'restricted'])
     expect(authorizeHelperInvoke({ terminalId: 'tw', role: 'tower' }, 'worktree:terminal-status', [{ workorder: 'T1' }])).toEqual({ ok: true })
     expect(authorizeHelperInvoke({ terminalId: 'wk', role: 'worker', towerId: 'tw' }, 'worktree:terminal-status', [{}])).toEqual({ ok: true })
   })
