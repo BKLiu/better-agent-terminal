@@ -650,6 +650,14 @@
 
 ---
 
+### D581 2026-11-29 19:04 — CT T0594 收單 → 開聯合驗收 T1002；A-31（使用者走 agy 首次畫面）
+
+- **CT 塔台**（CT D961）：checklist `ACC650/checklist-650.md`（SHA-256 `cc7d0c95…`，塔台已核對相符）、換版工具 `ct-swap-650.py`（`961c845d…`）、manifest（`46d91d7a…`）；CT 6.5.0-pre.2 已裝進 `ct620-accept/claude-config/` 與 `ACC650/agy-home/`。分組 S1 Claude 塔台 yolo × agy Worker、S2 on 模式、S3 B-239 → W4b＋B-240、S4 agy 塔台、S5 舊 BAT（選做）；W8c 不驗。
+- **處置**：開 T1002（verification，交付版 zip 隔離實例，BAT 主導、BAT 端判定）；先請使用者做 E-5：塔台寫 `ACC650/onboard-agy-e5.ps1`（E-3 環境、移除 `BAT_*` / `CT_*`、在 `onboard-ws` 開 agy；不送訊息、出現登入提示就關掉）→ A-31。使用者完成後再派 T1002。S3 面板點擊若無法等價觸發，Worker 會問塔台，由塔台請使用者點。
+- **相關**：PLAN-071 / T1002 / D580
+
+---
+
 ### D580 2026-11-29 18:34 — `v0.8.1-pre.7` 發佈
 
 - **W6**：desktop-build A `46248856629`（`v0.8.1-pre.6`）、B `46248859582`（`main`）皆 success → `windows-upgrade-acceptance.yml` `46250457587`：prepare＋情境 1–9 全 success（BUG-239 改到 Terminal Server，holder key 變）。
