@@ -47,3 +47,8 @@ Google 把 Gemini CLI 的個人使用移到 Antigravity CLI（`agy`）。T0985 �
 ## CT 協作
 
 - HANDOVER `_handover-2026-11-29-agy-ct-support.md`（ACKNOWLEDGED）；CT 依 T0985〈CT 端事實清單〉開研究單，需要 BAT 配合的項目另發 HANDOVER。
+- CT 研究單 T0590 DONE（BMad-Guide `_ct-workorders/T0590-report-agy-ct-support.md`，CT commit 79ad4e9）；正式 HANDOVER 等 CT 使用者回答 7 題後發（D537）。預告要點：
+  - H-1 agy session id 用 runtime 中立新欄位（例 `agentSessionId`＋`agentKind`），不放 `claudeSessionId` → **P2 設計時照此規劃，正式 HANDOVER 到後再定名**
+  - H-2 `--set-role --agent antigravity`；H-3 `hooks:` 行對 agy 的值；H-4 OSC `kind=question` 對應可交接的選單狀態＋`--set-role` 輸出能力宣告；H-5 Worker 啟動確認與斷點 D
+  - H-6 `-i` 派工參數、兩個 `--settings` 同時出現的合併；H-7 worktree 隔離派工的信任對話框；H-8 強制派 Claude Worker 的 `--agent` 值；H-9 安裝狀態偵測（選做；CT 6.5.0 不出 agy plugin 版，只偵測 zip 手動安裝）
+  - CT 分期：6.5.0-pre.1 只做 Worker（依賴 BAT P2＋P3）；6.5.0-pre.2 做塔台（依賴 BAT P4）

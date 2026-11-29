@@ -650,6 +650,14 @@
 
 ---
 
+### D537 2026-11-29 14:33 — CT 研究單 T0590 完成：預告 HANDOVER 要點 H-1～H-9
+
+- **CT 塔台**（跨 session 訊息）：CT T0590 DONE（BMad-Guide `T0590-report-agy-ct-support.md`，CT commit 79ad4e9）；正式 HANDOVER 等 CT 使用者回答 7 題後發。預告 H-1～H-9（摘要記在 PLAN-071〈CT 協作〉）；CT 分期 6.5.0-pre.1 Worker（依賴 BAT P2＋P3）、6.5.0-pre.2 塔台（依賴 BAT P4）。另兩點事實：BAT 不過濾 `CLAUDE_CODE_SESSION_ID`（推論、CT 6.5.0 改成先判定 runtime 再讀變數，BAT 不必改）；CT 6.5.0 不出 agy plugin 版。
+- **處置**：記入 PLAN-071；不改 T0986（P1 不涉及 session id）。P2 開單時依 H-1 預留 runtime 中立欄位，正式 HANDOVER 到後定名。
+- **相關**：PLAN-071 / T0985 / T0986
+
+---
+
 ### D536 2026-11-29 14:26 — U-85：C、U-86：A、U-87：A、U-88：A → 開 PLAN-071、派 P1 T0986
 
 - **使用者**（原生選單）：U-85：C（一路做到 P4）；U-86：A（派工以 `--settings` 只信任該次落點、不存檔）；U-87：A（只對契約 v2 塔台分頁解碼 OSC `done` 的 `msg`，收件即遮罩、只在記憶體——修改現行「`msg` 不解碼」規則，P4 實作時寫進 CLAUDE.md 與 docs）；U-88：A（只寫說明，入口由使用者決定）。
