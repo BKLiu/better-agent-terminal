@@ -650,6 +650,14 @@
 
 ---
 
+### D548 2026-11-29 15:32 — T0989 收單；模式 ① 合併待斷點 E
+
+- **收單**：T0989 DONE（`767866f3`，`ct/T0989`）：選單 塔台〔推薦〕→ 終端 → 其餘照舊（registry 與舊選單兩條分支一致）；其他項目不顯示「建議」；新 key `terminal.addMenuRecommended`；Claude CLI 不可用時塔台項目停用且不帶標籤。更新兩條既有斷言（T0644 位置、T0660 `addMenuSuggested` 次數），原因為本需求。驗證：test:unit head 第一次 539 files / 9728 passed、typecheck 0、vite build；隔離實例 e2e `t0644` 1 passed，實機選單順序符合。registry `suggested` 欄位保留未刪（已無讀者，未開單）。
+- **合併**：`--worktree-status` 五條判準全通過（main 只在 `_ct-workorders/**` 前進）→ 模式 ① `ct-merge/T0989` = `de0516af`（parent1 `362e592c` = `main`、parent2 `767866f3`）。`--close-worker --worktree keep` exit 0。斷點 E 交使用者（U-96）。
+- **相關**：T0989 / D547
+
+---
+
 ### D547 2026-11-29 15:25 — 新分頁選單：塔台第一、只有它標「推薦」→ T0989
 
 - **使用者**（經 CT 塔台轉達）：「以塔台開啟 Claude 放第一位，只有他標 [推薦]」。BAT 對齊（原生選單）：「塔台第一、終端第二（推薦）」。查證：選單的「建議」是固定標籤（`def.suggested` 與寫死的 Claude Agent / CLI），不代表偵測到已安裝，拿掉不影響功能。
