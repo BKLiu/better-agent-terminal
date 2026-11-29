@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-239
 title: "BAT 從 Claude Code 底下啟動時，每個新分頁都繼承父 claude 的 session 身分變數（`CLAUDE_CODE_SESSION_ID`、`CLAUDECODE`、跨 session 訊息 socket 與權杖 `CLAUDE_CODE_MESSAGING_*` 等）"
-status: FIXING
+status: FIXED
 severity: medium
 reproducibility: "程式推論＋實測：T0987 查 `electron/pty-manager.ts` `inheritedEnv()`（557–565）/ `buildPtyEnv()`、`electron/terminal-server/server.ts` `buildServerPtyEnv`；CT T0591 實測 Claude 底下啟動的 Codex 看得到同值的 `CLAUDE_CODE_SESSION_ID`；messaging 權杖可被冒用為推論，未實測"
 created_at: "2026-11-29T15:06:57+08:00"
-updated_at: "2026-11-29T16:57:35+08:00"
+updated_at: "2026-11-29T17:17:30+08:00"
+fixed_at: "2026-11-29T17:17:30+08:00"
+fix_commit: "2f156c5f（ct/T0995，待塔台合併）"
 impact:
   - pty-manager
   - terminal-server
@@ -22,7 +24,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（跨 session 訊息權杖外流到每個分頁；session id 錯置已由 CT 端改判讀規避） |
 | 可重現 | 只在 BAT 本身從 Claude Code 程序底下啟動時（例：在 claude 的 shell 工具裡 `npm run dev`、從 claude 分頁啟動 BAT）；從開始選單 / 安裝捷徑開的 BAT 沒有這些值 |
-| **狀態** | 🔧 FIXING（T0995，D564） |
+| **狀態** | ✅ FIXED（T0995 `2f156c5f`，分支 `ct/T0995` 待合併；待驗收） |
 | 回報者 | T0987 Worker（2026-11-29）；CT 塔台 T0591 |
 | 影響版本 | 既有行為（`inheritedEnv()` 整份繼承主行程 env） |
 
@@ -38,3 +40,10 @@ links:
 - 三處都做：主行程 `buildPtyEnv`（Electron 加 `dropInheritedEnv`）、Terminal Server `buildServerPtyEnv`、headless（`isHeadlessScrubbedEnvKey`）；最好 fork Terminal Server / PTY holder 的 env 也不帶。已在跑的 Terminal Server / holder 要重啟才生效。
 - BAT 沒有任何功能讀這些值（T0987 查證），丟掉不影響功能。
 - 規模 S；與 PLAN-071 無依賴，但都動 `pty-manager.ts` 的 env 組裝，與 PLAN-071 P2（`AGY_CLI_OSC7501`）排序執行。
+
+## T0995 修正（2026-11-29）
+
+- 唯一實作 `electron/claude-session-env.ts`（12 個名稱；`CLAUDE_EFFORT` / `CLAUDE_PLUGIN_DATA` 依 claude 2.1.331 二進位查證為 claude 只設給子程序的值，列入）。套用：主行程 `PtyManager`（`dropInheritedEnv`）、Terminal Server `buildServerPtyEnv`、headless `isHeadlessScrubbedEnvKey`、Terminal Server fork / PTY holder 啟動 env（`terminalServerInheritedEnv`）、Claude 面板 `sdkSpawnEnv`。使用者設定類與 `CLAUDE_CODE_NO_FLICKER` 保留；日誌只記名稱與數量。
+- 隔離 BAT 實測（假值）：修正前新分頁 12 個名稱全在；修正後 0 個，`CLAUDE_CODE_GIT_BASH_PATH` / `CLAUDE_CONFIG_DIR` / `CLAUDE_CODE_NO_FLICKER` 仍在；debug log 兩行 `[pty-env]` 只有名稱，不含假值。
+- 🔴 `terminal-server.js` 有改 → PTY holder key 改變，發版前需 W6（`windows-upgrade-acceptance.yml`）。已在跑的 Terminal Server / holder 重啟後才生效。
+- 細節見 T0995 回報區與 `docs/agent-guide/logging.md`〈不繼承 Claude session 身分〉。

@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-240
 title: "指揮塔面板一鍵派工的分頁沒有 `MSYS_NO_PATHCONV`：預設 shell 是 Git Bash 時，`/ct-exec T####` 可能被改寫成路徑（claude / agy 共同）"
-status: FIXING
+status: FIXED
 severity: low
-reproducibility: "推論（T0992 Worker〈已知限制〉）：helper 派工的分頁有 `MSYS_NO_PATHCONV=1`（`scripts/bat-terminal.mjs`，BUG-075 / T0341），面板一鍵派工的分頁沒有；未實測"
+reproducibility: "實測重現（T0995 隔離 BAT、預設 shell Git Bash、面板派工的命令與 env 經 `pty.createWithCommand`）：claude 收到 `C:/Program Files/Git/ct-exec T0995`，agy 的 `-i` 也一樣"
 created_at: "2026-11-29T16:52:50+08:00"
-updated_at: "2026-11-29T16:57:35+08:00"
+updated_at: "2026-11-29T17:17:30+08:00"
+fixed_at: "2026-11-29T17:17:30+08:00"
+fix_commit: "2f156c5f（ct/T0995，待塔台合併）"
 impact:
   - control-tower-panel
 links:
@@ -19,8 +21,8 @@ links:
 | 欄位 | 內容 |
 |------|------|
 | 嚴重度 | 🟢 low（只在預設 shell 是 Windows Git Bash、從指揮塔面板一鍵派工時；helper 派工不受影響） |
-| 可重現 | 推論，待實測 |
-| **狀態** | 🔧 FIXING（T0995，D564） |
+| 可重現 | ✅ T0995 實測重現（見下方〈T0995 實測與修正〉） |
+| **狀態** | ✅ FIXED（T0995 `2f156c5f`，分支 `ct/T0995` 待合併；待驗收） |
 | 回報者 | T0992 Worker（2026-11-29） |
 | 影響版本 | 既有（claude 面板派工同樣路徑；T0992 起 agy 也走這條） |
 
@@ -32,3 +34,8 @@ links:
 ## 處置
 
 - 待塔台排入：實測重現後，比照 T0946（`msysArgConvExclusionPrefix`）或分頁 env 處理，claude / agy 一併修。與 PLAN-071 批次同版（`0.8.1-pre.7`）評估。
+
+## T0995 實測與修正（2026-11-29）
+
+- 重現：隔離 BAT（`--runtime=e2e-…`）、Settings shell = `git-bash`、以面板派工的命令（`buildControlTowerWorkOrderCommand` / `terminal:control-tower-prompt` + `buildAgyPromptCommand`）與呼叫點的 env 經 `pty.createWithCommand` 建立分頁，假的 `claude` / `agy` 記錄 argv：修正前 claude `["C:/Program Files/Git/ct-exec T0995"]`、agy `[… "-i", "C:/Program Files/Git/ct-exec T0995"]`；修正後兩者都是 `/ct-exec T0995`。
+- 修法：面板派工分頁 env 加 `MSYS_NO_PATHCONV=1`（`controlTowerDispatchEnv`，`src/utils/control-tower-launch.ts`，四個呼叫點），與 helper 派工相同；不用 `msysArgConvExclusionPrefix`（理由見 T0995 回報區）。命令字串不變。
