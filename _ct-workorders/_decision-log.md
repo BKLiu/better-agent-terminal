@@ -650,6 +650,14 @@
 
 ---
 
+### D532 2026-11-29 14:04 — T0985 加入 CT 整合評估；HANDOVER 給 CT 塔台
+
+- **使用者**：「再加上評估整合 CT，與 CT 塔台協作，看看 CT 需不需要對 agy 做特殊改寫支援」。
+- **決定**：T0985 仍 IN_PROGRESS → 寫〈塔台補充（執行中 #1）〉：回報區加〈CT 整合評估〉（agy 當 Worker / 塔台、與 CT 機制重疊、總結表、CT 端事實清單），只唯讀參考使用者層 CT skill、不寫 BMad-Guide；`affects_files` 不變、驗收加一條。另寫 `_handover-2026-11-29-agy-ct-support.md`（DRAFT），請 CT 塔台自評 CT 綁定 Claude Code / Codex 的假設、runtime 支援政策、想加入的實測項目；以跨 session 訊息通知 `BMad-Guide · Tower`、並提醒 T0985 Worker 重讀工單。
+- **相關**：T0985 / D529
+
+---
+
 ### D531 2026-11-29 13:57 — A-29 完成：agy 已登入
 
 - **證據**：使用者截圖：Git Bash 分頁執行 `"$LOCALAPPDATA/agy/bin/agy.exe"` 後顯示 Antigravity CLI 1.5.20 已登入（Google AI Pro）。前兩次失敗是塔台給了 PowerShell 寫法（`&`、`$env:`），分頁是 Git Bash。

@@ -65,6 +65,24 @@ memory_overrides:
 - [ ] CT 端需配合事項
 - [ ] 實測紀錄（安裝指令、版本、家目錄寫入的檔案、未實測項目與原因）
 - [ ] 需要使用者裁示的產品選擇（選項＋推薦）
+- [ ] 〈CT 整合評估〉一節：CT 對 agy 的需求表（必要 / 建議 / 不需要）＋可直接轉給 CT 塔台的「CT 端事實清單」（塔台補充 執行中 #1）
+
+## 塔台補充（執行中 #1）
+
+**時間**：2026-11-29T14:04:30+08:00
+**補充內容**：
+> 使用者 2026-11-29 14:0x：「再加上評估整合 CT，與 CT 塔台協作，看看 CT 需不需要對 agy 做特殊改寫支援」（D532）。塔台同時發 HANDOVER `_ct-workorders/_handover-2026-11-29-agy-ct-support.md` 給 CT 塔台（BMad-Guide · Tower），請 CT 端自評 CT 規則裡綁定 Claude Code / Codex 的假設；本單提供 agy 的實測事實。
+
+**新指示**：
+> 回報區新增一節〈CT 整合評估〉（原 ③ 只列「需要 CT 改的部分」，現在擴大成完整評估），逐項回答 agy 端的事實（官方來源或實測，附證據）與 CT 是否需要改：
+> 1. **agy 當 CT Worker**：CT skills（`ct-exec` / `ct-done` / `ct-status` 等）放在哪裡 agy 才載得到（手動 skills 目錄、Antigravity Plugins、marketplace；能否沿用 `~/.claude/skills` 或 `~/.agents/skills`）；呼叫字串（`/ct-exec T####`、`$ct-exec`、其他）與 BAT `--skill` 組字串的對應；啟動參數帶 prompt；Worker 能否執行 `bat-notify.mjs`（shell 工具、權限 / 自動核准模式、`--submit`）；session id 的取得方式（CT 讀 `CLAUDE_CODE_SESSION_ID`，agy 有沒有對應的 env 或 hook 欄位）；session 紀錄檔格式與位置（CT `*insights sessions` 讀 Claude Code JSONL）。
+> 2. **agy 當 CT 塔台**：`--set-role tower --agent <值>`（目前 CT 只寫 `claude` / `codex`）；契約 v2 的原生選單（CT 用 Claude Code `AskUserQuestion`，agy 有沒有等價的結構化提問工具）；跨 session 訊息（CT 用 ListAgents / SendMessage，agy 有沒有）；回合訊息卡需要的「最後一則助理訊息」（hook 或其他）；BAT MCP 唯讀 tool 能否使用。
+> 3. **與 CT 既有機制重疊**：agy 原生 Subagents、背景任務、獨立 git worktree 與 CT 的派工 / worktree 隔離 / Workflow 的關係（衝突、可取代、可共存）；agy 的記憶 / 規則檔（例 `GEMINI.md` 或其他）會不會和 `CLAUDE.md` / `AGENTS.md` / CT 三區記憶重疊（對照使用者全域規則 R-G004 的精神，只陳述事實與風險，不建議安裝外掛）。
+> 4. **總結表**：每項 → CT 需要的改動（必要 / 建議 / 不需要）、BAT 需要的改動、規模、建議先後；另寫一段「CT 端事實清單」（純事實、附證據，CT 塔台可直接引用）。
+> 5. 可以**唯讀**參考使用者層已安裝的 CT skill（`<使用者資料夾>/.claude/skills/control-tower*`、`ct-*`）找出 CT 綁定 Claude Code / Codex 的地方；🔴 不得修改任何 CT 檔案，也不得寫入 BMad-Guide repo。CT 端怎麼改由 CT 塔台決定，本單只給事實與建議。
+
+**範圍與驗收**：`affects_files` 不變（仍只寫本工單檔）；驗收加一條〈CT 整合評估〉（見上方驗收清單最後一項）。
+**已完成部分**：不影響；原 ③「CT 塔台 / Worker」的內容可併入〈CT 整合評估〉，不必重寫。
 
 ---
 
