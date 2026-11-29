@@ -565,7 +565,7 @@ describe('main.ts wiring (T0576 source guard)', () => {
     const fn = main.match(/async function startTerminalServer\(\): Promise<void> \{([\s\S]*?)\n\}/)
     expect(fn).not.toBeNull()
     const drop = fn![1].indexOf("settleRestoredHelperCapabilities(() => false, 'no surviving Terminal Server')")
-    expect(drop).toBeGreaterThan(fn![1].indexOf('pendingRecovery = { port, ptyCount }'))
+    expect(drop).toBeGreaterThan(fn![1].indexOf('pendingRecovery = { port, ptyCount, serverPid'))
     expect(drop).toBeLessThan(fn![1].indexOf('forkTerminalServer(serverScript')) // T0816: the fork moved into forkTerminalServer
   })
 

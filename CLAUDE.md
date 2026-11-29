@@ -217,6 +217,7 @@
 - 放行：「保留」→ `releaseCreatesOnReplayList()`（存活 id 冪等 skip，`created: false`）；「重新開始」→ `waitForTerminalServerExit` 後才刪檔、fork 新 server，再 `releaseCreates(...)`。
 - helper 派工（T0580）：`createWithCommand` 最多等 `HELPER_CREATE_HOLD_WAIT_MS` = 2 s，仍未放行 → `RECOVERY_PENDING`，之後也不建立。🔴 不要改成無限等待：helper 逾時 exit 1 後 Worker 仍會在回答後建立，塔台以為失敗而重派 → 同一工單兩個 Worker。
 - 沒有 hold 時（無存活 server / 0 個 PTY / direct / headless）行為不變。
+- View→Reload 後的「重新開始」（BUG-244 / T1006）：reload 從 `did-start-loading` 起 hold（re-probe 沒有 PTY 才放行）；fresh-start 先 `ptyManager.releaseServerForFreshStart()`（斷線、不 re-fork、不重建）再 shutdown，只等該 server 的 pid（`waitForServerPidExit`）。🔴 只有 fresh-start 呼叫它，真的當機照舊 recovery，見 [docs](docs/agent-guide/terminal-server-recovery.md)「Recovery「重新開始」不是當機」。
 - 安裝程式保留的 PTY holder（PLAN-065 W5 / T0861，D286 D4）：schema 2 紀錄（`holderKept`）、紀錄的 holder pid = pid 檔 = hello 的 pid、hello 協商成功、≥ 1 個 PTY **全部**成立（唯一實作 `decideHolderReattach`，`electron/upgrade-interruption.ts`）→ 不跳提示，`holdCreates` 後走「保留」的同一段程式 `reconnectKeptTerminalServer`（`electron/main.ts`）；🔴 hold / 放行 / `RECOVERY_PENDING` 規則不變，接回完成前不 spawn direct shell；其他情況照舊提示。接回後第一次 `did-finish-load` 不 re-probe（`terminalServerReattachedAtStartup`）。
 - 完整流程、T0576 對照、日誌、驗證清單：[docs/agent-guide/recovery-create-hold.md](docs/agent-guide/recovery-create-hold.md)
 

@@ -195,7 +195,7 @@ describe('main.ts wiring (source guard)', () => {
   }
 
   it('the Recovery prompt holds creates where the live PTYs are found', () => {
-    const block = section('pendingRecovery = { port, ptyCount }', 'return  // Recovery prompt')
+    const block = section('pendingRecovery = { port, ptyCount, serverPid', 'return  // Recovery prompt')
     expect(block).toContain("ptyManager?.holdCreates('Recovery prompt pending')")
   })
 
@@ -215,7 +215,13 @@ describe('main.ts wiring (source guard)', () => {
 
   it('fresh start waits for the old server to exit, forks, then releases', () => {
     const block = section("ipcMain.on('terminal-server:fresh-start'", '\n  })')
-    const wait = block.indexOf('waitForTerminalServerExit(')
+    // BUG-244 / T1006: release the connected server, then shutdown, then wait for that server's pid
+    const releaseServer = block.indexOf('ptyManager?.releaseServerForFreshStart()')
+    const shutdown = block.indexOf('await sendShutdownToServer(')
+    const wait = block.indexOf('waitForServerPidExit(released?.pid ?? serverPid,')
+    expect(releaseServer).toBeGreaterThan(-1)
+    expect(releaseServer).toBeLessThan(shutdown)
+    expect(shutdown).toBeLessThan(wait)
     const removePid = block.indexOf('removePidFile(')
     const start = block.indexOf('await startTerminalServer()')
     const release = block.indexOf("releaseCreates('fresh start')")
@@ -225,5 +231,24 @@ describe('main.ts wiring (source guard)', () => {
     expect(start).toBeLessThan(release)
     // released even when starting the new server throws
     expect(block).toMatch(/finally \{\s*\/\/[^\n]*\n\s*ptyManager\?\.releaseCreates\('fresh start'\)/)
+  })
+
+  it('BUG-244 / T1006: only the fresh start releases the server as a deliberate replacement', () => {
+    expect(src.match(/releaseServerForFreshStart\(/g)).toHaveLength(1)
+    const pty = fs.readFileSync(path.join(__dirname, '..', 'pty-manager.ts'), 'utf8')
+    // inside pty-manager only its definition — no crash path calls it
+    expect(pty.match(/releaseServerForFreshStart\(/g)).toHaveLength(1)
+  })
+
+  it('BUG-244 / T1006: a reload holds creates from did-start-loading; the re-probe keeps or releases them', () => {
+    const start = section("win.webContents.on('did-start-loading'", "win.webContents.on('dom-ready'")
+    expect(start.indexOf('if (loadedOnce && !pendingRecovery')).toBeLessThan(start.indexOf("ptyManager.holdCreates('reload: probing"))
+    expect(start).toContain("ptyManager?.releaseCreates('reload failed to load')")
+    const finish = section("win.webContents.on('did-finish-load'", "win.webContents.send('terminal-server:recovery-available'")
+    const found = finish.indexOf('pendingRecovery = { port, ptyCount, serverPid')
+    expect(found).toBeGreaterThan(-1)
+    expect(found).toBeLessThan(finish.indexOf("ptyManager?.holdCreates('Recovery prompt pending')"))
+    expect(finish).toContain("if (!pendingRecovery) ptyManager?.releaseCreates('reload: no Recovery prompt')")
+    expect(finish.indexOf('loadedOnce = true')).toBeGreaterThan(finish.indexOf('firstLoad = false'))
   })
 })

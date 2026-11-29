@@ -2552,24 +2552,12 @@ export class PtyManager implements CloseWorkerPtyManager {
     this.isRecovering = true
     try {
       logger.error(`[PtyManager] Terminal Server died — attempting recovery... (reason=${reason})`)
-      this.stopHeartbeat()
-      // T0704: from here on nothing the old server sends is handled
-      this.serverGeneration++
-      // T0983: the self-exited PTYs the old server kept end with it
-      this.serverExitedIds.clear()
+      // T0704: from here on nothing the old server sends is handled (BUG-244 / T1006: shared with the fresh start)
+      const oldServer = this.cutOffServer()
 
       // Notify renderer: server is recovering
       this.broadcast('terminal-server:status', 'recovering')
 
-      // Clean up dead connection state
-      const oldServer = this.serverProcess
-      this.detachServer()
-      this.serverProcess = null
-      if (this.tcpSocket && !this.tcpSocket.destroyed) {
-        this.tcpSocket.destroy()
-        this.tcpSocket = null
-      }
-      this.tcpServerPid = null
       // T0576: none of the server's PTYs survives; the rebuild below spawns new ones
       this.notifySurvivingPtys([])
       // T0766 (PLAN-055 B1): which agent tabs this interrupts — 🔴 before clearAll drops their
@@ -2667,6 +2655,67 @@ export class PtyManager implements CloseWorkerPtyManager {
     } finally {
       this.isRecovering = false
     }
+  }
+
+  /**
+   * T0704: the connection part of a recovery, in this order — heartbeat stopped, `serverGeneration`
+   * bumped (a listener of the old server drops its messages), the old server's self-exited ids
+   * forgotten (T0983), fork IPC detached, TCP socket destroyed. Returns the fork IPC server (null
+   * in TCP mode). BUG-244 / T1006: also the first step of `releaseServerForFreshStart`.
+   */
+  private cutOffServer(): ChildProcess | null {
+    this.stopHeartbeat()
+    this.serverGeneration++
+    // T0983: the self-exited PTYs the old server kept end with it
+    this.serverExitedIds.clear()
+    const oldServer = this.serverProcess
+    this.detachServer()
+    this.serverProcess = null
+    // the socket's `close` listener checks `this.tcpSocket === socket` (asynchronous, after this), so no tcp-close recovery
+    if (this.tcpSocket && !this.tcpSocket.destroyed) {
+      this.tcpSocket.destroy()
+      this.tcpSocket = null
+    }
+    this.tcpServerPid = null
+    return oldServer
+  }
+
+  /**
+   * BUG-244 / T1006: the Recovery "fresh start" is about to end the Terminal Server this manager is connected to
+   * (fork IPC, or TCP after a reconnect) with `server:shutdown` — View→Reload kept the connection. Its IPC `exit` /
+   * TCP `close` then must not count as a crash: before T1006 `handleServerDeath` re-forked a server and rebuilt the
+   * PTYs on it while main.ts forked another one, so the tabs wrote to a server without their shells.
+   * Cut off like a recovery (`cutOffServer`) — no re-fork, no rebuild. Each PTY of that server ends here as an
+   * exit does inside the manager (exit record, capability, held notifications…, `onPtyExit`) without `pty:exit`
+   * to the renderer, whose creates are held until the new server runs (main.ts); a PTY spawned directly keeps its
+   * process. 🔴 Called only by the fresh start (main.ts): a real crash never goes through here, so it still recovers.
+   * Returns the pid of the server that was connected (to wait for its exit), or null when none was.
+   */
+  releaseServerForFreshStart(): { channel: 'ipc' | 'tcp'; pid: number | null } | null {
+    const channel = this.serverProcess ? 'ipc' : this.tcpSocket ? 'tcp' : null
+    if (!channel) return null
+    const pid = channel === 'ipc'
+      ? (isValidPid(this.serverProcess?.pid) ? this.serverProcess!.pid! : null)
+      : this.tcpServerPidNow()
+    this.cutOffServer()
+    this.notifySurvivingPtys([]) // T0576: none of its PTYs survives
+    try {
+      this.deps.onServerRecovery?.() // T0607: the agents that asked are gone
+    } catch (e) {
+      logger.warn('[PtyManager] onServerRecovery listener failed:', e)
+    }
+    const ended: string[] = []
+    for (const [id, inst] of [...this.instances]) {
+      if (inst.process) continue // spawned directly (no server at the time): not on that server
+      this.recordExit(id)
+      this.instances.delete(id)
+      this.replayBuffers.delete(id)
+      this.clearActivity(id)
+      this.notifyPtyExit(id)
+      ended.push(id)
+    }
+    logger.log(`[PtyManager] fresh start: released the Terminal Server (${channel}, pid ${pid ?? 'unknown'}) — its exit is not a crash; ${ended.length} PTY(s) end with it${ended.length ? ` [${ended.join(', ')}]` : ''}`)
+    return { channel, pid }
   }
 
   /**

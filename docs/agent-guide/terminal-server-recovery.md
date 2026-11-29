@@ -31,7 +31,8 @@ T0704 修正兩件事：
 |---|---|
 | heartbeat | `PtyManager.startHeartbeat` / `handlePong` / `serverLiveness` / `tcpServerPidNow`（`electron/pty-manager.ts`） |
 | 協定 v1（hello / 權杖 / 未知請求，T0857） | client `openHelloConnection` / `HelloReader` / `negotiateProtocol`（`electron/terminal-server/protocol.ts`）；server `acceptTcpConnection` / `handleTcpLine` / `extendIdle`（`electron/terminal-server/server.ts`）；權杖檔 `writeTokenFile` / `readTokenFile` / `removeTokenFile`（`electron/terminal-server/pid-manager.ts`，只用 fs / path：它在 app-paths-bootstrap 的 import 鏈上）、產生與比對 `generateServerToken` / `tokensMatch`（`server.ts`）；主行程呼叫端 `probeServerPtyCount` / `sendShutdownToServer` / `endsUnusableServer` / `shutdownTerminalServerAndWait`（`electron/main.ts`） |
-| recovery | `PtyManager.handleServerDeath(reason)`、`detachServer`、`endReplacedServer` |
+| recovery | `PtyManager.handleServerDeath(reason)`、`cutOffServer`（T1006 起與「重新開始」共用的斷線段）、`detachServer`、`endReplacedServer` |
+| Recovery「重新開始」換掉連著的 server（BUG-244 / T1006） | `PtyManager.releaseServerForFreshStart`；main.ts `terminal-server:fresh-start`、`waitForServerPidExit`；見下方〈Recovery「重新開始」不是當機〉 |
 | 訊息分派與 generation | `handleServerMessage(msg, generation)` |
 | 孤兒清理 | `killOrphanPtyProcesses`（`electron/pty-manager.ts`，export；Electron 啟動時的孤兒清理 `startTerminalServer` 也用它） |
 | 程序操作（可注入） | `ServerWatchdogDeps` / `defaultServerWatchdogDeps`，經 `PtyManagerDeps.serverWatchdog` 替換（只有測試會替換） |
@@ -80,6 +81,24 @@ T0704 修正兩件事：
 - `kill`（關分頁）直接移除 entry，重建時不會再出現（T0704 前 TypeError，entry 留著，被重建成沒有分頁的 shell）。
 - 新 id 的 `pty:create` 照舊 direct spawn，重建時保留它，不重建到新 server 上。
 - 不使用 T0578 的 create hold：hold 會讓 helper 派工在 2 s 後回 `RECOVERY_PENDING`，等於改變 helper 行為。
+
+## Recovery「重新開始」不是當機（BUG-244 / T1006，D586）
+
+**問題**：同一個主行程內 View→Reload 後，`did-finish-load` 重新探測到存活 PTY 而提供 Recovery 提示，但 `PtyManager` 還以 fork IPC（或先前的 TCP 接回）連著那個 server。選「重新開始」→ `server:shutdown` 讓它結束 → `PtyManager` 把 IPC `exit` 當成當機 → `handleServerDeath('ipc-exit')` re-fork server A 並在 A 上重建 PTY；同時 fresh-start 依 pid 檔等「舊 server」，pid 檔已是 A → 等滿 5 s、刪掉 A 的檔、再 fork server B。分頁寫到 B、shell 在 A → 分頁沒反應；A 與它的 shell 一直連著 IPC，BAT 結束後才開始 30 分鐘閒置計時（T1005 6 / 6、T1006 修正前 6 / 6）。BAT 重開後的「重新開始」不受影響（`PtyManager` 還沒連上舊 server）。
+
+**修正**（只動 `electron/main.ts` 與 `electron/pty-manager.ts`，`electron/terminal-server/` 不變，holder key 不變）：
+
+1. `PtyManager.releaseServerForFreshStart()`：fresh-start 送 shutdown **之前**呼叫。連著 server（IPC 或 TCP）時與 recovery 共用 `cutOffServer()`（停 heartbeat、`serverGeneration++`、`serverExitedIds` 清空、`detachServer()`、TCP `destroy()`），然後 `onSurvivingPtys([])`、`onServerRecovery()`，該 server 的每個 PTY 在 manager 內照 exit 處理（結束紀錄、`clearActivity`、`onPtyExit`：權杖、保留的通知、問答…），**不送** `pty:exit` 給 renderer（它的 create 正被 hold）、不 re-fork、不重建；direct spawn 的 PTY（`inst.process`）保留。沒連著（BAT 重開）→ 回 `null`、不動任何狀態。回傳該 server 的 pid（IPC = ChildProcess pid；TCP = pid 檔，沒有時 hello 的 pid）。
+2. `pendingRecovery` 多記 `serverPid`（設提示時的 pid 檔）；fresh-start 以 `waitForServerPidExit(released?.pid ?? serverPid, …)` 只等**那個 pid** 結束（最多 5 s，`FRESH_START_SERVER_EXIT_TIMEOUT_MS`）；pid 未知才退回 `waitForTerminalServerExit`（pid 檔）。server 在結束前刪自己的 pid / port / registry 檔（T0578），所以等 pid 結束涵蓋原本的目的。
+3. reload 的 create hold：T1006 修正前實測 reload 後的 `pty:create` 在 re-probe 之後約 110 ms 到（6 / 6），都回 `created: false`（舊 server 的 PTY 還註冊著）→ 「重新開始」後沒有分頁會重新建立。現在第一次 `did-finish-load` 之後的每個 `did-start-loading`，只要沒有 `pendingRecovery`、port 檔存在且 `isServerRunning` → `holdCreates('reload: probing the Terminal Server for live PTYs')`；re-probe 有 PTY → 設提示（hold 持續，`holdCreates('Recovery prompt pending')` 冪等）；沒有 PTY / probe 失敗 → `releaseCreates('reload: no Recovery prompt')`；`did-fail-load` → 放行。之後的放行規則全照 T0578：「保留」（IPC 仍在）`pty:list` → `releaseCreatesOnReplayList()`，存活 id `created: false`；「重新開始」新 server 起來後 `releaseCreates('fresh start')`，每個分頁 `created: true`，照目前設定開新 shell（與 BAT 重開後一致）。
+
+🔴 不變式：只有 fresh-start 呼叫 `releaseServerForFreshStart`（`recovery-create-hold.test.ts` source guard 數呼叫次數）；真的當機（IPC `exit` / TCP `close` / heartbeat）照舊立即 recovery，recovery 五步與「結束舊 server 不得用 `server:shutdown` / SIGTERM」不變（`cutOffServer` 是 recovery 原本的第 1 步搬出來，順序不變）。reload 的 hold 期間 helper 派工照 T0580 最多等 2 s（probe 通常幾十 ms）。
+
+**日誌**：`[BUG-146] pty:create held (reload: probing the Terminal Server for live PTYs)`、`[PtyManager] fresh start: released the Terminal Server (ipc|tcp, pid <n>) — its exit is not a crash; <n> PTY(s) end with it [<ids>]`、`[BUG-146] pty:create released (fresh start): 3 held create(s) […]`；不應再出現 `IPC process exited — triggering recovery` / `re-forked with pid` / `fresh start: old server still running after 5000 ms`。
+
+**驗證**：`electron/__tests__/pty-manager-fresh-start-release.test.ts`（IPC / TCP 釋放後的 exit / close 不 re-fork、舊 server 訊息丟棄、PTY 在 manager 內結束但不送 `pty:exit`、hold 的 create 在新 server `created: true`、之後新 server 真的當機仍 recovery、heartbeat 換到新 server、direct PTY 保留、沒有釋放時同一個 exit 照舊 re-fork）、`recovery-create-hold.test.ts`（main.ts source guard）；e2e `e2e/t1006-reload-fresh-start.spec.ts`（隔離實例、Windows、3 個 shell 分頁：reload / 改全域 shell 後 reload 各 `T1006_ROUNDS`（預設 3）次 → 「重新開始」→ 只有一個 Terminal Server（pid 檔那個）、舊 server 與舊 shell 結束、沒有 re-fork / 5 s 逾時、3 個 create 都被 hold、第一個分頁 `echo` 有輸出、關閉後本實例 0 殘留；對照組不 reload；需先 `npx vite build`）。
+
+**已知限制**：hold 只裝在第一個視窗（re-probe 也只在那裡）；detached 視窗 reload 不 re-probe，行為不變。fresh-start 等 5 s 後舊 server 仍在時照舊記 warn 並 fork 新的（不強制結束，與 T0578 相同）。
 
 ## 被中斷的 agent 分頁（PLAN-055 B1 / T0766，D211）
 
