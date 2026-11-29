@@ -4,15 +4,15 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T07:29:15+08:00"
+updated_at: "2026-11-30T07:46:30+08:00"
 session: "2026-11-30 06:54 第一百四十三 session 開工（CT v6.5.0）；T1012 / T1013 / T1014 DONE（BUG-247 進 main 58ba9e27）、T1015 執行中"
 next_ids:
   workorder: "T1016"
   decision: "D611"
   bug: "BUG-248"
   plan: "PLAN-072"
-  user: "U-114"
-  action: "A-32"
+  user: "U-115"
+  action: "A-33"
 todo:
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
@@ -29,6 +29,12 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.8` 已發佈（2026-11-30 00:36，D597），下一版 `0.8.1-pre.9`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
+user_actions:
+  - id: "A-32"
+    title: "等塔台轉告就緒後，在 T1015 的隔離 BAT 視窗 agy 分頁走完首次啟動並送 1 則短訊息"
+    ref: "T1015"
+    kind: "verify"
+    created_at: "2026-11-30T07:46:30+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

@@ -650,6 +650,15 @@
 
 ---
 
+### D611 2026-11-30 07:46 — U-114：A → T1015 實機最後一步由使用者在隔離視窗走 agy 首次啟動（A-32）
+
+- **背景**：T1015 Q-1（BAT 通道 `q-d8b59d80-7c60…`）：產品改動已 commit（`68708c7b`，`ct/T1015`）；隔離打包版實例已驗到 `agy-plugin-missing` → 「安裝」→ exit 0 → 隔離 home `agy plugin list` 列出 `bat-agy (enabled, 1.0.0)`、日誌無 agy 輸出。剩「⏻ 後 `hooks: ok (plugin, set 1)`」，隔離 home 首次啟動要同意服務條款，Worker 不得代同意。
+- **使用者決定 A**（塔台推薦）：Worker 開好實例、按好安裝與 ⏻，停在首次啟動畫面後通知塔台「已就緒」並寫明視窗；塔台轉告使用者，使用者走完首次啟動並送 1 則短訊息（`user_actions` A-32），之後 Worker 收證據並清理。已 `--answer` exit 0。
+- **不採用**：B（改列後續驗收）。
+- **相關**：T1015 / D609 / T0988
+
+---
+
 ### D610 2026-11-30 07:30 — T1014 收單 DONE＋斷點 E U-113：A → `ct/T1013` 進 `main` `58ba9e27`
 
 - **T1014**：模式 ①，merge commit `99a8b1ce`（parent1 `99819348` = base、parent2 `a256a031` = `ct/T1013`）；樹比對 = T1013 的 9 個檔、`e2e/manual/` 保持 `main` 版本；`test:unit` 559 檔 / 9975 passed、typecheck / typecheck:electron 0、vite build 0。
