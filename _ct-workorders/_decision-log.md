@@ -650,6 +650,17 @@
 
 ---
 
+### D571 2026-11-29 17:20 — T0995 收單（BUG-239 / BUG-240 FIXED）；派合併工單 T0999；pre.7 要跑 W6
+
+- **收單**：T0995 DONE（`2f156c5f`，`ct/T0995`）。BUG-239：唯一實作 `electron/claude-session-env.ts`（12 個名稱，含查證後列入的 `CLAUDE_EFFORT` / `CLAUDE_PLUGIN_DATA`），套在主行程 `dropInheritedEnv`、Terminal Server `buildServerPtyEnv`、headless filter、fork / holder env、Claude 面板 `sdkSpawnEnv`；使用者設定類保留；日誌只記名稱與數量。BUG-240：隔離實測重現（`/ct-exec` → `C:/Program Files/Git/ct-exec`，claude / agy 都會），修法為面板派工分頁 env `MSYS_NO_PATHCONV=1`（與 helper 派工一致）。驗證：test:unit head 第一次 546 files / 9821 passed、typecheck 0 / 0、vite build；隔離實測修正前後對照。
+- 🔴 **W6 需要**：改到 `terminal-server.js`（holder key 變）→ 發 pre.7 前在 GitHub runner 跑 `windows-upgrade-acceptance.yml`。
+- **Worker 實測意外**：第一次實測因繼承 `ORIGINAL_PATH`，真的 claude 被啟動一次（隔離 userData、空 `CLAUDE_CONFIG_DIR`，停在首次設定、未登入、未送訊息），之後加探測防護。agy 沒有執行。
+- **未處理（記錄）**：`AI_AGENT`、`TRACEPARENT`、`CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE`、`CLAUDE_PLUGIN_ROOT`（不在 U-95 清單）；Codex 面板 SDK env 未查。
+- **合併**：`main` 已併入 P4（產品檔前進），`conflicts: []`；範圍外只有一個測試檔 → 派 T0999（模式 ①，完整驗證）。BUG-239 / 240 → FIXED（Worker 已改單），tracker 同步。`--close-worker --worktree keep` exit 0。
+- **相關**：BUG-239 / BUG-240 / T0995 / T0999 / D564
+
+---
+
 ### D570 2026-11-29 17:20 — T0998 再擴及決策頁籤（只加 tooltip）
 
 - **使用者**：「決策則只加 Tooltip」。
