@@ -2,6 +2,37 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.1-pre.8（2026-11-30）
+
+版號 0.8.1-pre.8，接續 `v0.8.1-pre.7`。
+
+本版重點：BAT 與 Control Tower 6.5.0 聯合驗收後的修正——從指揮塔「▶ 執行」派出去的 Worker 和 helper 派工一樣完整，且不再拿到塔台權限；另修正重新載入畫面後「重新開始」讓分頁沒反應的問題。
+
+### 更新
+
+- **指揮塔「▶ 執行」派工和塔台派工一致**：右側欄「塔台 › 指揮塔」工單上的「▶ 執行」/「補結」開出的 Claude、Codex、Antigravity（agy）分頁，現在和塔台用 helper 派工一樣帶上 BAT 的狀態偵測（hooks）、BAT MCP 與 session 名稱，分頁標題改成「<Agent> · Worker · T####」。連到舊版 bat-server 的遠端視窗維持原本的做法。
+
+### 修正
+
+- **「▶ 執行」開的 Worker 拿到塔台權限**（BUG-245）：這樣開的 Worker 原本可以派工、宣告自己是塔台、回答問題。現在工作區剛好有一個塔台時，Worker 會綁到那個塔台（收尾會通知它，它也能收掉這個 Worker）；沒有塔台或有好幾個時，Worker 只能查自己的狀態，不能派工、宣告塔台、回答或通知別的分頁。其他你自己開的分頁不受影響，仍可在裡面啟動塔台。
+- **Worker 分頁重建後拿到塔台權限**（BUG-246）：塔台派出的 Worker 在程式結束後按 ⏻、或 BAT 重開時 Terminal Server 已不在而重建分頁，會變成塔台權限。現在原本的塔台還在就綁回去，否則只給受限權限，不會變成塔台。
+- **「▶ 執行」開的 agy 分頁沒被認成 agy**（BUG-242）：塔台看不到它的 session、也偵測不到它停下來等你。現在和塔台派出的 agy Worker 一樣。
+- **重新載入畫面後選「重新開始」，分頁打字沒反應**（BUG-244）：在 View → Reload 後的 Recovery 提示選「重新開始」，BAT 會多開一個 Terminal Server，分頁要按 ⏻ 才能用，舊的 shell 也會留到 BAT 結束後 30 分鐘。現在只會有一個新的 Terminal Server，分頁可以直接用；關閉 BAT 也不再卡住。
+
+### 已知事項
+
+- agy 當 Control Tower 的 Worker 或塔台，需要 Control Tower 6.5.0（與本版一起完成驗收，將同日發佈正式版）。
+- 遠端視窗要等遠端主機的 bat-server 更新到本版，「▶ 執行」與權限修正才會生效。
+- agy 不讀 `CLAUDE.md`（它讀 `AGENTS.md` / `GEMINI.md`）。
+- 電腦上只有 Windows PowerShell 5.1、沒有 PowerShell 7 時，派 agy Worker 的信任設定可能被拆壞（未實測）；建議使用 PowerShell 7 或 Git Bash。
+- 只在 macOS / Linux 主機上使用 agy 的情況尚未實測。
+- 待辦分頁需要 Control Tower 6.1.0 以上；選單交接需要 6.4.0。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.1-pre.7...v0.8.1-pre.8
+
 ## v0.8.1-pre.7（2026-11-29）
 
 版號 0.8.1-pre.7，接續 `v0.8.1-pre.6`。

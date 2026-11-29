@@ -4,6 +4,20 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.1-pre.8] — 2026-11-30
+
+### Changed
+- 指揮塔「▶ 執行」/「補結」改由主機組命令（U-105：B，T1007）：新 proxied channel `terminal:panel-dispatch`（不在 `HELPER_CHANNEL_ROLES`、拒 `ctx.helper`），與 helper 派工共用 `createAgentPromptCommandBuilder`（claude `--settings=` hooks / `--mcp-config=` / `--name=<ws> · Worker · T####`、codex `-c mcp_servers.bat.*`、agy 信任 `--settings`），PTY 記 `agentPreset` / `workorder`，標題 `<Agent> · Worker · T####`；舊 bat-server 照舊路徑
+
+### Fixed
+- 「▶ 執行」開的 Worker 拿到塔台權杖（BUG-245，T1007）：工作區恰好一個已宣告塔台 → 綁該塔台的 worker 權杖；沒有 / 多個 → 新的 `restricted` 權杖（只允許 `report-hook` 與對自己的唯讀查詢，whoami `role: worker`＋`restricted: true`，分頁沒有 `BAT_TOWER_TERMINAL_ID`）；唯一實作 `electron/panel-worker-role.ts`
+- helper 派工的 Worker 分頁在 PTY 已不在而重建時拿到塔台權杖（BUG-246，T1010）：與面板 Worker 同一個判定 `decideRebuiltPanelWorkerRole`（原塔台仍有效才再綁，否則 `restricted`，絕不 tower），判定移到 Recovery hold 放行之後
+- 「▶ 執行」開的 agy 分頁不是 agy 分頁（BUG-242，T1003）：面板派工帶 `agentPreset: 'antigravity-cli'`（`agentKind` / `agentSessionId` / OSC / plugin 回報）
+- 同一主行程內 View → Reload 後 Recovery「重新開始」fork 兩個 Terminal Server、分頁沒反應（BUG-244，T1006）：`PtyManager.releaseServerForFreshStart()`、只等 `pendingRecovery.serverPid`、reload 從 `did-start-loading` 起 hold create；新 e2e `t1006-reload-fresh-start`。Terminal Server / holder 未改（W6 `46282306501` 九個情境 PASS）
+
+### Docs
+- `antigravity-cli.md`：agy 多選選單的交接 BAT 端可用（依 T1002 T7 實測改寫）
+
 ## [0.8.1-pre.7] — 2026-11-29
 
 ### Added

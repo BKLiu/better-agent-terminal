@@ -650,6 +650,18 @@
 
 ---
 
+### D597 2026-11-30 00:37 — `v0.8.1-pre.8` 發佈
+
+- **W6**：desktop-build A `46280706550`（`v0.8.1-pre.7`）、B `46280717609`（`main`）皆 success → `windows-upgrade-acceptance.yml` `46282306501`：prepare＋情境 1–9 全 success（holder key 未變；涵蓋 T1006 的啟動 / Recovery create hold 與 holder 接回，取代本機打包版 t0861）。
+- **發版**：`pre-release.yml -f version=0.8.1-pre.8` run `46282852219` success（typecheck、tests、server-bundle ×3、build ×3、release）；GitHub Release `v0.8.1-pre.8`（prerelease，2026-11-29T16:36:13Z）資產 4 個；`server-bundle-v0.8.1-pre.8` 已發。`gh release edit --notes-file` 換上更版重點（更新：「▶ 執行」與 helper 派工一致；修正：BUG-245 / 246 / 242 / 244；已知事項：CT 6.5.0 同日正式版、遠端需 bat-server 更新、agy 既有事項）。
+- **repo 文件**：`CHANGELOG.md` `[0.8.1-pre.8]`、`release-note.md` 最上方、`README.md` 版本對照表新增「▶ 執行」與 helper 派工一致＋Worker 不拿塔台權杖一列（`>= 0.8.1-pre.8`、CT 任何版本）；`package.json` / lock `0.8.1-pre.8`。
+- **BUG-242 / 244 / 245 / 246**：維持 FIXED，隨交付版等驗收（BUG-242 / 245 / 246 由聯合重跑；BUG-244 可由 e2e t1006 對交付版或使用者實機）。
+- **NSIS 重裝驗收**：holder / 安裝程式 / quit 路徑自 pre.7 沒變，不需提醒本機手動重裝驗收（D331）。
+- **下一步**：通知 CT 塔台版號 → BAT 開 pre.8 聯合重跑單（W4b-2、綁塔台 claude / codex Worker、受限 Worker、「▶ 執行」分頁跑 `/control-tower`，證據清單 D589）→ CT 重判 → CT 6.5.0 正式版與 BAT 對應版本同日發佈。
+- **相關**：PLAN-071 / D595 / D596
+
+---
+
 ### D596 2026-11-29 23:51 — U-109：A → 去識別化 0 → push `main` → desktop-build ×2 → W6
 
 - **使用者 U-109：A**（跑 W6 再發）。

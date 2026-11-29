@@ -266,6 +266,7 @@ plugin 只有一個小 launcher：在 BAT 分頁裡執行**該分頁所屬 BAT**
 | Antigravity CLI（agy）分頁的等人回答偵測（`blockedReason: permission` / `question` / `input`、`source: osc`）與啟動確認（需 agy `>= 1.4.0`）、`agentKind` / `agentSessionId`、BAT agy plugin（選用，plugin `1.0.0`）與 `hooks:` 行的 `agy-plugin-missing`、被中斷後恢復 | `>= 0.8.1-pre.7` | `>= v6.5.0-pre.1`（以 `agentSessionId` 鍵是否存在判斷 BAT 支援；舊 CT 照舊） |
 | 塔台派 agy 當 CT Worker（`--agent antigravity-cli`）：`agy --settings <只信任該次落點的 JSON> <自訂參數> -i "/ct-exec T####"`，worktree 隔離派工信任 worktree 路徑；塔台面板「執行」在預設 agent 是 agy 的工作區開 agy。agy 的自訂參數不要放 `--settings`（放了 BAT 就不加信任，每個新資料夾都會跳信任對話框）；yolo Worker 要自己在 agy 啟動參數加 `--dangerously-skip-permissions` | `>= 0.8.1-pre.7` | `>= v6.5.0-pre.1` |
 | agy 當 CT 塔台：新分頁選單「以塔台開啟 Antigravity」（帶 `-i /control-tower` 啟動）、待辦分頁回答在 agy 選單開著時先關選單再送、`--set-role` 的 `  agent-menu: ok` 能力行、agy 塔台的回合訊息卡（取自 agy 回合結束的狀態序列，只在記憶體） | `>= 0.8.1-pre.7` | `>= v6.5.0-pre.2`（舊 CT 不看能力行，agy 塔台用文字題目） |
+| 指揮塔「▶ 執行」/「補結」與 helper 派工一致（claude / codex / agy 都帶 BAT hooks、BAT MCP、session 名稱、`agentKind`，標題 `<Agent> · Worker · T####`）；開出的 Worker 不拿塔台權杖：工作區恰好一個已宣告塔台時綁該塔台，否則為受限 Worker（沒有 `BAT_TOWER_TERMINAL_ID`，不能派工 / 宣告塔台 / 回答）；面板派 agy Worker 有 `agentKind` / `agentSessionId` | `>= 0.8.1-pre.8` | 任何版本（CT 只看 `BAT_TOWER_TERMINAL_ID`；受限 Worker 收尾給手動訊息） |
 
 <!-- #endregion compatibility -->
 
