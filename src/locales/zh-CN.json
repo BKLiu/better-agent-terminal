@@ -472,6 +472,7 @@
     "terminalLabel": "终端",
     "openClaudeAsTower": "以塔台打开 Claude",
     "openClaudeAsTowerHint": "打开 Claude CLI 标签页，session 名称为“<工作区> · Tower”（ListAgents 会显示），启动时自动带入 /control-tower；接续中断的 session 时不带。塔台角色仍由 Control Tower 启动时声明。",
+    "addMenuRecommended": "推荐",
     "expandThumbnails": "展开缩略图",
     "collapsePanel": "收起面板",
     "statusActive": "终端活跃中",

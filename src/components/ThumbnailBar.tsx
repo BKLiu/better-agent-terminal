@@ -214,6 +214,36 @@ export function ThumbnailBar({
         <div className="thumbnail-bar-actions">
           {onAddTerminal && (() => {
             const items: ReactNode[] = []
+            const useAgentDefinitions = !!onAddAgent && agentDefinitions.length > 0
+
+            // T0644: "Open Claude as Tower", always a claude-cli tab (whatever the workspace's default agent).
+            // T0989 / D547: first in the menu and the only item with a tag (「推薦」); disabled with Claude CLI's
+            // reason when the registry lists Claude CLI as unavailable (the reason takes the tag's place).
+            const towerLabel = t('terminal.openClaudeAsTower')
+            const towerItem = (unavailableReason?: string): ReactNode => unavailableReason || !onAddClaudeCliAsTower
+              ? (
+                <div className="thumbnail-add-menu-item disabled" aria-disabled="true" title={unavailableReason}>
+                  <span className="thumbnail-add-menu-icon" style={{ color: '#d97706' }}>▶</span>
+                  {towerLabel}
+                  {unavailableReason && <span className="thumbnail-add-menu-unavailable">{unavailableReason}</span>}
+                </div>
+              )
+              : (
+                <div
+                  className="thumbnail-add-menu-item"
+                  title={t('terminal.openClaudeAsTowerHint')}
+                  onClick={() => { onAddClaudeCliAsTower(); setShowAddMenu(false) }}
+                >
+                  <span className="thumbnail-add-menu-icon" style={{ color: '#d97706' }}>▶</span>
+                  {towerLabel}
+                  <span className="thumbnail-add-menu-suggested">{t('terminal.addMenuRecommended')}</span>
+                </div>
+              )
+            if (onAddClaudeCliAsTower) {
+              const claudeCliListed = useAgentDefinitions && agentDefinitions.some(def => def.id === 'claude-cli')
+              items.push(towerItem(claudeCliListed ? unavailableAgents?.['claude-cli'] : undefined))
+            }
+
             items.push(
               <div
                 ref={shellItemRef}
@@ -242,34 +272,8 @@ export function ThumbnailBar({
               </div>
             )
 
-            // T0644: "Open Claude as Tower", always a claude-cli tab (whatever the workspace's default agent)
-            const towerLabel = t('terminal.openClaudeAsTower')
-            const towerItem = (unavailableReason?: string): ReactNode => unavailableReason || !onAddClaudeCliAsTower
-              ? (
-                <div className="thumbnail-add-menu-item disabled" aria-disabled="true" title={unavailableReason}>
-                  <span className="thumbnail-add-menu-icon" style={{ color: '#d97706' }}>▶</span>
-                  {towerLabel}
-                  {unavailableReason && <span className="thumbnail-add-menu-unavailable">{unavailableReason}</span>}
-                </div>
-              )
-              : (
-                <div
-                  className="thumbnail-add-menu-item"
-                  title={t('terminal.openClaudeAsTowerHint')}
-                  onClick={() => { onAddClaudeCliAsTower(); setShowAddMenu(false) }}
-                >
-                  <span className="thumbnail-add-menu-icon" style={{ color: '#d97706' }}>▶</span>
-                  {towerLabel}
-                </div>
-              )
-
-            if (onAddAgent && agentDefinitions.length > 0) {
-              let towerListed = false
-              const pushTowerAfter = (defId: string, unavailableReason?: string) => {
-                if (defId !== 'claude-cli' || !onAddClaudeCliAsTower) return
-                items.push(towerItem(unavailableReason))
-                towerListed = true
-              }
+            // T0989: no other item shows a tag (the registry's `suggested` was a fixed label, not detection)
+            if (useAgentDefinitions && onAddAgent) {
               for (const def of agentDefinitions) {
                 const unavailableReason = unavailableAgents?.[def.id]
                 if (unavailableReason) {
@@ -284,7 +288,6 @@ export function ThumbnailBar({
                       <span className="thumbnail-add-menu-unavailable">{unavailableReason}</span>
                     </div>
                   )
-                  pushTowerAfter(def.id, unavailableReason)
                   continue
                 }
                 items.push(
@@ -294,18 +297,14 @@ export function ThumbnailBar({
                   >
                     <span className="thumbnail-add-menu-icon" style={{ color: def.color }}>{def.icon}</span>
                     {def.name}
-                    {def.suggested && <span className="thumbnail-add-menu-suggested">{t('profiles.addMenuSuggested')}</span>}
                   </div>
                 )
-                pushTowerAfter(def.id)
               }
-              if (!towerListed && onAddClaudeCliAsTower) items.push(towerItem())
             } else {
               if (onAddClaudeAgent) items.push(
                 <div className="thumbnail-add-menu-item" onClick={() => { onAddClaudeAgent(); setShowAddMenu(false) }}>
                   <span className="thumbnail-add-menu-icon" style={{ color: '#d97706' }}>✦</span>
                   Claude Agent
-                  <span className="thumbnail-add-menu-suggested">{t('profiles.addMenuSuggested')}</span>
                 </div>
               )
               if (onAddClaudeWorktree) items.push(
@@ -318,10 +317,8 @@ export function ThumbnailBar({
                 <div className="thumbnail-add-menu-item" onClick={() => { onAddClaudeCli(); setShowAddMenu(false) }}>
                   <span className="thumbnail-add-menu-icon" style={{ color: '#d97706' }}>▶</span>
                   Claude CLI
-                  <span className="thumbnail-add-menu-suggested">{t('profiles.addMenuSuggested')}</span>
                 </div>
               )
-              if (onAddClaudeCliAsTower) items.push(towerItem())
               if (onAddClaudeCliWorktree) items.push(
                 <div className="thumbnail-add-menu-item" onClick={() => { onAddClaudeCliWorktree(); setShowAddMenu(false) }}>
                   <span className="thumbnail-add-menu-icon" style={{ color: '#22c55e' }}>▶🌳</span>

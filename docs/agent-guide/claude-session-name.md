@@ -107,7 +107,9 @@
 
 ## 以塔台開啟 Claude（T0644，PLAN-050 D）
 
-- 入口：分頁縮圖列「+」選單，緊接在「Claude CLI」下方的「以塔台開啟 Claude」（en `Open Claude as Tower`、zh-CN `以塔台打开 Claude`；i18n key `terminal.openClaudeAsTower` / `terminal.openClaudeAsTowerHint`）。Claude CLI 在該視窗不可用時，以同一個原因停用；選單沒有 Claude CLI 時排在 agent 清單最後。實作：`ThumbnailBar` 的 prop `onAddClaudeCliAsTower`、`WorkspaceView.handleAddClaudeCliAsTower`。
+- 入口：分頁縮圖列「+」選單的第一項「以塔台開啟 Claude」（en `Open Claude as Tower`、zh-CN `以塔台打开 Claude`；i18n key `terminal.openClaudeAsTower` / `terminal.openClaudeAsTowerHint`）。Claude CLI 在該視窗不可用（registry 清單有 Claude CLI 且列為不可用）時，仍在第一項、以同一個原因停用；沒有 `onAddClaudeCliAsTower` 時不顯示。
+  - 順序與標籤（T0989 / D547，取代 T0644「緊接在 Claude CLI 下方」）：「以塔台開啟 Claude」→「終端 ▸」→ 其餘項目照原本相對順序（registry 清單與沒有 registry 的舊選單相同）。只有「以塔台開啟 Claude」可用時帶標籤「推薦」（`terminal.addMenuRecommended`：en `recommended` / zh-CN `推荐`，樣式沿用 `.thumbnail-add-menu-suggested`；停用時顯示原因、不帶標籤）；其他項目不再顯示「建議」（registry 的 `suggested` 是固定標籤、不代表偵測到已安裝；欄位保留，這個選單不再讀它）。遠端 profile 的新增選單（`AddProfileMenu`，`profiles.addMenuSuggested`）不變。測試 `src/components/__tests__/add-menu-tower-first-t0989.test.tsx`。
+  - 實作：`ThumbnailBar` 的 prop `onAddClaudeCliAsTower`、`WorkspaceView.handleAddClaudeCliAsTower`。
 - 行為：一律開 claude-cli 分頁（不看工作區預設 agent），套用工作區生效的 claude-cli 啟動參數（`getEffectiveAgentArgs`），session 名稱為 `<ws> · Tower`（`claudeSessionName({ role: 'tower' })`）。標題預設 `Claude CLI · Tower`（`setAutoTitle`，與 T0562 一致；使用者改名優先）。
 - 🔴 不呼叫 `terminal:set-role`、不設定塔台角色；塔台角色仍由 CT 啟動時以 `--set-role tower` 宣告。CT 宣告後標題的結果為 `unchanged`。
 - 啟動時帶入 `/control-tower`（T0944 / D421，取代 T0644「不自動輸入任何指令」）：塔台分頁每次啟動**新的** claude session，把 `/control-tower` 當成 claude 的啟動參數（位置參數 prompt），claude 一啟動就進入塔台。🔴 是啟動參數，不是啟動後打字：仍只寫一次 PTY（啟動指令），不另送字。
