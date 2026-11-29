@@ -21,12 +21,15 @@
  * Codex each have a zip install, the plugin, or both, with versions. Optional field; the other
  * fields are unchanged.
  *
+ * PLAN-071 P3 / T0992 (H-9): the default layer's last manual candidate is agy's CT
+ * (`~/.gemini/config/skills/control-tower`), and `installs.antigravity` = its manual install.
+ *
  * 🔴 No `electron` import here (headless-electron-free guard).
  */
 import * as fs from 'fs/promises'
 import * as path from 'path'
 import { logger } from '../logger'
-import { claudeConfigDir, codexHomeDir, ctPluginTowerConfigCandidates, detectCtInstalls, type CtInstallHost, type EnvLike } from '../ct-install-detect'
+import { antigravitySkillsDir, claudeConfigDir, codexHomeDir, ctPluginTowerConfigCandidates, detectCtInstalls, type CtInstallHost, type EnvLike } from '../ct-install-detect'
 import type { CtConfigSourceFile, CtConfigSources } from '../../src/types/ct-config-sources'
 import type { HandlerRegistrar } from './types'
 
@@ -56,6 +59,8 @@ export function ctConfigCandidates(homeDir: string, env: EnvLike = {}): { global
       path.join(claudeConfigDir({ homeDir, env }), 'skills', 'control-tower', 'references', 'tower-config.md'),
       manualCodex,
       ...(envCodex !== manualCodex ? [envCodex] : []),
+      // PLAN-071 P3 / T0992 (H-9 (a)): a host with only agy's CT (`~/.gemini/config/skills`) — last
+      path.join(antigravitySkillsDir(homeDir), 'control-tower', 'references', 'tower-config.md'),
     ],
   }
 }

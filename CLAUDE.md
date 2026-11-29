@@ -74,9 +74,10 @@
 
 - 用途：preset `antigravity-cli`（顯示名 `Antigravity CLI`，指令 `agy`，選單在 Gemini CLI 之後）；BAT 不內嵌 agy（D535），用系統安裝的 `agy`。
 - 🔴 `gemini-cli` 不動、不改指 `agy`；agy 不認得的旗標一律 exit 2，launch options 只對應 agy 真有的旗標（`--mode accept-edits|auto|plan`、`--sandbox`、yolo = `--dangerously-skip-permissions`），唯一實作 `buildLaunchCommand` 的 `antigravity-cli` 分支與 `ANTIGRAVITY_MODES`（`electron/agent-runtime/agent-registry.ts`）。
-- `--agent agy` / `antigravity` → `antigravity-cli`（`normalizeAgentAlias` 的 `AGENT_COMMAND_ALIASES`）；外部分頁標題 `KNOWN_AGENT_COMMANDS.agy`。helper 派工目前送 `agy <prompt>` 會 exit 2（P3 修）。
+- `--agent agy` / `antigravity` → `antigravity-cli`（`normalizeAgentAlias` 的 `AGENT_COMMAND_ALIASES`）；外部分頁標題 `KNOWN_AGENT_COMMANDS.agy`。
 - P2（T0988，契約 H-1 / H-3 / H-4 (a)(b) / H-5，🔴 欄位與字串不得單方更改）：OSC 7501 `app=antigravity` 的 `kind=permission` / `question` → 同名 `blockedReason`（其他 `input`；codex / claude 照舊 `input`，`parseProgramStatusPayload`），osc 狀態只由 OSC / PTY 結束 / recovery 清；Windows agy 分頁 env `AGY_CLI_OSC7501=on`（`agyOscEnv`，經 `buildPtyEnv`）；`agy --version` ≥ 1.4.0 → 啟動即 `osc`（`createAgyOscVersionCheck`）；`agentKind` / `agentSessionId`（`agentKindOfPreset`，towers 不給 id）；使用者自選的 `plugins/bat-agy/`（只 `SessionStart` / `PreInvocation` / `Stop`、不輸出、MCP 不寫權杖，回報 `origin: 'agy-plugin'` 只收 agy 分頁）；`hooks: none (agy-plugin-missing)`；resume `agyResumeArgs`；P2 不對 agy 送選單 Esc。見 docs「P2」。
 - 找不到 agy：唯一實作 `src/lib/agy-install-hint.ts`（經 `setLaunchCommandObserver` 唯讀觀察 `sendLaunchCommand`，比對分頁輸出），`WorkspaceView` 顯示官方安裝指令 toast；🔴 不寫 PTY、不安裝、不下載、不記錄輸出，觀察者不得改變啟動命令 / 延遲 / 寫入路徑。
+- P3（T0992，契約 H-6 / H-7 / H-9，🔴 不得單方更改）：agy 派工 = `agy --settings '{"trustedWorkspaces":["<spawn cwd>"]}' <自訂參數> -i <prompt>`（信任只放命令列；自訂參數有 `--settings` → 不加；不加 `--name` / MCP / yolo 權限旗標）；worktree 派工在 `ctWorktree.prepare` 之後用最終 cwd 重組（`agyCommandForCwd`）；唯一實作 `buildAgyPromptCommand`（`src/lib/agy-dispatch-command.ts`），面板一鍵派工與 ct-config / `detectCtInstalls` 也認得 agy。見 docs「P3」。
 - agy 讀 `AGENTS.md` / `GEMINI.md`，不讀 `CLAUDE.md`（U-88：只說明，不替使用者加檔）。
 - 完整選項表、提示規則、實機紀錄、已知限制、後續階段：[docs/agent-guide/antigravity-cli.md](docs/agent-guide/antigravity-cli.md)
 

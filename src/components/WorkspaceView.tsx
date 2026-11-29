@@ -694,7 +694,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     const ctArgs = workspaceStore.getEffectiveAgentArgs(workspace.id, runtime.argsPresetId)
     const customEnv = mergeEnvVars(settings.globalEnvVars, workspace.envVars)
     // T0710: Codex `$ct-exec` / `$ct:ct-exec` decided and quoted by the host that runs the tab
-    const command = await resolveControlTowerWorkOrderCommand(runtime, 'exec', workOrderId, ctArgs, customEnv)
+    const command = await resolveControlTowerWorkOrderCommand(runtime, 'exec', workOrderId, ctArgs, customEnv, undefined, workspace.folderPath)
     await window.electronAPI.pty.createWithCommand({
       id: terminal.id,
       cwd: workspace.folderPath,
@@ -716,7 +716,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     const ctArgs = workspaceStore.getEffectiveAgentArgs(workspace.id, runtime.argsPresetId)
     const customEnv = mergeEnvVars(settings.globalEnvVars, workspace.envVars)
     // T0710: Codex `$ct-done` / `$ct:ct-done` decided and quoted by the host that runs the tab
-    const command = await resolveControlTowerWorkOrderCommand(runtime, 'done', workOrderId, ctArgs, customEnv)
+    const command = await resolveControlTowerWorkOrderCommand(runtime, 'done', workOrderId, ctArgs, customEnv, undefined, workspace.folderPath)
     await window.electronAPI.pty.createWithCommand({
       id: terminal.id,
       cwd: workspace.folderPath,

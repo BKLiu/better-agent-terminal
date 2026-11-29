@@ -1,4 +1,4 @@
-# Antigravity CLI（agy）分頁（PLAN-071 P1 / T0986、P2 / T0988）
+# Antigravity CLI（agy）分頁（PLAN-071 P1 / T0986、P2 / T0988、P3 / T0992）
 
 > 對應 CLAUDE.md「Antigravity CLI（agy）分頁（PLAN-071 P1 / T0986）」節。研究與決策：T0985 研究回報、D535（不內嵌 agy）、D536（U-85：做到 P4）。
 
@@ -39,7 +39,7 @@ registry 的 `launchOptions` 只對應 agy 1.5.20 `--help` 真的有的旗標（
 - `--agent antigravity` → `antigravity-cli`（既有 `<lower>-cli` 規則）
 - `--agent agy` → `antigravity-cli`（`AGENT_COMMAND_ALIASES`，只在 registry 認得 `antigravity-cli` 時）
 
-🔴 派工（`--skill ct-exec` 等）目前仍走既有的 `createAgentPromptCommandBuilder`：命令會是 `agy <prompt>`，**agy 不收位置參數 prompt（exit 2）**，所以現在還不能用 helper 派工給 agy Worker。正確的 `-i "<prompt>"`、信任對話框、yolo 旗標是 P3。
+派工（`--skill ct-exec` 等）的命令組成見下方〈P3：helper 派工與面板一鍵派工〉（T0992 前是 `agy <prompt>`，agy 不收位置參數 prompt，exit 2）。
 
 ## 外部分頁標題
 
@@ -137,9 +137,56 @@ agy 讀 `AGENTS.md` 與 `GEMINI.md`（從 cwd 往上到 repo 根），**不讀 `
 | plugin 安裝 | `agy plugin validate --strict` 通過（只提示沒有 logo）；`agy plugin install <路徑>` 複製到 `~/.gemini/config/plugins/bat-agy` |
 | BAT 以外執行 agy（沒有 `BAT_*`） | 使用者以裝了 plugin 的隔離家目錄走完首次啟動：agy 照常、launcher 靜默 |
 
+## P3：helper 派工與面板一鍵派工（PLAN-071 P3 / T0992）
+
+契約：T0987〈介面契約〉H-6 / H-7 / H-9（🔴 命令組成、信任 JSON、合併規則不得單方更改）；使用者裁示 U-86：A、U-91：A、U-92：A、U-93：A。
+
+### 命令組成（H-6）
+
+`--agent antigravity-cli`（或 `antigravity`、`agy`，或 `default` 解析成它）＋ `--skill ct-exec|ct-done --workorder T####`，依序：
+
+1. `agy`（preset `defaultCommand`）
+2. BAT 的信任參數 `--settings <JSON>`：JSON 固定是 `{"trustedWorkspaces":["<spawn cwd>"]}`，只有一項 = BAT 交給 PTY 的 cwd，路徑一律換成 `/` 分隔，`JSON.stringify` 後以 `quoteArgForShell` 依派工 shell 加引號。只放命令列、不寫任何檔、不存進 agy 設定（U-86：A）。
+3. 生效的自訂參數（`antigravity-cli` 的工作區 / Settings 值）
+4. `-i <prompt>`（`/ct-exec T####` / `/ct-done T####`，`quoteArgForShell`）。helper 的 `--prompt` 模式也用 `-i`（agy 不收位置參數）。
+
+例（pwsh）：`agy --settings '{"trustedWorkspaces":["D:/work/repo"]}' --mode accept-edits -i '/ct-exec T0992'`。
+
+- 不加 `--name`（agy 沒有）、不加 BAT MCP 參數（agy 的 MCP 只經 plugin，P2）。
+- 🔴 yolo 不自動加 `--dangerously-skip-permissions`（U-92：A，與 claude / codex 一致）：要 yolo agy Worker 不停在權限詢問，就在工作區 / Settings 的 Antigravity CLI 啟動參數自己加，否則 Worker 遇到要核准的指令會 `blocked` / `permission`。
+- 🔴 自訂參數含 `--settings` 或 `--settings=` 開頭的 token（允許前面一個引號）→ BAT 不加自己的信任參數（U-91：A）：agy 重複的 `--settings` 只取最後一個、整個取代（T0987 實測），兩者無法並存。這時每個新資料夾都會跳信任對話框（Worker `blocked` / `permission`）。**agy 的自訂參數不要放 `--settings`**。
+- 沒有 cwd 的請求（helper 一律帶 cwd，所以實務上不會發生）→ 不加信任參數。
+- 日誌：主行程一行 `[agent-command] agy trust id=<terminal> trusted=cwd cwd=<path>` / `trusted=skipped(user-settings-arg)` / `trusted=skipped(no-cwd)`；`bat-scripts.log` 事件 `agy-trust`（`trusted`）。不記權杖。
+- Git Bash：helper 派工的新分頁 env 有 `MSYS_NO_PATHCONV=1`（`scripts/bat-terminal.mjs`），`/ct-exec` 不會被改寫成路徑，不加 `MSYS2_ARG_CONV_EXCL`（T0992 實測）。
+- 唯一實作：`buildAgyPromptCommand` / `agyTrustArg` / `userArgsSetAgySettings`（`src/lib/agy-dispatch-command.ts`，main 與 renderer 共用）；helper 派工在 `createAgentPromptCommandBuilder` 的 `antigravity-cli` 分支（`electron/terminal-command-handlers.ts`）。claude / codex 的命令組字串不變。
+
+### worktree 隔離派工（H-7）
+
+agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--isolation worktree` 的信任參數一定要用 worktree 內的最終 cwd（`CtWorktreePrepareResult.cwd`，從子目錄派工時是 worktree 裡對應的子目錄）。派工流程是先組命令、後建 worktree：builder 回傳 `agyCommandForCwd`，`createWithCommand` 在 `ctWorktree.prepare` 之後用最終 cwd 重組命令並記信任日誌（非隔離派工在組命令時就用請求的 cwd）。沒有新 exit code：worktree 失敗照舊 `create: WORKTREE_FAILED` exit 7。worktree 每次都是新資料夾、信任不存檔，所以每次派工都帶。
+
+### 安裝偵測與面板一鍵派工（H-9）
+
+- (a) `ct:read-config-sources` 預設層：手動安裝候選最後加 `~/.gemini/config/skills/control-tower/references/tower-config.md`（`ctConfigCandidates`，`electron/handlers/ct-config.ts`；位置規則 `antigravitySkillsDir`，`electron/ct-install-detect.ts`）。
+- (b) `detectCtInstalls` 回傳多 `antigravity: { manual }`（只找 `~/.gemini/config/skills`；`~/.agents/skills` 仍歸 Codex；agy 沒有 CT plugin），既有鍵不變；總覽的雙重安裝提示不變（只看 claude / codex）。
+- (c) 塔台面板「執行」/「補結」：工作區預設 agent 是 `antigravity-cli` 時，`resolveControlTowerAgentRuntime` 回 `agy`，`resolveControlTowerWorkOrderCommand` 以同一個 `buildAgyPromptCommand` 組命令、信任工作區資料夾（分頁的 cwd）；shell family 取自 host 的 `terminal:control-tower-prompt`，host 答不出來（舊 bat-server）→ 以單引號（posix，pwsh 也讀得懂）。日誌 `[ct-launch] agy trust trusted=… shell=…`。claude / codex 的判斷順序與命令不變（T0710）。
+
+### P3 實機紀錄（T0992，2026-11-29，Windows、agy 1.5.20、隔離 headless BAT＋隔離家目錄）
+
+以真的 `scripts/bat-terminal.mjs`（在塔台分頁的 pwsh 內執行，`--agent antigravity-cli --skill ct-exec --workorder T9001 --mode yolo --wait-started 30000`）派到 scratchpad 的拋棄式 repo；Worker 分頁 shell 由 headless `settings.json` 的 `shell` 決定。
+
+| 情況 | helper | Worker 狀態 | 信任日誌 | 備註 |
+|---|---|---|---|---|
+| Git Bash | exit 0、`started: <ISO>` | `working`（沒有 `blocked` / `permission`） | `trusted=cwd` | agy 收到 `/ct-exec T9001`、沒有被改寫成 Git 路徑 |
+| pwsh 7 | exit 0、`started: <ISO>` | `working` | `trusted=cwd` | 同上 |
+| `--isolation worktree`（Git Bash） | exit 0、`worktree: …`、`started: <ISO>` | `working` | `trusted=cwd cwd=…/.bat-worktrees/<repo>/T9001` | 信任的是 worktree 路徑 |
+| 自訂參數含 `--settings <file>` | exit 0、`started: <ISO>` | `blocked` / `permission`（source `osc`） | `trusted=skipped(user-settings-arg)` | agy 的信任對話框出現 |
+
+注意：從 Git Bash 啟動的程序帶著 `ORIGINAL_PATH`，Git Bash 登入 shell 會用它重建 PATH；若 agy 是在那之後才安裝，Worker 會 `agy: command not found`（helper `started: unconfirmed` exit 8）。一般從開始選單啟動的 BAT 沒有這個變數。
+
 ## 已知限制
 
-- helper 派工給 `antigravity-cli` 會送 `agy <prompt>` 而 exit 2（P3 修）；helper 的 `--wait-started` 對 agy 要等 P3 才能實機跑（`agentStarted` 的變化已實測）。
+- PowerShell 5.1（`powershell.exe`，只在沒有 pwsh 7 時是預設 shell）把含雙引號的參數交給原生程式時不跳脫雙引號，信任 JSON 會被拆壞（agy 讀不到 → 跳信任對話框；PowerShell 7.3 之前的已知行為，T0992 未實測 5.1）；pwsh 7 正常（T0992 實測）。派工 shell 請用 pwsh 7、Git Bash 或 cmd。
+- 面板一鍵派工的分頁沒有 `MSYS_NO_PATHCONV`：預設 shell 是 Git Bash 時 `/ct-exec …` 可能被改寫（與 claude 的面板派工相同的既有行為，未改）。
 - agy 的 `SessionStart` 在新對話的第一則訊息才跑：啟動後、送出第一則訊息前 `agentSessionId` 是 null，`hooks:` 行是 `none (agy-plugin-missing)`（`--set-role` 在開工第一回合裡執行時已有回報）。
 - 選單紀錄、Esc 交接、`agent-menu: ok`、OSC `msg` 解碼（P4）；P2 對 agy 分頁不送選單 Esc。
 - 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常。
@@ -151,11 +198,12 @@ agy 讀 `AGENTS.md` 與 `GEMINI.md`（從 cwd 往上到 repo 根），**不讀 `
 ## 後續階段（PLAN-071）
 
 - P2（T0988，見上方〈P2〉）：BAT agy plugin（MCP＋hooks）、OSC 7501（`app=antigravity`）狀態、`--wait-started`、`agentKind` / `agentSessionId`、`hooks:` 行、resume。
-- P3：helper 派工組字串（`-i "<prompt>"`、Git Bash `MSYS2_ARG_CONV_EXCL`、信任對話框、yolo 旗標）、CT 端同步。
+- P3（T0992，見上方〈P3〉）：helper 派工 `agy --settings <信任 JSON> <自訂參數> -i <prompt>`、worktree 用最終 cwd 信任、ct-config / 安裝偵測 / 面板一鍵派工認得 agy。
 - P4：塔台（`--set-role`、回合訊息卡）。
 
 ## 驗證
 
 - 單元測試：`electron/__tests__/antigravity-cli-preset.test.ts`（definition、launch options 只產生 agy 旗標、`gemini-cli` 不變、`--agent` 簡寫）、`src/lib/__tests__/agy-install-hint.test.ts`（renderer preset、外部分頁標題、安裝指令、錯誤訊息樣式含實機 zh-TW pwsh 字串、監看時間窗、觀察者不改變啟動、WorkspaceView 接線 source guard、三個語系字串）。
 - P2 單元測試（T0988）：`src/lib/__tests__/agy-p2-pure.test.ts`（agentKind、OSC 對應表含 codex / claude 不變、`agyOscEnv`、版本門檻、`agyResumeArgs`）、`electron/__tests__/agy-osc-version.test.ts`、`electron/__tests__/agy-tab-p2.test.ts`（PtyManager＋handler：env 只給 Windows agy 分頁、啟動時 osc / none、kind 對應與輸入不清除、plugin 回報只收 agy 分頁、`agentKind` / `agentSessionId` 三種 runtime＋towers 不給 id＋結束紀錄、`hooks:` 三種值、`claude-sessions.json` 的 kind 與舊檔、resume、通知保護不送 Esc、builder、接線 source guard）、`scripts/__tests__/bat-agy-plugin.test.mjs`（plugin 檔案、launcher 靜默、hook 不輸出、hook 組版號一致、不進安裝檔）。
+- P3 單元測試（T0992）：`electron/__tests__/agy-worker-dispatch-p3.test.ts`（命令順序與 pwsh / posix / cmd 引號、信任 JSON 只一項、自訂 `--settings` 跳過、不加 `--name` / MCP / 權限旗標、`--agent` 解析、`-i` 給 `--prompt`、worktree 用 prepare 後的 cwd 且只記一次日誌、prepare 失敗、claude / codex 不變、H-9 三處）。
 - 實機：上表；以隔離實例（`--runtime=e2e-…`，自己的 userData 與 Terminal Server）執行，不碰使用者正在用的 BAT。

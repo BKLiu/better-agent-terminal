@@ -75,6 +75,7 @@ renderer 不能讀檔，經 proxied channel `terminal:control-tower-prompt` 由�
 - 回傳 `{ ok: true, prompt, quotedPrompt, shellFamily, skillName? }` 或 `{ ok: false, error }`。`quotedPrompt` 是依 `terminal:create-with-command` 不帶 `shell` 時會啟動的 shell（`resolveDispatchShell`，與 BUG-151 / T0598 同一套）加好引號的字串。
 - renderer 命令：`codex <quotedPrompt> <自訂參數>`。
 - Claude：renderer 不呼叫 channel，命令與 T0710 前完全相同（`claude "/ct-exec T####"`）。
+- agy（PLAN-071 P3 / T0992，H-9 (c)）：工作區預設 agent 是 `antigravity-cli` 時 renderer 以 `agent: 'antigravity-cli'` 呼叫 channel，只用回傳的 `prompt`（`/ct-<action> T####`）與 `shellFamily`，命令 `agy --settings <信任 JSON> <自訂參數> -i <prompt>`（`buildAgyPromptCommand`，信任工作區資料夾）；host 答不出來 → posix 引號。規則見 [antigravity-cli.md](antigravity-cli.md)〈P3〉。
 - 遠端工作區：在 bat-server 判斷（bat-server 的 home 與 env）；T0710 前的 bat-server 沒有 handler → `No handler for channel` → renderer 回到 T0710 前的命令 `codex "$ct-<action> T####"`。
 - 日誌：主機 `[agent-command] panel codex skill name=… reason=… shell family=… from=…`；renderer `[ct-launch] …`（`debug.log`）。
 
@@ -100,7 +101,7 @@ renderer 不能讀檔，經 proxied channel `terminal:control-tower-prompt` 由�
 
 `ct:read-config-sources` 的 `defaults` 層：
 
-1. 手動安裝（照舊，實際生效的是它）：`~/.claude/skills/control-tower/references/tower-config.md` → `~/.codex/skills/…`（T0710 加：`CODEX_HOME` 設在別處時再加 `<CODEX_HOME>/skills/…`）
+1. 手動安裝（照舊，實際生效的是它）：`~/.claude/skills/control-tower/references/tower-config.md` → `~/.codex/skills/…`（T0710 加：`CODEX_HOME` 設在別處時再加 `<CODEX_HOME>/skills/…`）→ agy 的 `~/.gemini/config/skills/control-tower/references/tower-config.md`（T0992，H-9 (a)，最後一個候選）
 2. 都沒有才找 plugin（`ctPluginTowerConfigCandidates`，只取有這個檔的版本）：
    - Claude：`<plugins 目錄>/installed_plugins.json` 中 `ct@*` 的 `installPath`；沒有 `installPath` 時 `<plugins 目錄>/cache/<mkt>/ct/<version>`。plugins 目錄（BUG-191 / T0760，CLI 2.1.316 實測）= `CLAUDE_CODE_PLUGIN_CACHE_DIR`（去空白後非空；整個 plugins 目錄含 `installed_plugins.json` 都在那裡），否則 `<CLAUDE_CONFIG_DIR 或 ~/.claude>/plugins`；唯一實作 `resolveClaudePluginsDir`（`electron/claude-config-dir.ts`），規則與實測表見 [claude-agent-sdk-cli.md](claude-agent-sdk-cli.md)「Claude 設定目錄」。只取 `user` / `managed` scope（ct-config 沒有 cwd，`project` / `local` scope 不算）；使用者 `settings.json`（設定目錄，不隨 `CLAUDE_CODE_PLUGIN_CACHE_DIR` 移動）的 `enabledPlugins["ct@…"] === false` 跳過。
    - Codex：`<CODEX_HOME>/plugins/cache/*/ct/*/skills/control-tower/references/tower-config.md`
@@ -139,6 +140,7 @@ renderer 不能讀檔，經 proxied channel `terminal:control-tower-prompt` 由�
 |---|---|---|
 | Claude | `<CLAUDE_CONFIG_DIR 或 ~/.claude>/skills` 有 `control-tower/SKILL.md` 或 `ct-exec/SKILL.md` | `findClaudeCtPlugins` 的最新一筆（`user` / `managed` scope，`enabledPlugins` 沒停用） |
 | Codex | `<CODEX_HOME>/skills`，再 `<home>/.agents/skills`（3-1 的順序），同上兩個檔 | `config.toml` 有 `enabled = true` 的 `[plugins."ct@<mkt>"]`（`findCodexCtPlugin`） |
+| agy（T0992，H-9 (b)，回傳 `antigravity: { manual }`，選填鍵） | `~/.gemini/config/skills`（`antigravitySkillsDir`），同上兩個檔 | 無（agy 沒有 CT plugin） |
 | 版號 | `control-tower/SKILL.md` 的 `<!-- control-tower-version: x.y.z -->`，沒有再看 `ct-exec/SKILL.md` 的 `<!-- ct-exec-version: x.y.z -->` | Claude：`installed_plugins.json` 的 `version`（沒有則 cache 目錄的版本段）；Codex：同 marketplace 的 `plugins/cache/<mkt>/ct/<version>` 最新目錄名 |
 
 - 版號讀不到、或不是版號格式（`compareCtPluginVersions` 認不得）→ `null`，不是錯誤；前綴 `v` 去掉。停用的 plugin（Codex `enabled = false`、Claude `enabledPlugins[id] === false`）不算安裝。
