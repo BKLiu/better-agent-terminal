@@ -126,10 +126,10 @@ exit `0` = 指令成功、`1` = 指令失敗（印出錯誤）、`2` = 用法錯
 | `eval` / `evalMain` | `js`（async 函式本體） | 在 renderer / 主行程執行並回傳結果（主行程可用 `electron`） |
 | `reload` | — | 重新載入 renderer 並重裝輸出擷取（Terminal Server 有存活 PTY 時 BAT 會跳 Recovery 提示） |
 | `type` / `insert` / `press` | `text` / `text` / `key` | 鍵盤輸入到目前焦點（xterm 要先 `click` 它的 `.xterm-screen`） |
-| `click` / `hover` / `fill` / `check` | `selector`、選填 `nth`、`hasText`、`position` | Playwright locator 操作 |
-| `wheel` | `selector`、`dy`、`steps` | 在元素中心捲動滑鼠滾輪 |
+| `click` / `hover` / `fill` / `check` | `selector`、選填 `nth`、`hasText`、`exact`、`position` | Playwright locator 操作；`hasText` 是子字串比對，父項目含子選單文字時也會命中，`"exact": true` 只命中自己的文字等於 `hasText` 的元素（例：子選單「Git Bash」，T1012） |
+| `wheel` | `selector`、`dy`、`steps`，選填 `nth`、`hasText`、`exact` | 在元素中心捲動滑鼠滾輪 |
 | `count` / `text` / `attrs` | `selector` | 讀 DOM（`attrs` 回傳屬性與前 300 字） |
-| `waitFor` | `selector`、`state`、`timeout` | 等元素出現 / 消失 |
+| `waitFor` | `selector`、`state`、`timeout`，選填 `nth`、`hasText`、`exact` | 等元素出現 / 消失 |
 | `shot` | `path` | 截圖 |
 | `out` / `outMark` / `outSince` | `id`、`path`、`from`、`tail` | 啟動後擷取的 PTY 輸出（`pty.onOutput`）；`out` 帶 `path` 時寫去 ANSI 版與 `.raw` 原始版 |
 | `grepLog` / `copyLogs` | `re` / `dest` | 搜尋或複製 runtime 的 `Logs/`（debug log、bat-scripts.log） |

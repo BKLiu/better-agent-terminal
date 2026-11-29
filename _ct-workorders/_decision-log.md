@@ -650,6 +650,15 @@
 
 ---
 
+### D606 2026-11-30 07:04 — T1012 收單 DONE：`locatorFor` 的 `exact` 進 `main`；塔台補 README op 表
+
+- **結果**：產品 commit `eb54968c`（只含 `e2e/manual/ct610-driver.ts`、`ct610-ctl.mjs`，已核對）。`exact` 為整段文字錨定正則與 Playwright `:text-is()`（元素自己的文字節點）取聯集：子選單項目帶 `⌘` 圖示 span，只用整段文字比對不會命中（工單允許等效寫法，接受）。6 個用 `locatorFor` 的 op 都轉送；不帶 `exact` 的程式路徑不變。
+- **實測**：交付版 `v0.8.1-pre.8` zip（SHA-256 與 Release 相符）隔離實例：不帶 `exact` → `pwsh.exe`（重現 T1004）；帶 `exact` → Git Bash `bash.exe --login -i`；`exact` + 「終端」命中父項目本身（預期）。清理完成、未碰安裝版。
+- **塔台直接處理**：Worker 後續建議 1，`e2e/manual/README.md` op 表補 `exact`（`click` / `hover` / `fill` / `check` / `wheel` / `waitFor`），純文件。
+- **相關**：T1012 / D604 / T1004 / BUG-243
+
+---
+
 ### D605 2026-11-30 06:58 — 使用者「修 agy 縮圖預覽的原地重畫」→ 開 BUG-247（low）→ FIXING（T1013，隔離）
 
 - **問題**：T0986 實機觀察到 agy 主畫面在一般 buffer 原地重畫，縮圖預覽併行、留下已消失的 `Generating …` 行（BUG-175 一類），沒有原始輸出實錄。
