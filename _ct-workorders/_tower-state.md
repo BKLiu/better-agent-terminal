@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T14:21:44+08:00"
+updated_at: "2026-11-29T14:26:33+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
-  workorder: "T0986"
-  decision: "D536"
+  workorder: "T0987"
+  decision: "D537"
   bug: "BUG-239"
-  plan: "PLAN-071"
+  plan: "PLAN-072"
   user: "U-89"
   action: "A-30"
 todo:
-  - "✅ T0985 研究 DONE（D535）：BAT 可支援 agy，建議 P1 分頁 → P2 BAT plugin＋OSC 7501 → P3 CT Worker → P4 塔台；不內嵌。CT 事實清單已傳 CT 塔台（HANDOVER ACKNOWLEDGED，CT 研究單待開）；分階段與三項產品選擇待使用者（U-85～U-88）"
+  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 派工中 → P2 待 P1 合併後開 → P3 / P4 待 CT 研究單結論（HANDOVER ACKNOWLEDGED，T0985 事實清單已傳）；整批完成後發 `0.8.1-pre.7`"
   - "✅ 第一百四十一 session：四個候選全開單（D516）→ T0977 / T0978 / T0980 / T0983（F4＋BUG-238）進 `main`、T0979 研究；`v0.8.1-pre.6` 發佈（W6 九情境 PASS，D526）；A-28 由 T0984 自動化驗收完成（D528）；`main` = `origin/main`"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
   - "PLAN-065 剩餘：per-machine 未提權互動升級（UAC）手動驗收（無法自動化）；降級到 `0.7.4-pre.9` 會結束所有終端且沒有說明（已寫在更版重點〈已知事項〉）"
@@ -25,42 +25,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.6` 已發佈（2026-11-28 20:31，D526），下一版 `0.8.1-pre.7`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
-awaiting_user:
-  - id: "U-85"
-    workorder: "T0985"
-    kind: "decision"
-    source: "tower-question"
-    summary: "BAT 支援 agy 要做到哪個階段"
-    options: ["B P1 分頁＋P2 BAT plugin 與 OSC 狀態偵測（推薦）", "A 只做 P1 分頁 preset", "C 一路做到 P4（含 CT Worker 與 agy 塔台）"]
-    recommended: "B"
-    created_at: "2026-11-29T14:21:44+08:00"
-  - id: "U-86"
-    workorder: "T0985"
-    kind: "decision"
-    source: "tower-question"
-    summary: "（P3 用）派 agy Worker 到沒開過的資料夾時，信任對話框怎麼處理"
-    options: ["A 派工以 --settings 只信任該次落點、不存檔，派工紀錄寫明（推薦）", "B 不處理，派工前提示使用者先手動開一次 agy", "C 不支援派到從沒開過的資料夾"]
-    recommended: "A"
-    created_at: "2026-11-29T14:21:44+08:00"
-  - id: "U-87"
-    workorder: "T0985"
-    kind: "decision"
-    source: "tower-question"
-    summary: "（P4 用）agy 塔台的回合訊息卡來源"
-    options: ["A 只對契約 v2 塔台分頁解碼 OSC done 的 msg，收件即遮罩、只在記憶體（推薦）", "B Stop hook 讀 transcriptPath 最後一行", "C agy 塔台不顯示卡片（比照 codex）"]
-    recommended: "A"
-    created_at: "2026-11-29T14:21:44+08:00"
-  - id: "U-88"
-    workorder: "T0985"
-    kind: "decision"
-    source: "tower-question"
-    summary: "agy 不讀 CLAUDE.md：規則入口怎麼處理"
-    options: ["A BAT 文件說明 agy 讀 AGENTS.md / GEMINI.md，repo 要不要加入口由使用者自己決定（推薦）", "B 本 repo 加 GEMINI.md 指向 CLAUDE.md"]
-    recommended: "A"
-    created_at: "2026-11-29T14:21:44+08:00"
-menu_open:
-  ids: ["U-85", "U-86", "U-87", "U-88"]
-  opened_at: "2026-11-29T14:21:44+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

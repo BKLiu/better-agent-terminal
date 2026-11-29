@@ -650,6 +650,14 @@
 
 ---
 
+### D536 2026-11-29 14:26 — U-85：C、U-86：A、U-87：A、U-88：A → 開 PLAN-071、派 P1 T0986
+
+- **使用者**（原生選單）：U-85：C（一路做到 P4）；U-86：A（派工以 `--settings` 只信任該次落點、不存檔）；U-87：A（只對契約 v2 塔台分頁解碼 OSC `done` 的 `msg`，收件即遮罩、只在記憶體——修改現行「`msg` 不解碼」規則，P4 實作時寫進 CLAUDE.md 與 docs）；U-88：A（只寫說明，入口由使用者決定）。
+- **處置**：開 PLAN-071（IN_PROGRESS medium）記四階段與裁示；P1 開 T0986（分頁 preset `antigravity-cli`，isolation worktree）並派工。P2 等 P1 合併後開（依 P1 定下的 preset id）；P3 / P4 另需 CT 端研究單結論。整批完成後發 `0.8.1-pre.7`（批次發版）。
+- **相關**：PLAN-071 / T0985 / T0986 / D535
+
+---
+
 ### D535 2026-11-29 14:21 — T0985 收單：BAT 可支援 agy，建議 P1～P4；不內嵌
 
 - **收單**：T0985 DONE（`2a3d1c2f`，只改工單檔）。查證：貼文大致屬實，最新版 1.5.20；worktree 只在 subagent 層；agy 閉源無 LICENSE；Gemini CLI 企業版仍維護。關鍵實測：OSC 7501 `app=antigravity`（Windows 需 `AGY_CLI_OSC7501=on`）、MCP 子程序與 hooks 繼承完整 env（權杖不必入檔）、注入只能走檔案（plugin）、派工要 `-i`（位置參數 exit 2）、沒有 `--name`、新資料夾有信任對話框、hook `PreToolUse` 輸出 `{}` = 拒絕。CT：Q1～Q15 全做、A1～A13 對照完成，已傳 CT 塔台。
