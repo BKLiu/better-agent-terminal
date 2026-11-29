@@ -4,13 +4,16 @@ schema_kind: workorder
 id: T0991
 title: "合併 `ct/T0988`（PLAN-071 P2：agy plugin、OSC 狀態、session id）→ `main`，合併後跑完整驗證"
 type: chore
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T16:26:52+08:00"
-updated_at: "2026-11-29T16:27:55+08:00"
+updated_at: "2026-11-29T16:30:38+08:00"
 started_at: "2026-11-29T16:27:55+08:00"
+completed_at: "2026-11-29T16:30:38+08:00"
+session_ids:
+  - "f7d255ee-9782-4796-9c25-db541c8f113d"
 target_version: "`0.8.1-pre.7`"
 kind: merge
 merges:
@@ -61,4 +64,67 @@ T0988（PLAN-071 P2）完成（`590e2cfd`，base `b111d678`）。期間 `main` �
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：`DONE`（合併無衝突，驗收全綠；未 ff `main`，留給塔台斷點 E）
+- **session_id**：f7d255ee-9782-4796-9c25-db541c8f113d
+- **開工**：2026-11-29T16:27:55+08:00；**完成**：2026-11-29T16:30:38+08:00
+
+### 落點檢查
+
+- **結果**：PASS
+- C-0：frontmatter `repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal` → PASS（`REPO_ROOT` = 主 checkout）
+- C-1：工單在主 checkout `_ct-workorders/` 下 → PASS
+- C-3：`affects_files` 只有本工單檔（排除 `_ct-workorders/`）→ 不適用
+- C-2：工單無 `branch` 欄位 → 不適用
+- 未設 `CT_HOME`（非隔離派工，合併在 `integration_worktree` 做）；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）
+
+### 開工檢查（任務指令 1）
+
+- 整合 worktree `status --porcelain` 為空（開工前 detached 在 `94c2feee`）
+- `ct/T0988` = `590e2cfd9190655dbd6050d603da8eabbde76265` ✅
+- `main`（開工時 `c61610d7`）相對 `base_main_sha` `5afae377` 只多 `_ct-workorders/**`（`T0991-…md`、`_decision-log.md`、`_tower-state.md`）✅
+- `ct-merge/T0988` 原本不存在 ✅
+
+### 合併（任務指令 2–3）
+
+- `switch -c ct-merge/T0988 5afae377…` → `merge --no-ff … ct/T0988`：ort 自動合併 `CLAUDE.md`、`docs/agent-guide/claude-session-name.md`、三個語系檔，**無衝突**
+- **merge commit**：`e9ec27f6592a7007522961c08d365f62b41e87cc`
+- **parent1**：`5afae377c88044be40b2b91c1c999e70be84a514`（= `base_main_sha`）
+- **parent2**：`590e2cfd9190655dbd6050d603da8eabbde76265`（= `ct/T0988`）
+- **驗收時的 SHA**：`e9ec27f6…`（= merge commit；驗收後整合 worktree 仍乾淨、HEAD 未變）
+
+### 驗收
+
+| 項目 | 結果 | 證據 |
+|---|---|---|
+| 樹比對 | PASS | `git diff --name-only 5afae377 e9ec27f6` 49 檔，與 `git diff --name-only b111d678 590e2cfd`（T0988 變更檔）逐行相同；範圍外檔案：無 |
+| 語系檔 | PASS | `en` / `zh-CN` / `zh-TW` 合併後皆為合法 JSON（鍵數 1507 / 1506 / 1506）；T0989 的 `terminal.addMenuRecommended` 在（`recommended` / `推荐` / `推薦`）；T0988 新增的 5 鍵（`agy-plugin-missing`、`agy-plugin-outdated`、`agyContinue`、`resumeContinue`、`resumedAgyContinue`）與 main 新增的 1 鍵在合併結果中值皆相同、無應刪未刪的鍵 |
+| `CLAUDE.md` | PASS | 兩邊相對 `b111d678` 的新增行全在合併結果、刪除行都已不在（T0988 +3/-2：「Antigravity CLI」節 P2 句與「blocked 狀態偵測」節 codex 句；main +1/-1：「Claude 分頁的 session 名稱」節的 T0989 / T0990 入口位置描述）。註：T0988 沒有改「Claude 分頁的 session 名稱」節，它的新句在上述兩節 |
+| `docs/agent-guide/claude-session-name.md` | PASS | 同法比對：T0988 +6（新小節「runtime 中立的 `agentKind` / `agentSessionId`」）、main +3/-1（「以塔台開啟 Claude」入口與順序）皆在 |
+| `npm ci` | PASS | exit 0，added 749 packages（`electron-winstaller` install script 被擋屬預期，見 CLAUDE.md） |
+| `npm run test:unit` | PASS（第一次完整執行） | Test Files 543 passed / 3 skipped（546）；Tests 9784 passed / 41 skipped（9825）；0 失敗；63.66 s |
+| `npm run typecheck` | 0 | exit 0，`error TS` 0 筆 |
+| `npm run typecheck:electron` | 0 | exit 0，`error TS` 0 筆 |
+| `npx vite build` | PASS | exit 0 |
+| 主 checkout 髒檔重疊 | PASS | 主 checkout `status --porcelain` 為空（0 筆），與合併檔無重疊 |
+
+檢查用的兩個腳本只放在 session scratchpad（語系檔鍵比對、兩邊新增／刪除行比對），沒有放進 repo。
+
+### 給塔台（收單 SHA 比對）
+
+- 驗收期間 `main` 前進到 `31d15c8a`（本單 `IN_PROGRESS` 記帳 commit），相對 parent1 只多 `_ct-workorders/**` → 依 `merge-workorder.md` § 收單 SHA 比對五步 第 5 步，在整合分支再 `merge --no-ff main` 一次後 ff 即可（產品樹相同，不必重跑驗收）。本單收單 commit 會再讓 `main` 前進，同樣只動 `_ct-workorders/**`。
+- 本單沒有 ff `main`、沒有 push / tag / workflow、沒有刪分支；整合 worktree 停在 `ct-merge/T0988`（未 detach，留給 ff）。
+
+### 遭遇問題
+
+- 無。`test:unit` 輸出中的 `fatal: not a git repository`、`No such remote 'origin'`、`HTMLCanvasElement's getContext()` 為既有測試的雜訊（測試在暫存目錄跑 git／jsdom 無 canvas），不影響結果。
+
+### 互動紀錄
+
+- 無（yolo，未向塔台提問）。
+
+### Commit
+
+- 產品：merge commit `e9ec27f6`（整合 worktree 的 `ct-merge/T0988`）
+- 工單：`31d15c8a`（`IN_PROGRESS`）；收單 commit 見本檔下一個 commit
