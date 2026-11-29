@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T16:31:20+08:00"
+updated_at: "2026-11-29T16:32:13+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
-  workorder: "T0992"
-  decision: "D561"
+  workorder: "T0994"
+  decision: "D562"
   bug: "BUG-240"
   plan: "PLAN-072"
   user: "U-100"
   action: "A-31"
 todo:
-  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 已合併進 `main`（`17e5c871`，D540；分支 `ct/T0986`、`ct-merge/T0986` 待使用者同意刪除）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 DONE（D543），U-90～U-95 皆 A（D544 / D545）→ 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（ACKNOWLEDGED，已通知 CT）→ 合成一版（D554，使用者經 CT 轉達「一起做、減少發版」）：P2 T0988 DONE（D559）→ 合併工單 T0991 → 收單後 P3 與 P4（含「以塔台開啟 Antigravity」入口，D558）並行 → BUG-239 → P1～P4＋BUG-239＋T0989 / T0990 發 `0.8.1-pre.7` → 與 CT 6.5.0-pre.2（Worker＋塔台）一輪聯合驗收 → CT 6.5.0 正式版與 BAT 同日發佈"
+  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 已合併進 `main`（`17e5c871`，D540；分支 `ct/T0986`、`ct-merge/T0986` 待使用者同意刪除）；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 DONE（D543），U-90～U-95 皆 A（D544 / D545）→ 回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（ACKNOWLEDGED，已通知 CT）→ 合成一版（D554，使用者經 CT 轉達「一起做、減少發版」）：P2 T0988 已合併進 `main` `cf96c554`（D559～D561）→ P3 T0992、P4 T0993 並行派工中 → 收單後 P3 與 P4（含「以塔台開啟 Antigravity」入口，D558）並行 → BUG-239 → P1～P4＋BUG-239＋T0989 / T0990 發 `0.8.1-pre.7` → 與 CT 6.5.0-pre.2（Worker＋塔台）一輪聯合驗收 → CT 6.5.0 正式版與 BAT 同日發佈"
   - "✅ T0989 新分頁選單：以塔台開啟 Claude 第一＋「推薦」、終端第二、其他不標「建議」（D547～D549，已合併進 `main` `7e8b292c`，已告知 CT 塔台；與 pre.7 同版）；使用者更正終端第一、塔台第二 → T0990 已合併進 `main` `94c2feee`（D550～D552）；分支 `ct/T0989`、`ct-merge/T0989`、`ct/T0990`、`ct-merge/T0990` 待使用者同意刪除"
   - "🔴 BUG-239 OPEN（medium，新分頁繼承父 claude session 身分變數，U-95：A，D545）：與 P2 同動 `pty-manager.ts` env 組裝，排在 P2 之後"
   - "✅ 第一百四十一 session：四個候選全開單（D516）→ T0977 / T0978 / T0980 / T0983（F4＋BUG-238）進 `main`、T0979 研究；`v0.8.1-pre.6` 發佈（W6 九情境 PASS，D526）；A-28 由 T0984 自動化驗收完成（D528）；`main` = `origin/main`"
@@ -27,18 +27,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.6` 已發佈（2026-11-28 20:31，D526），下一版 `0.8.1-pre.7`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
-awaiting_user:
-  - id: "U-99"
-    workorder: "T0991"
-    kind: "decision"
-    source: "breakpoint-E"
-    summary: "T0988（agy P2）經 T0991 合併驗收全綠，ct-merge/T0988（e9ec27f6）--ff-only 進 main"
-    options: ["A 合併（--ff-only）（推薦）", "B 暫不合併"]
-    recommended: "A"
-    created_at: "2026-11-29T16:31:20+08:00"
-menu_open:
-  ids: ["U-99"]
-  opened_at: "2026-11-29T16:31:20+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

@@ -650,6 +650,15 @@
 
 ---
 
+### D561 2026-11-29 16:32 — U-99：A → T0988 合併進 `main`；派 P3 T0992、P4 T0993 並行
+
+- **使用者**：`U-99：A`（使用者在選單出現時中斷，以文字回答）。
+- **合併**：第 ⑤ 步（`main` 只在 `_ct-workorders/**` 前進）→ 整合分支併入 `main` → `--ff-only`：`main` = `cf96c554`；整合 worktree detach；T0988 worktree 移除。分支 `ct/T0988`、`ct-merge/T0988` 保留到使用者同意刪除。未 push。
+- **派工**（D554 排程）：P3 T0992（agy 派工 H-6 / H-7 / H-9）與 P4 T0993（H-4 (c)(d)(e)、H-3 提示、H-2、U-87 訊息卡、「以塔台開啟 Antigravity」入口）並行，皆 isolation worktree；兩張可能同動 docs / CLAUDE.md / 語系檔，合併時處理。兩張都寫明 agy 隔離規則與 CT 對照位置。BUG-239 在 T0992 收單後開。
+- **相關**：PLAN-071 / T0988 / T0991 / T0992 / T0993 / D554 / D558
+
+---
+
 ### D560 2026-11-29 16:31 — T0991 收單：`ct-merge/T0988` 驗收全綠，待斷點 E
 
 - **收單**：T0991 DONE。merge commit `e9ec27f6`（parent1 `5afae377` = `base_main_sha`、parent2 `590e2cfd` = `ct/T0988`，SHA 比對 ①～③ 通過）；無衝突；樹比對 49 檔 = T0988 變更檔、範圍外 0；語系檔、CLAUDE.md、`claude-session-name.md` 兩邊改動都在；test:unit 第一次 543 files / 9784 passed、typecheck 0 / 0、vite build exit 0；主 checkout 無重疊髒檔。`--close-worker T0991` exit 0。
