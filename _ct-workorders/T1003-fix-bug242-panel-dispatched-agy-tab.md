@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1003
 title: "修 BUG-242：指揮塔面板「▶ 執行」開的 agy Worker 分頁要被當成 agy 分頁（`agentKind` / `agentSessionId`、OSC 7501 狀態、BAT agy plugin 回報），並查 claude 面板派工與分頁權杖角色"
 type: bugfix
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T21:38:42+08:00"
-updated_at: "2026-11-29T21:38:42+08:00"
+updated_at: "2026-11-29T21:42:08+08:00"
+started_at: "2026-11-29T21:42:08+08:00"
 target_version: "`0.8.1-pre.8`（CT 6.5.0 正式版前，D583）"
 depends_on: []
 related:
