@@ -650,6 +650,14 @@
 
 ---
 
+### D566 2026-11-29 17:14 — T0996 收單：`ct-merge/T0993` 衝突已解、驗收全綠，待斷點 E
+
+- **收單**：T0996 DONE（模式 ②）。merge commit `8eacd2ea`（parent1 `3bc36efa` = `base_main_sha`、parent2 `8984fd4c` = `ct/T0993`，SHA 比對 ①～③ 通過）。衝突 2 檔：`CLAUDE.md`「Antigravity CLI」節（兩邊各刪自己階段過時的句子都保留、P4 行排在 P3 後）、`docs/agent-guide/antigravity-cli.md`（〈P3〉〈P4〉兩節都保留；〈後續階段〉P3 取 main、P4 取 T0993；標題補「P4 / T0993」）；共同自動合併檔 `WorkspaceView.tsx` 兩邊改動都在；範圍外只有 `src/types/tower-cards.ts`（`'osc'` 型別成員，接受）。test:unit 第一次 546 files / 9838 passed、typecheck 0 / 0、vite build；隔離 e2e t0993 / t0644 passed。`--close-worker T0996` exit 0。
+- **斷點 E**：模式 ② 有範圍外檔 → 交使用者（U-101）。
+- **相關**：T0993 / T0996 / D565
+
+---
+
 ### D565 2026-11-29 17:07 — T0993 收單（PLAN-071 P4）；派合併工單 T0996（模式 ②）；開 BUG-241 → T0997
 
 - **收單**：T0993 DONE（`8984fd4c`，`ct/T0993`，30 檔）。H-4 (c)(d)：agy `kind=question` 開選單紀錄，拿掉 P2 的 `questionFromOsc`，T0965 / T0968 / T0971 程式不變直接適用；H-4 (e)：`  agent-menu: ok`（`agentMenuReady`）；H-3 / H-2 已在 P2 / P1，補測試；U-87：只對 `antigravity-cli`＋契約 match 解碼 OSC `done` msg（`AgyTurnMessageGate` 一回合一張、`source: 'osc'`、遮罩只在記憶體）；入口「以塔台開啟 Antigravity」第 3 項、`-i /control-tower`。驗證：test:unit head 第一次 545 files / 9820 passed、typecheck 0 / 0、vite build；e2e t0993（假 agy）、t0644 passed；隔離實機三輪（`agent-menu: ok`、`/control-tower` 送達、Esc 交接 1 次、3 張 osc 卡）。keyring 第 ③ 輪後 17:04:24 被 agy 自己更新權杖（無法隔離，依 CT D953 只記錄）。
