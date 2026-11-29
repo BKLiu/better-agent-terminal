@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1008
 title: "合併 `ct/T1006`（BUG-244：reload 後「重新開始」不再 fork 兩個 Terminal Server）→ `main`，合併後跑完整驗證與 e2e t1006"
 type: chore
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T22:40:34+08:00"
-updated_at: "2026-11-29T22:40:34+08:00"
+started_at: "2026-11-29T22:42:28+08:00"
+updated_at: "2026-11-29T22:42:28+08:00"
 target_version: "`0.8.1-pre.8`"
 kind: merge
 merges:
