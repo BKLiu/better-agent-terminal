@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1014
 title: "合併 `ct/T1013`（BUG-247：agy 分頁縮圖預覽改讀 xterm 畫面）→ `main`，合併後跑完整驗證"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T07:22:31+08:00"
-updated_at: "2026-11-30T07:22:31+08:00"
+started_at: "2026-11-30T07:23:40+08:00"
+updated_at: "2026-11-30T07:23:40+08:00"
 kind: merge
 merges:
   - "ct/T1013"
