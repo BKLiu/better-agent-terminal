@@ -157,7 +157,7 @@
  *     never by the user's input or a mouse press (the codex `input` rule, now keyed on `source`).
  *   - the BAT agy plugin (plugins/bat-agy/) reports `origin: 'agy-plugin'` through `reportAgyHook`, never
  *     `report`: it does not touch `blockedDetection`, `blocked`, `agentStarted` or the turn (all from OSC).
- *     `session-start` keeps the `conversationId` (`getAgySessionId`, apart from `claudeSessionId`: 🔴 the
+ *     `session-start` / `user-prompt-submit` (agy runs no SessionStart on a resume) keep the `conversationId` (`getAgySessionId`, apart from `claudeSessionId`: 🔴 the
  *     claude field never holds an agy value), `user-prompt-submit` (agy `PreInvocation`) counts only as a
  *     new turn when the previous one ended (`stop`), and every report marks the plugin present with its
  *     hook set (`getHookOriginInfo().agy` / `agySet`, the `hooks:` line). Same lifetime as `agentStarted`.
@@ -862,8 +862,9 @@ export class TerminalBlockedTracker {
 
   /**
    * PLAN-071 P2 / T0988: a report of the BAT agy plugin (`origin: 'agy-plugin'`) of running PTY `id` (the
-   * caller checks it runs and is an agy tab). `session-start` + `sessionId` (its `conversationId`, already
-   * validated) replaces the PTY's agy session id (`onSessionChange` on a change); `user-prompt-submit` (agy
+   * caller checks it runs and is an agy tab). `session-start` / `user-prompt-submit` + `sessionId` (agy's
+   * `conversationId`, already validated; a resumed agy runs no SessionStart) replaces the PTY's agy session id
+   * (`onSessionChange` on a change); `user-prompt-submit` (agy
    * `PreInvocation`, before every model call) is a new turn only when none is open; `stop` ends it.
    * `set` (absent = unknown) is the plugin's hook set. 🔴 Never touches `blocked`, `blockedDetection`,
    * `agentStarted` or the agent turn (file header). `newTurn`: this `user-prompt-submit` opened a turn.
@@ -877,12 +878,14 @@ export class TerminalBlockedTracker {
     }
     if (set !== undefined) entry.set = set
     let newTurn = false
+    // T0988: `session-start` and `user-prompt-submit` carry the conversation id (a resumed agy runs no SessionStart)
+    if (sessionId !== undefined && entry.sessionId !== sessionId && event !== 'stop') {
+      entry.sessionId = sessionId
+      this.logger?.log(`[agent-start] terminal=${id} agy session=${sessionIdForLog(sessionId)} (agy plugin ${event})`)
+      this.sessionChanged(id)
+    }
     if (event === 'session-start') {
-      if (sessionId !== undefined && entry.sessionId !== sessionId) {
-        entry.sessionId = sessionId
-        this.logger?.log(`[agent-start] terminal=${id} agy session=${sessionIdForLog(sessionId)} (agy plugin session-start)`)
-        this.sessionChanged(id)
-      }
+      // the conversation id only (above)
     } else if (event === 'user-prompt-submit') {
       newTurn = !entry.turnOpen
       entry.turnOpen = true
@@ -931,7 +934,12 @@ export class TerminalBlockedTracker {
     }
     // T0694: the turn; `blocked` happens inside one and leaves it as it is
     if (state === 'working') this.startTurn(id, `osc ${state}`)
-    else if (state !== 'blocked') this.endTurn(id, `osc ${state}`)
+    else if (state !== 'blocked') {
+      this.endTurn(id, `osc ${state}`)
+      // T0988: agy runs no `Stop` hook for a turn the user cancelled (Esc, measured): its end is the OSC's
+      const agy = this.agyHooks.get(id)
+      if (agy) agy.turnOpen = false
+    }
     if (state !== 'blocked') return this.clear(id, `osc ${state}`) ? 'cleared' : 'unchanged'
     // T0988 (H-4 (a)): agy's kind gives `permission` / `question`; codex / claude always `input`
     const current = this.states.get(id)
@@ -1349,7 +1357,8 @@ export function registerReportHookHandler(deps: ReportHookDeps): void {
    */
   const agyReport = (caller: string, event: string, opts: Record<string, unknown>): unknown => {
     if (!(AGY_HOOK_REPORT_EVENTS as readonly string[]).includes(event)) return fail(caller, event, 'INVALID_ARGS', 'event')
-    const sessionId = event === 'session-start' && typeof opts.sessionId === 'string' && CLAUDE_SESSION_ID_PATTERN.test(opts.sessionId)
+    // `session-start` and (agy runs no SessionStart on a `--conversation=<id>` resume) `user-prompt-submit`
+    const sessionId = (event === 'session-start' || event === 'user-prompt-submit') && typeof opts.sessionId === 'string' && CLAUDE_SESSION_ID_PATTERN.test(opts.sessionId)
       ? opts.sessionId
       : undefined
     const set = parseHookSet(opts.set)

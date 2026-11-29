@@ -85,7 +85,7 @@
 
 ### runtime 中立的 `agentKind` / `agentSessionId`（PLAN-071 P2 / T0988，BAT ↔ CT 契約 H-1）
 
-- 同三個 channel（`terminal:whoami`、`terminal:list` 的 `mine` / `workspace` 每列、`terminal:get-state`）另加兩鍵（只增鍵，上表兩欄的語意與值不變）：`agentKind`（`claude` / `codex` / `antigravity` / `null`，依 PTY 的 agent preset：`claude-cli*` / `claude-code*`、`codex-cli` / `codex-agent*`、`antigravity-cli`；唯一實作 `agentKindOfPreset`，`src/lib/agent-kind.ts`）與 `agentSessionId`（claude = 與 `claudeSessionId` 同值（U-94：A）；antigravity = BAT agy plugin `SessionStart` 的 `conversationId`；codex / `null` kind = `null`；🔴 `null` 不代表沒有 session）。🔴 `claudeSessionId` 永遠不放 agy 的值。
+- 同三個 channel（`terminal:whoami`、`terminal:list` 的 `mine` / `workspace` 每列、`terminal:get-state`）另加兩鍵（只增鍵，上表兩欄的語意與值不變）：`agentKind`（`claude` / `codex` / `antigravity` / `null`，依 PTY 的 agent preset：`claude-cli*` / `claude-code*`、`codex-cli` / `codex-agent*`、`antigravity-cli`；唯一實作 `agentKindOfPreset`，`src/lib/agent-kind.ts`）與 `agentSessionId`（claude = 與 `claudeSessionId` 同值（U-94：A）；antigravity = BAT agy plugin 回報的 `conversationId`（`SessionStart`；以 `--conversation=<id>` 恢復時 agy 不跑 `SessionStart`，改由 `PreInvocation` 帶同一個值）；codex / `null` kind = `null`；🔴 `null` 不代表沒有 session）。🔴 `claudeSessionId` 永遠不放 agy 的值。
 - `scope: 'towers'` 的列只加 `agentKind`，🔴 仍不給任何 session id（T0643 規則）。結束紀錄保留（`ExitedPtyRecord.agySessionId`）。
 - 持久化：`claude-sessions.json` 的項目加 `kind: 'antigravity'`（沒有 = claude，舊檔照讀；其他值略過），還原經 `PtyManager.restoreAgySessionId`；headless 不持久化。日誌只記前 8 碼。CT 判斷：回傳有 `agentSessionId` 鍵 = 支援。細節見 [antigravity-cli.md](antigravity-cli.md)「P2」。
 

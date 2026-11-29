@@ -52,12 +52,13 @@
 //
 //   agy SessionStart  → bat-hook.mjs agy-session-start  → report `session-start` (+ `sessionId` = agy's
 //                                                          `conversationId` when it is a UUID)
-//   agy PreInvocation → bat-hook.mjs agy-pre-invocation → report `user-prompt-submit` (BAT counts a new
-//                                                          turn only after a `Stop`)
+//   agy PreInvocation → bat-hook.mjs agy-pre-invocation → report `user-prompt-submit` (+ `sessionId`, as
+//                                                          SessionStart: a resume runs no SessionStart; BAT
+//                                                          counts a new turn only after a turn ended)
 //   agy Stop          → bat-hook.mjs agy-stop           → report `stop`
 //
 // Every agy report says `origin: 'agy-plugin'` and `set: <n>` (`BAT_AGY_HOOK_SET`, the agy hook set; apart
-// from claude's `BAT_HOOK_SET`). agy's hook JSON is camelCase: only `hookEventName` and (SessionStart)
+// from claude's `BAT_HOOK_SET`). agy's hook JSON is camelCase: only `hookEventName` and (SessionStart / PreInvocation)
 // `conversationId` are read — never `lastUserInput`, `transcriptPath`, `workspacePaths`, `cwd` or anything
 // else. agy runs its hooks synchronously and reads their stdout (`{}` from a PreToolUse denies the tool, a
 // Stop's `{"decision":"continue"}` keeps the agent going): 🔴 the T0590 rules above (exit 0, nothing on
@@ -241,15 +242,17 @@ export function hookReport(event, input) {
 /**
  * T0988: what to report for an agy event given agy's hook input (camelCase; null = none / unreadable):
  * `{ event: 'session-start', sessionId? }` / `{ event: 'user-prompt-submit' }` / `{ event: 'stop' }`, or
- * null (unknown event, the input names another hook). Only `hookEventName` and (SessionStart)
- * `conversationId` are read.
+ * null (unknown event, the input names another hook). Only `hookEventName` and (SessionStart /
+ * PreInvocation, which also runs after a `--conversation=<id>` resume) `conversationId` are read.
  */
 export function agyHookReport(event, input) {
   if (!isAgyHookEvent(event)) return null
   const { report, hookEventName } = AGY_HOOK_EVENTS[event]
   const fields = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
   if (typeof fields.hookEventName === 'string' && fields.hookEventName !== hookEventName) return null
-  if (report === 'session-start' && typeof fields.conversationId === 'string' && SESSION_ID_PATTERN.test(fields.conversationId)) {
+  // `conversationId` is in every agy hook payload; SessionStart runs only for a new conversation (not for
+  // `--conversation=<id>` / `-c`, T0988 live run), so PreInvocation carries it too
+  if ((report === 'session-start' || report === 'user-prompt-submit') && typeof fields.conversationId === 'string' && SESSION_ID_PATTERN.test(fields.conversationId)) {
     return { event: report, sessionId: fields.conversationId }
   }
   return { event: report }
