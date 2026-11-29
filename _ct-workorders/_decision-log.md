@@ -650,6 +650,16 @@
 
 ---
 
+### D590 2026-11-29 22:41 — T1006 收單 → 合併工單 T1008；T1007 Q-1～Q-3 塔台代答 A
+
+- **T1006**：DONE（Worker 22:39；`ct/T1006` `bfa40ad2`，base `9345705e`）。修法照 T1005 建議 1～3：`PtyManager.releaseServerForFreshStart()`（共用 `cutOffServer`）讓 fresh-start 的 shutdown 不被當成當機；`pendingRecovery.serverPid` 只等那個 pid；reload 從 `did-start-loading` 起 hold create（實測 create 在 re-probe 後約 110 ms 才到）。只動 `main.ts`＋`pty-manager.ts`，`electron/terminal-server/` / holder 未動 → 不需 W6。unit 551 檔 / 9883 tests 全綠、build、兩個 typecheck 0；e2e `t1006-reload-fresh-start` 修正前 6 failed / 3 passed、修正後 9 / 9；既有 e2e t0578 / t0580 / t0704 / t0738 / t0766 6 passed、t0861 skipped（需打包版）。`app.close()` 逾時一併消失。Worker 分頁 `--close-worker --worktree keep`（exit 0）。
+- **合併**：`main` 自 base 併入 T1003（產品前進）→ 判準 1 不成立 → 合併工單 T1008（模式 ① mechanical，`--worktree-status` conflicts 0、範圍外 0；共同檔只有 CLAUDE.md 不同節），合併後跑完整驗證＋e2e t1006。
+- **發版前**：T1006 建議以打包版跑 `e2e/t0861-holder-reattach.spec.ts` → 列入 pre.8 發版前檢查（desktop-build 產物或交付版驗收時跑）。
+- **T1007 提問**（使用者轉達「T1007 提問」）：Q-1 受限 Worker 允許的 channel → A（`report-hook`＋只對自己的唯讀查詢：whoami / list mine 只列自己 / get-state / read-output / wait / worktree:terminal-status；問答與其他全拒）；Q-2 whoami `role` → A（`worker`＋相加欄位 `restricted: true`，值集合不變）；Q-3 PTY 已不在而重建時 → A（存的綁定塔台仍有效才再綁，否則受限，絕不升 tower）。塔台判斷：都在 U-104：B 的範圍內、不越權、只做相加，照 Worker 建議代答（斷點 C）。
+- **相關**：T1005 / T1006 / T1007 / T1008 / BUG-244 / BUG-245 / D586 / D588
+
+---
+
 ### D589 2026-11-29 22:38 — CT 回覆 T1007 的 3 點（CT D972）→ T1007 執行中補充 #1；pre.8 重跑證據清單
 
 - **CT**：① 綁塔台後收到不是自己派的 `T#### 完成` 照一般收單，不用來源標記；要 BAT 配合：綁定分頁出現在該塔台 `scope=mine` 並帶 `workorder`、`--close-worker` 照常。② 受限 Worker 可以，CT 不改；CT 只看 `BAT_TOWER_TERMINAL_ID` 判斷角色 → 塔台選「不設」（CT 當使用者分頁，ct-exec 直接給手動訊息），實際變數名稱由 T1007 回報後轉 CT 補 6.5.0 角色表。③ `--set-role` 非 0 不擋開工，stderr 有 `Forbidden` 時印提示。面板派工不設 `CT_MODE` → CT 當 `ask`，幾乎不會送 `--ask`。
