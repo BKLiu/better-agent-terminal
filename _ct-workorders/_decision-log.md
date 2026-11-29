@@ -650,6 +650,14 @@
 
 ---
 
+### D575 2026-11-29 17:27 — 使用者：T0998 合併後再一起發 pre.7
+
+- **使用者**：「合併 T0998 再一起發版」。
+- **決定**：`0.8.1-pre.7` 等 T0998（四個頁籤 tooltip / 精簡表格，執行中）與 T1000（合併 T0997）都進 `main` 後才發。發版流程（使用者此句視為授權推送與發版）：push 前去識別化檢查 → push `main` → `desktop-build.yml`（A：`v0.8.1-pre.6` 交付版、B：`main`）→ W6 `windows-upgrade-acceptance.yml`（BUG-239 改到 Terminal Server，必跑）→ 綠燈後 `pre-release.yml -f version=0.8.1-pre.7` → 更版重點、CHANGELOG / release-note / README（含 BAT ↔ CT 版本對照：agy 需 CT ≥ 6.5.0）、Pages / link-check → 通知 CT 版號開聯合驗收。W6 或 CI 失敗就停下回報，不發版。
+- **相關**：PLAN-071 / T0998 / T1000 / D554
+
+---
+
 ### D574 2026-11-29 17:25 — U-102：A → T0995 合併進 `main`；派 T1000（合併 T0997）
 
 - **使用者**：`U-102：A`。
