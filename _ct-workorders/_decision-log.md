@@ -650,6 +650,19 @@
 
 ---
 
+### D583 2026-11-29 21:40 — T1002 收單（BAT 端 1 FAIL）→ BUG-239 / 240 CLOSED；開 BUG-242 / 243 → T1003 / T1004；交 CT 判定
+
+- **T1002**：DONE（Worker 21:37:19；commit `f24270c2` / `e3cc6a11` / `95a03f8a`）。BAT 端判定：R-1、W2-1 / W4a / W5 / W8a、W3-1、W6-1/2、W8b-1、B-239-1、B-240-1、W4b-1、T1-1/3、T5-1、T2-1/2、T3-1、T6-1、T4-1、T1b-1 PASS；**W4b-2 FAIL（BAT 行為）**：面板「▶ 執行」開的 agy 分頁 `agentKind` / `agentSessionId` null、plugin 回報 `ignored`；W9-2 未觸發；T7-1 記錄；W7 `check-w7` 第 3 點與 E-7 兩列差異交 CT。結果檔在驗收目錄 `results-650/`（repo 外），CT 端判定欄留空。S3 面板點擊由 Playwright 自動化，未請使用者協助。Worker 分頁已 `--close-worker`（exit 0）。
+- **BUG-239 / BUG-240 → CLOSED**：修正在交付版 `v0.8.1-pre.7`、聯合驗收 B-239-1 / B-240-1 PASS（BUG-239 另有 W6 `46250457587`）。BUG-241 維持 FIXED（下次跑 e2e t0787 時確認）。
+- **開 BUG-242**（medium，W4b-2 根因）→ T1003（worktree）：面板派工的 agy 分頁帶 agy 判定；一併查 claude 面板派工、分頁權杖 `role=tower`、標題（只回報）。
+- **開 BUG-243**（low，「+ → 終端 ▸ → Git Bash」在全域 shell = pwsh 開出 pwsh，只觀察一次）→ T1004（worktree）：先重現，沒重現就結案。
+- **塔台判斷**（記憶「批次修正後一次發版」、斷點 C 塔台代決）：兩張在 PLAN-071 / 聯合驗收範圍內，直接派工、並行（`affects_files` 只有 `workspace-store.ts` / `pty-manager.ts` / CLAUDE.md 可能重疊，各改自己的段落）。修完一起發 `0.8.1-pre.8`（發版需使用者同意），聯合驗收只重跑 W4b-2（BAT 端）；CT 端判定與 CT 修正同時進行，結果到了再併批。
+- **觀察（不開單）**：BAT 從 Git Bash 啟動時，Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（Git `/etc/profile` 行為；從檔案總管啟動不受影響）→ 列入後續候選。
+- **通知 CT 塔台**：結果檔路徑、BAT 端判定摘要、W4b-2 FAIL 與修正計畫、請 CT 做 CT 端判定。
+- **相關**：T1002 / T1003 / T1004 / BUG-239 / BUG-240 / BUG-242 / BUG-243 / D581 / D582
+
+---
+
 ### D582 2026-11-29 19:08 — A-31 完成 → 派 T1002
 
 - **使用者**：`A-31：完成`。

@@ -3,13 +3,15 @@ schema_version: 1
 schema_kind: bug
 id: BUG-239
 title: "BAT 從 Claude Code 底下啟動時，每個新分頁都繼承父 claude 的 session 身分變數（`CLAUDE_CODE_SESSION_ID`、`CLAUDECODE`、跨 session 訊息 socket 與權杖 `CLAUDE_CODE_MESSAGING_*` 等）"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "程式推論＋實測：T0987 查 `electron/pty-manager.ts` `inheritedEnv()`（557–565）/ `buildPtyEnv()`、`electron/terminal-server/server.ts` `buildServerPtyEnv`；CT T0591 實測 Claude 底下啟動的 Codex 看得到同值的 `CLAUDE_CODE_SESSION_ID`；messaging 權杖可被冒用為推論，未實測"
 created_at: "2026-11-29T15:06:57+08:00"
-updated_at: "2026-11-29T17:17:30+08:00"
+updated_at: "2026-11-29T21:40:48+08:00"
 fixed_at: "2026-11-29T17:17:30+08:00"
 fix_commit: "2f156c5f（ct/T0995，待塔台合併）"
+closed_at: "2026-11-29T21:40:48+08:00"
+closed_reason: "交付版 `v0.8.1-pre.7` 聯合驗收 T1002 BAT 端 PASS（D583）；W6 `46250457587` 九情境 PASS"
 impact:
   - pty-manager
   - terminal-server
@@ -24,7 +26,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（跨 session 訊息權杖外流到每個分頁；session id 錯置已由 CT 端改判讀規避） |
 | 可重現 | 只在 BAT 本身從 Claude Code 程序底下啟動時（例：在 claude 的 shell 工具裡 `npm run dev`、從 claude 分頁啟動 BAT）；從開始選單 / 安裝捷徑開的 BAT 沒有這些值 |
-| **狀態** | ✅ FIXED（T0995 `2f156c5f`，分支 `ct/T0995` 待合併；待驗收） |
+| **狀態** | 🚫 CLOSED（交付版 `v0.8.1-pre.7` 聯合驗收 T1002 BAT 端 PASS（D583）；W6 `46250457587` 九情境 PASS） |
 | 回報者 | T0987 Worker（2026-11-29）；CT 塔台 T0591 |
 | 影響版本 | 既有行為（`inheritedEnv()` 整份繼承主行程 env） |
 
@@ -53,3 +55,7 @@ links:
 - 驗收項目 B-239-1：**BAT 端 PASS**。隔離實例 `--runtime=e2e-650-s3`，啟動 env 另加假的 `CLAUDECODE=1`、`CLAUDE_CODE_SESSION_ID=…0239`、`CLAUDE_CODE_ENTRYPOINT=cli`（主行程看得到這 3 個名稱）。Git Bash 一般分頁 `compgen -e` 只列出 `CLAUDE_CODE_NO_FLICKER`（BAT 自己設）與 `CLAUDE_CONFIG_DIR`，12 個名稱都不在；debug log 兩行 `[pty-env] … left out 3 inherited Claude session variable(s) (BUG-239): CLAUDECODE, CLAUDE_CODE_ENTRYPOINT, CLAUDE_CODE_SESSION_ID`（Terminal Server start env、PTY env），只有名稱。同實例重啟 3 次結果相同。
 - 工作區 customEnv 設的 `CLAUDE_CODE_SESSION_ID` 照留（W4b 前提 PASS，Worker 分頁印出 `…0007`）。
 - 證據在驗收目錄（repo 外）的 `results-650/B-239.md`、`B-239/`。狀態由塔台改。
+
+## 塔台結案（2026-11-29 21:40）
+
+- 交付版 `v0.8.1-pre.7` 聯合驗收 T1002 BAT 端 PASS（D583）；W6 `46250457587` 九情境 PASS。依 R-G003「修正已進入交付版並實測」改 CLOSED。

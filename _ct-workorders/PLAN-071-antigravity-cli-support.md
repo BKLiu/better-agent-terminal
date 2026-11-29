@@ -6,7 +6,7 @@ title: "支援 Google Antigravity CLI（agy）：P1 分頁 preset → P2 BAT plu
 status: IN_PROGRESS
 priority: medium
 created_at: "2026-11-29T14:26:33+08:00"
-updated_at: "2026-11-29T14:26:33+08:00"
+updated_at: "2026-11-29T21:41:35+08:00"
 links:
   source: "使用者 2026-11-29 第一百四十二 session「評估 BAT 如何支援 Antigravity CLI」；研究 T0985；D529～D536"
   related: [T0985, T0986, "_handover-2026-11-29-agy-ct-support.md", "BMad-Guide _reply-2026-11-29-agy-ct-support.md（CT D943 / D944）"]
@@ -62,3 +62,4 @@ Google 把 Gemini CLI 的個人使用移到 Antigravity CLI（`agy`）。T0985 �
 - CT 收到 agy 塔台入口（CT D959）：不出 pre.3，開法說明併進 CT 6.5.0 正式版（BAT ≥ 0.8.1-pre.7 用「以塔台開啟 Antigravity」或手動開分頁輸入 `/control-tower`）；聯合驗收 T1 加測這個入口。
 - `v0.8.1-pre.7` 發佈（D580）→ CT 聯合驗收準備單 CT T0594（CT D960）：產出在 `<使用者資料夾>/AppData/Local/ct650-accept/`（`checklist-650.md`、換版腳本、檢查腳本）；涵蓋 W1～W9、T1～T6、T7 多選探測、R-1 Claude 塔台選單回歸、B-239 / B-240、分組 S1～S5。agy 隔離家目錄建議用 `ct650-accept/agy-home/`（BAT 裝 plugin；首次畫面要使用者親自同意）。CT T0594 收單後傳 checklist 路徑、SHA-256、換版指令，BAT 再開驗收單。
 - 🔴 實測 / 驗收時的 agy 隔離規則（CT T0591、CT D953、BAT D541 / D542）：不在真實 home 執行 agy；把 `USERPROFILE` / `HOME`（含 `HOMEDRIVE` / `HOMEPATH`）轉到測試資料夾，不轉 `APPDATA`；配套 `GIT_CONFIG_GLOBAL`、`CLAUDE_CONFIG_DIR`；登入 keyring（`gemini:antigravity`）無法隔離，前後記 LastWritten，變了只記錄。P2～P4 工單一律寫進這條。
+- 聯合驗收 T1002（BAT D583）：BAT 端除 W4b-2 外全 PASS；W4b-2 FAIL（面板「▶ 執行」開的 agy 分頁不是 agy 分頁）→ BUG-242 / T1003；BUG-243（終端子選單 shell）→ T1004；修完發 `0.8.1-pre.8` 重跑 W4b-2；CT 端判定交 CT 塔台。

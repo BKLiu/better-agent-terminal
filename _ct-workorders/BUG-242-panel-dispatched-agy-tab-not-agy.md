@@ -1,0 +1,41 @@
+---
+schema_version: 1
+schema_kind: bug
+id: BUG-242
+title: "指揮塔面板「▶ 執行」開的 agy Worker 分頁不被當成 agy 分頁：`agentKind` / `agentSessionId` 為 null、BAT agy plugin 回報被 `ignored`、沒有 OSC 狀態（`blockedDetection: none`）"
+status: FIXING
+severity: medium
+reproducibility: "實測重現（T1002 S3：交付版 `v0.8.1-pre.7` 隔離實例、Git Bash、面板對 T0003 按「▶ 執行」→ `bat_get_state` `agentKind: null`、`agentSessionId: null`、`blockedDetection: none`、`hooksStatus: null`；debug log `agy:session-start … ignored`）"
+created_at: "2026-11-29T21:38:42+08:00"
+updated_at: "2026-11-29T21:38:42+08:00"
+impact:
+  - control-tower-panel
+  - agy
+links:
+  discovered_in: "T1002（聯合驗收 W4b-2，BAT 端 FAIL：BAT 行為）"
+  related: [T1002, T0992, T0988, T0995, BUG-240, PLAN-071]
+---
+# BUG-242 — 面板「▶ 執行」開的 agy 分頁不被當成 agy 分頁
+
+| 欄位 | 內容 |
+|------|------|
+| 嚴重度 | 🟡 medium（契約 H-1 / H-4 對面板派工的 agy Worker 不成立：CT 看不到 `agentSessionId`、斷點 D 看不到 permission / question；helper 派工（W2）正常） |
+| 可重現 | ✅ T1002 實測重現（證據在驗收目錄 `results-650/W4b.md`、`W4b/get-state-worker.json`、`W4b/bat-log.txt`） |
+| **狀態** | ⏳ FIXING（T1003） |
+| 回報者 | T1002 Worker（2026-11-29） |
+| 影響版本 | `0.8.1-pre.7`（T0992 起面板可一鍵派 agy） |
+
+## 現象（預期 vs 實際）
+
+- 預期（契約 H-1 / H-3 / H-4）：面板「▶ 執行」開的 agy Worker 分頁和 helper 派工一樣：`agentKind: antigravity`、`agentSessionId` = conversation id、OSC 7501 狀態（`blockedDetection: osc`）、BAT agy plugin 回報被接受。
+- 實際：分頁標題 `New Terminal`、`agentKind` / `agentSessionId` / `hooksStatus` / `agentStarted` 都是 `null`、`blockedDetection: none`；BAT log 該分頁的 plugin 回報全部 `result: ignored`。命令本身正確（`agy --settings … -i '/ct-exec T0003'`），Worker 照常完成。
+- 推論的原因：面板派工經 renderer `pty.createWithCommand`（`terminal:create-with-command`，`src/App.tsx` / `src/components/WorkspaceView.tsx` 各兩處）建立的分頁沒有 agy 標記（沒有 `agentPreset` 或同等資訊），主行程不認為它是 agy 分頁。待 T1003 查證。
+
+## 同時觀察到（待查，併入 T1003 查證）
+
+- 該分頁的 helper 權杖 `role=tower`（`[helper-cap] issued: … role=tower`）。面板派工的 Worker 沒有塔台分頁可綁，是否為設計如此、claude 面板派工是否相同，由 T1003 查證並回報，塔台再決定。
+- claude 面板派工是否有 `agentKind: claude` / `agentSessionId`，由 T1003 一併查。
+
+## 處置
+
+- T1003（D583）：修正後隨 `0.8.1-pre.8` 發佈，聯合驗收只重跑 W4b-2（BAT 端）。
