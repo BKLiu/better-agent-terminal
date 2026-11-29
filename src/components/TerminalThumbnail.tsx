@@ -15,6 +15,7 @@ import { useMissedWait, useTerminalAttention, useWorkerResumed } from '../stores
 import { OPEN_INTERRUPTED_AGENTS_EVENT, useInterruptedAgent } from '../stores/interrupted-agents-store'
 import { missedWaitToShow, waitingForUser, workerAttention, type MissedWait, type WaitingForUser, type WorkerAttention } from '../lib/terminal-attention'
 import { appendPreviewInput, outputPreview, textPreview } from '../lib/thumbnail-preview'
+import { refreshScreenPreview } from '../lib/terminal-screen-preview'
 import { cancelNotifyHold, sendNowNotifyHold, useNotifyHold, useNotifyHoldReason } from '../stores/notify-hold-store'
 import { towerContractBadge, towerContractHint, useTowerContract } from '../stores/tower-contract-store'
 import { useTowerCards } from '../stores/tower-cards-store'
@@ -133,7 +134,12 @@ function scheduleBatchedPreviewUpdate(id: string, data: string) {
     previewTimerId = window.setTimeout(() => {
       previewTimerId = 0
       for (const [tid, raw] of pendingPreviews) {
-        updatePreviewCache(tid, outputPreview(raw))
+        // T1013 (BUG-247): an agy tab shows its xterm screen; every other tab (and an agy tab
+        // without a mounted xterm) keeps outputPreview
+        const agentPreset = workspaceStore.getState().terminals.find(t => t.id === tid)?.agentPreset
+        if (!refreshScreenPreview(tid, agentPreset, preview => updatePreviewCache(tid, preview))) {
+          updatePreviewCache(tid, outputPreview(raw))
+        }
       }
       pendingPreviews.clear()
       // Evict oldest entries if cache is too large
