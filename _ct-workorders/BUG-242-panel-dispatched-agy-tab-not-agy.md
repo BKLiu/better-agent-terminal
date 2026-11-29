@@ -7,7 +7,7 @@ status: FIXED
 severity: medium
 reproducibility: "實測重現（T1002 S3：交付版 `v0.8.1-pre.7` 隔離實例、Git Bash、面板對 T0003 按「▶ 執行」→ `bat_get_state` `agentKind: null`、`agentSessionId: null`、`blockedDetection: none`、`hooksStatus: null`；debug log `agy:session-start … ignored`）"
 created_at: "2026-11-29T21:38:42+08:00"
-updated_at: "2026-11-29T22:22:15+08:00"
+updated_at: "2026-11-29T22:26:13+08:00"
 fixed_at: "2026-11-29T22:22:15+08:00"
 fix_commits:
   - "82ecef53（ct/T1003：面板派工 agy 分頁記 agentPreset）"
@@ -25,7 +25,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（契約 H-1 / H-4 對面板派工的 agy Worker 不成立：CT 看不到 `agentSessionId`、斷點 D 看不到 permission / question；helper 派工（W2）正常） |
 | 可重現 | ✅ T1002 實測重現（證據在驗收目錄 `results-650/W4b.md`、`W4b/get-state-worker.json`、`W4b/bat-log.txt`） |
-| **狀態** | ✅ FIXED（T1003，分支 `ct/T1003` `82ecef53`；待合併與 `0.8.1-pre.8` 重跑 W4b-2） |
+| **狀態** | ✅ FIXED（T1003 `82ecef53`，經 `ct-merge/T1003` `d763dabf` 進 `main`；待 `0.8.1-pre.8` 重跑 W4b-2） |
 | 回報者 | T1002 Worker（2026-11-29） |
 | 影響版本 | `0.8.1-pre.7`（T0992 起面板可一鍵派 agy） |
 

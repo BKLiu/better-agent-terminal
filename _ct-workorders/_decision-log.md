@@ -650,6 +650,18 @@
 
 ---
 
+### D587 2026-11-29 22:26 — T1003 收單、合併（模式 ①）→ BUG-242 FIXED；權杖角色與 claude / codex 面板派工交使用者（U-104 / U-105）
+
+- **T1003**：DONE（Worker 22:22；`ct/T1003` `82ecef53`＋docs `a4bcd32d`）。原因：面板派工走 `terminal:create-with-command`，主行程刻意不從這個 payload 記 `agentPreset`（BUG-155 / T0639），agy 判定全看 preset。修法：renderer 四個呼叫點經 `controlTowerDispatchAgent(runtime)` 帶 `agentPreset: 'antigravity-cli'`，主行程只經 `panelDispatchAgentPreset` 收（helper payload 一律不收、只收 agy）。隔離實例：面板 agy 分頁 `agentKind: antigravity`、`agentSessionId` = conversation id、`hooksStatus: ok (plugin, set 1)`、真 agy `blockedDetection=osc`；claude / codex 面板派工不變。unit 552 檔 / 9883 tests 全綠、build、兩個 typecheck 0。Terminal Server / holder 未改 → 不需 W6。docs 多選交接說法依 T7 改寫（補充 #1 第 2 點）。
+- **合併**：`--worktree-status` behind 13（`main` 只多 `_ct-workorders/`）、dirty 0、conflicts 0；`outOfScopeFiles` 列出 `src/utils/__tests__/control-tower-dispatch-agent-bug242.test.ts`，但它符合 `affects_files` 的 `src/**/__tests__/`（status 的比對不認 `**`），塔台判在範圍內 → 模式 ①：整合 worktree `ct-merge/T1003`（自 `main` `2e0f0667`）`--no-ff` 合併 `d763dabf` → `main` `--ff-only`；整合 worktree `switch --detach`；`--close-worker T1003 --worktree remove`（exit 0）。
+- **BUG-242 → FIXED**（待 pre.8 重跑 W4b-2）。
+- **查證結果**：① claude / codex 面板派工同樣沒有 `agentKind` / hooks / MCP / session 名稱，原因不同（面板命令沒有 BAT 注入的參數，補 preset 反而對系統 claude 違反 BUG-059），要比照 helper 派工需由主行程組命令，另一張工單。② 權杖角色：所有 renderer 建立的分頁都發 tower 權杖（`buildLocalHelperEnv`，有 `BAT_TOWER_TERMINAL_ID` 才是 worker），面板派工 Worker 能派工 / `--set-role`；選項 A 維持（已寫進 docs〈已知限制〉）/ B1 有塔台時綁塔台（不改權杖規則，需先和 CT 對齊）/ B2 未綁定 worker / C 受限 tower（後兩者改權限模型）。③ 標題 `New Terminal`：面板派工不送 `terminal:created-externally`。
+- **交使用者**：U-104 權杖角色、U-105 claude / codex 面板派工比照 helper 派工＋標題（塔台推薦：pre.8 不擋，A＋另開後續）。
+- **T1006** 的 base 是 `9345705e`，`main` 已多產品檔 → 收單時判準 1 不成立，走合併工單或模式 ②。
+- **相關**：T1003 / BUG-242 / T1006 / D583 / D585
+
+---
+
 ### D586 2026-11-29 22:16 — T1005 收單：BUG-244 重現 6 / 6 → medium、修正 T1006 併入 pre.8
 
 - **T1005**：DONE（Worker 22:14；commit `99301f76`）。reload →「重新開始」6 / 6 重現，對照組 3 / 3 乾淨。實際原因和 T1004 推測不同：舊 server 有結束，但 `PtyManager` 把 `server:shutdown` 後的 IPC `exit` 當成當機而 re-fork server A 並重建 PTY；fresh-start 依 pid 檔等到 5 s 逾時後刪掉 A 的檔、再 fork server B。分頁寫入送到 B、shell 在 A → 分頁沒反應（要 ⏻），A 殘留到 BAT 結束後 30 分鐘。BAT 重開後的 Recovery、reload 後選「保留」不受影響。Worker 分頁已 `--close-worker`（exit 0）。
