@@ -650,6 +650,24 @@
 
 ---
 
+### D560 2026-11-29 16:31 — T0991 收單：`ct-merge/T0988` 驗收全綠，待斷點 E
+
+- **收單**：T0991 DONE。merge commit `e9ec27f6`（parent1 `5afae377` = `base_main_sha`、parent2 `590e2cfd` = `ct/T0988`，SHA 比對 ①～③ 通過）；無衝突；樹比對 49 檔 = T0988 變更檔、範圍外 0；語系檔、CLAUDE.md、`claude-session-name.md` 兩邊改動都在；test:unit 第一次 543 files / 9784 passed、typecheck 0 / 0、vite build exit 0；主 checkout 無重疊髒檔。`--close-worker T0991` exit 0。
+- **斷點 E**：交使用者（U-99）；ff 前 `main` 只在 `_ct-workorders/**` 前進 → 第 ⑤ 步再併一次後 ff。
+- **相關**：T0988 / T0991 / D559
+
+---
+
+### D559 2026-11-29 16:26 — T0988 收單（PLAN-071 P2）；派合併工單 T0991
+
+- **收單**：T0988 DONE（`4d6cac65` 主體＋`590e2cfd` 實機修正，`ct/T0988`，49 檔 +2156 / −91）。H-1 / H-3 / H-4 (a)(b) / H-5 照契約；`plugins/bat-agy/`（`validate --strict` 通過、README「BAT agy plugin」）；resume `agyResumeArgs`。驗證：test:unit head 第一次 542 files / 9774 passed、typecheck 0 / 0、vite build。既有測試只補契約增鍵（8 處完整比對＋代號清單＋P1 範圍柵欄改為 resume）。隔離實機兩部分完成（agy 只在隔離 home；keyring 只在使用者 onboarding 時改寫一次）；`--wait-started` helper 本身留 P3（派工），非 Windows 未實測。
+- **實機發現（契約不變，轉告 CT）**：① `--conversation=<id>` 恢復不跑 `SessionStart` → `agentSessionId` 也取 `PreInvocation` 的 `conversationId`；② agy `SessionStart` 在第一則訊息時才跑 → 啟動後到第一則訊息前 `agentSessionId` null、`hooks: none (agy-plugin-missing)`；CT 不應在 agy 啟動當下判讀（塔台在開工第一回合宣告時已有回報）；③ Esc 取消的回合沒有 `Stop`（BAT 回合信號以 OSC 為準）；④ shim 對 `server/discover` 回完整結果（T0584 起），agy 握手正常，未改；⑤ agy `accept-edits` / `auto` 下 BAT MCP 工具要核准。
+- **合併**：`main` 自 base 併入 T0989 / T0990，同動語系檔 / CLAUDE.md / `claude-session-name.md` → 判準 1 不成立（`conflicts: []`）→ 派 T0991（模式 ① 在 Worker、合併後完整驗證）。`--close-worker --worktree keep` exit 0。session 快照略過。T0991 合併後再派 P3 / P4（以合併後 `main` 為 base）。
+- **後續**：README 版本對照表在發版時改實際版號；聯合驗收可沿用 `<scratchpad>\agy-home`。
+- **相關**：PLAN-071 / T0988 / T0991 / D546 / D555 / D556
+
+---
+
 ### D558 2026-11-29 16:19 — 加「以塔台開啟 Antigravity」入口，併入 P4、放進 pre.7
 
 - **使用者**：「加入『以塔台開啟 Antigravity』入口，一起放進 pre.7」。
