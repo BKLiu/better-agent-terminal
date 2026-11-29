@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-245
 title: "指揮塔「▶ 執行」開的 Worker 分頁拿到塔台權杖（`role=tower`）：Worker 能派工、`--set-role tower`、`--answer`，越權"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "實測（T1002 S3 log `[helper-cap] issued: … role=tower`；T1003 隔離實例 claude / codex / agy 面板派工三種都是 `role=tower`）；原因見 T1003〈權杖角色〉"
 created_at: "2026-11-29T22:34:24+08:00"
-updated_at: "2026-11-29T23:25:32+08:00"
+updated_at: "2026-11-30T01:29:51+08:00"
+closed_at: "2026-11-30T01:29:51+08:00"
+closed_reason: "交付版 `v0.8.1-pre.8` 聯合重跑 T1011 R8-W4b / BC / RC / CT 兩端 PASS（CT T0599 / CT D975，D600）"
 impact:
   - helper-capability
   - control-tower-panel
@@ -21,7 +23,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（Worker 程序能做塔台才能做的事：派工、宣告塔台、回答問題；使用者裁示「越權」） |
 | 可重現 | ✅ T1002 / T1003 實測 |
-| **狀態** | ✅ FIXED（T1007，`ct/T1007` commit `2c019c10`、`318be854`，待合併與 pre.8 驗收） |
+| **狀態** | 🚫 CLOSED（交付版 `v0.8.1-pre.8` 聯合重跑 T1011 R8-W4b / BC / RC / CT 兩端 PASS（CT T0599 / CT D975，D600）） |
 | 回報者 | CT 塔台（CT T0597）／T1003 Worker（2026-11-29） |
 | 影響版本 | 既有（T0575 起 renderer 建立的分頁一律 tower；面板派工一直走這條） |
 
@@ -52,3 +54,7 @@ links:
 - 工作區有一個已宣告的 Claude 塔台（契約 2）時派 claude Worker（R8-BC）：`role=worker tower=<塔台>`、有 `BAT_TOWER_TERMINAL_ID`、`--name <ws> · Worker · T0031`、`agentKind: claude`、`hooksStatus: ok (injected, set 2)`；`scope=mine` 的 Worker 列帶 `workorder: T0031`、`towerTerminalId`；bat-notify（不帶 `--submit`）exit 0；塔台收單後 `--close-worker` exit 0。
 - codex 綁塔台（R8-BX）：隔離 home 沒有 Codex 登入 → 未觸發。
 - BAT 端判定：**PASS**（R8-W4b / R8-RC / R8-CT / R8-BC 的權杖項）。CT 端判定交 CT 塔台（`ACC650/results-650/R8-*.md`）。狀態由塔台改。
+
+## 塔台結案（2026-11-30 01:29）
+
+- 交付版 `v0.8.1-pre.8` 聯合重跑 T1011 R8-W4b / BC / RC / CT 兩端 PASS（CT T0599 / CT D975，D600）。依 R-G003「修正已進入交付版並實測」改 CLOSED。

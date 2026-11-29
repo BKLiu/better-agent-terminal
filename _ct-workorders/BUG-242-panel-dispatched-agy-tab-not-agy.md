@@ -3,15 +3,17 @@ schema_version: 1
 schema_kind: bug
 id: BUG-242
 title: "指揮塔面板「▶ 執行」開的 agy Worker 分頁不被當成 agy 分頁：`agentKind` / `agentSessionId` 為 null、BAT agy plugin 回報被 `ignored`、沒有 OSC 狀態（`blockedDetection: none`）"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "實測重現（T1002 S3：交付版 `v0.8.1-pre.7` 隔離實例、Git Bash、面板對 T0003 按「▶ 執行」→ `bat_get_state` `agentKind: null`、`agentSessionId: null`、`blockedDetection: none`、`hooksStatus: null`；debug log `agy:session-start … ignored`）"
 created_at: "2026-11-29T21:38:42+08:00"
-updated_at: "2026-11-29T22:26:13+08:00"
+updated_at: "2026-11-30T01:29:51+08:00"
 fixed_at: "2026-11-29T22:22:15+08:00"
 fix_commits:
   - "82ecef53（ct/T1003：面板派工 agy 分頁記 agentPreset）"
   - "a4bcd32d（ct/T1003：docs，agy 多選交接說明）"
+closed_at: "2026-11-30T01:29:51+08:00"
+closed_reason: "交付版 `v0.8.1-pre.8` 聯合重跑 T1011 R8-W4b 兩端 PASS（CT T0599 / CT D975，D600）"
 impact:
   - control-tower-panel
   - agy
@@ -25,7 +27,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（契約 H-1 / H-4 對面板派工的 agy Worker 不成立：CT 看不到 `agentSessionId`、斷點 D 看不到 permission / question；helper 派工（W2）正常） |
 | 可重現 | ✅ T1002 實測重現（證據在驗收目錄 `results-650/W4b.md`、`W4b/get-state-worker.json`、`W4b/bat-log.txt`） |
-| **狀態** | ✅ FIXED（T1003 `82ecef53`，經 `ct-merge/T1003` `d763dabf` 進 `main`；待 `0.8.1-pre.8` 重跑 W4b-2） |
+| **狀態** | 🚫 CLOSED（交付版 `v0.8.1-pre.8` 聯合重跑 T1011 R8-W4b 兩端 PASS（CT T0599 / CT D975，D600）） |
 | 回報者 | T1002 Worker（2026-11-29） |
 | 影響版本 | `0.8.1-pre.7`（T0992 起面板可一鍵派 agy） |
 
@@ -55,3 +57,7 @@ links:
 - 版本：GitHub Release `v0.8.1-pre.8` 的 win.zip（SHA-256 與 Release digest 相符），隔離實例 `--runtime=e2e-r8-w4b`，CT 6.5.0-pre.2、agy 1.5.20＋`bat-agy 1.0.0`，Git Bash，工作區沒有塔台（沿用 T1002 S3 的做法，含繼承假值與工作區 `CLAUDE_CODE_SESSION_ID` 假值）。
 - 面板「▶ 執行」對 T0003 開出的 agy 分頁：`agentKind: antigravity`、`agentSessionId` = 該次 `agy conversations list` 的 id、`blockedDetection: osc`、`hooksStatus: ok`；agy plugin `session-start` → `started`（pre.7 是 `ignored`）；標題 `Antigravity CLI · Worker · T0003`。Worker 工單 `session_ids` 與 BAT `agentSessionId`、conversation id 同值。
 - BAT 端判定：W4b-2 **PASS**。CT 端判定交 CT 塔台（結果檔 `ACC650/results-650/R8-W4b.md`，ACC650 在 repo 外）。狀態由塔台改。
+
+## 塔台結案（2026-11-30 01:29）
+
+- 交付版 `v0.8.1-pre.8` 聯合重跑 T1011 R8-W4b 兩端 PASS（CT T0599 / CT D975，D600）。依 R-G003「修正已進入交付版並實測」改 CLOSED。

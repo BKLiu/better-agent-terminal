@@ -650,6 +650,17 @@
 
 ---
 
+### D600 2026-11-30 01:29 — CT 端重判完成（CT T0599 / CT D975）→ BUG-242 / 245 CLOSED；BAT 搭配版本交使用者（U-110）
+
+- **CT 結果**：R8 沒有 FAIL；CT 6.5.0 可進正式版，搭 BAT `0.8.1-pre.8`（或同日發佈、含這些修正的正式版號）；CT 不需補跑。R8-W4b / BC / RC / CT 兩端 PASS；R8-BX 與 R8-CT 派工降級未觸發，不補跑；V652 自檢 11 檔 exit 0。W4b-2 最終結果改以 R8-W4b 為準。
+- **三點觀察的 CT 判定**：面板「不支援（BAT 太舊）」→ CT 6.5.0 改顯示文字；`bat_contract` 先寫 → 符合條文、無影響；E-7 → D953 已知代價。
+- **BUG-242 / BUG-245 → CLOSED**。熱區未結 BUG 剩 BUG-241（FIXED，下次跑 e2e t0787 時確認）。
+- **CT 給 BAT（不急）→ 後續候選**：① `bat_whoami` 的 `restricted` 若要讓 CT 拿來驅動面板，BAT 要先確認為穩定契約欄位（名稱、值、起始版本）；② Worker 的 claude `/exit` 後使用者在同分頁手打 `claude`，get-state 的 `claudeSessionId` / `agentSessionId` / `hooksStatus` 仍是上一個 Worker 的值（低優先，CT 不受影響）；③ R8-BX（有 Codex 隔離環境時補跑，CT 不要求）。
+- **交使用者 U-110**：BAT 搭配 CT 6.5.0 正式版的版本與發佈方式（塔台推薦 A：直接搭已發佈的 `0.8.1-pre.8`，CT 發佈當天 BAT 只更新 README 對照表的 CT 版號，不另發版）。
+- **相關**：T1011 / BUG-242 / 245 / PLAN-071 / D957（CT）/ D599
+
+---
+
 ### D599 2026-11-30 01:18 — T1011 收單（BAT 端 0 FAIL）→ BUG-244 / 246 CLOSED；交 CT 重判
 
 - **T1011**：DONE（Worker 01:16；commit `fabb6a1b` / `b90b26a3`）。交付版 `v0.8.1-pre.8` win.zip SHA-256 與 Release digest 相符。BAT 端：R8-W4b PASS（受限 agy Worker：`agentKind: antigravity`、`agentSessionId` = conversation id = `session_ids`、`restricted (no-tower)`、手動訊息）、R8-BC PASS（綁塔台 claude：`worker tower=…`、`--name`、`hooksStatus: ok (injected, set 2)`、`scope=mine` 帶 `workorder`、bat-notify 0、`--close-worker` 0）、R8-BX 未觸發（無 Codex 登入）、R8-RC PASS（受限 claude）、R8-CT PASS（`--set-role` exit 1 Forbidden、開工不擋；派工降級未觸發）、R8-B246 PASS（t1010 對交付版）、R8-B244 PASS（t1006 對交付版 9 / 9）。偏差：BAT 自備 fixture T0021 / T0031；R8-BC 的 Enter 與關分頁由腳本代送（非條款 / 登入）；claude 資料夾信任對話框選 Yes。Worker 分頁 `--close-worker`（exit 0）。
