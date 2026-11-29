@@ -650,6 +650,14 @@
 
 ---
 
+### D572 2026-11-29 17:22 — T0997 收單（BUG-241 FIXED）；合併排在 T0999 之後
+
+- **收單**：T0997 DONE（`f6d09883`，`ct/T0997`，只改 `e2e/t0787-notify-into-blocked-tower.spec.ts`：⑤ 先濾掉 `[notify-hold] draft set` 再斷言為空，其他 notify-hold 行照舊讓 ⑤ 失敗）。驗證：base `e20929cb` 重現 1 failed；head 整支 spec 2 passed（含 ⑤、codex ⑤）。產品未改。BUG-241 → FIXED（Worker 已改單）。`--close-worker --worktree keep` exit 0。
+- **合併**：`main` 已併入 P4（產品前進）→ 判準 1 不成立；`conflicts: []`、範圍外 0。整合 worktree 正被 T0999 使用（同時只能一張合併）→ T0999 ff 之後再派合併工單 T1000（只改一個 e2e 檔，驗收以 test:unit＋樹比對為主）。
+- **相關**：BUG-241 / T0997 / T0999
+
+---
+
 ### D571 2026-11-29 17:20 — T0995 收單（BUG-239 / BUG-240 FIXED）；派合併工單 T0999；pre.7 要跑 W6
 
 - **收單**：T0995 DONE（`2f156c5f`，`ct/T0995`）。BUG-239：唯一實作 `electron/claude-session-env.ts`（12 個名稱，含查證後列入的 `CLAUDE_EFFORT` / `CLAUDE_PLUGIN_DATA`），套在主行程 `dropInheritedEnv`、Terminal Server `buildServerPtyEnv`、headless filter、fork / holder env、Claude 面板 `sdkSpawnEnv`；使用者設定類保留；日誌只記名稱與數量。BUG-240：隔離實測重現（`/ct-exec` → `C:/Program Files/Git/ct-exec`，claude / agy 都會），修法為面板派工分頁 env `MSYS_NO_PATHCONV=1`（與 helper 派工一致）。驗證：test:unit head 第一次 546 files / 9821 passed、typecheck 0 / 0、vite build；隔離實測修正前後對照。
