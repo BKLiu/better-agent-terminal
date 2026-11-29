@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1006
 title: "修 BUG-244：同一主行程內 reload 後 Recovery「重新開始」會 fork 兩個 Terminal Server（PtyManager 把刻意的 shutdown 當成當機），分頁沒反應、舊 shell 殘留；加正式 e2e"
 type: bugfix
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-29T22:15:33+08:00"
-updated_at: "2026-11-29T22:15:33+08:00"
+updated_at: "2026-11-29T22:17:26+08:00"
+started_at: "2026-11-29T22:17:26+08:00"
 target_version: "`0.8.1-pre.8`（D586）"
 depends_on: []
 related:
