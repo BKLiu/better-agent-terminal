@@ -650,6 +650,14 @@
 
 ---
 
+### D545 2026-11-29 15:06 — U-94：A、U-95：A → 開 BUG-239、寫 CT 回覆檔
+
+- **使用者**（原生選單）：U-94：A（`agentSessionId` 也替 claude 填值，與 `claudeSessionId` 同值，codex 為 `null`）；U-95：A（新分頁丟掉繼承的 Claude session 身分固定清單，主行程、Terminal Server、headless 三處都做，獨立 BUG）。
+- **處置**：開 BUG-239（OPEN，medium）。寫 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`（ACKNOWLEDGED）：H-1～H-9 依 T0987 契約與 U-90～U-95 定案；版號 P1＋P2＋P3 同版（預計 `0.8.1-pre.7`）、P4 同版或後一版；告知 T0591 § 1.3 的真實 home 變動來自 BAT T0987 / T0986。以跨 session 訊息通知 CT 塔台。下一步開 P2 工單；BUG-239 與 P2 都動 `pty-manager.ts` 的 env 組裝，排在 P2 之後。
+- **相關**：PLAN-071 / T0987 / BUG-239 / D543 / D544
+
+---
+
 ### D544 2026-11-29 15:05 — U-90：A、U-91：A、U-92：A、U-93：A
 
 - **使用者**（原生選單）：U-90：A（H-4：agy OSC `kind=permission` → `permission`、`kind=question` → `question`、其他 → `input`，不新增值）；U-91：A（H-6：自訂參數已含 `--settings` 時 BAT 不加信任參數、記日誌）；U-92：A（yolo 不自動加 `--dangerously-skip-permissions`）；U-93：A（H-7：支援 worktree 隔離派 agy，信任參數用 prepare 後的最終 cwd）。

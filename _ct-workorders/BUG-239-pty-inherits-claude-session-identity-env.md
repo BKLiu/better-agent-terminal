@@ -1,0 +1,40 @@
+---
+schema_version: 1
+schema_kind: bug
+id: BUG-239
+title: "BAT 從 Claude Code 底下啟動時，每個新分頁都繼承父 claude 的 session 身分變數（`CLAUDE_CODE_SESSION_ID`、`CLAUDECODE`、跨 session 訊息 socket 與權杖 `CLAUDE_CODE_MESSAGING_*` 等）"
+status: OPEN
+severity: medium
+reproducibility: "程式推論＋實測：T0987 查 `electron/pty-manager.ts` `inheritedEnv()`（557–565）/ `buildPtyEnv()`、`electron/terminal-server/server.ts` `buildServerPtyEnv`；CT T0591 實測 Claude 底下啟動的 Codex 看得到同值的 `CLAUDE_CODE_SESSION_ID`；messaging 權杖可被冒用為推論，未實測"
+created_at: "2026-11-29T15:06:57+08:00"
+updated_at: "2026-11-29T15:06:57+08:00"
+impact:
+  - pty-manager
+  - terminal-server
+  - headless
+links:
+  discovered_in: "T0987（〈H-1 補充〉）；CT T0591 § 3、CT BUG-007"
+  related: [T0987, PLAN-071, T0575, T0705]
+---
+# BUG-239 — 新分頁繼承父 claude 的 session 身分變數
+
+| 欄位 | 內容 |
+|------|------|
+| 嚴重度 | 🟡 medium（跨 session 訊息權杖外流到每個分頁；session id 錯置已由 CT 端改判讀規避） |
+| 可重現 | 只在 BAT 本身從 Claude Code 程序底下啟動時（例：在 claude 的 shell 工具裡 `npm run dev`、從 claude 分頁啟動 BAT）；從開始選單 / 安裝捷徑開的 BAT 沒有這些值 |
+| **狀態** | 📂 OPEN |
+| 回報者 | T0987 Worker（2026-11-29）；CT 塔台 T0591 |
+| 影響版本 | 既有行為（`inheritedEnv()` 整份繼承主行程 env） |
+
+## 現象（預期 vs 實際）
+
+- 預期：BAT 開的分頁只帶使用者設定類與 BAT 自己加的環境變數，不帶「啟動 BAT 的那個 claude session」的身分。
+- 實際：`PtyManager.buildPtyEnv()` 以 `inheritedEnv()` 為底，Electron 沒有 `dropInheritedEnv`，主行程整份 `process.env` 進每個 PTY；Terminal Server 的 `buildServerPtyEnv` 以 server 自己（fork 時繼承）的 `process.env` 為底；headless 只丟 `BAT_*`。所以 `CLAUDECODE`、`CLAUDE_CODE_SESSION_ID`、`CLAUDE_CODE_ENTRYPOINT`、`CLAUDE_CODE_EXECPATH`、`CLAUDE_CODE_CHILD_SESSION`、`CLAUDE_CODE_CHILD_NOTES_DIR`、`CLAUDE_CODE_SESSION_ATTENDED`、`CLAUDE_CODE_MESSAGING_SOCKET`、`CLAUDE_CODE_MESSAGING_TOKEN`、`CLAUDE_PID` 等都進了每個分頁。
+- 後果：分頁裡的 Codex / agy / 任何程式讀到父 claude 的 session id；分頁內程式可能以父 session 身分發跨 session 訊息（推論）；`CLAUDECODE` 讓分頁裡的 claude 以為自己是巢狀啟動（推論）。
+
+## 處置（使用者裁示 U-95：A，D545）
+
+- 丟掉固定的「Claude session 身分」清單（上列；`CLAUDE_EFFORT`、`CLAUDE_PLUGIN_DATA` 實作前先查是否是 claude 只設給子程序的值）。保留使用者設定類（`CLAUDE_CODE_OAUTH_TOKEN`、`CLAUDE_CODE_GIT_BASH_PATH`、`CLAUDE_CODE_USE_*`、`CLAUDE_CONFIG_DIR` 等），BAT 自己設的 `CLAUDE_CODE_NO_FLICKER` 照舊。
+- 三處都做：主行程 `buildPtyEnv`（Electron 加 `dropInheritedEnv`）、Terminal Server `buildServerPtyEnv`、headless（`isHeadlessScrubbedEnvKey`）；最好 fork Terminal Server / PTY holder 的 env 也不帶。已在跑的 Terminal Server / holder 要重啟才生效。
+- BAT 沒有任何功能讀這些值（T0987 查證），丟掉不影響功能。
+- 規模 S；與 PLAN-071 無依賴，但都動 `pty-manager.ts` 的 env 組裝，與 PLAN-071 P2（`AGY_CLI_OSC7501`）排序執行。
