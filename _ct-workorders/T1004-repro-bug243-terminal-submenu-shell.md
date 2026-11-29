@@ -111,7 +111,7 @@ memory_overrides:
 | pwsh | **T1002 驅動的 locator**（`.thumbnail-add-menu-item` + hasText `Git Bash` + `.first()`，命中 2 個） | — | `pwsh.exe` | `PROBE Core 7.6.10` | 命中的是父項目 `has-submenu` → 開出預設 shell，與 T1002 觀察相同 |
 
 - WSL：本機子選單沒有 WSL 項目。`SHELL_OPTIONS`（`src/types/index.ts:206-218`）在 win32 只列 pwsh / powershell / cmd / git-bash，所以本單沒有 WSL 這一列。
-- 證據檔放在 scratchpad（暫存，重開機可能清除），截圖共 9 張，其中 `global-pwsh__pick-git-bash.png` 可以看到游標停在子選單「Git Bash」上：`C:\Users\Gower\AppData\Local\Temp\claude\c25fd63f1bf1d75d\83d45eac-ef60-4fcd-aa9b-79eb0681cfd3\scratchpad\t1004-out\`（含 `rows.json`）。重現腳本是 `e2e-results/t1004/repro.spec.ts`，`e2e-results/` 被 gitignore，不進 repo；設定檔在同一個 scratchpad 的 `t1004.config.js`。上表就是 `rows.json` 的內容。
+- 證據檔放在 scratchpad（暫存，重開機可能清除），截圖共 9 張，其中 `global-pwsh__pick-git-bash.png` 可以看到游標停在子選單「Git Bash」上：`<使用者資料夾>\AppData\Local\Temp\claude\<…>\scratchpad\t1004-out\`（含 `rows.json`）。重現腳本是 `e2e-results/t1004/repro.spec.ts`，`e2e-results/` 被 gitignore，不進 repo；設定檔在同一個 scratchpad 的 `t1004.config.js`。上表就是 `rows.json` 的內容。
 
 ### 修改檔案
 
