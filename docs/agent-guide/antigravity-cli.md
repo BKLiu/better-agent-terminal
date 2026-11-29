@@ -186,7 +186,7 @@ agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--i
 ## 已知限制
 
 - PowerShell 5.1（`powershell.exe`，只在沒有 pwsh 7 時是預設 shell）把含雙引號的參數交給原生程式時不跳脫雙引號，信任 JSON 會被拆壞（agy 讀不到 → 跳信任對話框；PowerShell 7.3 之前的已知行為，T0992 未實測 5.1）；pwsh 7 正常（T0992 實測）。派工 shell 請用 pwsh 7、Git Bash 或 cmd。
-- 面板一鍵派工的分頁沒有 `MSYS_NO_PATHCONV`：預設 shell 是 Git Bash 時 `/ct-exec …` 可能被改寫（與 claude 的面板派工相同的既有行為，未改）。
+- ~~面板一鍵派工的分頁沒有 `MSYS_NO_PATHCONV`：預設 shell 是 Git Bash 時 `/ct-exec …` 可能被改寫~~ → BUG-240 / T0995 已修：面板派工分頁帶 `MSYS_NO_PATHCONV=1`（`controlTowerDispatchEnv`），claude 與 agy 一併，見 [ct-plugin-install.md](ct-plugin-install.md)〈面板一鍵派工〉。
 - agy 的 `SessionStart` 在新對話的第一則訊息才跑：啟動後、送出第一則訊息前 `agentSessionId` 是 null，`hooks:` 行是 `none (agy-plugin-missing)`（`--set-role` 在開工第一回合裡執行時已有回報）。
 - 選單紀錄、Esc 交接、`agent-menu: ok`、OSC `msg` 解碼（P4）；P2 對 agy 分頁不送選單 Esc。
 - 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常。

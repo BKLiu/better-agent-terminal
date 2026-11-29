@@ -76,6 +76,7 @@ renderer 不能讀檔，經 proxied channel `terminal:control-tower-prompt` 由�
 - renderer 命令：`codex <quotedPrompt> <自訂參數>`。
 - Claude：renderer 不呼叫 channel，命令與 T0710 前完全相同（`claude "/ct-exec T####"`）。
 - agy（PLAN-071 P3 / T0992，H-9 (c)）：工作區預設 agent 是 `antigravity-cli` 時 renderer 以 `agent: 'antigravity-cli'` 呼叫 channel，只用回傳的 `prompt`（`/ct-<action> T####`）與 `shellFamily`，命令 `agy --settings <信任 JSON> <自訂參數> -i <prompt>`（`buildAgyPromptCommand`，信任工作區資料夾）；host 答不出來 → posix 引號。規則見 [antigravity-cli.md](antigravity-cli.md)〈P3〉。
+- 分頁 env（BUG-240 / T0995）：四個呼叫點（`App.tsx` / `WorkspaceView.tsx` 的執行與補結）以 `controlTowerDispatchEnv(<分頁 env>)`（`src/utils/control-tower-launch.ts`）建立分頁 = `MSYS_NO_PATHCONV=1` 墊在分頁自己的 env 之下（使用者設的值優先），與 helper 派工相同（`scripts/bat-terminal.mjs`，BUG-075 / T0341）。沒有它時 Windows 預設 shell 為 Git Bash（MSYS），claude 收到 `C:/Program Files/Git/ct-exec T####`、agy 的 `-i` 也一樣（T0995 隔離 BAT 實測）。命令字串不變；channel 的 `customEnv` 仍是分頁自己的 env（不含這個變數）；其他分頁、其他命令不受影響。測試 `src/utils/__tests__/control-tower-dispatch-env-bug240.test.ts`（含真 Git Bash）。
 - 遠端工作區：在 bat-server 判斷（bat-server 的 home 與 env）；T0710 前的 bat-server 沒有 handler → `No handler for channel` → renderer 回到 T0710 前的命令 `codex "$ct-<action> T####"`。
 - 日誌：主機 `[agent-command] panel codex skill name=… reason=… shell family=… from=…`；renderer `[ct-launch] …`（`debug.log`）。
 

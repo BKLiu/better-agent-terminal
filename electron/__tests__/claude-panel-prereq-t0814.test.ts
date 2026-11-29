@@ -37,6 +37,7 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 }))
 
 import { ClaudeAgentManager, commandLifecycleSummary, readQueryInit, sdkSpawnEnv } from '../claude-agent-manager'
+import { CLAUDE_SESSION_IDENTITY_ENV_KEYS } from '../claude-session-env'
 import { registerClaudeHandlers } from '../handlers/claude'
 
 const SDK_SESSION = '11111111-2222-3333-4444-555555555555'
@@ -149,6 +150,9 @@ describe('① ELECTRON_RUN_AS_NODE only in the SDK spawn env (T0814)', () => {
 
   it('sdkSpawnEnv: a system runtime with the user\'s own task-tools setting still gets an env when the fallback needs it', () => {
     process.env.CLAUDE_CODE_ENABLE_TODO_TOOLS = '0'
+    // T0995 (BUG-239): the runner's own Claude session identity would make an env (to leave it out)
+    const identity = CLAUDE_SESSION_IDENTITY_ENV_KEYS.flatMap(k => (process.env[k] === undefined ? [] : [[k, process.env[k]] as const]))
+    for (const [k] of identity) delete process.env[k]
     try {
       expect(sdkSpawnEnv({ source: 'system' })).toEqual({})
       const { env } = sdkSpawnEnv({ source: 'system' }, { electronRunAsNode: true })
@@ -157,6 +161,7 @@ describe('① ELECTRON_RUN_AS_NODE only in the SDK spawn env (T0814)', () => {
       expect(env?.PATH ?? env?.Path).toBe(process.env.PATH ?? process.env.Path)
     } finally {
       delete process.env.CLAUDE_CODE_ENABLE_TODO_TOOLS
+      for (const [k, v] of identity) process.env[k] = v
     }
   })
 

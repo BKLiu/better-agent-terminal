@@ -15,7 +15,7 @@ import { CtToast, useCtToast } from './CtToast'
 import { AgentPresetId, getAgentPreset } from '../types/agent-presets'
 import { isClaudeCli, isIntegrated, isWorktreeAgent } from '../types/agent-runtime'
 import type { AgentDefinition } from '../types/agent-runtime'
-import { resolveControlTowerAgentRuntime, resolveControlTowerWorkOrderCommand } from '../utils/control-tower-launch'
+import { controlTowerDispatchEnv, resolveControlTowerAgentRuntime, resolveControlTowerWorkOrderCommand } from '../utils/control-tower-launch'
 import { detectShellFamily, quoteCommandPath } from '../utils/shell-quote'
 import { createPtyThenLaunch, createPtyWithReplay, restartOrCreatePty, showPtyNotice } from '../lib/pty-replay'
 import { resetLeftoverMouseTracking } from '../lib/mouse-tracking-reset'
@@ -699,7 +699,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
       id: terminal.id,
       cwd: workspace.folderPath,
       command,
-      customEnv,
+      customEnv: controlTowerDispatchEnv(customEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
       workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
     })
     workspaceStore.setFocusedTerminal(terminal.id)
@@ -721,7 +721,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
       id: terminal.id,
       cwd: workspace.folderPath,
       command,
-      customEnv,
+      customEnv: controlTowerDispatchEnv(customEnv), // BUG-240 / T0995: MSYS_NO_PATHCONV=1
       workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
     })
     workspaceStore.setFocusedTerminal(terminal.id)
