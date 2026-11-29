@@ -7,7 +7,7 @@ status: FIXED
 severity: medium
 reproducibility: "實測（T1002 S3 log `[helper-cap] issued: … role=tower`；T1003 隔離實例 claude / codex / agy 面板派工三種都是 `role=tower`）；原因見 T1003〈權杖角色〉"
 created_at: "2026-11-29T22:34:24+08:00"
-updated_at: "2026-11-29T23:14:05+08:00"
+updated_at: "2026-11-29T23:25:32+08:00"
 impact:
   - helper-capability
   - control-tower-panel
@@ -39,3 +39,7 @@ links:
 - 「▶ 執行」/「補結」改走 `terminal:panel-dispatch`（主機組命令並決定角色，`electron/panel-worker-role.ts`）：工作區恰好一個已宣告塔台 → Worker 綁它（worker 權杖）；沒有或多個 → 新的 `restricted` 權杖（只有 `terminal:report-hook` 與對自己的唯讀查詢；不能派工 / `--set-role` / `--close-worker` / 問答 / 通知；分頁沒有 `BAT_TOWER_TERMINAL_ID`）。重建的分頁只能再綁同一個仍在執行的已宣告塔台，否則受限，絕不升成 tower（D590）。其他 renderer 建立的分頁仍是 tower。
 - 舊 bat-server（沒有該 handler）仍是修正前的行為。
 - 證據與 CT 會碰到的 helper 輸出：T1007 回報區。
+
+## 塔台合併（2026-11-29 23:25）
+
+- T1009 合併驗收全綠 → 使用者 U-108：A → `ct-merge/T1007` `--ff-only` 進 `main`（`886eb159`，D594）。待 `0.8.1-pre.8` 發佈後交付版驗證再 CLOSED。

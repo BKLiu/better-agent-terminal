@@ -650,6 +650,17 @@
 
 ---
 
+### D594 2026-11-29 23:25 — T1009 收單、U-108：A → `ct-merge/T1007` ff 進 `main`；派 T1010（含 T1009 的時序觀察）
+
+- **T1009**：DONE（Worker 23:23）。`ct-merge/T1007` merge commit `625d6b20`（parent1 `5b695717` = base、parent2 `318be854` = `ct/T1007`），ort 自動合併 CLAUDE.md / `main.ts` / `pty-manager.ts` 無衝突；樹比對 = T1007 的 39 檔、兩邊同動的三檔逐行核對兩側都完整保留；T1006 × T1007 交會（recovery 重建帶 `helperRole`、fresh-start 不重建改由 `pty:create` 重新判定）沒有遺漏；unit 556 檔 / 9956 tests 全綠、兩個 typecheck 0、build、e2e t1006 9 / 9、收尾 0 殘留。
+- **收單 SHA 比對**通過 → 第 5 步整合分支 `merge --no-ff main`（`886eb159`，只同步 `_ct-workorders/`）。
+- **使用者 U-108：A** → `main` `--ff-only` 到 `886eb159`；整合 worktree `switch --detach`；`git worktree remove` T1007（exit 0）；`--close-worker T1009`（exit 0）。**BUG-245 已進 `main`**。
+- **T1009 的觀察**：`pty:create` 在 hold 放行前就判 panel Worker 角色，reload →「重新開始」時可能綁到之後不再宣告的塔台（不會升 tower，只是 Q-3 判早了）→ 併入 T1010（同一段程式），改到 hold 放行後判定。
+- **派 T1010**（worktree，base = `main` `886eb159` 之後的收單 commit）。
+- **相關**：T1007 / T1009 / T1010 / BUG-245 / BUG-246 / D592 / D593
+
+---
+
 ### D593 2026-11-29 23:19 — U-107：A → BUG-246 修正 T1010 併入 pre.8（T1009 合併後派工）
 
 - **使用者 U-107：A**（併入 pre.8）。
