@@ -650,6 +650,14 @@
 
 ---
 
+### D538 2026-11-29 14:44 — CT 正式 HANDOVER（H-1～H-9）→ 開 T0987 定契約
+
+- **CT 塔台**：正式 HANDOVER `BMad-Guide/_ct-workorders/_handover-2026-11-29-agy-ct-650-bat-requirements.md`（DRAFT，CT D951）。CT 已定案：runtime id `antigravity`；agy 端 CT 裝在 `~/.gemini/config/skills/`、只出 zip；6.5.0-pre.1 Worker（依賴 BAT P2＋P3）、pre.2 塔台（依賴 BAT P4）；`*insights` 不統計 agy。請 BAT 逐項回覆並寫 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`。
+- **決定**：介面細節（欄位名、stdout 字串、exit code、版號）要對照 BAT 程式與 T0985 事實，開設計型研究 T0987（不改產品、只寫工單檔、不隔離；與 T0986 無檔案重疊，並行）。另查 agy 設定目錄能否隔離（CT T0591 驗收用）。回覆檔由塔台依 T0987 結論寫；需要使用者裁示的項目轉使用者。
+- **相關**：PLAN-071 / T0987 / T0986 / D537
+
+---
+
 ### D537 2026-11-29 14:33 — CT 研究單 T0590 完成：預告 HANDOVER 要點 H-1～H-9
 
 - **CT 塔台**（跨 session 訊息）：CT T0590 DONE（BMad-Guide `T0590-report-agy-ct-support.md`，CT commit 79ad4e9）；正式 HANDOVER 等 CT 使用者回答 7 題後發。預告 H-1～H-9（摘要記在 PLAN-071〈CT 協作〉）；CT 分期 6.5.0-pre.1 Worker（依賴 BAT P2＋P3）、6.5.0-pre.2 塔台（依賴 BAT P4）。另兩點事實：BAT 不過濾 `CLAUDE_CODE_SESSION_ID`（推論、CT 6.5.0 改成先判定 runtime 再讀變數，BAT 不必改）；CT 6.5.0 不出 agy plugin 版。

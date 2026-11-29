@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.4.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-29T14:33:46+08:00"
+updated_at: "2026-11-29T14:45:30+08:00"
 session: "2026-11-29 13:37 第一百四十二 session 開工（CT v6.4.0）"
 next_ids:
-  workorder: "T0987"
-  decision: "D538"
+  workorder: "T0988"
+  decision: "D539"
   bug: "BUG-239"
   plan: "PLAN-072"
   user: "U-89"
   action: "A-30"
 todo:
-  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 派工中 → P2 待 P1 合併後開 → P3 / P4 待 CT 研究單結論（HANDOVER ACKNOWLEDGED，T0985 事實清單已傳）；整批完成後發 `0.8.1-pre.7`"
+  - "🔄 PLAN-071 支援 agy（D536：U-85：C 做到 P4；U-86 / U-87 / U-88 皆 A）：P1 T0986 派工中；CT 正式 HANDOVER H-1～H-9（D538）→ 契約設計 T0987 派工中，結論寫回覆檔 `_reply-2026-11-29-agy-ct-650-bat-requirements.md` → P2 待 P1 合併＋契約定案後開 → P3 / P4 待 CT 研究單結論（HANDOVER ACKNOWLEDGED，T0985 事實清單已傳）；整批完成後發 `0.8.1-pre.7`"
   - "✅ 第一百四十一 session：四個候選全開單（D516）→ T0977 / T0978 / T0980 / T0983（F4＋BUG-238）進 `main`、T0979 研究；`v0.8.1-pre.6` 發佈（W6 九情境 PASS，D526）；A-28 由 T0984 自動化驗收完成（D528）；`main` = `origin/main`"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
   - "PLAN-065 剩餘：per-machine 未提權互動升級（UAC）手動驗收（無法自動化）；降級到 `0.7.4-pre.9` 會結束所有終端且沒有說明（已寫在更版重點〈已知事項〉）"
