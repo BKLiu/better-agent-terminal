@@ -7,7 +7,7 @@ status: FIXED
 severity: medium
 reproducibility: "實測重現 6 / 6（T1005：reload 3 次＋改全域 shell 後 reload 3 次；對照組不 reload 3 / 3 乾淨）"
 created_at: "2026-11-29T22:01:42+08:00"
-updated_at: "2026-11-29T22:39:26+08:00"
+updated_at: "2026-11-29T22:49:24+08:00"
 impact:
   - terminal-server
   - recovery
@@ -64,3 +64,7 @@ links:
 - 修法：① fresh-start 送 shutdown 前呼叫 `PtyManager.releaseServerForFreshStart()`（與 recovery 共用 `cutOffServer`：generation、heartbeat、IPC / TCP 斷線；不 re-fork、不重建）；② `pendingRecovery.serverPid`，fresh-start 只等這個 pid（`waitForServerPidExit`）；③ reload 從 `did-start-loading` 起 hold `pty:create`（實測 create 在 re-probe 後約 110 ms 到，修正前都 `SKIP (idempotent)`），re-probe 沒有 PTY 才放行。
 - 驗證：e2e `e2e/t1006-reload-fresh-start.spec.ts` 修正前 6 failed / 3 passed、修正後 9 / 9（只有一個 server、分頁 echo 有輸出、關閉後 0 殘留、`app.close()` 約 200 ms 結束）；既有 t0578 / t0580 / t0704 / t0738 / t0766 e2e 通過（t0861 需打包版，未跑）；unit 9883 passed、build、兩個 typecheck 全綠。細節見 T1006 回報區。
 - 下一步：合併後在交付版驗證，再改 CLOSED。
+
+## 塔台合併（2026-11-29 22:49）
+
+- T1008 合併驗收全綠 → 使用者 U-106：A → `ct-merge/T1006` `--ff-only` 進 `main`（`8e43cba0`，D591）。待 `0.8.1-pre.8` 發佈後交付版驗證再 CLOSED。

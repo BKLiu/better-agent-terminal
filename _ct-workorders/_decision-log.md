@@ -650,6 +650,17 @@
 
 ---
 
+### D591 2026-11-29 22:49 — T1008 收單、U-106：A → `ct-merge/T1006` ff 進 `main`（BUG-244 進 `main`）
+
+- **T1008**：DONE（Worker 22:47）。`ct-merge/T1006` merge commit `3e83bfca`（parent1 `d1b16ad5` = base、parent2 `bfa40ad2` = `ct/T1006`），ort 無衝突（CLAUDE.md auto-merge，T1003 / T1006 兩邊補句都在）；樹比對 = T1006 變更 10 檔、範圍外 0；unit 553 檔 / 9894 tests 全綠、兩個 typecheck 0、build exit 0、e2e t1006 9 / 9、收尾 0 殘留。
+- **收單 SHA 比對**：整合 worktree HEAD = `ct-merge/T1006` = `3e83bfca`、parent2 = `ct/T1006`、整合 worktree 與主 checkout 皆乾淨、`main` 自 base 只多 `_ct-workorders/**` ✅ → 第 5 步：整合分支 `merge --no-ff main`（`8e43cba0`，只同步 `_ct-workorders/`）。
+- **使用者 U-106：A** → 主 checkout `merge --ff-only ct-merge/T1006` → `main` = `8e43cba0`；整合 worktree `switch --detach`；`git worktree remove` T1006（exit 0，無 `--force`）；`--close-worker T1008`（exit 0）。
+- **BUG-244**：FIXED，已進 `main`（待 pre.8 發佈；發版前以打包版跑 e2e t0861）。
+- **pre.8 剩**：T1007（BUG-245＋「▶ 執行」對齊 helper 派工）。
+- **相關**：T1006 / T1008 / BUG-244 / D590
+
+---
+
 ### D590 2026-11-29 22:41 — T1006 收單 → 合併工單 T1008；T1007 Q-1～Q-3 塔台代答 A
 
 - **T1006**：DONE（Worker 22:39；`ct/T1006` `bfa40ad2`，base `9345705e`）。修法照 T1005 建議 1～3：`PtyManager.releaseServerForFreshStart()`（共用 `cutOffServer`）讓 fresh-start 的 shutdown 不被當成當機；`pendingRecovery.serverPid` 只等那個 pid；reload 從 `did-start-loading` 起 hold create（實測 create 在 re-probe 後約 110 ms 才到）。只動 `main.ts`＋`pty-manager.ts`，`electron/terminal-server/` / holder 未動 → 不需 W6。unit 551 檔 / 9883 tests 全綠、build、兩個 typecheck 0；e2e `t1006-reload-fresh-start` 修正前 6 failed / 3 passed、修正後 9 / 9；既有 e2e t0578 / t0580 / t0704 / t0738 / t0766 6 passed、t0861 skipped（需打包版）。`app.close()` 逾時一併消失。Worker 分頁 `--close-worker --worktree keep`（exit 0）。
