@@ -650,6 +650,15 @@
 
 ---
 
+### D598 2026-11-30 00:40 — 網站修正；CT 回覆重跑預期（CT D973）→ 派聯合重跑 T1011
+
+- **網站**：第一次 Pages `46285098583` build 失敗：release-note 裡裸寫的 `<Agent>` 被 VitePress 當成未閉合的 Vue 元素（`releases.md (11:171): Element is missing end tag`）→ 改成程式碼格式、本機 `vitepress build` 成功 → commit `77c2ea00`、同步 `gh release edit` → Pages `46285240190` build / link-check / deploy 全 success。教訓：更版重點裡的角括號占位一律放進反引號。
+- **CT 回覆**（CT D973）：CT 6.5.0 的 `〔BAT-PRE8〕` 標記換成 `0.8.1-pre.8`；重跑不更新 checklist / fixture，CT 維持 6.5.0-pre.2。CT 端預期：W4b-2 → 受限 Worker、`session_ids` = conversation id = `agentSessionId`、不呼叫 bat-notify、印手動訊息；綁塔台 claude / codex → ask 模式 bat-notify 不帶 `--submit` exit 0、`session_ids` = claudeSessionId / `CODEX_THREAD_ID`、塔台收單確認 → `scope=mine` 快照 → `--close-worker` 0（codex 沒登入記未觸發）；受限 Worker 不呼叫 bat-notify / `--ask`；「▶ 執行」分頁跑 `/control-tower` 不擋開工、`--set-role` exit 1 Forbidden、提示行、不重試、派工降級不自動重派。
+- **派 T1011**（非 worktree，驗收單）：R8-W4b / R8-BC / R8-BX / R8-RC / R8-CT / R8-B246（R8-B244 選做），交付版 `v0.8.1-pre.8` 隔離實例，結果 `ACC650/results-650/R8-*.md`，BAT 端判定後交 CT 重判。
+- **相關**：T1011 / D589 / D597 / BUG-242 / 245 / 246
+
+---
+
 ### D597 2026-11-30 00:37 — `v0.8.1-pre.8` 發佈
 
 - **W6**：desktop-build A `46280706550`（`v0.8.1-pre.7`）、B `46280717609`（`main`）皆 success → `windows-upgrade-acceptance.yml` `46282306501`：prepare＋情境 1–9 全 success（holder key 未變；涵蓋 T1006 的啟動 / Recovery create hold 與 holder 接回，取代本機打包版 t0861）。
