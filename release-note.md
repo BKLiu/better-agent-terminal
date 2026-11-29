@@ -10,7 +10,7 @@
 
 ### 更新
 
-- **指揮塔「▶ 執行」派工和塔台派工一致**：右側欄「塔台 › 指揮塔」工單上的「▶ 執行」/「補結」開出的 Claude、Codex、Antigravity（agy）分頁，現在和塔台用 helper 派工一樣帶上 BAT 的狀態偵測（hooks）、BAT MCP 與 session 名稱，分頁標題改成「<Agent> · Worker · T####」。連到舊版 bat-server 的遠端視窗維持原本的做法。
+- **指揮塔「▶ 執行」派工和塔台派工一致**：右側欄「塔台 › 指揮塔」工單上的「▶ 執行」/「補結」開出的 Claude、Codex、Antigravity（agy）分頁，現在和塔台用 helper 派工一樣帶上 BAT 的狀態偵測（hooks）、BAT MCP 與 session 名稱，分頁標題改成 `<Agent> · Worker · T####`。連到舊版 bat-server 的遠端視窗維持原本的做法。
 
 ### 修正
 
