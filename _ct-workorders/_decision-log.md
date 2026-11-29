@@ -650,6 +650,16 @@
 
 ---
 
+### D535 2026-11-29 14:21 — T0985 收單：BAT 可支援 agy，建議 P1～P4；不內嵌
+
+- **收單**：T0985 DONE（`2a3d1c2f`，只改工單檔）。查證：貼文大致屬實，最新版 1.5.20；worktree 只在 subagent 層；agy 閉源無 LICENSE；Gemini CLI 企業版仍維護。關鍵實測：OSC 7501 `app=antigravity`（Windows 需 `AGY_CLI_OSC7501=on`）、MCP 子程序與 hooks 繼承完整 env（權杖不必入檔）、注入只能走檔案（plugin）、派工要 `-i`（位置參數 exit 2）、沒有 `--name`、新資料夾有信任對話框、hook `PreToolUse` 輸出 `{}` = 拒絕。CT：Q1～Q15 全做、A1～A13 對照完成，已傳 CT 塔台。
+- **塔台決定**：不內嵌 agy（閉源、Terms 無再散佈授權、+235 MiB；T0985 §9 U-5 推薦）。Gemini CLI preset 保留不動。
+- **交使用者**：做到哪個階段、派工信任對話框、回合訊息卡來源、規則入口 → U-85～U-88。
+- **其他**：session id 由 Worker 寫入；session 快照略過（本 session 未跑統計腳本）；`--close-worker T0985 --delay-ms 10000` exit 0。Worker 註記：agy 首次執行把 `~/.gemini/antigravity-cli/skills`、`mcp_config.json` 搬到 `~/.gemini/config/` 並留 symlink；agy log 明文記帳號 email；擷取腳本的 `/quit`＋Enter 誤核准一個唯讀指令（BMad-Guide `git status` 前後相同）。
+- **相關**：T0985 / D529～D534
+
+---
+
 ### D534 2026-11-29 14:09 — CT U-14：B（agy Worker＋塔台都支援）→ HANDOVER ACKNOWLEDGED、T0985 執行中 #3
 
 - **CT 塔台**（跨 session 訊息）：回覆檔改 ACCEPTED；CT 使用者 U-14：B，Worker 與塔台都支援（CT D944，CT commit a04e0d6）；agy 做不到的比照 Codex 降級。追加實測 Q14（session 命名，相當於 `--name`）、Q15（選單交接：Esc 關結構化提問後送文字），Q12 提前。
