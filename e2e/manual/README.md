@@ -90,6 +90,10 @@ CT 6.1.0 驗收清單 M-C1–M-C7（PLAN-068 契約 v2 的實機項目）用的�
 | `CT610_LOG` | 必填：驅動把每個指令與結果摘要附加寫進這個檔 |
 | `CT610_STATE_DIR` | 選填：狀態檔（port / secret）的目錄，預設 `os.tmpdir()` |
 | `CT610_KEEP_USERDATA` | 選填：`1` = 結束時保留 runtime userData（預設刪除；要留日誌先用 `copyLogs`） |
+| `CT610_EXTRA_ENV` | 選填（T1002）：JSON 物件檔（`{名稱: 字串值}`），在 `CLAUDE_CONFIG_DIR` 之後加給 app，例如把 `USERPROFILE` / `HOME` 轉到隔離家目錄。轉 `USERPROFILE` 時 Windows 的 appData 跟著動，runtime userData 落在 `<USERPROFILE>/AppData/Roaming/BetterAgentTerminal-runtime-<id>` |
+| `CT610_RUNTIME_ID` | 選填（T1002）：固定的 runtime id（`e2e-…`），取代 `e2e-<name>-<時間>` |
+
+- 從 Git Bash 啟動驅動時（T1002）：Git Bash 會匯出 `ORIGINAL_PATH`，app 開的 Git Bash 分頁登入時用它重建 PATH，於是拿到啟動者當時的舊 PATH（例如少了之後才安裝的 `agy`）。啟動前先 `unset ORIGINAL_PATH`。
 
 ### 執行
 

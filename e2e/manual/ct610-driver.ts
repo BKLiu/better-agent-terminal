@@ -15,6 +15,9 @@
 // Optional:
 //   CT610_STATE_DIR      where the port / secret file goes (default: os.tmpdir())
 //   CT610_KEEP_USERDATA  1 = keep the runtime userData on quit (default: removed after the logs are copied)
+//   CT610_EXTRA_ENV      (T1002) path of a JSON object file {name: value}: more variables for the app, applied
+//                        after CLAUDE_CONFIG_DIR (e.g. USERPROFILE / HOME redirected to an isolated home)
+//   CT610_RUNTIME_ID     (T1002) exact runtime id `e2e-…` instead of `e2e-<name>-<timestamp>`
 //
 // Start (PowerShell; Git Bash: same with `VAR=value` prefixes):
 //   $env:BAT_E2E_EXECUTABLE='C:/Users/demo/BAT/BetterAgentTerminal.exe'; $env:CT610_CONFIG_DIR='C:/Users/demo/accept/claude-config'
@@ -54,6 +57,18 @@ const KEEP_USERDATA = process.env.CT610_KEEP_USERDATA === '1'
 if (!/^[a-zA-Z0-9._-]+$/.test(NAME)) { console.error(`invalid CT610_NAME: ${NAME}`); process.exit(2) }
 if (!fs.existsSync(EXE)) { console.error(`BAT_E2E_EXECUTABLE not found: ${EXE}`); process.exit(2) }
 if (!fs.existsSync(CONFIG_DIR)) { console.error(`CT610_CONFIG_DIR not found: ${CONFIG_DIR}`); process.exit(2) }
+const RUNTIME_ID = process.env.CT610_RUNTIME_ID?.trim() || undefined
+if (RUNTIME_ID !== undefined && !/^e2e-[a-zA-Z0-9._-]+$/.test(RUNTIME_ID)) { console.error(`invalid CT610_RUNTIME_ID: ${RUNTIME_ID}`); process.exit(2) }
+const EXTRA_ENV: Record<string, string> = (() => {
+  const file = process.env.CT610_EXTRA_ENV?.trim()
+  if (!file) return {}
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.values(parsed).some(v => typeof v !== 'string')) {
+    console.error(`CT610_EXTRA_ENV must be a JSON object of strings: ${file}`)
+    process.exit(2)
+  }
+  return parsed as Record<string, string>
+})()
 
 /** Variables of the Claude Code session that drives this script; a claude inside the app must not see them. */
 const DROP_ENV = ['CLAUDECODE', /^CLAUDE_CODE_/i, 'CLAUDE_PID', 'CLAUDE_EFFORT', 'CLAUDE_PLUGIN_DATA', 'CLAUDE_PLUGIN_ROOT']
@@ -253,10 +268,11 @@ async function handle(op: Op): Promise<unknown> {
 
 async function main(): Promise<void> {
   fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true })
-  log(`starting: exe=${EXE} name=${NAME} CLAUDE_CONFIG_DIR=${CONFIG_DIR}`)
+  log(`starting: exe=${EXE} name=${NAME} CLAUDE_CONFIG_DIR=${CONFIG_DIR}${RUNTIME_ID ? ` runtime=${RUNTIME_ID}` : ''} extraEnv=${JSON.stringify(Object.keys(EXTRA_ENV))}`)
   inst = await launchIsolated(NAME, log, {
-    env: { CLAUDE_CONFIG_DIR: CONFIG_DIR },
+    env: { CLAUDE_CONFIG_DIR: CONFIG_DIR, ...EXTRA_ENV },
     dropEnv: DROP_ENV,
+    ...(RUNTIME_ID ? { runtimeId: RUNTIME_ID } : {}),
   })
   await installCapture()
   const childEnvCheck = await inst.app.evaluate(() => ({
