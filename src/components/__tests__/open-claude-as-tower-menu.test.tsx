@@ -1,8 +1,9 @@
 /**
  * PLAN-050 / T0644: the add menu's "Open Claude as Tower" entry.
- *   - first in the menu (T0989 / D547; was right after Claude CLI); calls onAddClaudeCliAsTower (not onAddAgent)
- *   - disabled with the reason when Claude CLI is unavailable; still first when Claude CLI is not listed
- *   - absent without the callback; the legacy (no definitions) menu lists it first too
+ *   - second in the menu, right after "Terminal ▸" (T0990 / D550; T0989 had it first, before that it was right after
+ *     Claude CLI); calls onAddClaudeCliAsTower (not onAddAgent)
+ *   - disabled with the reason when Claude CLI is unavailable; still second when Claude CLI is not listed
+ *   - absent without the callback; the legacy (no definitions) menu lists it second too
  *   - three locales have the label and the hint
  */
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
@@ -24,6 +25,7 @@ function def(id: string, name: string): AgentDefinition {
 
 const DEFS = [def('claude-code', 'Claude Agent'), def('claude-cli', 'Claude CLI'), def('codex-cli', 'Codex CLI')]
 const LABEL = en.terminal.openClaudeAsTower
+const TERMINAL = en.terminal.terminalLabel
 
 beforeAll(async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
@@ -54,11 +56,11 @@ const itemOrder = (labels: string[]) => Array.from(document.querySelectorAll('.t
   .filter((label): label is string => !!label)
 
 describe('ThumbnailBar "Open Claude as Tower" (T0644)', () => {
-  test('first (T0989); starts the tower tab, not a registry agent', () => {
+  test('second, after the terminal (T0990); starts the tower tab, not a registry agent', () => {
     const onAddAgent = vi.fn()
     const onAddClaudeCliAsTower = vi.fn()
     openAddMenu({ onAddAgent, agentDefinitions: DEFS, onAddClaudeCliAsTower })
-    expect(itemOrder([LABEL, 'Claude Agent', 'Claude CLI', 'Codex CLI'])).toEqual([LABEL, 'Claude Agent', 'Claude CLI', 'Codex CLI'])
+    expect(itemOrder([TERMINAL, LABEL, 'Claude Agent', 'Claude CLI', 'Codex CLI'])).toEqual([TERMINAL, LABEL, 'Claude Agent', 'Claude CLI', 'Codex CLI'])
     const item = screen.getByText(LABEL).closest('.thumbnail-add-menu-item') as HTMLElement
     expect(item).toHaveAttribute('title', en.terminal.openClaudeAsTowerHint)
     fireEvent.click(item)
@@ -78,9 +80,9 @@ describe('ThumbnailBar "Open Claude as Tower" (T0644)', () => {
     expect(onAddClaudeCliAsTower).not.toHaveBeenCalled()
   })
 
-  test('Claude CLI not listed → still first (T0989; was at the end of the agents)', () => {
+  test('Claude CLI not listed → still second (T0990; was at the end of the agents before T0989)', () => {
     openAddMenu({ onAddAgent: vi.fn(), agentDefinitions: [def('codex-cli', 'Codex CLI')], onAddClaudeCliAsTower: vi.fn() })
-    expect(itemOrder([LABEL, 'Codex CLI'])).toEqual([LABEL, 'Codex CLI'])
+    expect(itemOrder([TERMINAL, LABEL, 'Codex CLI'])).toEqual([TERMINAL, LABEL, 'Codex CLI'])
   })
 
   test('without the callback there is no entry', () => {
@@ -88,7 +90,7 @@ describe('ThumbnailBar "Open Claude as Tower" (T0644)', () => {
     expect(screen.queryByText(LABEL)).toBeNull()
   })
 
-  test('legacy menu (no definitions): first (T0989; was after Claude CLI)', () => {
+  test('legacy menu (no definitions): second (T0990; was after Claude CLI before T0989)', () => {
     const onAddClaudeCliAsTower = vi.fn()
     openAddMenu({ onAddClaudeCli: vi.fn(), onAddClaudeCliAsTower })
     fireEvent.click(screen.getByText(LABEL))
