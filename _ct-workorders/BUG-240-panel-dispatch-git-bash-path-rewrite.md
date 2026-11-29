@@ -39,3 +39,9 @@ links:
 
 - 重現：隔離 BAT（`--runtime=e2e-…`）、Settings shell = `git-bash`、以面板派工的命令（`buildControlTowerWorkOrderCommand` / `terminal:control-tower-prompt` + `buildAgyPromptCommand`）與呼叫點的 env 經 `pty.createWithCommand` 建立分頁，假的 `claude` / `agy` 記錄 argv：修正前 claude `["C:/Program Files/Git/ct-exec T0995"]`、agy `[… "-i", "C:/Program Files/Git/ct-exec T0995"]`；修正後兩者都是 `/ct-exec T0995`。
 - 修法：面板派工分頁 env 加 `MSYS_NO_PATHCONV=1`（`controlTowerDispatchEnv`，`src/utils/control-tower-launch.ts`，四個呼叫點），與 helper 派工相同；不用 `msysArgConvExclusionPrefix`（理由見 T0995 回報區）。命令字串不變。
+
+## T1002 聯合驗收紀錄（2026-11-29，交付版 `v0.8.1-pre.7`）
+
+- 驗收項目 B-240-1：**BAT 端 PASS**。隔離實例 `--runtime=e2e-650-s3`、shell = Git Bash，從右側「塔台」面板對 T0003 按「▶ 執行」（Playwright DOM 點擊）：分頁回顯 `agy --settings '{"trustedWorkspaces":["<落點>"]}' --dangerously-skip-permissions -i '/ct-exec T0003'`，agy.exe 程序命令列 `-i "/ct-exec T0003"`（沒有被改寫成 `C:/Program Files/Git/ct-exec T0003`）；分頁 env `MSYS_NO_PATHCONV=1`；Worker 開工並完成（T0003 `DONE`）。
+- 同一次派工的觀察（另案，不屬 BUG-240）：面板「執行」開的 agy 分頁 `bat_get_state` 的 `agentKind`／`agentSessionId` 為 null，agy plugin 回報被 `ignored`（W4b-2 BAT 端 FAIL，見 T1002 回報區）。
+- 證據在驗收目錄（repo 外）的 `results-650/B-240.md`、`W4b.md`。狀態由塔台改。

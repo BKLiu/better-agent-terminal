@@ -47,3 +47,9 @@ links:
 - 隔離 BAT 實測（假值）：修正前新分頁 12 個名稱全在；修正後 0 個，`CLAUDE_CODE_GIT_BASH_PATH` / `CLAUDE_CONFIG_DIR` / `CLAUDE_CODE_NO_FLICKER` 仍在；debug log 兩行 `[pty-env]` 只有名稱，不含假值。
 - 🔴 `terminal-server.js` 有改 → PTY holder key 改變，發版前需 W6（`windows-upgrade-acceptance.yml`）。已在跑的 Terminal Server / holder 重啟後才生效。
 - 細節見 T0995 回報區與 `docs/agent-guide/logging.md`〈不繼承 Claude session 身分〉。
+
+## T1002 聯合驗收紀錄（2026-11-29，交付版 `v0.8.1-pre.7`）
+
+- 驗收項目 B-239-1：**BAT 端 PASS**。隔離實例 `--runtime=e2e-650-s3`，啟動 env 另加假的 `CLAUDECODE=1`、`CLAUDE_CODE_SESSION_ID=…0239`、`CLAUDE_CODE_ENTRYPOINT=cli`（主行程看得到這 3 個名稱）。Git Bash 一般分頁 `compgen -e` 只列出 `CLAUDE_CODE_NO_FLICKER`（BAT 自己設）與 `CLAUDE_CONFIG_DIR`，12 個名稱都不在；debug log 兩行 `[pty-env] … left out 3 inherited Claude session variable(s) (BUG-239): CLAUDECODE, CLAUDE_CODE_ENTRYPOINT, CLAUDE_CODE_SESSION_ID`（Terminal Server start env、PTY env），只有名稱。同實例重啟 3 次結果相同。
+- 工作區 customEnv 設的 `CLAUDE_CODE_SESSION_ID` 照留（W4b 前提 PASS，Worker 分頁印出 `…0007`）。
+- 證據在驗收目錄（repo 外）的 `results-650/B-239.md`、`B-239/`。狀態由塔台改。
