@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T0985
 title: "研究：BAT 如何支援 Google Antigravity CLI（agy）——以官方文件與本機實測查證，逐一對照 BAT 整合點，提出分階段實作建議"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 created_at: "2026-11-29T13:40:30+08:00"
-updated_at: "2026-11-29T13:40:30+08:00"
+started_at: "2026-11-29T13:41:40+08:00"
+updated_at: "2026-11-29T13:51:31+08:00"
+tower_question: open
 target_version: "—（研究，不改產品）"
 depends_on: []
 related:
@@ -67,5 +69,19 @@ memory_overrides:
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：agy 要不要登入 Google 帳號，讓 Worker 實測需要登入的項目？
+- **提問時間**：2026-11-29 13:51 (+08:00)
+- **現況**：agy 1.5.20 已用官方 `install.ps1` 裝在使用者層（`%LOCALAPPDATA%\agy\bin`）。不需登入的部分已測完（`--help`、子指令、changelog、設定檔位置、首次執行寫入的檔案）。未登入時 `agy -p` 只印登入網址並等 60 秒，工作區的 MCP server 與 hooks 都不會啟動。
+- **需要登入才能測的項目**：OSC 7501 的實際序列（`app=` 名稱，BAT 白名單要不要加）、hooks 的實際 payload 與 BAT env 能否傳到 hook、MCP 子程序是否繼承 `BAT_*`（決定權杖能否不寫進設定檔）、skill 呼叫字串（`/ct-exec`）、啟動參數帶 prompt、resume、用量限制訊息。
+- **選項**：
+  - A（推薦）：使用者在 BAT 一般分頁執行 `& "$env:LOCALAPPDATA\agy\bin\agy.exe"`，在瀏覽器完成 Google 登入後輸入 `/quit` 離開，再回覆 Worker。憑證由 agy 存在 Windows Credential Manager，Worker 不經手。之後 Worker 只在 scratchpad 的測試工作區跑，會用到少量配額。
+  - B：不登入。上列項目標「未實測」，改依官方文件與執行檔字串推論。
+  - 其他：使用者指定。
+- **推薦理由**：OSC 7501 與 MCP env 繼承是 P2（BAT MCP＋狀態偵測）可不可行的關鍵；只靠文件，可行性判斷會停在推論。
+- **影響**：選 B 時研究仍能完成，但 P2 的建議會附「需另開實測工單」。
+- **是否阻擋後續步驟**：不阻擋。等待期間 Worker 先寫不需登入的部分。
 
 （Worker 填寫）
