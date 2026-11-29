@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1013
 title: "修 BUG-247：agy 分頁的縮圖預覽在原地重畫時併行、留下舊的 spinner 行（先收集實錄，在 `thumbnail-preview.ts` 既有規則內修）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 created_at: "2026-11-30T06:58:05+08:00"
-updated_at: "2026-11-30T06:58:05+08:00"
+started_at: "2026-11-30T06:59:44+08:00"
+updated_at: "2026-11-30T06:59:44+08:00"
 session_ids: []
 depends_on: []
 related:
