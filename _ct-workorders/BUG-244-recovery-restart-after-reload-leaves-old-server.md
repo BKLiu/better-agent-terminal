@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-244
 title: "同一主行程內 renderer reload 後 Recovery「重新開始」會 fork 兩個 Terminal Server：分頁沒反應（要 ⏻ 重啟），帶 shell 的那個 server 殘留到 BAT 結束後 30 分鐘"
-status: FIXING
+status: FIXED
 severity: medium
 reproducibility: "實測重現 6 / 6（T1005：reload 3 次＋改全域 shell 後 reload 3 次；對照組不 reload 3 / 3 乾淨）"
 created_at: "2026-11-29T22:01:42+08:00"
-updated_at: "2026-11-29T22:16:51+08:00"
+updated_at: "2026-11-29T22:39:26+08:00"
 impact:
   - terminal-server
   - recovery
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（T1005 重新核定：「重新開始」後分頁沒反應、程序殘留；只在同一主行程內 reload（View → Reload）後選「重新開始」） |
 | 可重現 | ✅ T1005 6 / 6 |
-| **狀態** | ⏳ FIXING（T1006，D586） |
+| **狀態** | 🔧 FIXED（T1006 `bfa40ad2`，分支 `ct/T1006`，待合併與部署驗證） |
 | 回報者 | T1004 Worker（2026-11-29） |
 | 影響版本 | 待查 |
 
@@ -57,3 +57,10 @@ links:
 ## 塔台裁示（2026-11-29 22:16）
 
 - 已重現 → severity 改 medium、FIXING；修正 T1006 照〈T1005 查證〉建議 1～3，只動 `main.ts`＋`pty-manager.ts`（holder key 不變、不需 W6），併入 `0.8.1-pre.8`；T1005 重現腳本整理成正式 e2e（D586）。
+
+## T1006 修正（2026-11-29，FIXED）
+
+- commit `bfa40ad2`（分支 `ct/T1006`，未合併）。只動 `electron/main.ts`＋`electron/pty-manager.ts`，`electron/terminal-server/` 沒動（holder key 不變、不需 W6）。
+- 修法：① fresh-start 送 shutdown 前呼叫 `PtyManager.releaseServerForFreshStart()`（與 recovery 共用 `cutOffServer`：generation、heartbeat、IPC / TCP 斷線；不 re-fork、不重建）；② `pendingRecovery.serverPid`，fresh-start 只等這個 pid（`waitForServerPidExit`）；③ reload 從 `did-start-loading` 起 hold `pty:create`（實測 create 在 re-probe 後約 110 ms 到，修正前都 `SKIP (idempotent)`），re-probe 沒有 PTY 才放行。
+- 驗證：e2e `e2e/t1006-reload-fresh-start.spec.ts` 修正前 6 failed / 3 passed、修正後 9 / 9（只有一個 server、分頁 echo 有輸出、關閉後 0 殘留、`app.close()` 約 200 ms 結束）；既有 t0578 / t0580 / t0704 / t0738 / t0766 e2e 通過（t0861 需打包版，未跑）；unit 9883 passed、build、兩個 typecheck 全綠。細節見 T1006 回報區。
+- 下一步：合併後在交付版驗證，再改 CLOSED。
