@@ -9,9 +9,8 @@ repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-29T15:10:12+08:00"
-updated_at: "2026-11-29T15:49:45+08:00"
+updated_at: "2026-11-29T16:05:40+08:00"
 started_at: "2026-11-29T15:11:25+08:00"
-tower_question: open
 target_version: "`0.8.1-pre.7`（與 P1 T0986、P3 同版發，發版前與使用者確認）"
 depends_on: [T0986]
 related:
@@ -111,5 +110,6 @@ P1（T0986）讓 BAT 能開 agy 分頁。P2 讓 BAT 看得懂 agy：等待使用
 - **我的建議與理由**：A。第二部分是 plugin 本身（hooks 回報、MCP、session id、resume）唯一的實機證據；單元測試已涵蓋邏輯，但 agy 的 hook payload 實際欄位（`hookEventName` / `conversationId`）與 MCP 握手只能實機確認。
 - **影響**：選 B 時驗收「隔離實機」只完成第一部分，plugin 的實機證據延到聯合驗收。
 - **是否阻擋後續步驟**：只阻擋實機第二部分；其他都已完成。
+- **塔台答覆 Q-1**：A（使用者 U-98：A，D555）。使用者親自執行 `agy-onboard.ps1` 走完首次啟動畫面（不送訊息、`/quit`）；完成後塔台以跨 session 訊息通知，或看 `agy-runs.txt` 的 "onboarding by the user" 行確認，再跑實機第二部分（只在隔離 headless BAT＋隔離 home，每輪最多一則簡短訊息，列執行時間，keyring 前後記 LastWritten）。收單前使用者仍未完成 → 第二部分標未實測、留給聯合驗收，不再提問。（經 BAT 通道 `q-d731c82d-…` 答覆，16:05 收到）
 
 （Worker 填寫）
