@@ -4,6 +4,24 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.1-pre.7] — 2026-11-29
+
+### Added
+- Antigravity CLI（agy）分頁 preset `antigravity-cli`（PLAN-071 P1，T0986）：`▲ Antigravity CLI`，launch options 只有 `--mode` / `--sandbox` / `--dangerously-skip-permissions`；`--agent agy` / `antigravity` 簡寫；外部分頁標題；找不到 `agy` 時 toast 提示官方安裝指令（`src/lib/agy-install-hint.ts`）。不內嵌 agy
+- agy 的 BAT plugin 與狀態偵測（PLAN-071 P2，T0988）：`plugins/bat-agy/`（MCP＋`SessionStart` / `PreInvocation` / `Stop` hooks，launcher 在 `BAT_*` 不齊時靜默、hook 不輸出、MCP 不寫權杖）；OSC 7501 白名單加 `antigravity`（`kind=permission` / `question` → 對應 `blockedReason`、其他 → `input`）；Windows agy 分頁 `AGY_CLI_OSC7501=on`；agy `>= 1.4.0` 啟動確認；查詢回傳新增 `agentKind` / `agentSessionId`（claude 也填）；`hooks:` 行 `ok (plugin, set <n>)` / `none (agy-plugin-missing)`；被中斷後 `agy --conversation=<id>` / `-c` 恢復
+- helper 派工支援 agy Worker（PLAN-071 P3，T0992）：`agy --settings {"trustedWorkspaces":[<落點>]} <自訂參數> -i "/ct-exec T####"`（`buildAgyPromptCommand`）；worktree 隔離派工用 prepare 後的最終 cwd；自訂參數已有 `--settings` 時不加；yolo 不自動加權限旗標；ct-config 預設層、安裝偵測、面板一鍵派工認得 agy
+- agy 當 CT 塔台（PLAN-071 P4，T0993）：agy 的 OSC `kind=question` 開選單紀錄，T0965 / T0968 的選單交接直接適用；`--set-role --bat-contract` 的 `  agent-menu: ok` 能力行；契約 2 agy 塔台的回合訊息卡取自 OSC `done` 的 msg（只在記憶體、遮罩、一回合一張）；新分頁選單「以塔台開啟 Antigravity」（`-i /control-tower`）
+- 指揮塔卡片（T0998）：工單 / 臭蟲 / 待辦池 / 決策標題 tooltip（完整標題）；工單 / 臭蟲 / 待辦池展開後的精簡 YAML 表格（`CT_FRONTMATTER_SUMMARY_KEYS`，完整內容按〔瀏覽檔案〕）
+
+### Fixed
+- 從 Claude Code 底下啟動 BAT 時，新分頁繼承父 claude 的 session 身分變數（BUG-239，T0995）：`electron/claude-session-env.ts` 的固定清單（`CLAUDECODE`、`CLAUDE_CODE_SESSION_ID`、`CLAUDE_CODE_MESSAGING_*` 等 12 個）在主行程、Terminal Server、headless、Terminal Server / holder 啟動 env、Claude 面板 SDK env 都不帶；使用者設定類保留。Terminal Server 改動 → holder key 改變（W6 `46250457587` 九個情境 PASS）
+- 指揮塔面板一鍵派工在 Windows Git Bash 把 `/ct-exec` 改寫成路徑（BUG-240，T0995）：面板派工分頁 env 設 `MSYS_NO_PATHCONV=1`（與 helper 派工一致）
+- e2e `t0787` ⑤ 斷言誤中 T0964 的 `draft set` 診斷日誌（BUG-241，T0997）
+
+### Changed
+- 新分頁選單：「終端」第一、「以塔台開啟 Claude」第二並只有它標「推薦」、其他項目不再顯示「建議」（T0989 / T0990）
+- 研究：BAT 支援 agy 的評估與 BAT ↔ CT 介面契約（T0985 / T0987；CT HANDOVER 回覆 `_reply-2026-11-29-agy-ct-650-bat-requirements.md`）
+
 ## [0.8.1-pre.6] — 2026-11-28
 
 ### Fixed

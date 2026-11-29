@@ -2,6 +2,45 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.1-pre.7（2026-11-29）
+
+版號 0.8.1-pre.7，接續 `v0.8.1-pre.6`。
+
+本版重點：支援 Google Antigravity CLI（`agy`）——可以開 agy 分頁、讓 BAT 看懂 agy 的狀態，並可讓 agy 當 Control Tower 的 Worker 或塔台（PLAN-071）。
+
+### 新增
+
+- **Antigravity CLI（agy）分頁**（PLAN-071）：新分頁選單多了「▲ Antigravity CLI」。啟動選項只用 agy 支援的參數（`--mode`、`--sandbox`、`--dangerously-skip-permissions`）。找不到 `agy` 時會提示官方安裝指令（剛裝好要重開 BAT 才讀得到新的 PATH）。BAT 不內嵌 agy，請自行安裝。
+- **BAT agy plugin（選用）**：安裝後（`agy plugin install <BAT repo>/plugins/bat-agy`，見 README〈BAT agy plugin〉），agy 分頁可以使用 BAT MCP，並回報 session id，被中斷的 agy 分頁可以一鍵接續原本的對話。plugin 由你自己決定要不要裝，BAT 不會替你安裝。
+- **agy 的等待狀態**：agy 停下來等你時（權限詢問、選單提問），分頁縮圖與工作區列表會標出 ⚠️；塔台派出的 agy Worker 也能確認是否已啟動。
+- **派 agy 當 Control Tower 的 Worker**：塔台可以把工單派給 agy（`--agent antigravity`）。BAT 會只信任這次的工作資料夾（不存進 agy 設定），所以不會被「是否信任這個資料夾」擋住；獨立 worktree 派工也支援。你自己的 agy 自訂參數若已有 `--settings`，BAT 不會再加信任設定。yolo 派工不會自動放寬 agy 的權限，需要時請在 Antigravity CLI 的自訂參數加 `--dangerously-skip-permissions`。
+- **agy 當塔台**：新分頁選單新增「以塔台開啟 Antigravity」（在「以塔台開啟 Claude」之後），開啟時自動帶入 `/control-tower`。agy 塔台開著選單時，從待辦分頁送出的回答會先關掉選單再送進去；每個回合的最後一則訊息會出現在待辦分頁的「💬 塔台訊息」。
+- **指揮塔卡片更好讀**：工單、臭蟲、待辦池、決策的標題滑過會顯示完整標題；工單、臭蟲、待辦池展開後多一張精簡的 YAML 資訊表格（只列重點欄位，完整內容請按〔瀏覽檔案〕）。
+
+### 修正
+
+- **從 Claude Code 裡啟動 BAT 時，新分頁會帶著那個 claude 的身分**（BUG-239）：例如在 claude 裡執行 `npm run dev` 開 BAT，每個新分頁（含 Claude 面板）都會繼承那個 claude 的 session id 與跨 session 訊息用的連線資訊。現在這些變數不再傳進分頁；你自己設定的 Claude 相關變數（例如 OAuth token、Git Bash 路徑）照樣保留。已在跑的終端保留程序要重啟後才生效。
+- **Windows Git Bash：指揮塔面板一鍵派工時，`/ct-exec` 被改寫成路徑**（BUG-240）：預設 shell 是 Git Bash 時，Worker 收到的會變成 `C:/Program Files/Git/ct-exec …`。現在面板派工的分頁和 helper 派工一樣不做路徑轉換。
+- 測試：修正一支 e2e 測試把診斷日誌誤判為失敗（BUG-241，只影響開發）。
+
+### 更新
+
+- **新分頁選單**：「終端」維持第一項，第二項是「以塔台開啟 Claude」並標「推薦」，接著是「以塔台開啟 Antigravity」；其他項目不再顯示「建議」標籤。
+
+### 已知事項
+
+- agy 當 Control Tower 的 Worker 或塔台，需要 Control Tower 6.5.0（與本版一起進行聯合驗收，尚未發佈）；只開 agy 分頁不需要。
+- agy 不讀 `CLAUDE.md`（它讀 `AGENTS.md` / `GEMINI.md`），你給 Claude 的專案或全域規則對 agy 不生效，要不要另外提供規則由你決定。
+- 電腦上只有 Windows PowerShell 5.1、沒有 PowerShell 7 時，派 agy Worker 的信任設定可能被拆壞（未實測）；建議使用 PowerShell 7 或 Git Bash。
+- 只在 macOS / Linux 主機上使用 agy 的情況尚未實測。
+- 本版改了 Windows 的終端保留程序（PTY holder）：從 `0.8.1-pre.6` 升級時，舊版的終端照常接回，BUG-239 的修正要等終端保留程序換成本版（例如 BAT 完全結束後再開）才套用到那些分頁。
+- 待辦分頁需要 Control Tower 6.1.0 以上；選單交接需要 6.4.0。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.1-pre.6...v0.8.1-pre.7
+
 ## v0.8.1-pre.6（2026-11-28）
 
 版號 0.8.1-pre.6，接續 `v0.8.1-pre.5`。

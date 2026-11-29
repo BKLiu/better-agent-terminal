@@ -263,8 +263,9 @@ plugin 只有一個小 launcher：在 BAT 分頁裡執行**該分頁所屬 BAT**
 | 塔台開著原生選單時從待辦分頁回答（BAT 代按 Esc 關選單再送出）；選單紀錄開著時 Worker 通知也先保留 | `>= 0.8.1-pre.4` | 不需要（任何契約 v2 的 CT 都可） |
 | 只在回答的題目確實在開著的選單裡時才代按 Esc、題目旁的「會先關掉選單」提示（`inbox_features` 含 `menu`、`menu_open`） | `>= 0.8.1-pre.4` | `>= v6.4.0`（契約仍是 v2；舊 CT 沒有 `menu_open`，BAT 照上一列處理；舊 BAT 搭 CT 6.4 不讀 `menu_open`，照常運作） |
 | `bat-hooks` plugin（選用；手打 `claude`、自訂 `--settings`、關掉 BAT MCP 時才需要）與 `--set-role` 的 `hooks:` 行 | `>= 0.8.0-pre.3`；plugin `1.0.0` | `hooks:` 行：CT `>= v6.1.0` 解析（舊 CT 不帶 `--bat-contract`，不會出現這行） |
-| Antigravity CLI（agy）分頁的等人回答偵測（`blockedReason: permission` / `question` / `input`、`source: osc`）與啟動確認（需 agy `>= 1.4.0`）、`agentKind` / `agentSessionId`、BAT agy plugin（選用，plugin `1.0.0`）與 `hooks:` 行的 `agy-plugin-missing`、被中斷後恢復 | PLAN-071 P2 的發佈版（預計 `0.8.1-pre.7`，與 P1 / P3 同版） | `>= v6.5.0-pre.1`（以 `agentSessionId` 鍵是否存在判斷 BAT 支援；舊 CT 照舊） |
-| 塔台派 agy 當 CT Worker（`--agent antigravity-cli`）：`agy --settings <只信任該次落點的 JSON> <自訂參數> -i "/ct-exec T####"`，worktree 隔離派工信任 worktree 路徑；塔台面板「執行」在預設 agent 是 agy 的工作區開 agy。agy 的自訂參數不要放 `--settings`（放了 BAT 就不加信任，每個新資料夾都會跳信任對話框）；yolo Worker 要自己在 agy 啟動參數加 `--dangerously-skip-permissions` | PLAN-071 P3 的發佈版（預計 `0.8.1-pre.7`） | `>= v6.5.0-pre.1` |
+| Antigravity CLI（agy）分頁的等人回答偵測（`blockedReason: permission` / `question` / `input`、`source: osc`）與啟動確認（需 agy `>= 1.4.0`）、`agentKind` / `agentSessionId`、BAT agy plugin（選用，plugin `1.0.0`）與 `hooks:` 行的 `agy-plugin-missing`、被中斷後恢復 | `>= 0.8.1-pre.7` | `>= v6.5.0-pre.1`（以 `agentSessionId` 鍵是否存在判斷 BAT 支援；舊 CT 照舊） |
+| 塔台派 agy 當 CT Worker（`--agent antigravity-cli`）：`agy --settings <只信任該次落點的 JSON> <自訂參數> -i "/ct-exec T####"`，worktree 隔離派工信任 worktree 路徑；塔台面板「執行」在預設 agent 是 agy 的工作區開 agy。agy 的自訂參數不要放 `--settings`（放了 BAT 就不加信任，每個新資料夾都會跳信任對話框）；yolo Worker 要自己在 agy 啟動參數加 `--dangerously-skip-permissions` | `>= 0.8.1-pre.7` | `>= v6.5.0-pre.1` |
+| agy 當 CT 塔台：新分頁選單「以塔台開啟 Antigravity」（帶 `-i /control-tower` 啟動）、待辦分頁回答在 agy 選單開著時先關選單再送、`--set-role` 的 `  agent-menu: ok` 能力行、agy 塔台的回合訊息卡（取自 agy 回合結束的狀態序列，只在記憶體） | `>= 0.8.1-pre.7` | `>= v6.5.0-pre.2`（舊 CT 不看能力行，agy 塔台用文字題目） |
 
 <!-- #endregion compatibility -->
 

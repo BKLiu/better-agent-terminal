@@ -650,6 +650,18 @@
 
 ---
 
+### D580 2026-11-29 18:34 — `v0.8.1-pre.7` 發佈
+
+- **W6**：desktop-build A `46248856629`（`v0.8.1-pre.6`）、B `46248859582`（`main`）皆 success → `windows-upgrade-acceptance.yml` `46250457587`：prepare＋情境 1–9 全 success（BUG-239 改到 Terminal Server，holder key 變）。
+- **發版**：`pre-release.yml -f version=0.8.1-pre.7` run `46250911883` success（typecheck、tests、server-bundle ×3、build ×3、release）；GitHub Release `v0.8.1-pre.7`（prerelease，2026-11-29 10:33:28Z）資產 4 個；`server-bundle-v0.8.1-pre.7` 已發。`gh release edit --notes-file` 換上更版重點（新增：agy 分頁 / plugin / 狀態 / Worker / 塔台、指揮塔卡片 tooltip 與表格；修正：BUG-239 / 240 / 241；更新：新分頁選單；已知事項：agy 當 CT Worker / 塔台需 CT 6.5.0（聯合驗收中）、agy 不讀 CLAUDE.md、PowerShell 5.1、macOS / Linux 未實測、PTY holder）。
+- **repo 文件**：`CHANGELOG.md` `[0.8.1-pre.7]`、`release-note.md` 最上方、`README.md` 版本對照表（P2 / P3 兩列改 `>= 0.8.1-pre.7`、新增 agy 塔台列 CT `>= v6.5.0-pre.2`）；`package.json` / lock `0.8.1-pre.7`。
+- **BUG-239 / 240 / 241**：維持 FIXED，隨交付版等驗收（BUG-239 / 240 可由聯合驗收或使用者實機確認；BUG-241 只影響 e2e，CI 不含 → 下次跑 t0787 時確認）。
+- **NSIS 重裝驗收**：本版改了 PTY holder（`terminal-server.js`）→ 屬需要提醒的範圍（D331）；W6 已在 GitHub runner 以真的安裝程式驗過，本機手動 `nsis-reinstall-acceptance.ps1` 由使用者決定。
+- **下一步**：通知 CT 塔台版號 → CT 開 6.5.0-pre.2 聯合驗收準備單（W1～W9＋T1～T6），BAT 主導自動化。
+- **相關**：PLAN-071 / D575 / D579
+
+---
+
 ### D579 2026-11-29 17:43 — T1001 收單、T0998 合併進 `main`；開始發 pre.7（去識別化 → push）
 
 - **收單**：T1001 DONE（模式 ①，無衝突）。merge commit `adfe75d9`（parent1 `b4cf4498` = `base_main_sha`、parent2 `1daa0c8b` = `ct/T0998`，SHA 比對 ①～③ 通過）；14 檔 = T0998、範圍外 0；語系檔三檔合法、新 key 都在；test:unit 第一次 550 files / 9874 passed、typecheck 0 / 0、vite build。
