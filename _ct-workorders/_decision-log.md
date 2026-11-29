@@ -650,6 +650,14 @@
 
 ---
 
+### D577 2026-11-29 17:35 — T1000 收單：`ct-merge/T0997` 驗收全綠，待斷點 E
+
+- **收單**：T1000 DONE（模式 ①，無衝突）。merge commit `07111d58`（parent1 `6bc5eee7` = `base_main_sha`、parent2 `f6d09883` = `ct/T0997`，SHA 比對 ①～③ 通過）；樹比對只有 t0787 spec；test:unit 第一次 548 files / 9859 passed、vite build；隔離 e2e t0787 2 passed。`--close-worker T1000` exit 0。
+- **斷點 E**：交使用者（U-103）；ff 後派 T1001（合併 T0998）。
+- **相關**：T0997 / T1000 / BUG-241
+
+---
+
 ### D576 2026-11-29 17:28 — T0998 收單；合併工單排在 T1000 之後
 
 - **收單**：T0998 DONE（`1daa0c8b`，`ct/T0998`）。四個頁籤標題原生 `title` tooltip（`ctItemTooltip`）；工單 / 臭蟲 / 待辦池展開精簡表格（共用 `CtFrontmatterTable`，欄位清單唯一在 `CT_FRONTMATTER_SUMMARY_KEYS`，值 > 120 字截斷、滑過看全文、文字節點）；決策只有 tooltip；工單表格下方提示「完整內容請按〔瀏覽檔案〕」；不新增 IPC（工單用 `parseWorkOrder` 的 frontmatter、臭蟲 / 待辦池用展開時既有的讀檔）。驗證：test:unit head 第一次 548 files / 9848 passed、typecheck 0、vite build；隔離實例實機四頁籤符合。`--close-worker --worktree keep` exit 0。

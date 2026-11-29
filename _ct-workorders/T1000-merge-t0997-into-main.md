@@ -22,6 +22,7 @@ merge_mode: mechanical
 integration_worktree: 'D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal'
 base_main_sha: 6bc5eee70616abe6ac171d3c62fd388a4673d3b2
 merge_target: main
+waiting_user: "U-103"
 depends_on: [T0997]
 related:
   - "D574；T0997（`f6d09883`，base `e20929cb`，只改 `e2e/t0787-notify-into-blocked-tower.spec.ts`）。`main` 自 base 併入 P4 / BUG-239 / 240（產品前進）→ 判準 1 不成立；`conflicts: []`、範圍外 0"
