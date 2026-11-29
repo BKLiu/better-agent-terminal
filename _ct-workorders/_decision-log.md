@@ -650,6 +650,16 @@
 
 ---
 
+### D604 2026-11-30 06:56 — 使用者「修 ct610-driver.ts 的 locatorFor」→ T1012：選用 `exact` 整段文字比對
+
+- **問題**：T1004 查明驗收驅動的 `locatorFor`（`e2e/manual/ct610-driver.ts:132-135`）用 `filter({ hasText }).first()`，巢狀選單的父項目「終端 ▸」含子選單文字，先被命中（BUG-243 的原因）。
+- **決定**：加選用參數 `exact`（op 欄位 `exact: true`），只命中整段文字（去頭尾空白）等於 `hasText` 的元素；不帶時行為不變，既有驗收腳本不受影響。不改選單 DOM / 產品程式。
+- **不採用**：預設改成精確比對（會改變既有腳本的命中結果）；只在呼叫端改用子選單選擇器（每次驗收都要記得，T1004 已證明容易漏）。
+- **派工**：T1012，不隔離（只動 `e2e/manual/` 兩個檔、無並行工單），隔離實例實測修正前後對照。
+- **相關**：T1004 / BUG-243 / D584
+
+---
+
 ### D603 2026-11-30 05:53 — CT 6.5.0 正式版發佈（CT D978）→ README 對照表改 `v6.5.0`；PLAN-071 DONE
 
 - **CT**：`v6.5.0` 取代 6.4.0 成為穩定版；公開站 `gowerlin/Control-Tower` main `f5723a4`（2026-11-30 05:44 +0800，Pages 成功）；Release `ct-v6.5.0`（05:46:16 +0800，Latest，11 個 zip）；marketplace `ct` / `ct-guide` 6.5.0。CT 端 BUG-007（session id 讀到繼承的 `CLAUDE_CODE_SESSION_ID`）實跑 Codex / agy 通過已結案。
