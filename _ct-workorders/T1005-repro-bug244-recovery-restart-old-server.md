@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1005
 title: "BUG-244 重現與查因：同一個主行程內 renderer reload →  Recovery「重新開始」後，舊 Terminal Server 與它的 shell 是否結束（只查不修）"
 type: research
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-29T22:01:42+08:00"
-updated_at: "2026-11-29T22:01:42+08:00"
+updated_at: "2026-11-29T22:03:05+08:00"
+started_at: "2026-11-29T22:03:05+08:00"
 target_version: "查證結果決定是否併入 `0.8.1-pre.8`（D584）"
 depends_on: []
 related:
