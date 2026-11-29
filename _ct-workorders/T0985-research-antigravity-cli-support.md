@@ -1,0 +1,71 @@
+---
+schema_version: 1
+schema_kind: workorder
+id: T0985
+title: "研究：BAT 如何支援 Google Antigravity CLI（agy）——以官方文件與本機實測查證，逐一對照 BAT 整合點，提出分階段實作建議"
+type: research
+status: PENDING
+repo: better-agent-terminal
+priority: P3
+sizing: M
+created_at: "2026-11-29T13:40:30+08:00"
+updated_at: "2026-11-29T13:40:30+08:00"
+target_version: "—（研究，不改產品）"
+depends_on: []
+related:
+  - "D529（使用者對齊：只開研究工單、四類整合點全涵蓋、Worker 自行安裝 agy 實測）"
+  - "既有 agent 支援的參照：claude（CLAUDE.md「Claude Agent SDK / CLI」「BAT MCP shim」「blocked 狀態偵測」「Worker 啟動確認」「Claude 分頁的 session 名稱」）、codex（T0621 OSC 7501、T0648 / T0651 daemon、T0698 滾輪、T0710 CT plugin skill 名稱）"
+affects_files:
+  - _ct-workorders/T0985-research-antigravity-cli-support.md
+renew_count: 0
+worker_question_timeout: 30
+interaction:
+  mode_hint: yolo
+  interactive: false
+  intervention_type: context-dependent
+memory_overrides:
+  - "🔴 研究型工單：**不改產品程式**（`electron/`、`src/`、`scripts/`、`build/`、`plugins/`、`package.json`、`docs/` 都不動），只寫本工單檔；結論寫在回報區。commit 只含本檔（`git commit --only _ct-workorders/T0985-research-antigravity-cli-support.md`）。"
+  - "🔴 查證優先：使用者貼來的是第三方整理（例：『Gemini CLI 個人用量 2026-06-18 移轉到 Antigravity CLI』『指令 `agy`』『2026-11-14 v1.5.9』『支援 Skills / Hooks / MCP / Plugins』『原生 Subagents、背景任務、獨立 git worktree』『Desktop 與 CLI 共用 Agent Harness』），**每一項都要以官方來源（Google 官方網站 / 文件 / Developers Blog / GitHub / changelog）或本機實測確認**，回報區附來源連結與查證日期；查不到或與官方不符的照實寫「未證實」或「不符」，不得照抄。"
+  - "🔴 每個整合點都要回答（回報區一節一表＋總表）：agy 端的現況（有沒有對應機制、版本、證據）、BAT 現有實作位置（檔案 / 函式，取自 CLAUDE.md 標示的唯一實作）、可行做法（至少一案）、與 CLAUDE.md 不變式的衝突、要不要 CT 端配合、規模（XS/S/M/L）、建議（做 / 延後 / 不做）與理由。"
+  - "🔴 整合點（使用者四類全選）：**① 分頁啟動與 preset**：agent preset 與顯示名、`agent-launch-settings.ts` 查找、工作區預設 agent、自訂啟動參數、`normalizeAgentAlias`（helper `--agent`）、外部分頁標題、縮圖預覽、滑鼠 / 滾輪（對照 codex T0698）、`/` 指令輸入是否撞到 shell 改寫（對照 T0946 `MSYS2_ARG_CONV_EXCL`）、session 名稱（對照 `claudeSessionName`）、被中斷後 resume（對照 `claudeResumeArgs` / `codexResumeArgs`）。**② BAT MCP 與狀態偵測**：MCP 設定注入方式（對照 `buildBatMcpLaunchArgs`：claude `--mcp-config=`、codex `-c mcp_servers.bat.*` 與 env 白名單；🔴 權杖值不得出現在命令列或日誌）、有沒有共用 daemon 讓 env 錯置（對照 codex T0648）、hooks 能否回報 blocked / session-start / stop（對照 `BAT_CLAUDE_HOOKS`、`bat-hook.mjs` 不得影響 agent 的規則）、有沒有 OSC 7501 或類似的狀態序列（對照 `codex-terminal-state.ts`）、`--wait-started` 啟動確認、用量限制訊息（對照 `usage-limit.ts`）、通知保護需要的 prompt reason（對照 `notify-hold.ts`）。**③ CT 塔台 / Worker**：agy 能否載入 CT 的 skills（`ct-exec` 等）與呼叫字串（`/ct-exec`、`$ct-exec` 或其他；對照 `ct-install-detect.ts`）、Worker 能否執行 `bat-notify.mjs` 回報、能否當塔台（`--set-role`、契約 v2 的回合訊息卡需要最後一則助理訊息）；需要 CT 端改的部分另列一節（CT 不在本 repo，由塔台轉給 CT 塔台）。**④ 遠端與打包**：WSL / SSH / Docker 視窗、headless bat-server、內嵌（像 `@openai/codex` 那樣隨安裝檔附）或只用系統安裝的 agy、授權條款是否允許再散佈、帳號登入方式（OAuth / API key）對遠端的影響。"
+  - "🔴 實測（使用者同意 Worker 自行安裝）：只用官方安裝方式、裝在使用者層；回報區記安裝指令、版本、安裝位置、它在家目錄寫了哪些檔 / 目錄。🔴 不改 claude / codex / BAT 的任何設定檔，不動使用者正在用的 BAT 安裝版與它的 userData；實測在 BAT 一般分頁或隔離的 shell 進行。需要登入時：先做不需登入的部分（`--help`、`--version`、設定檔格式、離線可得的資訊），再以 ct-exec § Questions For Tower 問塔台（塔台轉給使用者），等不到就把需要登入的項目標「未實測」。🔴 登入憑證、API key、權杖一律不寫進工單、日誌或 commit。收尾時寫明 agy 是否保留安裝（保留，交使用者決定是否移除）與移除方式。"
+  - "🔴 另列一節〈Gemini CLI〉：一句話說明 Gemini CLI 是否值得一起支援（依查證到的維護狀態），不展開實測。"
+  - "🔴 驗證：研究單不跑 `test:unit` / build。"
+  - "🔴 Git：只 `git add` / commit 本工單檔；不 push、不觸發 workflow、不建 tag、不開分支。禁止 `git stash`（含 list）/ `git reset` / `git checkout -- <path>` / `git restore`（L138）；維持 LF；長內容用 Write / Edit（R-G005）。"
+  - "🔴 公開 repo（D176）：不寫真名、帳號、家目錄真實路徑（寫 `<使用者資料夾>`）。yolo：不得問使用者，問題依 ct-exec § Questions For Tower 問塔台；產品選擇寫成建議＋選項（含推薦）留給塔台。工單狀態寫 `DONE`（L177）。"
+---
+
+# T0985 — 研究：BAT 如何支援 Antigravity CLI（agy）
+
+## 背景
+
+使用者轉來一份第三方整理：Google 把 Gemini CLI 的個人使用轉移到新的 Antigravity CLI（指令 `agy`），新 CLI 支援 Skills、Hooks、MCP、Plugins、原生 Subagents 與背景任務。BAT 目前完整支援 claude 與 codex 兩種 agent（分頁 preset、BAT MCP、blocked 偵測、啟動確認、CT 派工、遠端）。使用者 2026-11-29 要求評估 BAT 如何支援 agy（D529：只開研究工單、四類整合點全涵蓋、Worker 自行安裝實測）。
+
+## 範圍
+
+- 以官方來源與本機實測查證 agy 的現況（版本、安裝、設定檔、MCP / hooks / skills / 狀態信號）。
+- 四類整合點逐一對照 BAT 現有實作（見 frontmatter `memory_overrides` 第 4 點），各給可行做法、風險、規模、建議。
+- 分階段實作建議（例：P1 只開分頁、P2 BAT MCP＋狀態偵測、P3 CT Worker），每階段列出可派的工單草案（標題、範圍、驗收）。
+- 需要 CT 端配合的項目另列。
+- 一句話評估 Gemini CLI。
+
+## 不做
+
+- 不改產品程式、不改文件、不發版。
+- 不改 claude / codex / BAT 的設定；不碰使用者的 BAT 安裝版與 userData。
+- 不替使用者決定要不要內嵌 agy 或做到哪個階段（寫成選項）。
+
+## 驗收
+
+- [ ] 查證表：貼文中的每項說法 → 官方來源 / 實測結果 / 判定（符合 / 不符 / 未證實）
+- [ ] 四類整合點各一節＋總表（建議 / 規模 / 要不要 CT 配合）
+- [ ] 分階段建議與工單草案
+- [ ] CT 端需配合事項
+- [ ] 實測紀錄（安裝指令、版本、家目錄寫入的檔案、未實測項目與原因）
+- [ ] 需要使用者裁示的產品選擇（選項＋推薦）
+
+---
+
+## 回報區
+
+（Worker 填寫）

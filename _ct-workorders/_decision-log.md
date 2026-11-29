@@ -650,6 +650,15 @@
 
 ---
 
+### D529 2026-11-29 13:40 — 評估 BAT 支援 Antigravity CLI：開研究工單 T0985
+
+- **使用者**：貼來一份第三方整理（Gemini CLI 個人用量轉到 Antigravity CLI `agy`），要求「評估 BAT 如何支援 Antigravity CLI」。
+- **對齊**（原生選單，需求對齊、不寫 `awaiting_user`）：範圍＝只開研究工單（推薦）；整合點＝分頁啟動與 preset、BAT MCP 與狀態偵測、CT 塔台 / Worker、遠端與打包（全選）；實測＝Worker 自行安裝 agy 試用。
+- **決定**：開 T0985（research，不改產品，只寫工單檔，不隔離）：貼文每項說法先以官方來源或實測查證；四類整合點逐一對照 BAT 唯一實作與不變式，給做法 / 規模 / 建議；分階段工單草案；CT 端配合事項另列；需要登入時問塔台轉使用者，等不到標未實測；憑證不入檔。
+- **相關**：T0985
+
+---
+
 ### D528 2026-11-28 21:03 — T0984 收單；A-28 判完成
 
 - **收單**：T0984 DONE（`5e955fa3`，只改 `e2e/manual/ct-accept-act.mjs`（新增 `trustkey`、`launchkey`）與 `e2e/manual/README.md`；產品未改）。交付版 zip 隔離實例（pre.6 / pre.5，SHA-256 與 Release 相符）＋ACC claude（skills CT 6.4.0-pre.2）。
