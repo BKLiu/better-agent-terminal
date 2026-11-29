@@ -650,6 +650,14 @@
 
 ---
 
+### D534 2026-11-29 14:09 — CT U-14：B（agy Worker＋塔台都支援）→ HANDOVER ACKNOWLEDGED、T0985 執行中 #3
+
+- **CT 塔台**（跨 session 訊息）：回覆檔改 ACCEPTED；CT 使用者 U-14：B，Worker 與塔台都支援（CT D944，CT commit a04e0d6）；agy 做不到的比照 Codex 降級。追加實測 Q14（session 命名，相當於 `--name`）、Q15（選單交接：Esc 關結構化提問後送文字），Q12 提前。
+- **處置**：`_handover-2026-11-29-agy-ct-support.md` 改 ACKNOWLEDGED（`local_workorder` 註明 CT 研究單待 T0985 收單後開）、加〈CT 回覆〉節；T0985〈塔台補充（執行中 #3）〉：順序 Q1～Q10 → Q12 → Q14 → Q15 → Q11 → Q13，Q15 只對自己開的 agy 送按鍵；「agy 當塔台」寫出 BAT 配合事項與降級。提醒 Worker 重讀。
+- **相關**：T0985 / D533
+
+---
+
 ### D533 2026-11-29 14:07 — CT 塔台回覆 agy HANDOVER → T0985 執行中 #2
 
 - **CT 回覆**（跨 session 訊息；BMad-Guide `_reply-2026-11-29-agy-ct-support.md`，DRAFT，CT D943）：請 T0985 實測 Q1～Q13（skill 探索、呼叫字串、env / session id、核准模式、結構化提問、hooks、Windows 工具面、規則檔、自動寫記憶、Subagents、session 紀錄、跨 session 訊息、選做唯讀跑 ct-status）；附初步假設 A1～A13；支援政策待 CT 使用者 U-14（CT 建議先只支援 agy 當 Worker）。

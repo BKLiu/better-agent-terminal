@@ -3,8 +3,8 @@ schema_version: 1
 schema_kind: cross-tower-handover
 from: better-agent-terminal
 to: BMad-Guide
-status: DRAFT
-local_workorder: ""
+status: ACKNOWLEDGED
+local_workorder: "未開（BMad-Guide repo；CT D944：U-14：B，Worker 與塔台都支援；T0985 收單、收到 CT 端事實清單後開研究單）"
 created_at: "2026-11-29T14:04:30+0800"
 ---
 # HANDOVER — 評估 CT 支援 Google Antigravity CLI（agy）：BAT 提供實測事實，請 CT 自評需要的改寫
@@ -34,7 +34,14 @@ created_at: "2026-11-29T14:04:30+0800"
 - 可回覆的方式：寫 `_reply-2026-11-29-agy-ct-support.md` 在 BMad-Guide repo，並以跨 session 訊息通知 `better-agent-terminal · Tower`。
 - BAT 塔台不寫 BMad-Guide repo；T0985 Worker 只唯讀參考使用者層已安裝的 CT skill，不改任何 CT 檔案。
 
-## 4. 參考
+## 4. CT 回覆（2026-11-29）
+
+- 回覆檔：BMad-Guide `_ct-workorders/_reply-2026-11-29-agy-ct-support.md`（ACCEPTED，CT D943 / D944）。
+- CT 使用者 U-14：B——agy 當 Worker 與塔台都支援；做不到的地方比照 Codex 降級。
+- CT 請 T0985 實測 Q1～Q15（BAT D533 / D534 → T0985 執行中 #2 / #3）；假設清單 A1～A13 在回覆檔 § 1。
+- 下一步：T0985 收單時 BAT 傳〈CT 端事實清單〉與路徑；CT 開研究單逐條對照 A1～A13，結論進下一個 CT MINOR 預覽版；需要 BAT 配合的項目（`--set-role --agent` 新值、hooks 注入、選單交接）CT 另發 HANDOVER。
+
+## 5. 參考
 
 - BAT 工單：`_ct-workorders/T0985-research-antigravity-cli-support.md`（frontmatter 與〈塔台補充（執行中 #1）〉）
 - BAT 決策：D529（開單與範圍）、D530 / D531（登入 agy）、D532（加入 CT 整合評估與本 HANDOVER）
