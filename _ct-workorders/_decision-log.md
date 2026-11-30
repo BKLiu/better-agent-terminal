@@ -650,6 +650,16 @@
 
 ---
 
+### D638 2026-11-30 11:35 — T1024 收單 DONE（研究，無產品改動）；BUG-253 修法交使用者（U-119）
+
+- **結論**：可穩定重現、不是外部測試者B 特有（真 agy 1.5.20、80 行回答、6 種 resize 中 4 次停在最上方；假 agy 6 / 6）。agy 每次 resize 送 `CSI 2J`＋`3J`＋`H` 並整段重印；`3J` 讓 xterm scroll 區縮成一屏、瀏覽器把 scrollTop 夾成 0，這個非同步 DOM scroll 被 xterm 5.5 當成使用者捲到頂（`isUserScrolling`），之後不再跟到底。另：所有 normal buffer 分頁（含 pwsh）視窗變大時會停在底部上方約 5 列。claude CLI / codex 預設（alt screen）不受影響。「Jump to bottom」是 claude CLI 自己的；BAT 終端分頁沒有回到底部入口。
+- **方案**：A 記住是否在最下方、resize 與 `CSI 3J` 後補捲到底（所有終端分頁、只 normal buffer）；B 終端分頁「回到最下面」浮動按鈕（不加快捷鍵，不攔 Ctrl+End / Shift+End）；C 升 xterm 6（不建議）。Worker 建議 A＋B。
+- **塔台判斷**：A＋B 影響所有終端分頁並新增 UI 元件，屬產品方向 → 交使用者決定（U-119）。
+- **收尾**：worktree 無變更；`--close-worker T1024 --delay-ms 10000 --worktree keep` exit 0（分頁關閉後移除 worktree）。session id 由 Worker 記在工單。
+- **相關**：BUG-253 / T1024 / D634 / D636
+
+---
+
 ### D637 2026-11-30 11:33 — 使用者：A-34 / A-35 改到下一版以自動驗收工單做（可用實際 agy）
 
 - **使用者**：「等下一版 A-34,35 再安排自動驗收，可用實際 agy 驗」。
