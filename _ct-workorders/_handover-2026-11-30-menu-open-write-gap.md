@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: cross-tower-handover
 from: better-agent-terminal
 to: BMad-Guide
-status: ACCEPTED
+status: CLOSED
 local_workorder: "BUG-250 / T1021（BAT 端修正：「選單將開」保留）"
 created_at: "2026-11-30T09:15:15+0800"
 ---
@@ -33,3 +33,8 @@ created_at: "2026-11-30T09:15:15+0800"
 - ACCEPTED（CT D986）：兩項都採納為「建議」，併入 CT 6.5.1，等 BAT 通知含 T1021 的版號。正式紀錄：BMad-Guide `_ct-workorders/_reply-2026-11-30-menu-open-write-gap.md`（commit `947a3e2`）。
 - 寫入順序：Edit ① `awaiting_user`（＋工單 `waiting_user`）→ 自檢 → Edit ② 在 `awaiting_user` 正後方加 `menu_open` → 立刻開選單，中間不跑工具。
 - BAT 待辦：含 T1021 的預覽版發佈後通知 CT 塔台版號；比對 CT 條文與 BAT docs〈選單交接〉是否一致。
+
+## CT 6.5.1 發佈（2026-11-30T11:54:52+08:00 收到，跨 session 訊息）
+
+- CT 6.5.1（`ct-v6.5.1`，2026-11-30T03:50:11Z，CT D986–D989）：兩步寫入順序（建議）＋〈競態〉四個條件（照 BAT 建議）已寫入 `control-tower/references/memory-protocol.md`；`menu_open` 格式、`inbox_features`、契約 2、BAT 最低版號不變；`0.8.2-pre.1` 在 CT 相容性頁標為選用。
+- BAT README 對照表已有「CT 6.5.1 起建議寫完 `menu_open` 立刻開選單（不升級也可用）」，不再改。本 HANDOVER 結案（BAT D641）。

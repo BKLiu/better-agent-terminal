@@ -650,6 +650,14 @@
 
 ---
 
+### D641 2026-11-30 11:55 — CT 6.5.1 發佈（BUG-250 兩點寫入條文），HANDOVER 結案
+
+- **CT 通知**（跨 session）：CT 6.5.1（`ct-v6.5.1`，Latest，CT D986–D989）——兩步寫入順序（建議，Edit ② 後不自檢、下一個動作就開選單）＋〈競態〉四個條件（照 BAT D633 建議）；格式 / 契約 / BAT 最低版號不變，`0.8.2-pre.1` 標為選用。
+- **BAT 處置**：`_handover-2026-11-30-menu-open-write-gap.md` → CLOSED；README 對照表已含 CT 6.5.1 建議那句，不再改。本塔台 session 仍以啟動時載入的 CT 6.5.0 規則運作，但寫入順序已照 6.5.1 做；下次開工 `ct_version` 依當時載入的 skill 更新。
+- **相關**：BUG-250 / D621 / D623 / D633
+
+---
+
 ### D640 2026-11-30 11:40 — T1025 收單 DONE（`ct/T1025` `2eebb0bf`），BUG-254 FIXED；合併等 T1026
 
 - **原因**（使用者日誌）：holder 接回在視窗建立前就還原 4 個塔台；`did-finish-load` 重送有送（`window loaded: sent 4`，.304），但 React 的 `terminal:role-changed` 監聽在 .327 才註冊，晚 23 ms → 沒人收。T0949 實機只驗 Recovery「保留」（使用者回答提示後才還原，renderer 早已在聽），holder 自動接回路徑只有主行程測試。
