@@ -4,15 +4,15 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T08:02:05+08:00"
-session: "2026-11-30 06:54 第一百四十三 session 開工（CT v6.5.0）；T1012–T1016 DONE，main f0becfb7（BUG-247、agy plugin 一鍵安裝），未 push"
+updated_at: "2026-11-30T08:26:58+08:00"
+session: "2026-11-30 06:54 第一百四十三 session 開工（CT v6.5.0）；T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
   workorder: "T1017"
-  decision: "D614"
+  decision: "D615"
   bug: "BUG-248"
   plan: "PLAN-072"
   user: "U-116"
-  action: "A-33"
+  action: "A-34"
 todo:
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
@@ -28,7 +28,13 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板，需實機操作確認）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.8` 已發佈（2026-11-30 00:36，D597），下一版 `0.8.1-pre.9`（`-pre.N` 最多到 pre.9；需要第十個預覽版時先與使用者確認改版號線）"
+  - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.9` 已發佈（2026-11-30 08:25，D614）＝這條線最後一版；下一個預覽版前先與使用者確認新版號線（例 `0.8.2-pre.1` 或正式版 `0.8.1`）"
+user_actions:
+  - id: "A-33"
+    title: "安裝 v0.8.1-pre.9 後開 agy 分頁送一則訊息，看縮圖跟著 spinner / 回答更新、沒有重複行（BUG-247）"
+    ref: "BUG-247"
+    kind: "verify"
+    created_at: "2026-11-30T08:26:58+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

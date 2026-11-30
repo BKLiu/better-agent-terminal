@@ -650,6 +650,18 @@
 
 ---
 
+### D614 2026-11-30 08:27 — 使用者「push 並發 0.8.1-pre.9」→ `v0.8.1-pre.9` 發佈
+
+- **push 前**：`.private/` 去識別化樣式 9 組＋金鑰樣式（push 範圍新增行）皆 0；`git push origin main` `c8aa0a20..9a6327d2`。
+- **發版**：`pre-release.yml -f version=0.8.1-pre.9` run `46326626595` success（typecheck、tests、server-bundle ×3＋manifest、build ×3、release）；GitHub Release `v0.8.1-pre.9`（prerelease，2026-11-30T00:25:40Z，資產 4 個）；`server-bundle-v0.8.1-pre.9` 已發。`gh release edit --notes-file` 換上更版重點（新增：agy plugin 一鍵安裝；修正：BUG-247；已知事項：遠端視窗無按鈕、BAT 早於 agy 開啟時 `agy-not-found`、helper 派工的 agy Worker 縮圖照舊等）。
+- **repo 文件**：`CHANGELOG.md` `[0.8.1-pre.9]`、`release-note.md` 最上方、`README.md` 版本對照表新增一鍵安裝＋縮圖一列（`>= 0.8.1-pre.9`、CT 任何版本）；`package.json` / lock `0.8.1-pre.9`。
+- **NSIS 重裝驗收**：本版未改安裝程式 / holder / quit 路徑（T1015 只加頂層 extraResources 附帶 plugin），不需要（D331）。
+- **BUG-247**：維持 FIXED，使用者實機開 agy 分頁送一則訊息看縮圖 → CLOSED。
+- **版號線**：`0.8.1-pre.N` 已用到 pre.9（上限）；下一個預覽版前先與使用者確認新版號線（_local-rules〈版號線〉）。
+- **相關**：T1013 / T1015 / D610 / D613
+
+---
+
 ### D613 2026-11-30 08:02 — T1016 收單 DONE＋斷點 E U-115：A → `ct/T1015` 進 `main` `f0becfb7`
 
 - **T1016**：模式 ①，merge commit `79ffc042`（parent1 `295070b0` = base、parent2 `68708c7b` = `ct/T1015`）；21 檔 = T1015 的變更檔（CLAUDE.md 為 `main` 版加上 T1015 那一行，T1013 / T1015 兩句都在）；`test:unit` 561 檔 / 10007 passed、兩個 typecheck 0、vite build 0、`verify:helpers` OK、build 後補跑 `asar-runtime-deps` / `no-elkjs-in-dist` 35 passed。
