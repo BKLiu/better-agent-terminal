@@ -374,3 +374,90 @@ describe('main.ts wiring (T0949 source guard)', () => {
     expect(main).toMatch(/app\.on\('browser-window-created'[\s\S]{0,200}did-finish-load[\s\S]{0,200}towerRolePersistence\.roleChanges\(\)/)
   })
 })
+
+/**
+ * T1025 / BUG-254: the PTY holder reattach after an upgrade restores the Tower before any window
+ * exists; T0949 resends it on `did-finish-load`, but the user's log shows that resend 23 ms before
+ * React registered its `terminal:role-changed` listeners (`[tower-role] window loaded: sent 4` at
+ * 03:13:00.304, `App useEffect fired` at .327), so the renderer never learned the Tower. A fake IPC
+ * bus that drops events nobody listens to (like Electron's `webContents.send`) replays that order.
+ */
+describe('a window ready after the resend still gets the restored Tower (T1025 / BUG-254)', () => {
+  function rendererBus() {
+    const listeners = new Map<string, Set<(payload: unknown) => void>>()
+    return {
+      send(channel: string, payload: unknown) {
+        for (const listener of listeners.get(channel) ?? []) listener(payload)
+      },
+      on(channel: string, listener: (payload: unknown) => void) {
+        if (!listeners.has(channel)) listeners.set(channel, new Set())
+        listeners.get(channel)!.add(listener)
+      },
+    }
+  }
+
+  it('holder reattach → did-finish-load resend before the listener: lost; resync once ready: applied', async () => {
+    const contracts = await import('../../src/stores/tower-contract-store')
+    const { resyncTowerRoles } = await import('../../src/stores/tower-role-resync')
+    await declaredBefore()
+    // new BAT process: the PTY holder's list is reattached at startup, no window yet
+    const second = bat()
+    internals(second.manager).handleReplayList([{ id: TOWER_ID, pid: 4242, cwd: CWD }])
+    expect(second.manager.getTowerContract(TOWER_ID)).toBe(2)
+    const bus = rendererBus()
+    // did-finish-load (T0949): sent, but the renderer has not registered its listeners yet
+    expect(terminalRole.sendTowerRoleChanges(second.persistence.roleChanges(), bus.send)).toBe(1)
+    // React mounts: App registers the tower-contract-store listener
+    bus.on(terminalRole.ROLE_CHANGED_CHANNEL, payload => { contracts.applyTowerContract(payload as never) })
+    expect(contracts.getTowerContract(TOWER_ID)).toBeNull() // BUG-254: the screen does not know the Tower
+    // workspaces loaded (profileReady): the window asks main to send the declarations again
+    const logs: string[] = []
+    const sent = await resyncTowerRoles({
+      resendTowerRoles: async () => terminalRole.sendTowerRoleChanges(second.persistence.roleChanges(), bus.send),
+    }, m => logs.push(m))
+    expect(sent).toBe(1)
+    expect(contracts.getTowerContract(TOWER_ID)).toEqual({ towerContract: 2, status: 'match', agent: 'claude-code' })
+    expect(logs).toEqual(['[tower-role] resync: main sent 1 Tower declaration(s)'])
+    contracts.clearTowerContract(TOWER_ID)
+  })
+
+  it('sendTowerRoleChanges: counts what reached the window; a closing window stops nothing else', () => {
+    const change = { id: 'x', role: 'tower' as const, towerContract: null }
+    let calls = 0
+    expect(terminalRole.sendTowerRoleChanges([change, { ...change, id: 'y' }], () => {
+      calls++
+      if (calls === 1) throw new Error('destroyed')
+    })).toBe(1)
+    expect(calls).toBe(2)
+    expect(terminalRole.sendTowerRoleChanges([], () => { throw new Error('unused') })).toBe(0)
+  })
+})
+
+describe('window resync wiring (T1025 source guard)', () => {
+  const main = fs.readFileSync(path.resolve(__dirname, '..', 'main.ts'), 'utf8')
+  const preload = fs.readFileSync(path.resolve(__dirname, '..', 'preload.ts'), 'utf8')
+  const app = fs.readFileSync(path.resolve(__dirname, '..', '..', 'src', 'App.tsx'), 'utf8')
+
+  it('main answers the ready window with the Towers it knows, to that window only', () => {
+    expect(terminalRole.RESEND_TOWER_ROLES_CHANNEL).toBe('terminal:resend-tower-roles')
+    expect(main).toMatch(/ipcMain\.handle\(RESEND_TOWER_ROLES_CHANNEL, \(event\) => \{[\s\S]{0,200}sendTowerRoleChanges\(towerRolePersistence\.roleChanges\(\), \(channel, change\) => sender\.send\(channel, change\)\)/)
+    expect(preload).toContain("resendTowerRoles: (): Promise<number> => ipcRenderer.invoke('terminal:resend-tower-roles')")
+  })
+
+  it('local only: not a helper channel, not proxied to a remote host', async () => {
+    const { HELPER_CHANNEL_ROLES } = await import('../remote/helper-capability')
+    const { PROXIED_CHANNELS } = await import('../remote/protocol')
+    expect(Object.keys(HELPER_CHANNEL_ROLES)).not.toContain('terminal:resend-tower-roles')
+    expect(PROXIED_CHANNELS.has('terminal:resend-tower-roles')).toBe(false)
+  })
+
+  it('App asks once the workspaces are loaded, after the role listeners it registers on mount', () => {
+    const resync = app.indexOf('void resyncTowerRoles(window.electronAPI?.pty')
+    expect(resync).toBeGreaterThan(-1)
+    expect(app.slice(Math.max(0, resync - 120), resync)).toContain('if (!profileReady) return')
+    expect(app.slice(resync, resync + 200)).toContain('}, [profileReady])')
+    const listeners = [...app.matchAll(/window\.electronAPI\.pty\.onRoleChanged\(/g)].map(m => m.index ?? -1)
+    expect(listeners.length).toBe(2)
+    for (const at of listeners) expect(at).toBeLessThan(resync)
+  })
+})

@@ -113,6 +113,8 @@ const electronAPI = {
       ipcRenderer.on('terminal:role-changed', handler)
       return () => ipcRenderer.removeListener('terminal:role-changed', handler)
     },
+    // T1025 / BUG-254: this window is ready — main sends it `terminal:role-changed` of every Tower again
+    resendTowerRoles: (): Promise<number> => ipcRenderer.invoke('terminal:resend-tower-roles'),
     // PLAN-068 W9 / T0910: a contract-2 Tower's BAT hooks status changed (codes only)
     onHooksStatus: (callback: (info: { id: string; hooksStatus: unknown }) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, info: { id: string; hooksStatus: unknown }) => callback(info)

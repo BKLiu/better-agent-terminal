@@ -204,6 +204,8 @@ interface ElectronAPI {
     onCloseRequested: (callback: (info: { id: string }) => void) => () => void
     /** T0562: `terminal:role-changed` — tab `id` declared its role (`bat-terminal.mjs --set-role tower`). */
     onRoleChanged: (callback: (info: import('../lib/tower-terminal-title').TerminalRoleChangeInfo) => void) => () => void
+    /** T1025 / BUG-254: main sends this window `terminal:role-changed` of every Tower again; resolves to how many. */
+    resendTowerRoles: () => Promise<number>
     /** PLAN-068 W9 / T0910: `terminal:hooks-status` — contract-2 Tower `id`'s BAT hooks status (`parseHooksStatus`). */
     onHooksStatus?: (callback: (info: { id: string; hooksStatus: unknown }) => void) => () => void
     /** PLAN-044 / T0566: `terminal:usage-limit-status` — tab `id`'s usage-limit hint changed (null = cleared). */

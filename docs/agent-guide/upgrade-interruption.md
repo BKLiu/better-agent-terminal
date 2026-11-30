@@ -241,6 +241,7 @@ PLAN-065 W5（D286 D4 / D5 / D6）。全部在 `startTerminalServer`（`electron
 - 接回 = Recovery「保留」的同一段程式（`reconnectKeptTerminalServer`，`terminal-server:recover` 也呼叫它）：先 `holdCreates('PTY holder reattach')` → `connectToServer`（hello 帶權杖）→ `pty:list` → `releaseCreatesOnReplayList()`。🔴 BUG-146 / T0580 規則不變：清單註冊存活 id 之前不放行，存活 id 的 create 回 `created: false`（不 spawn、不簽權杖、不重送 agent 啟動指令），helper 派工在 hold 中照舊最多等 2 s、逾時 `RECOVERY_PENDING`。
 - 連不上（server 剛好死了，或 hello 失敗 → 照下面 D5 結束）→ 與「保留」失敗相同：刪 pid / port / token 檔 → `startTerminalServer()` → `finally releaseCreates('PTY holder reattach failed: new Terminal Server')`。
 - 接回成功：`terminalServerReattachedAtStartup = true`，第一個視窗**第一次** `did-finish-load` 不 re-probe（否則 View→Reload 用的 re-probe 會把已接上的 PTY 當成待恢復而跳提示）；之後的 reload 照舊。`noteHolderReattached(N, holder 的 batVersion)` → notice 多 `reattachedPtyCount: N`。
+- 塔台宣告（T0949 / T1025，BUG-254）：接回在 `startTerminalServer()` 內、視窗建立之前完成，`tower-roles.json` 的宣告當下就還原，沒有視窗收得到那次 `terminal:role-changed`；視窗 `did-finish-load` 的重送又早於 React 註冊監聽（實機：送出比 `App useEffect fired` 早 23 ms）。所以 renderer 在工作區載入後以本機 IPC `terminal:resend-tower-roles` 再要一次（見 [tower-tab-title.md](tower-tab-title.md)「接回後還原宣告」的「視窗就緒後再要一次」）。還原條件（同 pid）不變。
 - hello 會清掉 T0860 的 24 h idle 延長（server 規則），接回後 idle 回到設定值。
 - 新分頁仍由舊 holder 建立（D6 單一 holder），直到它沒有 PTY、下次啟動換新。
 
