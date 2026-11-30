@@ -1,4 +1,4 @@
-# 終端縮圖預覽（T0667 / T0714 / T1013，BUG-136 / BUG-175 / BUG-247）
+# 終端縮圖預覽（T0667 / T0714 / T1013 / T1017，BUG-136 / BUG-175 / BUG-247）
 
 > CLAUDE.md「終端縮圖預覽（T0667 / T0714，BUG-175）」節的完整說明。CLAUDE.md 該節保留用途、必守規則、唯一實作位置與本檔連結。
 
@@ -54,11 +54,12 @@
 
 **規則**：
 
-- 只有 `agentPreset === 'antigravity-cli'` 的分頁（`usesScreenPreview`；面板派工的 agy 分頁也記這個值，T1003）；🔴 不從輸出內容猜 agent。其他分頁、Claude 面板 `textPreview`、T0667 三個上限、150 ms flush、`outputPreview` 的規則與測試期望值都不變。
+- 只有 agy 分頁（`usesScreenPreview(screenPreviewPresetOf(tab))` 為真）：分頁自己的 `agentPreset === 'antigravity-cli'`（面板派工的 agy 分頁也記這個值，T1003），或 helper 派工的 agy Worker 分頁的 `previewAgentPreset`（T1017，見下）；🔴 不從輸出內容猜 agent。其他分頁、Claude 面板 `textPreview`、T0667 三個上限、150 ms flush、`outputPreview` 的規則與測試期望值都不變。
 - 150 ms flush 時，該分頁的 xterm 有註冊（TerminalPanel 掛載中）→ 預覽 = 目前 active buffer **可見畫面**（`viewportY` 起 `rows` 列，`translateToString(true)`）最後 `PREVIEW_LINES` 個非空白列，每列以 `PREVIEW_LINE_MAX_CHARS` 截斷；`stripAnsi` 會濾掉的字元（Powerline / Nerd Font 圖示、braille、框線）一樣濾掉，所以只有 `─` 的分隔列算空白。沒有註冊的 xterm → 照舊 `outputPreview`。
 - xterm 在之後的 task（`setTimeout`）才解析寫入的資料，flush 前一刻到的輸出可能還不在畫面上：讀完後掛一個一次性的 `onWriteParsed`，xterm 下一次解析完再讀一次（每個分頁最多一個；🔴 不新增 timer、不輪詢）。
 - 🔴 唯讀：不寫 xterm、不寫 PTY、不改 `onData` / 輸出路徑；取得 xterm 實例只經 TerminalPanel 註冊（`registerTerminalScreen`，在 `terminal.dispose()` 前解除），🔴 不經 React fiber。
-- 唯一實作 `src/lib/terminal-screen-preview.ts`（`usesScreenPreview`、`screenPreview`、`registerTerminalScreen`、`refreshScreenPreview`）；`TerminalThumbnail.tsx` 的 flush 只接線（`refreshScreenPreview` 回 false 才 `outputPreview(raw)`），`TerminalPanel.tsx` 只註冊 / 解除。
+- helper 派工的 agy Worker 分頁（T1017）：塔台以 `bat-terminal.mjs --agent agy` 派出的分頁在 store 沒有 `agentPreset`（T0698 Q-1；設了會讓 ⏻ 重啟 / 還原自己啟動 agy、改存檔與標題），但主行程已把 PTY 記成 `antigravity-cli`（`createWithCommand` 的 `agentPreset`，BUG-155 / T0639）。`terminal:created-externally` 只在這個 preset 是 agy 時多帶 `ptyAgentPreset`（`createdExternallyPreviewPreset`；其他 agent 與 raw command 模式的 payload 不變），`addExternalTerminal` 存成 `previewAgentPreset`。🔴 這個欄位不寫進存檔、不是 `agentPreset`，只有 `screenPreviewPresetOf` 讀它（還原、⏻、啟動命令、標題、滾輪回報 T0698、hooks / OSC 判斷、權杖角色都不讀；`t1017-helper-agy-worker-preview.test.ts` source guard）。遠端視窗：headless bat-server 共用同一個 `createWithCommand`，事件欄位整個轉送（`translateRemoteEventArgs` 只改 `cwd`），所以一併涵蓋；舊 bat-server 不帶 → 照舊 `outputPreview`。
+- 唯一實作 `src/lib/terminal-screen-preview.ts`（`usesScreenPreview`、`screenPreviewPresetOf`、`createdExternallyPreviewPreset`、`screenPreview`、`registerTerminalScreen`、`refreshScreenPreview`）；`TerminalThumbnail.tsx` 的 flush 只接線（`refreshScreenPreview` 回 false 才 `outputPreview(raw)`），`TerminalPanel.tsx` 只註冊 / 解除。
 
 **修正前 / 後**（同一段實錄）：
 
@@ -70,7 +71,8 @@
 
 **已知限制**：
 
-- helper 派工的 agy Worker 分頁沒有 `agentPreset`（BAT 認不出是 agy）→ 照舊 `outputPreview`，仍有上述重複。
+- helper 派工的 agy Worker 分頁（T1017）只在建立時從事件拿到 `previewAgentPreset`：BAT 重開後還原的分頁、分離到 detached 視窗後在那個視窗裡的分頁（都從存檔載入）沒有這個欄位 → 照舊 `outputPreview`；主行程重開後也不記得這個 PTY 是 agy。舊版 bat-server 建立的遠端分頁同樣照舊。
+- 同一個 helper agy 分頁在 agy 結束後 ⏻ 重啟（只開 shell，不啟動 agy）仍讀畫面（主行程 `pty:restart` 也保留 PTY 的 preset），顯示的是 shell 畫面最後 8 個非空白列。
 - 預覽是可見畫面：使用者往上捲時縮圖跟著顯示捲到的那幾列；畫面最下面若是空白就顯示較少行。
 - agy 長對話捲動（另一個候選）沒有實測；預覽讀的是畫面，與捲動方式無關。
 - 只在有 PTY 輸出時更新（沿用 flush），xterm 自己改變畫面（例如 resize 重排）但沒有新輸出時，預覽等到下一次輸出。
@@ -79,7 +81,7 @@
 
 - `src/lib/thumbnail-preview.ts`：`stripAnsi`、`markScreenMoves`、`applyScreenMoves`、`outputPreview`、`IN_PLACE_UPDATE_MAX_CHARS`。不 import electron / DOM。
 - `src/lib/terminal-screen-preview.ts`（T1013）：agy 分頁的畫面預覽，見上節。
-- 呼叫端 `src/components/TerminalThumbnail.tsx`（T0714 未改；T1013 加 agy 分頁的分支）；xterm 註冊在 `src/components/TerminalPanel.tsx`（T1013）。
+- 呼叫端 `src/components/TerminalThumbnail.tsx`（T0714 未改；T1013 加 agy 分頁的分支；T1017 改問 `screenPreviewPresetOf`）；helper agy Worker 的 preset：主行程 `createWithCommand`（`electron/terminal-command-handlers.ts`，`ptyAgentPreset`）→ `workspaceStore.addExternalTerminal`（`previewAgentPreset`，T1017）；xterm 註冊在 `src/components/TerminalPanel.tsx`（T1013）。
 
 ## 行為變化（Windows ConPTY）
 
@@ -108,5 +110,6 @@ ConPTY 錄製的 chunk 沒有一個停在跳脫序列中間（pwsh 3638 / 373、
 
 - `src/lib/__tests__/thumbnail-preview.test.ts`：BUG-175 兩個原因（以修正前的實作重現：停在啟動畫面、`>0q>4m`）、各標記規則、claude 形態的 session（transcript 行、原地計時器）、codex 形態畫面的每個切點、1 MiB 無 `\n` 輸入的耗時上限、ConPTY 樣本與修正前相同、ConPTY 跳列的行為變化。
 - `src/components/__tests__/terminal-thumbnail-preview.test.tsx`：經 TerminalThumbnail 的 150 ms flush，claude 形態輸出跟著最新行更新、沒有 `>0q`。
-- `src/lib/__tests__/terminal-screen-preview.test.ts`（T1013，真 xterm 實例，🔴 升級 xterm 必跑）：agy 實錄修正前的重複 / 併行 / 回答被擠掉、修正後與畫面一致；可見畫面、截斷、分隔列；只有 `antigravity-cli`；一次性 `onWriteParsed` 重讀；接線與唯讀的 source guard。`src/components/__tests__/terminal-thumbnail-screen-preview.test.tsx`：經 flush，agy 分頁讀畫面、claude 分頁與沒有 xterm 的 agy 分頁照舊 `outputPreview`。
+- `src/lib/__tests__/terminal-screen-preview.test.ts`（T1013，真 xterm 實例，🔴 升級 xterm 必跑）：agy 實錄修正前的重複 / 併行 / 回答被擠掉、修正後與畫面一致；可見畫面、截斷、分隔列；只有 `antigravity-cli`；一次性 `onWriteParsed` 重讀；接線與唯讀的 source guard。`src/components/__tests__/terminal-thumbnail-screen-preview.test.tsx`：經 flush，agy 分頁讀畫面、claude 分頁與沒有 xterm 的 agy 分頁照舊 `outputPreview`；T1017：helper agy Worker（`previewAgentPreset`）讀畫面、helper codex Worker 與 shell 照舊。
+- T1017：`src/lib/__tests__/t1017-helper-agy-worker-preview.test.ts`（store 存 `previewAgentPreset` 不存 `agentPreset`、實錄重播後 helper agy 分頁 = 畫面、claude / codex / shell = `outputPreview`、不寫進存檔、只有預覽讀它的 source guard）、`electron/__tests__/t1017-created-externally-pty-preset.test.ts`（helper agy 派工帶 `ptyAgentPreset`、claude / codex / gemini 不帶、raw command 模式不論 payload 都不帶）。
 - 實機：macOS / Linux 上開 claude / codex Worker，縮圖跟著對話更新、沒有 `>0q>4m`；Windows 上 pwsh / cmd 分頁的縮圖與修正前相同（除了上表的跳列）；agy 分頁的縮圖與分頁畫面最後 8 個非空白列相同（T1013）。

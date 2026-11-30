@@ -72,3 +72,32 @@ test('agy tab shows the screen; claude tab and an agy tab without xterm keep out
   expect(outputPreview(raw)).toContain('status 1') // the in-place redraws pile up there (BUG-247)
   for (const x of xterms) { x.off(); x.t.dispose() }
 })
+
+test('T1017: a helper-dispatched agy Worker (previewAgentPreset) shows the screen; helper codex Worker and a shell keep outputPreview', () => {
+  vi.useFakeTimers()
+  const tabs: TerminalInstance[] = [
+    { ...tab('h-agy'), towerTerminalId: 'tower-1', workorder: 'T1017', previewAgentPreset: 'antigravity-cli' },
+    { ...tab('h-codex'), towerTerminalId: 'tower-1', workorder: 'T1018' },
+    tab('h-shell'),
+  ]
+  vi.spyOn(workspaceStore, 'getState').mockReturnValue({ ...workspaceStore.getState(), terminals: tabs })
+  const xterms = tabs.map(({ id }) => {
+    const t = new Terminal({ cols: 40, rows: 6, allowProposedApi: true })
+    return { id, t, off: registerTerminalScreen(id, t) }
+  })
+  for (const t of tabs) {
+    clearPreviewCache(t.id)
+    render(<TerminalThumbnail terminal={t} isActive={false} onClick={vi.fn()} />)
+  }
+  for (const chunk of REDRAW) {
+    for (const x of xterms) x.t.write(chunk)
+    for (const t of tabs) onOutput(t.id, chunk)
+  }
+  act(() => { vi.advanceTimersByTime(150) })
+
+  const raw = REDRAW.join('')
+  expect(previewOf('h-agy')).toBe('top line\n> prompt 3\n status 3')
+  expect(previewOf('h-codex')).toBe(outputPreview(raw))
+  expect(previewOf('h-shell')).toBe(outputPreview(raw))
+  for (const x of xterms) { x.off(); x.t.dispose() }
+})

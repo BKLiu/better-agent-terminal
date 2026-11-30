@@ -554,7 +554,7 @@ class WorkspaceStore {
    *  T0553: the title is `<agent> · Worker · <workorder>` for a Worker, else the agent or the
    *  command's file name (`externalTerminalTitle`); a tab a remote server created is marked
    *  `remoteOrigin` (thumbnail badge) instead of the old `Remote:` title prefix. */
-  addExternalTerminal(info: { id: string; cwd: string; command?: string; agent?: string; agentName?: string; workspaceId?: string; towerTerminalId?: string; workorder?: string; ctWorktree?: CtWorktreeInfo; workspaceResolved?: boolean; remote?: boolean; dispatchedByHelper?: boolean }): TerminalInstance | null {
+  addExternalTerminal(info: { id: string; cwd: string; command?: string; agent?: string; agentName?: string; workspaceId?: string; towerTerminalId?: string; workorder?: string; ctWorktree?: CtWorktreeInfo; workspaceResolved?: boolean; remote?: boolean; dispatchedByHelper?: boolean; ptyAgentPreset?: string }): TerminalInstance | null {
     // Avoid duplicates — PTY already tracked
     if (this.state.terminals.some(t => t.id === info.id)) return null
 
@@ -611,6 +611,8 @@ class WorkspaceStore {
       cwd: info.cwd,
       ...workerOwnership(info),
       ...(info.remote ? { remoteOrigin: true } : {}),
+      // T1017: the PTY's agy preset, for the thumbnail preview only — not `agentPreset`, not saved
+      ...(typeof info.ptyAgentPreset === 'string' && info.ptyAgentPreset ? { previewAgentPreset: info.ptyAgentPreset } : {}),
       scrollbackBuffer: [],
       lastActivityTime: Date.now()
     }

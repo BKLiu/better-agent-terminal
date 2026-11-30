@@ -15,6 +15,7 @@ import { claudeResumeArgs, type ClaudeResumeArgsDecision } from '../src/lib/clau
 import { codexResumeArgs, type CodexResumeArgsDecision } from '../src/lib/codex-resume-args'
 import { agyResumeArgs, type AgyResumeArgsDecision } from '../src/lib/agy-resume-args'
 import { buildAgyPromptCommand, type AgyPromptCommand, type AgyTrustDecision } from '../src/lib/agy-dispatch-command'
+import { createdExternallyPreviewPreset } from '../src/lib/terminal-screen-preview'
 import {
   passThroughDispatchWorkspace,
   type DispatchCwdCheck,
@@ -781,6 +782,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     if (created && !_ctx.windowId) {
       // T0537 (PLAN-041): the work order the PTY recorded, so the tab saves it with its tower.
       const workorder = opts.workorder ? normalizeWorkorderId(opts.workorder) : null
+      const previewPreset = createdExternallyPreviewPreset(agentPreset)
       const payload = {
         id: opts.id,
         cwd,
@@ -801,6 +803,9 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
         // BUG-152 / T0599 (D154): a helper dispatched it (capability connection) — the renderer
         // adds the tab without taking the focus from the tab the user is typing in.
         ...(_ctx.helper ? { dispatchedByHelper: true } : {}),
+        // T1017 (BUG-247 follow-up): the agy preset recorded on the PTY, so the tab's thumbnail reads
+        // its xterm screen (renderer `previewAgentPreset`, never saved); other presets: not sent
+        ...(previewPreset ? { ptyAgentPreset: previewPreset } : {}),
       }
       if (deps.emit) {
         deps.emit('terminal:created-externally', payload)

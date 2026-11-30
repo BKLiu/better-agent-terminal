@@ -124,6 +124,13 @@ export interface TerminalInstance {
    * tab never gets a tower token. Saved with the tab; older saves have none (unchanged).
    */
   panelWorker?: 'worker' | 'restricted';
+  /**
+   * T1017 (BUG-247 follow-up): the agent preset main recorded on the PTY of a helper-created tab
+   * (`terminal:created-externally` `ptyAgentPreset`; only the agy preset is sent). Thumbnail preview only
+   * (`screenPreviewPresetOf`, src/lib/terminal-screen-preview.ts): 🔴 never saved, and not `agentPreset` —
+   * restore, ⏻ restart, launch commands, titles, wheel reports keep treating the tab as before.
+   */
+  previewAgentPreset?: string;
 }
 
 /** PLAN-047 W1 / T0583: a `--isolation worktree` Worker's worktree (main's `CtWorktreeRecord`). */
