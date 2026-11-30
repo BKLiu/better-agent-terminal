@@ -650,6 +650,15 @@
 
 ---
 
+### D676 2026-11-30 18:29 — `v0.8.2-pre.3` 已發佈；已通知 CT
+
+- **發佈**：pre-release run `46395705648` attempt 1 全綠（含 typecheck / tests / 三平台 build / server-bundle），GitHub Release `v0.8.2-pre.3`（prerelease、4 個安裝檔，2026-11-30T10:26:25Z）＋`server-bundle-v0.8.2-pre.3`。更版重點已 `gh release edit`；CHANGELOG / release-note / README 對照表（`>= 0.8.2-pre.3`，CT `>= v6.5.2`）/ `package.json` 於 `04c6f3d3` push（去識別化 0 命中）。Pages run `46400227206` 進行中。
+- **CT**：跨 session 通知版號、四個 BUG 內容、BUG-256 的 5.1 實測（修正前 JSON 被拆、修正後 5.1 / pwsh 7 各 3 種 cwd 全 `settings parse: OK`；真 agy 收 ` ` 待 G-2 確認）；CT 準備小聯合驗收後通知 BAT 開驗收單（D672）。
+- **待驗收（實機）**：BUG-248 / 256 / 257 / 258 FIXED → 小聯合驗收 X-3b / G-2 與日常使用後結案。
+- **相關**：D672 / D675 / T1036～T1040
+
+---
+
 ### D675 2026-11-30 17:58 — U-125：A → `ct-merge/T1040` 進 `main` `f24edddf`；發 `0.8.2-pre.3`
 
 - **五步**：① base `c93287f4`；② 四分支 head = 各 `validated_sha`；③ merge 鏈正確（D674）；⑤ `main` 期間只多 `_ct-workorders/**` → 整合分支 `merge --no-ff main` = `f24edddf`（產品樹 = `4be9f079`）→ `--ff-only` → ④ `main` = `f24edddf`。清理：整合 worktree detach、`T1036`～`T1039` worktree 移除。
