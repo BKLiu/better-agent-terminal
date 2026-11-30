@@ -650,6 +650,14 @@
 
 ---
 
+### D671 2026-11-30 17:42 — CT T0609 判定收單（CT D995，HANDOVER RESOLVED）；回覆 CT 第 4 點
+
+- **CT 端**：35 項，PASS 31、FAIL 1（X-2-2 Codex 塔台沒建決策日誌，CT BUG-009）、記錄 3；R-1 PASS；BAT 交 CT 發現 1 屬實（CT BUG-008，`check-frontmatter.py` 放過壞 YAML），2 / 3 / 5 為 checklist 問題，E-7 為驗收步驟問題。BAT 欄位 0 改動。
+- **給 BAT 的事項**：① BUG-259：helper 派出的 Worker 也會（`9990badb…`），CT 塔台分頁 17:40 已自行恢復（疑 hook 補回）→ 已補進 BUG-259；② 過時文件 `docs/agent-guide/claude-session-name.md:171`、`helper-query-channels.md:24` 仍寫「角色不持久化、接回要重新 `--set-role`」（與 BUG-230 / 254 相反）→ 合併工單一起改；③ BUG-256 發版時通知 CT 版號＋5.1 實測輸出；④ 面板 Worker `CT_MODE` → 已回覆：T1039 已做（綁定塔台的 `--mode`，受限 / 未宣告不注入，renderer 值丟掉），隨 `0.8.2-pre.3`；⑤ 下輪 E-4 之後的 codex 指令也在隔離實例跑。
+- **相關**：T1035 / T1037 / T1039 / BUG-256 / 258 / 259 / D658 / D661
+
+---
+
 ### D670 2026-11-30 17:38 — T1038 Q-3：2（只補 `bat-mcp-shim.md`，README 留給發版）
 
 - **答覆**（BAT 通道，exit 0）：`affects_files` 加 `docs/agent-guide/bat-mcp-shim.md`（「codex 共用 daemon」表格補派工 codex 的新 `-c`）；README 版本對照表等發版時塔台同步。塔台補充 #1 提到 README 卻沒加進範圍，屬塔台疏失。
