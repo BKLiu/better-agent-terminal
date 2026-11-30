@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1023
 title: "合併 `ct/T1019`（BUG-248）、`ct/T1020`（BUG-249）、`ct/T1022`（BUG-250，含 T1021）→ `main`，合併後跑完整驗證"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-11-30T10:03:50+08:00"
-updated_at: "2026-11-30T10:03:50+08:00"
+updated_at: "2026-11-30T10:05:41+08:00"
+started_at: "2026-11-30T10:05:41+08:00"
 kind: merge
 merges:
   - "ct/T1019"
