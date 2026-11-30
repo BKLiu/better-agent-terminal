@@ -28,6 +28,11 @@ export type ControlTowerPromptResult =
     /** `prompt` quoted for the shell `terminal:create-with-command` starts when given no `shell`. */
     quotedPrompt: string
     shellFamily: 'posix' | 'pwsh' | 'cmd'
+    /**
+     * BUG-256 / T1037: that shell is Windows PowerShell 5.1 (`isWindowsPowerShell`); present only when
+     * true. Only the agy trust arg uses it (`buildAgyPromptCommand`). An older host never sends it.
+     */
+    windowsPowerShell?: true
     /** Codex only. */
     skillName?: ControlTowerSkillName
   }

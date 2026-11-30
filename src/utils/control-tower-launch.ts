@@ -181,6 +181,7 @@ async function resolveAgyWorkOrderCommand(
 ): Promise<string> {
   let prompt = `/ct-${action} ${workOrderId.trim()}`
   let shellFamily: ShellFamily = 'posix'
+  let windowsPowerShell = false // BUG-256 / T1037: the host says its shell is Windows PowerShell 5.1
   if (host.resolvePrompt) {
     try {
       const result = await host.resolvePrompt({
@@ -192,6 +193,7 @@ async function resolveAgyWorkOrderCommand(
       if (result?.ok) {
         prompt = result.prompt
         shellFamily = result.shellFamily
+        windowsPowerShell = result.windowsPowerShell === true
       } else {
         host.log?.(`[ct-launch] host refused the CT prompt (${result?.error ?? 'no result'}); agy quoted as posix`)
       }
@@ -199,7 +201,7 @@ async function resolveAgyWorkOrderCommand(
       host.log?.(`[ct-launch] host cannot answer the CT prompt (${error instanceof Error ? error.message : String(error)}); agy quoted as posix`)
     }
   }
-  const built = buildAgyPromptCommand({ baseCommand: 'agy', cwd, extraArgs: customArgs, prompt, shellFamily })
+  const built = buildAgyPromptCommand({ baseCommand: 'agy', cwd, extraArgs: customArgs, prompt, shellFamily, windowsPowerShell })
   host.log?.(`[ct-launch] agy trust trusted=${built.trust} shell=${shellFamily}`)
   return built.command
 }
