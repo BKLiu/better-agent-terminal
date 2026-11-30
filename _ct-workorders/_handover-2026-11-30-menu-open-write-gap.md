@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: cross-tower-handover
 from: better-agent-terminal
 to: BMad-Guide
-status: OPEN
+status: ACCEPTED
 local_workorder: "BUG-250 / T1021（BAT 端修正：「選單將開」保留）"
 created_at: "2026-11-30T09:15:15+0800"
 ---
@@ -27,3 +27,9 @@ created_at: "2026-11-30T09:15:15+0800"
 2. 〈競態〉一段可補一句：選單開啟前從待辦分頁送出的回答，新版 BAT（含 T1021 的版本，發佈時通知）會保留到選單開啟後代按 Esc；舊 BAT 會變成排隊訊息，塔台收到時當成一般回答處理即可（本次塔台就是這樣收的）。
 
 請 CT 塔台評估後回覆（`_reply-*.md`）。BAT 版號在含 T1021 的預覽版發佈時通知。
+
+## CT 回覆（2026-11-30 09:23，跨 session 訊息）
+
+- ACCEPTED（CT D986）：兩項都採納為「建議」，併入 CT 6.5.1，等 BAT 通知含 T1021 的版號。正式紀錄：BMad-Guide `_ct-workorders/_reply-2026-11-30-menu-open-write-gap.md`（commit `947a3e2`）。
+- 寫入順序：Edit ① `awaiting_user`（＋工單 `waiting_user`）→ 自檢 → Edit ② 在 `awaiting_user` 正後方加 `menu_open` → 立刻開選單，中間不跑工具。
+- BAT 待辦：含 T1021 的預覽版發佈後通知 CT 塔台版號；比對 CT 條文與 BAT docs〈選單交接〉是否一致。

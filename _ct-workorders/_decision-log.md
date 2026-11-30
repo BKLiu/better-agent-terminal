@@ -650,6 +650,14 @@
 
 ---
 
+### D623 2026-11-30 09:23 — CT 塔台 ACCEPTED menu_open 空窗建議（CT D986，併入 CT 6.5.1）
+
+- **CT 回覆**（跨 session 訊息，`BMad-Guide · Tower`）：兩項建議採納為「建議」（沒照做不算違規，T1021 仍會保住回答）；寫入順序 Edit ① `awaiting_user` → 自檢 → Edit ② 加 `menu_open` → 立刻開選單；〈競態〉補新 / 舊 BAT 的行為。正式紀錄 BMad-Guide `_reply-2026-11-30-menu-open-write-gap.md`（`947a3e2`）。
+- **BAT 處置**：HANDOVER 改 ACCEPTED 並補記回覆；待辦：含 T1021 的預覽版發佈後通知 CT 塔台版號，並比對 CT 條文與 BAT docs〈選單交接〉。本塔台即日起照這個兩步順序寫。
+- **相關**：BUG-250 / T1021 / D621
+
+---
+
 ### D622 2026-11-30 09:21 — T1020 Q-1：A（修產品 `releaseExitedPty`，擴充 `affects_files`）
 
 - **T1020 查證**：BUG-249 原因在產品——Windows PTY 在 node-pty conout READY 前被 `releaseExitedPty`（T0983）釋放，晚到的 READY 對已 destroy 的 `_outSocket` `connect()`，Node 依 `readable=false` 標成 ended，ConPTY 第一個畫面 `push` → `ERR_STREAM_PUSH_AFTER_EOF`（另有 worker 端 `write EPIPE`），node-pty rethrow → uncaught。壓力 60 輪 11 個、最小腳本 100% 重現、自然 8 次 1 次。
