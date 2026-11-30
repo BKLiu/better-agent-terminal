@@ -1,5 +1,6 @@
 /**
- * Wheel → mouse reports for codex tabs (T0698 / BUG-165).
+ * Wheel → mouse reports for codex tabs (T0698 / BUG-165) and agy tabs (T1029, agy's full screen;
+ * per-agent counts in `WHEEL_REPORT_PROFILES`).
  *
  * codex (0.163) takes the mouse on its alternate screen (DECSET 1000 + 1002 + 1003 + 1006) and
  * scrolls `tui.mouse_scroll_speed` lines (default 1) per wheel report. xterm.js 5.5.0 sends at
@@ -8,9 +9,10 @@
  * trackpad's high-rate pixel deltas and of its momentum are dropped and codex scrolls slower
  * than claude's tab. iTerm2 sends as many reports as lines scrolled.
  *
- * In a codex tab on the alternate screen with wheel-reporting tracking and SGR encoding, BAT's
- * `attachCustomWheelEventHandler` sends one report per whole line instead (the fraction carried
- * to the next event, at most `MAX_WHEEL_REPORTS_PER_EVENT` per event) and xterm sends none. Every
+ * In a codex (or agy) tab on the alternate screen with wheel-reporting tracking and SGR encoding, BAT's
+ * `attachCustomWheelEventHandler` sends one report per whole line instead (agy: per 2 lines; the
+ * fraction carried to the next event, at most `MAX_WHEEL_REPORTS_PER_EVENT` per event, agy 6) and
+ * xterm sends none. Every
  * other case (any other tab, normal buffer, no tracking, X10, non-SGR encoding, Shift, no
  * vertical delta) goes to xterm unchanged.
  *
@@ -41,6 +43,42 @@ export function isCodexTerminal(agentPreset: string | undefined): boolean {
   return agentPreset === 'codex-cli'
 }
 
+/** How BAT turns scrolled lines into reports for one agent. */
+export interface WheelReportProfile {
+  /** Lines of xterm's scroll amount per report sent (1 = one report per line). */
+  linesPerReport: number
+  /** Reports sent for one wheel event at most. */
+  maxReportsPerEvent: number
+}
+
+/**
+ * agy (T1029): measured with agy 1.5.20 on its full screen (`altScreenMode: "always"`), Windows, reports
+ * sent through `terminal.input` in one go. agy scrolls 1 line for one report but speeds up reports that
+ * arrive together: k reports at once scroll 1 / 3 / 5 / 7 / 10 / 12 lines for k = 1 … 6, and 12 for k = 8
+ * (agy's own ceiling); reports ≥ 200 ms apart scroll 1 line each. One report per 2 lines makes a mouse
+ * notch (100 px at 16 px rows = 6.25 lines → 3 reports) scroll 5 lines, close to xterm's ~6 in the normal
+ * buffer. More than 6 reports in one event scroll no further, so the cap is 6.
+ */
+export const AGY_WHEEL_LINES_PER_REPORT = 2
+export const AGY_MAX_WHEEL_REPORTS_PER_EVENT = 6
+
+/**
+ * Agents whose tabs BAT sends the wheel reports for, by `agentPreset`. codex: one report per line,
+ * at most `MAX_WHEEL_REPORTS_PER_EVENT` (T0698). agy: see `AGY_WHEEL_LINES_PER_REPORT` (T1029).
+ * Helper-dispatched Workers have no `agentPreset`, so they keep xterm's handling.
+ */
+const WHEEL_REPORT_PROFILES: Readonly<Record<string, WheelReportProfile>> = {
+  'codex-cli': { linesPerReport: 1, maxReportsPerEvent: MAX_WHEEL_REPORTS_PER_EVENT },
+  'antigravity-cli': { linesPerReport: AGY_WHEEL_LINES_PER_REPORT, maxReportsPerEvent: AGY_MAX_WHEEL_REPORTS_PER_EVENT },
+}
+
+/** The tab's profile; null = BAT never handles its wheel (xterm's handling). */
+export function wheelReportProfile(agentPreset: string | undefined): WheelReportProfile | null {
+  return agentPreset !== undefined && Object.prototype.hasOwnProperty.call(WHEEL_REPORT_PROFILES, agentPreset)
+    ? WHEEL_REPORT_PROFILES[agentPreset]
+    : null
+}
+
 export interface WheelReportConditions {
   /** `TerminalInstance.agentPreset`. */
   agentPreset: string | undefined
@@ -54,7 +92,7 @@ export interface WheelReportConditions {
 
 /** Whether BAT sends this tab's wheel reports itself; false = xterm handles the event as before. */
 export function shouldSendWheelReports(c: WheelReportConditions): boolean {
-  return isCodexTerminal(c.agentPreset)
+  return wheelReportProfile(c.agentPreset) !== null
     && c.bufferType === 'alternate'
     && WHEEL_TRACKING_MODES.has(c.mouseTrackingMode)
     && c.mouseEncoding === 'SGR'
@@ -106,20 +144,23 @@ export function wheelLines(ev: WheelInput, opts: WheelScrollOptions): number {
 }
 
 /**
- * Whole lines to report per event, the fraction carried to the next one. A change of direction
- * drops the carried fraction; more than `max` lines are cut to `max` and the fraction dropped, so
- * a burst (momentum) does not build up a backlog.
+ * Whole reports per event, the fraction carried to the next one. A change of direction drops the
+ * carried fraction; more than `max` reports are cut to `max` and the fraction dropped, so a burst
+ * (momentum) does not build up a backlog. `linesPerReport` (T1029, default 1 = one report per line)
+ * divides the lines first.
  */
 export class WheelLineAccumulator {
   private partial = 0
 
-  constructor(private readonly max = MAX_WHEEL_REPORTS_PER_EVENT) {}
+  constructor(private readonly max = MAX_WHEEL_REPORTS_PER_EVENT, private readonly linesPerReport = 1) {}
 
-  /** Signed whole lines for this event (|result| ≤ max). */
+  /** Signed whole reports for this event (|result| ≤ max). */
   take(lines: number): number {
     if (lines === 0 || !Number.isFinite(lines)) return 0
-    if (this.partial !== 0 && Math.sign(this.partial) !== Math.sign(lines)) this.partial = 0
-    const total = this.partial + lines
+    const units = this.linesPerReport === 1 ? lines : lines / this.linesPerReport
+    if (!Number.isFinite(units)) return 0
+    if (this.partial !== 0 && Math.sign(this.partial) !== Math.sign(units)) this.partial = 0
+    const total = this.partial + units
     const whole = Math.trunc(total) || 0 // no -0
     if (Math.abs(whole) > this.max) {
       this.partial = 0
