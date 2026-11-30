@@ -8,30 +8,36 @@
  *
  * An entry is dropped when (and only when):
  * - `exit`: the tab's PTY ended (`pty:exit`; ✕ closes it the same way)
- * - `hooks-status`: main sent this tab's hooks status again after the install finished — it does so for a
- *   declared Tower after a ⏻ restart and the Terminal Server recovery (a new PTY), and at the plugin's first
- *   report (src/stores/hooks-status-store.ts header); then the line follows the new status
+ * - `new-pty`: the tab runs another process — a ⏻ restart or a new PTY of the same id (`onPtySpawned`,
+ *   src/lib/pty-replay.ts: the points that call `requestPtySizeSync`; a ⏻ sends no `pty:exit`)
+ * - `recovery`: the Terminal Server recovery rebuilt every PTY (`terminal-server:status` `recovering`)
  * - `dismissed`: the user closed the line (✕), or pressed the button again (a new entry replaces it)
  * An event while the install still runs does not drop it: a PTY started before the plugin was in place still
  * needs a ⏻, so the result that follows is still right.
+ * T1036 (BUG-248): 🔴 a hooks status change of the same PTY never drops it. agy (1.5.20, T1035 R-3) loads a
+ * freshly installed plugin's hooks into the running session, so the status turns `ok` before any ⏻ — while
+ * BAT MCP still needs one. Until T1036 `terminal:hooks-status` dropped the line then (`cause=hooks-status`);
+ * now the line stays and says that the hooks run but MCP needs the ⏻ (src/lib/agy-plugin-install.ts).
  *
  * 🔴 In memory only (never persisted, never sent anywhere). Logs: the first 8 characters of the tab id and codes,
  * never agy's output or the detail line. Nothing here runs an install or touches a PTY.
  */
 import { useSyncExternalStore } from 'react'
 import type { AgyPluginInstallResult } from '../types/agy-plugin-install'
+import { onPtySpawned } from '../lib/pty-replay'
 
 export type AgyPluginInstallEntry =
   | { phase: 'running' }
   | { phase: 'done'; result: AgyPluginInstallResult }
 
-export type AgyPluginInstallClearCause = 'exit' | 'hooks-status' | 'dismissed'
+export type AgyPluginInstallClearCause = 'exit' | 'new-pty' | 'recovery' | 'dismissed'
 
 type Listener = () => void
 
 const entries = new Map<string, AgyPluginInstallEntry>()
 const listeners = new Set<Listener>()
 let subscribed = false
+let unsubscribers: Array<() => void> = []
 
 function notify(): void {
   for (const listener of listeners) listener()
@@ -74,16 +80,26 @@ export function getAgyPluginInstall(id: string): AgyPluginInstallEntry | null {
   return entries.get(id) ?? null
 }
 
-/** Subscribes to main's events once (no-op without the preload API, e.g. some tests). */
+/** Drops every finished result (the Terminal Server recovery replaced all PTYs). */
+function clearAllAgyPluginInstalls(cause: AgyPluginInstallClearCause): void {
+  for (const id of [...entries.keys()]) clearAgyPluginInstall(id, cause)
+}
+
+/**
+ * Subscribes once: `pty:exit`, the renderer's new-PTY point (`onPtySpawned`) and the Terminal Server status.
+ * 🔴 Not `terminal:hooks-status` (T1036). Without the preload API (some tests) only `onPtySpawned`.
+ */
 export function ensureAgyPluginInstallSubscription(): void {
   if (subscribed) return
-  const pty = typeof window !== 'undefined' ? window.electronAPI?.pty : undefined
-  if (!pty?.onExit && !pty?.onHooksStatus) return
   subscribed = true
-  pty.onExit?.((id: string) => { clearAgyPluginInstall(id, 'exit') })
-  pty.onHooksStatus?.((info: { id?: unknown }) => {
-    if (typeof info?.id === 'string' && info.id) clearAgyPluginInstall(info.id, 'hooks-status')
+  unsubscribers.push(onPtySpawned(id => { clearAgyPluginInstall(id, 'new-pty') }))
+  const api = typeof window !== 'undefined' ? window.electronAPI : undefined
+  const offExit = api?.pty?.onExit?.((id: string) => { clearAgyPluginInstall(id, 'exit') })
+  if (typeof offExit === 'function') unsubscribers.push(offExit)
+  const offStatus = api?.terminalServer?.onStatusChange?.((status: string) => {
+    if (status === 'recovering') clearAllAgyPluginInstalls('recovery')
   })
+  if (typeof offStatus === 'function') unsubscribers.push(offStatus)
 }
 
 function subscribe(listener: Listener): () => void {
@@ -99,6 +115,8 @@ export function useAgyPluginInstall(id: string | null | undefined): AgyPluginIns
 /** Tests only. */
 export function resetAgyPluginInstallStore(): void {
   entries.clear()
+  for (const off of unsubscribers) off()
+  unsubscribers = []
   subscribed = false
   notify()
 }

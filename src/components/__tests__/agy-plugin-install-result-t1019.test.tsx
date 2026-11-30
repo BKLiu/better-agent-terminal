@@ -8,8 +8,9 @@
  *   Inbox in the main area left) → on
  *   the next mount the result was gone and「安裝」was back
  * - the hooks status of the tab left the store / no longer gives a hint → the whole line was gone
- * Now: kept per tab in memory, shown in both cases; dropped on the tab's PTY exit, on main sending the tab's hooks
- * status again after the install (⏻ restart / recovery / the plugin's first report), or on ✕.
+ * Now: kept per tab in memory, shown in both cases; dropped on the tab's PTY exit, on a new PTY of the tab (⏻ restart,
+ * `onPtySpawned`), on the Terminal Server recovery, or on ✕. T1036: no longer on main sending the tab's hooks status
+ * again — agy loads the plugin's hooks into the running session (status `ok` before any ⏻) while BAT MCP still needs ⏻.
  * A Tower's success line says to ⏻ the Tower tab, and whether ⏻ runs `/control-tower` again by itself.
  */
 import { act } from 'react'
@@ -24,7 +25,10 @@ import { applyHooksStatus, clearHooksStatus, resetHooksStatusStore } from '../..
 import { applyTowerContract, resetTowerContractStore } from '../../stores/tower-contract-store'
 import { getAgyPluginInstall, resetAgyPluginInstallStore } from '../../stores/agy-plugin-install-store'
 import { workspaceStore } from '../../stores/workspace-store'
-import { agyPluginInstallDoneVariant, agyPluginInstallMessage, resetLocalBatWindowCache } from '../../lib/agy-plugin-install'
+import { agyPluginHooksLive, agyPluginInstallDoneVariant, agyPluginInstallMessage, resetLocalBatWindowCache } from '../../lib/agy-plugin-install'
+import { resetPtyReplayRegistry, restartOrCreatePty } from '../../lib/pty-replay'
+import fs from 'node:fs'
+import path from 'node:path'
 import type { AgyPluginInstallResult } from '../../types/agy-plugin-install'
 
 const MISSING = { state: 'none', reason: 'agy-plugin-missing' } as const
@@ -32,6 +36,7 @@ const OK_AGY = { state: 'ok', origin: 'plugin', set: 1, agent: 'antigravity' } a
 let install: ReturnType<typeof vi.fn>
 let hooksListeners: Array<(info: { id: string; hooksStatus: unknown }) => void>
 let exitListeners: Array<(id: string, code: number) => void>
+let serverStatusListeners: Array<(status: string) => void>
 let customArgs: string
 const log = vi.fn()
 
@@ -41,6 +46,14 @@ function mainSendsHooksStatus(id: string, hooksStatus: unknown) {
 }
 function mainSendsExit(id: string) {
   act(() => { for (const listener of exitListeners) listener(id, 0) })
+}
+function mainSendsServerStatus(status: string) {
+  act(() => { for (const listener of serverStatusListeners) listener(status) })
+}
+/** ⏻ on the tab: the renderer's `restartOrCreatePty` (pty:restart answers true → a new PTY of the same id). */
+async function restartTab(id: string) {
+  const api = { restart: vi.fn(async () => true), create: vi.fn(async () => ({ ok: true, created: true })) }
+  await act(async () => { await restartOrCreatePty({ id, cwd: '/tmp/ws', type: 'terminal', agentPreset: 'antigravity-cli' }, api as never) })
 }
 
 function seedTerminals(terminals: Array<{ id: string; agentPreset?: string; launchRole?: 'tower' }>) {
@@ -76,6 +89,7 @@ beforeEach(() => {
   install = vi.fn()
   hooksListeners = []
   exitListeners = []
+  serverStatusListeners = []
   customArgs = ''
   log.mockClear()
   ;(window as unknown as { electronAPI: unknown }).electronAPI = {
@@ -85,6 +99,7 @@ beforeEach(() => {
       onHooksStatus: vi.fn((cb: (info: { id: string; hooksStatus: unknown }) => void) => { hooksListeners.push(cb); return () => {} }),
       onExit: vi.fn((cb: (id: string, code: number) => void) => { exitListeners.push(cb); return () => {} }),
     },
+    terminalServer: { onStatusChange: vi.fn((cb: (status: string) => void) => { serverStatusListeners.push(cb); return () => {} }) },
     shell: { openExternal: vi.fn() },
     app: { getWindowProfile: vi.fn(async () => null) },
     profile: { listLocal: vi.fn(async () => ({ profiles: [], activeProfileIds: [] })) },
@@ -100,6 +115,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   act(() => { resetHooksStatusStore(); resetAgyPluginInstallStore(); resetTowerContractStore() })
+  resetPtyReplayRegistry()
   vi.restoreAllMocks()
 })
 
@@ -180,21 +196,19 @@ describe('the result stays (BUG-248)', () => {
     expect(resultEl()?.dataset.agyPluginInstallResult).toBe('ok')
   })
 
-  it('⏻ (main sends the tab\'s hooks status again, a new PTY) → the result goes; the line follows the new status', async () => {
+  it('⏻ (a new PTY of the tab, `onPtySpawned`) → the result goes; the line follows the status', async () => {
     act(() => { applyHooksStatus({ id: 'agy', hooksStatus: MISSING }) })
     render(<InboxHooksHint terminalId="agy" />)
     await pressInstall({ ok: true, pluginVersion: '1.0.0' })
-    mainSendsHooksStatus('agy', MISSING) // ⏻: main re-declares the Tower on the new PTY and sends its status
+    await restartTab('agy')
     expect(resultEl()).toBeNull()
     expect(getAgyPluginInstall('agy')).toBeNull()
     await waitFor(() => expect(button()).not.toBeNull()) // still missing → the hint and「Install」are back
     // the plugin reports on the new PTY → ok → nothing shown
-    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
     mainSendsHooksStatus('agy', OK_AGY)
     expect(line()).toBeNull()
     expect(log.mock.calls.map(c => String(c[0])).filter(m => m.startsWith('[agy-plugin] install result cleared'))).toEqual([
-      '[agy-plugin] install result cleared terminal=agy cause=hooks-status',
-      '[agy-plugin] install result cleared terminal=agy cause=hooks-status',
+      '[agy-plugin] install result cleared terminal=agy cause=new-pty',
     ])
   })
 
@@ -227,7 +241,8 @@ describe('the result stays (BUG-248)', () => {
     await waitFor(() => expect(button()).not.toBeNull())
     fireEvent.click(button()!)
     await waitFor(() => expect(button()!.disabled).toBe(true))
-    mainSendsHooksStatus('agy', MISSING) // ⏻ while agy plugin install runs: the new agy started without the plugin
+    await restartTab('agy') // ⏻ while agy plugin install runs: the new agy started without the plugin
+    mainSendsServerStatus('recovering')
     expect(getAgyPluginInstall('agy')).toEqual({ phase: 'running' })
     await act(async () => { resolve({ ok: true, pluginVersion: '1.0.0' }) })
     expect(resultEl()?.dataset.agyPluginInstallResult).toBe('ok')
@@ -293,5 +308,133 @@ describe('the success text names the next step (T1019)', () => {
     render(<InboxHooksHint terminalId="agy" />)
     await pressInstall({ ok: true, pluginVersion: '1.0.0' })
     expect(resultEl()!.textContent).toBe(en.hooksStatus.agyInstall.done)
+  })
+})
+
+describe('T1036 (BUG-248): agy loads the plugin\'s hooks while it runs — the line stays until the PTY is replaced', () => {
+  it('🔴 repro: same PTY, the hooks status turns ok after the install → the line stays and says hooks run, BAT MCP needs ⏻', async () => {
+    act(() => { applyHooksStatus({ id: 'agy', hooksStatus: MISSING }) })
+    render(<InboxHooksHint terminalId="agy" />)
+    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
+    expect(resultEl()!.textContent).toBe(en.hooksStatus.agyInstall.done)
+    // T1035 R-3: the running agy loads the new plugin → `[hooks] agy plugin reports` → main sends `ok:plugin`
+    mainSendsHooksStatus('agy', OK_AGY)
+    // before T1036: `cause=hooks-status` → the whole line was gone (no hint for `ok`) and nothing said ⏻
+    expect(getAgyPluginInstall('agy')?.phase).toBe('done')
+    expect(resultEl()?.dataset.agyPluginInstallResult).toBe('ok')
+    expect(resultEl()!.textContent).toBe(en.hooksStatus.agyInstall.doneHooksLive)
+    expect(line()!.dataset.inboxHooks).toBe('agy-plugin-install')
+    expect(button()).toBeNull()
+    expect(log.mock.calls.map(c => String(c[0])).some(m => m.startsWith('[agy-plugin] install result cleared'))).toBe(false)
+  })
+
+  it('a declared Tower: the hooks-live text keeps the Tower variant (auto / manual /control-tower)', async () => {
+    act(() => {
+      applyTowerContract({ id: 'tw', role: 'tower', towerContract: 2 })
+      applyTowerContract({ id: 'tw2', role: 'tower', towerContract: 2 })
+      applyHooksStatus({ id: 'tw', hooksStatus: MISSING })
+      applyHooksStatus({ id: 'tw2', hooksStatus: MISSING })
+    })
+    const view = render(<InboxHooksHint terminalId="tw" />)
+    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
+    mainSendsHooksStatus('tw', OK_AGY)
+    expect(resultEl()!.textContent).toBe(en.hooksStatus.agyInstall.doneTowerAutoHooksLive)
+    view.rerender(<InboxHooksHint terminalId="tw2" />)
+    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
+    mainSendsHooksStatus('tw2', OK_AGY)
+    expect(resultEl()!.textContent).toBe(en.hooksStatus.agyInstall.doneTowerManualHooksLive)
+  })
+
+  it('any number of same-PTY hooks status changes keep it (ok → none → ok)', async () => {
+    act(() => { applyHooksStatus({ id: 'agy', hooksStatus: MISSING }) })
+    render(<InboxHooksHint terminalId="agy" />)
+    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
+    mainSendsHooksStatus('agy', OK_AGY)
+    mainSendsHooksStatus('agy', MISSING)
+    expect(resultEl()!.textContent).toBe(en.hooksStatus.agyInstall.done)
+    expect(button()).toBeNull() // installed: no second「Install」while the result is shown
+    mainSendsHooksStatus('agy', OK_AGY)
+    expect(resultEl()!.textContent).toBe(en.hooksStatus.agyInstall.doneHooksLive)
+  })
+
+  it('⏻ after the hot load → cleared (new-pty); the new PTY\'s ok shows nothing', async () => {
+    act(() => { applyHooksStatus({ id: 'agy', hooksStatus: MISSING }) })
+    render(<InboxHooksHint terminalId="agy" />)
+    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
+    mainSendsHooksStatus('agy', OK_AGY)
+    await restartTab('agy')
+    expect(getAgyPluginInstall('agy')).toBeNull()
+    expect(line()).toBeNull()
+  })
+
+  it('a new PTY of another tab does not touch this one', async () => {
+    act(() => { applyHooksStatus({ id: 'agy', hooksStatus: MISSING }) })
+    render(<InboxHooksHint terminalId="agy" />)
+    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
+    await restartTab('tw2')
+    expect(getAgyPluginInstall('agy')?.phase).toBe('done')
+  })
+
+  it('the Terminal Server recovery (`recovering`) drops every finished result; other statuses do not', async () => {
+    act(() => { applyHooksStatus({ id: 'agy', hooksStatus: MISSING }) })
+    render(<InboxHooksHint terminalId="agy" />)
+    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
+    mainSendsServerStatus('recovered')
+    mainSendsServerStatus('failed')
+    expect(getAgyPluginInstall('agy')?.phase).toBe('done')
+    mainSendsServerStatus('recovering')
+    expect(getAgyPluginInstall('agy')).toBeNull()
+    expect(log.mock.calls.map(c => String(c[0]))).toContain('[agy-plugin] install result cleared terminal=agy cause=recovery')
+  })
+
+  it('the PTY ends (pty:exit) after the hot load → cleared', async () => {
+    act(() => { applyHooksStatus({ id: 'agy', hooksStatus: MISSING }) })
+    render(<InboxHooksHint terminalId="agy" />)
+    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
+    mainSendsHooksStatus('agy', OK_AGY)
+    mainSendsExit('agy')
+    expect(getAgyPluginInstall('agy')).toBeNull()
+    expect(line()).toBeNull()
+  })
+
+  it('✕ on the line after the hot load → cleared, nothing left (hooks ok)', async () => {
+    act(() => { applyHooksStatus({ id: 'agy', hooksStatus: MISSING }) })
+    render(<InboxHooksHint terminalId="agy" />)
+    await pressInstall({ ok: true, pluginVersion: '1.0.0' })
+    mainSendsHooksStatus('agy', OK_AGY)
+    fireEvent.click(document.querySelector('[data-agy-plugin-install-dismiss]') as HTMLButtonElement)
+    expect(getAgyPluginInstall('agy')).toBeNull()
+    expect(line()).toBeNull()
+  })
+
+  it('agyPluginHooksLive: only the agy plugin\'s ok without plugin-outdated', () => {
+    expect(agyPluginHooksLive(null)).toBe(false)
+    expect(agyPluginHooksLive(MISSING)).toBe(false)
+    expect(agyPluginHooksLive(OK_AGY)).toBe(true)
+    expect(agyPluginHooksLive({ ...OK_AGY, reason: 'plugin-outdated' })).toBe(false) // update: the old hooks still run
+    expect(agyPluginHooksLive({ state: 'ok', origin: 'injected', set: 2 })).toBe(false) // claude
+    expect(agyPluginInstallMessage({ ok: true, pluginVersion: '1.0.0' }, 'tab', true).key).toBe('hooksStatus.agyInstall.doneHooksLive')
+    expect(agyPluginInstallMessage({ ok: false, reason: 'timeout', exitCode: null }, 'tab', true).key).toBe('hooksStatus.agyInstall.failed')
+  })
+
+  it('three locales: the hooks-live lines say hooks run, name BAT MCP and ⏻', () => {
+    for (const locale of [en, zhTW, zhCN]) {
+      const a = locale.hooksStatus.agyInstall
+      for (const text of [a.doneHooksLive, a.doneTowerAutoHooksLive, a.doneTowerManualHooksLive]) {
+        expect(text).toContain('hooks')
+        expect(text).toContain('BAT MCP')
+        expect(text).toContain('⏻')
+      }
+      expect(a.doneTowerAutoHooksLive).toContain('/control-tower')
+      expect(a.doneTowerManualHooksLive).toContain('/control-tower')
+    }
+  })
+
+  it('source guard: the store no longer subscribes to the hooks status', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../../stores/agy-plugin-install-store.ts'), 'utf8')
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+    expect(code).not.toMatch(/onHooksStatus|hooks-status'/)
+    expect(code).toMatch(/onPtySpawned\(/)
+    expect(code).toMatch(/onStatusChange\?\.\(/)
   })
 })

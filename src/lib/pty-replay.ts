@@ -81,6 +81,37 @@ export function registerPtySizeSyncSink(id: string, sink: SizeSyncSink): () => v
   }
 }
 
+/**
+ * T1036 (BUG-248): "a new PTY was just spawned for tab `id`" — told at the two points that call
+ * `requestPtySizeSync` (`createPtyWithReplay` `{ ok, created: true }`, `restartOrCreatePty` restart
+ * ok). A ⏻ restart kills and creates the same id and main drops the old process' exit, so the
+ * renderer gets no `pty:exit` for it; this is where it learns the tab runs another process
+ * (src/stores/agy-plugin-install-store.ts). Only told: nothing waits for a listener, and a throwing
+ * one is logged and ignored. Listeners are not dropped by `resetPtyReplayRegistry` (their owner
+ * unsubscribes).
+ */
+export type PtySpawnedListener = (id: string) => void
+const spawnedListeners = new Set<PtySpawnedListener>()
+
+export function onPtySpawned(listener: PtySpawnedListener): () => void {
+  spawnedListeners.add(listener)
+  return () => { spawnedListeners.delete(listener) }
+}
+
+function emitPtySpawned(id: string): void {
+  for (const listener of [...spawnedListeners]) {
+    try {
+      listener(id)
+    } catch (err) {
+      try {
+        window.electronAPI?.debug?.log?.(`[pty-replay] spawned listener failed terminal=${id.slice(0, 8)} error=${err instanceof Error ? err.name : typeof err}`)
+      } catch {
+        // logging must not turn into a pty:create / pty:restart failure either
+      }
+    }
+  }
+}
+
 /** Test helper. */
 export function resetPtyReplayRegistry(): void {
   pendingReplays.clear()
@@ -165,6 +196,7 @@ export async function createPtyWithReplay(
   if (result.ok && !result.created) requestPtyReplay(options.id)
   if (result.ok && result.created) {
     requestPtySizeSync(options.id)
+    emitPtySpawned(options.id) // T1036
     // BUG-229 / T0947: a new shell in a mounted view — tracking still on is the old program's
     void resetLeftoverMouseTracking(options.id, 'new-pty-spawned')
     void leaveLeftoverAltScreen(options.id) // T0950: so is the alternate screen
@@ -207,6 +239,7 @@ export async function restartOrCreatePty(
   }
   if (restarted === true) {
     requestPtySizeSync(options.id)
+    emitPtySpawned(options.id) // T1036
     void resetLeftoverMouseTracking(options.id, 'new-pty-spawned')
     void leaveLeftoverAltScreen(options.id) // T0950
     void showLeftoverHiddenCursor(options.id) // BUG-233 / T0957
