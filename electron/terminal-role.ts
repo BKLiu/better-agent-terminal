@@ -66,7 +66,8 @@ export const ROLE_CHANGED_CHANNEL = 'terminal:role-changed'
 /**
  * T1025 / BUG-254: a window that is ready (workspaces loaded, its `terminal:role-changed` listeners
  * registered) asks main to send it the `terminal:role-changed` of every Tower main knows. Local
- * `ipcMain.handle` only: not proxied, not a helper channel (`HELPER_CHANNEL_ROLES`).
+ * `ipcMain.handle` only: not proxied, not a helper channel (`HELPER_CHANNEL_ROLES`). main.ts registers
+ * it with the string literal (the BUG-095 guard in proxied-channels-binding.test.ts scans literals).
  */
 export const RESEND_TOWER_ROLES_CHANNEL = 'terminal:resend-tower-roles'
 

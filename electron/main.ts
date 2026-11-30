@@ -23,7 +23,7 @@ import { AGY_PLUGIN_INSTALL_CHANNEL } from '../src/types/agy-plugin-install'
 import { createCodexSkillNameResolver } from './ct-install-detect'
 import { createClaudeNameSupportCheck } from './claude-version-check'
 import { CLAUDE_SESSION_STORE_FILE, ClaudeSessionPersistence, claudeSessionNameRecords, readClaudeSessionStore } from './claude-session-name-record'
-import { RESEND_TOWER_ROLES_CHANNEL, ROLE_CHANGED_CHANNEL, TOWER_ROLE_STORE_FILE, TowerRolePersistence, sendTowerRoleChanges } from './terminal-role'
+import { ROLE_CHANGED_CHANNEL, TOWER_ROLE_STORE_FILE, TowerRolePersistence, sendTowerRoleChanges } from './terminal-role'
 import { InterruptedAgentsStore, buildInterruptedAgentSnapshot, resumeInterruptedDispatchAgent } from './interrupted-agents'
 import { LAST_RUN_VERSION_FILE, UpgradeInterruptionCheck, decideHolderReattach, shouldReplaceIdleServer } from './upgrade-interruption'
 import { INSTALLER_QUIT_RECORD_FILE, InstallerQuitController, defaultEndAgentProcessesDeps, endInstallDirAgentProcesses, isInstallerQuitRequest, isKeptHolderHello, isUninstallQuitRequest, ptyRootsOf, queryKeptHolder, runInstallerQuitWithoutApp, takeInstallerQuitRecord, writeInstallerQuitRecord, type InstallerQuitHolderRecord, type PtyRoot } from './installer-quit-request'
@@ -2320,7 +2320,7 @@ app.whenReady().then(async () => {
   // T1025 / BUG-254: `did-finish-load` comes before React registers the renderer's listeners
   // (measured on the PTY holder reattach: sent at +261 ms from whenReady, App's first effect 23 ms
   // later), so those events are lost. The window asks again once it is ready (workspaces loaded).
-  ipcMain.handle(RESEND_TOWER_ROLES_CHANNEL, (event) => {
+  ipcMain.handle('terminal:resend-tower-roles', (event) => { // = RESEND_TOWER_ROLES_CHANNEL (literal: BUG-095 guard)
     const sender = event.sender
     const sent = sendTowerRoleChanges(towerRolePersistence.roleChanges(), (channel, change) => sender.send(channel, change))
     if (sent > 0) logger.log(`[tower-role] window ready: sent ${sent} Tower declaration(s)`)

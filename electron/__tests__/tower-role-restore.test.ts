@@ -440,7 +440,8 @@ describe('window resync wiring (T1025 source guard)', () => {
 
   it('main answers the ready window with the Towers it knows, to that window only', () => {
     expect(terminalRole.RESEND_TOWER_ROLES_CHANNEL).toBe('terminal:resend-tower-roles')
-    expect(main).toMatch(/ipcMain\.handle\(RESEND_TOWER_ROLES_CHANNEL, \(event\) => \{[\s\S]{0,200}sendTowerRoleChanges\(towerRolePersistence\.roleChanges\(\), \(channel, change\) => sender\.send\(channel, change\)\)/)
+    // a string literal, so the BUG-095 guard (proxied-channels-binding.test.ts) sees the binding
+    expect(main).toMatch(/ipcMain\.handle\('terminal:resend-tower-roles', \(event\) => \{[\s\S]{0,200}sendTowerRoleChanges\(towerRolePersistence\.roleChanges\(\), \(channel, change\) => sender\.send\(channel, change\)\)/)
     expect(preload).toContain("resendTowerRoles: (): Promise<number> => ipcRenderer.invoke('terminal:resend-tower-roles')")
   })
 
