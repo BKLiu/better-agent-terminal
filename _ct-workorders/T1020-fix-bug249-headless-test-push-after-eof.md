@@ -4,13 +4,15 @@ schema_kind: workorder
 id: T1020
 title: "修 BUG-249：完整平行 `test:unit` 偶發 `ERR_STREAM_PUSH_AFTER_EOF`（headless 測試）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T09:03:39+08:00"
-updated_at: "2026-11-30T09:03:39+08:00"
-session_ids: []
+updated_at: "2026-11-30T09:06:39+08:00"
+started_at: "2026-11-30T09:06:39+08:00"
+session_ids:
+  - "790d6b52-ee71-4275-8485-b89b1dff23f2"
 depends_on: []
 related:
   - "BUG-249；T1018 回報區〈驗收〉（`headless-helper-capability.test.ts` 最後一個測試）；T1015 回報區〈遭遇問題〉（`headless-orphan-pty.test.ts`）；T0986 回報區〈後續建議〉3；BUG-195 / T0786、BUG-199 / T0793（以前的測試逾時修法）；D618"
