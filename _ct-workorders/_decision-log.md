@@ -650,6 +650,15 @@
 
 ---
 
+### D673 2026-11-30 17:45 — T1038 收單 DONE（`ct/T1038` `51c7bf81`），BUG-257 FIXED；合併工單 T1040（T1036～T1039）
+
+- **T1038**：`src/lib/codex-dispatch-trust.ts`（inline table＋TOML literal string，參數不含 `"` → 5.1 不拆；含 `'` 退回 basic string）；helper / 面板 / worktree 派工的 codex 非 resume 命令加信任 `-c`，自訂參數有 `projects` 或沒有 cwd 時不加；日誌 `codex trust … trusted=…`。新測試 16（含 bash / pwsh 7 / 5.1 / cmd 實跑 argv）；完整 unit 10158 passed；typecheck 0 / 0、build 0；e2e t0621（3a 未信任 repo → `started`、3b 自訂 `projects` → 不加、exit 8）與 t0592 通過。已知限制：手動 codex 分頁、Hooks need review、Open restricted 仍不送信號；舊 bat-server 面板 fallback 不加；5.1 下路徑含 `'` 可能被拆（同 agy H-6）。README 發版時補。
+- **合併**：四分支 base 皆 `9499bdbe`，`main` 只多 `_ct-workorders/**`；`merge-tree` 只有 T1038 × T1039 在 `terminal-command-handlers.ts` 衝突 → T1040（模式 ②）依序合 T1036 → T1037 → T1039 → T1038 並解衝突；另以獨立 commit 補文件（T1036 `onPtySpawned` → `new-pty-initial-size.md`＋CLAUDE.md 半句；T1037 → CLAUDE.md agy P3 一句；CT T0609 指出的兩處過時文件）。T1037 範圍外 `src/types/ct-dispatch-prompt.ts` 視為已授權（塔台路徑筆誤）。e2e 跑 t0621 / t0592。ff 前斷點 E。
+- **回收**：`--close-worker T1038 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：BUG-248 / 256 / 257 / 258 / T1036～T1040 / D666～D672
+
+---
+
 ### D672 2026-11-30 17:44 — CT D996：CT 6.5.2 搭 BAT 0.8.2-pre.3；pre.3 後小聯合驗收
 
 - **CT**（跨 session，使用者 U-29：A）：CT T0610 先定稿 6.5.2（不打包），BAT 版號用佔位 `〔BAT-PRE3〕`；auto-session 面板 Worker 一節照 BUG-258 規則、PowerShell 5.1 一節寫實測症狀＋`〔BAT-PRE3〕` 起已修正。
