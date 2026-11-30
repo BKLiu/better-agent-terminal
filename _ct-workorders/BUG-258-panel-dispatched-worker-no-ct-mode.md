@@ -33,3 +33,11 @@ links:
 
 - 第一百四十四 session 開單（D661），處理方式等 U-123。
 - T1039（U-123：D，D662）修好（`ct/T1039` `df23c8ff`）：`terminal:panel-dispatch` 綁定塔台時以該塔台 `--set-role --mode` 宣告的模式注入 `CT_MODE`（`yolo` 另加 `CT_INTERACTIVE=0`），受限 / 塔台未宣告不注入，面板傳來的 `CT_MODE` / `CT_INTERACTIVE` 一律丟掉（`panelWorkerCtMode` / `applyPanelWorkerCtMode`，`electron/panel-worker-role.ts`）。單元測試＋隔離實例點「▶ 執行」驗證，見 T1039 回報區。狀態 FIXED，合併後驗收（yolo 塔台以面板派工、Worker 自動 `--submit`）再 CLOSED。
+
+## 驗證紀錄
+
+- 2026-11-30 T1041（CT 6.5.2 × BAT `v0.8.2-pre.3` 小聯合驗收 X-3b，隔離實例 `e2e-652-sx`，Release win.zip，Claude 塔台契約 2、工作區只有這一個已宣告塔台）：面板「▶ 執行」以 Playwright 點 `.ct-exec-btn`。
+  - X-3b（塔台 `--mode yolo`）：`[panel-dispatch] … role=worker tower=<塔台> mode=yolo`；`create-with-command` 的 `customEnv` = `BAT_TOWER_TERMINAL_ID`、`CT_MODE: "yolo"`、`CT_INTERACTIVE: "0"`；Worker 分頁 `printenv CT_MODE` = `yolo`、`CT_INTERACTIVE` = `0`；Worker 收尾 `bat-notify --submit "T0001 完成"`，塔台不按任何鍵自動收單。PASS。
+  - 對照組（塔台 `--mode ask`）：`mode=ask`；`customEnv` 只有 `CT_MODE: "ask"`（沒有 `CT_INTERACTIVE`）；Worker 通知不帶 `--submit`，30 秒後塔台輸入框仍是預填的 `T0002 完成`，腳本按 Enter 後收單。PASS。
+  - 未驗：X-3b-5 重建的面板分頁（可選，沒做）；工作區環境變數手動設 `CT_MODE` 的情況（沒有設）。
+  - 證據：`<使用者資料夾>/AppData/Local/ct652-accept/results-652/X-3b.md`、`X-3b/`、`X-3b-ask/`（repo 外）；CT 端判定由 CT 塔台做。狀態未改（塔台決定）。

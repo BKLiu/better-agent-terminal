@@ -35,3 +35,12 @@ links:
 - 第一百四十四 session 開單（D661），處理方式等 U-123。
 - T1038 查證（2026-11-30）：codex 0.172.0 在「Trust this folder?」畫面不送 OSC 7501、也不送其他 OSC（T0619 已知限制再確認），BAT 無從判斷。U-124：A（D666）→ 方案 B：helper 派工與面板「▶ 執行」的 codex 命令加 `-c 'projects={'<spawn cwd>'={trust_level='trusted'}}'`（只信任該次 cwd，worktree 派工以最終 cwd 重組；自訂參數已含 `projects`、resume、手動分頁不加）。修正在 `ct/T1038` commit `51c7bf81`（唯一實作 `src/lib/codex-dispatch-trust.ts`）；e2e t0621 3a 未信任 repo → `started`、3b 自訂 `projects` → exit 8 照舊。FIXED，待合併與實機驗收。
 - 仍不涵蓋：手動開的 codex 分頁、Hooks need review / Open restricted 等其他啟動前畫面（docs 已知限制）。
+
+## 驗證紀錄
+
+- 2026-11-30 T1041（CT 6.5.2 × BAT `v0.8.2-pre.3` 小聯合驗收 C-1-4，隔離實例 `e2e-652-sx`，Release win.zip，codex-cli 0.172.0，隔離 `CODEX_HOME`）：Claude 塔台（yolo）以 `bat-terminal.mjs … --agent default --skill ct-exec --workorder T0003 --wait-started 30000` 派出 Codex Worker（工作區預設 `codex-cli`）。
+  - BAT 送進分頁的命令含 `-c 'projects={''<副本路徑 runs-652\SX>''={trust_level=''trusted''}}'`（日誌 `codex-trust … trusted=cwd`）；CT 的派工命令沒有 `-c projects`。
+  - Codex Worker 開工後 0～40 秒畫面都沒有「Trust this folder?」，直接執行 `$ct-exec T0003`；`started:`、exit 0；Worker 收尾 `--submit`，塔台收單。
+  - `CODEX_HOME/config.toml` 的 `runs-652` 行數派工前後都是 0（只在該 session 信任，不寫檔）。BAT 端 PASS。
+  - 對照（預期）：手動開的 Codex 塔台分頁（SC）照舊問信任；E-5 的空資料夾（非 git）手動分頁沒有問。
+  - 證據：`<使用者資料夾>/AppData/Local/ct652-accept/results-652/C-1-4.md`、`C-1-4/`（repo 外）；CT 端判定由 CT 塔台做。狀態未改（塔台決定）。

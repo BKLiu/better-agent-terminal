@@ -38,3 +38,11 @@ links:
   - 修法：呼叫端以 `resolveDispatchShell` 解析出的 shell 判斷 `isWindowsPowerShell`，帶 `windowsPowerShell` 給 `buildAgyPromptCommand`；5.1 時 JSON 的 `"` 改 `\"`、字串內空白改 JSON 反斜線 u 跳脫（參數沒有空白，5.1 不會自己加引號）。pwsh 7 / cmd / Git Bash 命令逐字不變。
   - 驗證：真的 `powershell.exe` 5.1 / `pwsh` 7.6.10 PTY 寫入 builder 命令，假 agy 收到完整 JSON（6 / 6）；unit 10151 passed、build、兩個 typecheck 皆 0。未以真 agy 實測，待 G-2 重跑。
   - 已知限制：pwsh 7.0–7.2 與 `$PSNativeCommandArgumentPassing = 'Legacy'` 的 pwsh 7.3+ 仍是舊行為（BAT 只看執行檔名）。
+
+## 驗證紀錄
+
+- 2026-11-30 T1041（CT 6.5.2 × BAT `v0.8.2-pre.3` 小聯合驗收 G-2，隔離實例 `e2e-652-sgb`／`e2e-652-sga`，Release win.zip，真 agy 1.5.20）：分頁 shell 為 Windows PowerShell 5.1（`5.1.28000.3614`，`shell-resolution … source=persisted spawn=powershell.exe`）。
+  - G-2b（工作目錄含半形空白 `runs-652/SG space`）：BAT 送進分頁的命令 `agy --settings '{\"trustedWorkspaces\":[\"…/runs-652/SG\u0020space\"]}' --dangerously-skip-permissions -i '/ct-exec T0001'`；派工 `started:`、exit 0；agy 沒有 `--settings must be a JSON object`、沒有信任提示，Worker 照常收尾 `--submit`，塔台收單。BAT 端 PASS（G-2-1、G-2-2、G-2-3）。
+  - G-2a（無空白 `runs-652/SG`）：同上，PASS。
+  - 記錄：G-2b 的 agy 啟動瞬間 OSC 一次 `blocked reason=input`，1.03 秒後 `cleared (osc idle)`，期間無輸入（G-2a 沒有）。
+  - 證據在驗收結果目錄（repo 外，`<使用者資料夾>/AppData/Local/ct652-accept/results-652/G-2.md`、`G-2b/`、`G-2a/`）；CT 端判定由 CT 塔台做。狀態未改（塔台決定）。
