@@ -463,6 +463,7 @@
     "redrawTerminal": "重新繪製終端",
     "resetMouseMode": "重設滑鼠模式",
     "exitAltScreen": "離開替代畫面（alt screen）",
+    "scrollToBottom": "捲動至底部",
     "restartTerminal": "重新啟動終端",
     "ptyLimitNotice": "[BAT] 終端未啟動：遠端伺服器已執行上限 {{limit}} 個終端。請先關閉其他終端（或在伺服器上調高 BAT_SERVER_MAX_PTYS），再開新終端。",
     "restartFailedNotice": "[BAT] 終端未重新啟動（{{reason}}）。請關閉此分頁再開新終端。",

@@ -157,6 +157,13 @@
 - 唯一實作：純函式 `src/lib/terminal-wheel-reports.ts`（`shouldSendWheelReports` / `planWheelReports`），接線在 `TerminalPanel.tsx` 的 `attachCustomWheelEventHandler`。編碼讀 xterm 內部 `_core.coreMouseService.activeEncoding`（`mouseReportEncoding`），讀不到即關閉；升級 xterm 時必跑 `src/lib/__tests__/terminal-wheel-reports.test.ts`（以真 xterm 實例比對）。
 - 完整換算對照、累積規則、日誌、行為變化、已知限制、驗證清單：[docs/agent-guide/terminal-wheel-reports.md](docs/agent-guide/terminal-wheel-reports.md)
 
+## 終端分頁跟到底與「捲動至底部」按鈕（T1026 / BUG-253）
+
+- 用途：xterm 5.5 把瀏覽器夾住 scrollTop 的 DOM scroll（容器變大還沒 fit、`CSI 3J` 後）當成使用者往上捲，輸出不再跟到底（agy 每次 resize `CSI 3J`＋整段重印 → 停在最上方；pwsh 偏 5 列）。所有終端分頁在 normal buffer：原本在底部的，resize / `CSI 3J` 後拉回底部；捲離底部時右下出現「捲動至底部」按鈕（D639）。
+- 🔴 「是否黏在底部」只由真的使用者捲動（trusted 的 wheel / 鍵 / 按住捲軸 / touch）改變；ResizeObserver 通知、xterm `onResize`、`CSI 3J`、帶著新 viewport 高度的 DOM scroll（可能早於 ResizeObserver 回呼）開守護（常數在模組），守護期間別的捲動不採信、原本在底部就 `terminal.scrollToBottom()`；使用者真的往上捲時絕不拉回。alt buffer 一律不動、按鈕不出現。`CSI 3J` handler 只讀（回 `false`）。不寫 PTY、不改 `doResize` / fit 時機（T0572 / T0741）、滾輪回報（T0698）、縮圖、`reading`；🔴 按鈕不加快捷鍵、不攔 Ctrl+End / Shift+End。
+- 唯一實作 `src/lib/terminal-stick-to-bottom.ts`（`attachTerminalStickToBottom`；DOM scroll 不觸發 xterm 公開 `onScroll`，所以另聽 `.xterm-viewport` 的 `scroll`），`TerminalPanel.tsx` 只接線；🔴 升 xterm 必跑 `src/lib/__tests__/terminal-stick-to-bottom.test.ts`（真 xterm）。
+- 完整原因、規則、常數理由、已知限制、驗證：[docs/agent-guide/terminal-stick-to-bottom.md](docs/agent-guide/terminal-stick-to-bottom.md)
+
 ## 終端連結：`file:///` 範圍與 OSC 8（T0713 / BUG-174）
 
 - 用途：純文字 `file:///` 連結的範圍以格子欄位計算（全形字不再讓底線變短）、被換行的長路徑整段是一個連結；Claude Code 輸出的 OSC 8 超連結可點（GitHub #20）。
