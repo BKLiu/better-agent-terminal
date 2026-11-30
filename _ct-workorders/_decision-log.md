@@ -650,6 +650,20 @@
 
 ---
 
+### D645 2026-11-30 12:22 — 查證：agy 1.5.20 有全螢幕（alt screen）渲染模式
+
+- **使用者**：查 agy 是否支援「全螢幕 / alt screen」選項。
+- **查法**（塔台直接查，唯讀）：`agy --help`（命令列沒有相關旗標）＋掃 `agy.exe` 內嵌字串（設定鍵、changelog）。
+- **結果**：
+  - `/config` 有 **Rendering Mode**，選項 `full screen (altscreen)`（舊名 `no flickering (altscreen)`）；設定鍵 `altScreenMode`（`settings.json`，型別 `AltScreenMode`，有 `Valid` / `Effective`；JSON 實際值未確認）。預設不是全螢幕（changelog：「The default `Rendering Mode` is unchanged」）。
+  - 全螢幕模式下 agy 自己有捲動位置提示（例 `... 25 lines .. 2 turns`）、提示列固定在底部、滑鼠選取 / 點擊展開。
+  - 另有設定鍵 `clearScrollbackOnResize`（布林，`settings.json`）：名稱上就是 BUG-253 的 `CSI 3J`；設為 false 的效果未實測。
+- **影響**：使用者把 agy 切到全螢幕即可得到 claude 那樣的行為；BAT T1026 對 alt buffer 不動作，不衝突。BAT 的 agy 功能（OSC 7501 狀態 / 選單紀錄、縮圖讀畫面 T1013、agy plugin）在 agy 全螢幕模式下未實測。
+- **後續候選**（未開單）：驗 BAT 功能在 agy 全螢幕模式與 `clearScrollbackOnResize: false` 下是否正常，並在 docs / README〈agy〉補一句建議；BAT 不替使用者改 agy 設定（派工的 `--settings` 只放信任清單，H-6）。
+- **相關**：BUG-253 / T1024 / T1026 / D644
+
+---
+
 ### D644 2026-11-30 12:17 — 斷點 E U-120：A → `ct-merge/T1027` 進 `main` `cb860e66`
 
 - **五步**：① base `989ae8b4`；② `ct/T1025` `2eebb0bf`、`ct/T1026` `99f8796e` = 各 `validated_sha`；③ merge 鏈正確（D643）；⑤ `main` 期間只多 `_ct-workorders/**` → 整合分支 `merge --no-ff main` = `cb860e66`（產品樹 = `6bf843cc`，不重跑驗收）→ `merge --ff-only ct-merge/T1027` → ④ `main` = `cb860e66`。
