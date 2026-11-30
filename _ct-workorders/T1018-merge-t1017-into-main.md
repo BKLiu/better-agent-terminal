@@ -4,12 +4,12 @@ schema_kind: workorder
 id: T1018
 title: "合併 `ct/T1017`（helper 派工的 agy Worker 縮圖讀 xterm 畫面）→ `main`，合併後跑完整驗證"
 type: chore
-status: PARTIAL
+status: DONE
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T08:56:11+08:00"
-updated_at: "2026-11-30T09:02:26+08:00"
+updated_at: "2026-11-30T09:05:14+08:00"
 started_at: "2026-11-30T08:57:29+08:00"
 completed_at: "2026-11-30T09:02:26+08:00"
 kind: merge
@@ -139,3 +139,9 @@ T1017（helper 派工的 agy Worker 分頁縮圖改讀 xterm 畫面）完成（`
 - [08:57] 開工，yolo、`CT_INTERACTIVE` 已設定；不需要問塔台
 - [09:00] 第一次完整 `test:unit` exit 1（1 個 unhandled error）→ 查過以前的工單，是已知的偶發錯誤 → 補做單檔重跑 ×3 和第二次完整執行，兩者都綠 → 狀態寫 `PARTIAL`，交給塔台判斷
 
+
+### 塔台收尾補記（2026-11-30 09:05）
+
+- 判定：接受第一次完整執行的 unhandled error 為既有偶發（`ERR_STREAM_PUSH_AFTER_EOF`，第三次出現；第二次完整執行全綠、單檔 3 / 3；`headless-helper-capability.test.ts` 與被測程式不在 T1017 的 12 個檔內）。其餘驗收全過 → 本單改 `DONE`（D618）。
+- 偶發錯誤另開 BUG-249 → T1020 修正（不影響本單）。
+- 範圍外檔案 2 個（只有型別）→ 依模式 ② yolo 規則，ff 前斷點 E 問使用者（U-116）。
