@@ -650,6 +650,16 @@
 
 ---
 
+### D657 2026-11-30 13:54 — T1034 收單 DONE → `ct-merge/T1034` 進 `main` `c1984d53`；發 `0.8.2-pre.2`
+
+- **T1034**：`3a80568d`（parent1 base `6b969212`、parent2 `ct/T1032` `86e6de72`）→ `45c42d23`（parent1 `3a80568d`、parent2 `ct/T1033` `45df8748`）；無衝突、範圍外無；完整 unit 第一次全綠 573 檔 / 10143 passed；`exited-pty-release.test.ts` 單獨 3 × 22 / 22；typecheck 0 / 0、build 0、`verify:helpers` OK。
+- **斷點 E**：驗收全綠、無範圍外檔案；使用者 D654「先修 BUG-251、BUG-252 再發版」已涵蓋合併與發版 → 不另開 U-n，直接 ff。五步：⑤ `main` 期間只多 `_ct-workorders/**` → 整合分支 `merge --no-ff main` = `c1984d53`（產品樹 = `45c42d23`）→ `--ff-only` → ④ `main` = `c1984d53`。清理：整合 worktree detach、`T1032` / `T1033` worktree 移除。
+- **發版判斷**：`v0.8.2-pre.1..main` 沒有改 `build/installer.nsh`、PTY holder、`installer-quit-request.ts`、`upgrade-interruption.ts`、`electron/terminal-server/**`（`upgrade-interruption.md` 只是文件）→ W6 / NSIS 重裝驗收不需要（D331）。版號 `0.8.2-pre.2`（D631 版號線）。
+- **本版內容**：BUG-253（T1026 跟到底＋捲動至底部按鈕）、BUG-254（T1025 升級接回後重送塔台宣告）、BUG-255（T1030 追蹤中 Shift＋點擊開連結）、T1029（agy 全螢幕滾輪＋兩種模式文件）、BUG-251 / 252（測試偶發）。
+- **相關**：T1032 / T1033 / T1034 / D654 / D656
+
+---
+
 ### D656 2026-11-30 13:48 — T1032 收單 DONE（`ct/T1032` `86e6de72`），BUG-251 FIXED；合併工單 T1034（T1032＋T1033）
 
 - **原因**：不是 powershell 慢或測試競態——node-pty 1.1.0 Windows 在 shell 結束後排 1000 ms flush 計時器，conout 每有資料就重設；附著主控台的 ping 每約 990 ms 輸出一次 → 計時器一直被重設，`pty:exit` 晚 1–60 s 才發（診斷：shell 結束後 59669 / 11270 / 13262 / 59618 / 16251 / 1125 ms）。產品端 `releaseExitedPty` 沒問題。
