@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1034
 title: "合併 `ct/T1032`（BUG-251）、`ct/T1033`（BUG-252）→ `main`，合併後跑完整驗證"
 type: chore
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T13:48:44+08:00"
 started_at: "2026-11-30T13:49:55+08:00"
-updated_at: "2026-11-30T13:49:55+08:00"
+updated_at: "2026-11-30T13:53:37+08:00"
+completed_at: "2026-11-30T13:53:37+08:00"
 kind: merge
 merges:
   - "ct/T1032"
@@ -25,7 +26,8 @@ related:
 affects_files:
   - _ct-workorders/T1034-merge-t1032-t1033-into-main.md
 renew_count: 0
-session_ids: []
+session_ids:
+  - "87e6a93a-2d0b-4f67-a1a8-a00a155bc707"
 worker_question_timeout: 30
 interaction:
   mode_hint: yolo
@@ -60,4 +62,66 @@ memory_overrides:
 ---
 
 ## 回報區
+
+### 完成狀態
+
+- **狀態**：DONE（合併完成、無衝突、無範圍外檔案、驗收全綠）
+- **session_id**：87e6a93a-2d0b-4f67-a1a8-a00a155bc707
+
+### 落點檢查
+
+- 結果：PASS
+- C-0：`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal` → PASS（主 checkout，`CT_HOME` 未設）
+- C-1：工單在主 checkout `_ct-workorders/` 之下 → PASS
+- C-3：`affects_files` 只有 `_ct-workorders/**` → not applicable
+- C-2：工單無 `branch` 欄位 → 略過
+- `BAT_WORKSPACE_ID`：`cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）
+
+### 開工確認（任務指令 1）
+
+- 整合 worktree `status --porcelain` 為空，原本 detached 在 `f7d24f2f`（上次 T1031 合併留下）；`ct-merge/T1034` 不存在
+- `ct/T1032` = `86e6de72a7864c870236c2bdf87f0c5772a7c319` ✅、`ct/T1033` = `45df8748a330b01f83f47d8ec259569b003bf8d6` ✅，兩者 merge-base 與 `main` 皆 `e7f63c8f`
+- `main` = `2bf3e7d3`，相對 `base_main_sha` `6b969212` 只多 `_ct-workorders/`（`T1034-…`、`_bug-tracker.md`、`_decision-log.md`、`_tower-state.md`）✅
+
+### 合併結果
+
+| 合併 | merge commit | parent1 | parent2 | 衝突 |
+|---|---|---|---|---|
+| `ct/T1032` | `3a80568d6ce82474f3fd591d6649dc60afb24b7e` | `6b969212f5179bc265e67a4a4a0dc63f48602d32` | `86e6de72a7864c870236c2bdf87f0c5772a7c319` | 無 |
+| `ct/T1033` | `45c42d230cb2bd6fb658c06b9227ff2656339310` | `3a80568d6ce82474f3fd591d6649dc60afb24b7e` | `45df8748a330b01f83f47d8ec259569b003bf8d6` | 無 |
+
+- 合併分支：`ct-merge/T1034`（整合 worktree `D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal`），head = `45c42d230cb2bd6fb658c06b9227ff2656339310`
+- 衝突檔：無（兩次皆 ort 策略直接完成）
+- 驗收 SHA：`45c42d230cb2bd6fb658c06b9227ff2656339310` = 最後一個 merge commit
+- 驗收後整合 worktree `status --porcelain` 為空
+
+### 驗收
+
+- [x] 樹比對：`git diff --name-only 6b969212 45c42d23` = `docs/agent-guide/pty-process-tree.md`、`electron/__tests__/exited-pty-release.test.ts`、`electron/__tests__/pty-spawn-fd-guard-linux.test.ts`（3 檔）= 兩分支相對 base `e7f63c8f` 變更檔聯集
+- [x] 範圍外檔案：無（3 檔皆在 T1032 / T1033 `affects_files` 內）
+- [x] `npm ci`：exit 0（749 packages；`electron-winstaller` install script 未放行屬預期）
+- [x] `npm run test:unit`（第一次完整執行即全綠）：Test Files 573 passed | 2 skipped (575)；Tests 10143 passed | 42 skipped (10185)；70.10 s；exit 0。`docker-bundle-volume`、`headless-blocked-state-e2e` 未逾時，無需重跑
+- [x] `npx vitest run electron/__tests__/exited-pty-release.test.ts` 單獨 3 次：22 / 22 passed ×3（18.03 s / 17.79 s / 17.80 s），exit 0
+- [x] `npm run typecheck` = 0（exit 0、無錯誤）
+- [x] `npm run typecheck:electron` = 0（exit 0、無錯誤）
+- [x] `npx vite build` exit 0
+- [x] `npm run verify:helpers` OK（6 個 helper，與 server bundle 同一組）
+- [x] 主 checkout 沒有髒檔（`status --porcelain` 為空），與合併檔無重疊
+
+### 異動檔案
+
+- 主 checkout：只有本工單檔
+- 整合 worktree：分支 `ct-merge/T1034` 兩個 merge commit；未 ff `main`、未 push、未建 tag、未刪分支 / worktree
+
+### 遭遇問題
+
+- 無
+
+### 後續建議
+
+- yolo：驗收全綠且沒有範圍外檔案 → 符合模式 ② 塔台自動 `git -C <主 checkout> merge --ff-only ct-merge/T1034` 的條件（`main` 目前多出的 `_ct-workorders/**` commit 需塔台依 § 收單 SHA 比對處理，例：先把 `main` 併入合併分支或以塔台慣用方式處理）
+
+### 互動紀錄
+
+- 無（yolo，未向塔台提問）
 
