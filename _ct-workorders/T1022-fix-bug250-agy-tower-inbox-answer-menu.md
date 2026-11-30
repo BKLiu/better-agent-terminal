@@ -76,7 +76,7 @@ T1021 修了 claude 塔台「選單將開」時從待辦分頁回答的問題（
 ### 完成狀態
 
 - **狀態**：DONE（agy 由 T1021 的同一段程式涵蓋，不需 agy 專屬程式；本單補 agy 重現測試、隔離實例驗證、文件）
-- **開始**：2026-11-30T09:33:17+08:00；**完成**：2026-11-30T09:45:41+08:00
+- **開始**：2026-11-30T09:33:17+08:00；**完成**：2026-11-30T09:47:01+08:00
 - **session_id**：45d1beef-b2e9-4d38-88d0-6580cd1074e5
 - **落點檢查**：PASS。C-0 `repo` = `better-agent-terminal`、`basename "$CT_HOME"` = `better-agent-terminal`；C-1 工單在 `$CT_HOME/_ct-workorders/`；C-3 `affects_files` 的目錄都存在；C-2 無 `branch` 欄位。`CT_HOME` 已設、`CT_WORKTREE_BRANCH` = `ct/T1022`、`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（僅記錄）。
 - **開工合併**：`ct/T1021` = `4eb07f866d9fda75b9b8bc41cce0b201c5b9e713`（與工單一致）→ `git -c core.longpaths=true merge --no-ff` → `62fecc49`。
