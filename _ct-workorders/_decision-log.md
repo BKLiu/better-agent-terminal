@@ -650,6 +650,16 @@
 
 ---
 
+### D654 2026-11-30 13:24 — 使用者：先修 BUG-251、BUG-252 再發版 → T1032、T1033
+
+- **使用者**：「先把 BUG-251、BUG-252 修掉，再發版」。
+- **T1032**（BUG-251，P3、worktree、yolo）：先查 `exited-pty-release.test.ts`「a process still attached…」逾時原因並重現（單檔 / 完整負載），修測試的等待條件或流程；不跳過、不 retry、不單純拉長逾時（調逾時要附實測分佈先問塔台）；產品端問題先問塔台。驗收：單檔 ≥ 10 次＋完整 unit ≥ 3 次 0 失敗。
+- **T1033**（BUG-252，P3、worktree、yolo）：只改測試判斷——`readlink` 讀不到 / 不持續存在的暫時 fd 不算繼承，保留抓真繼承 fd 的能力（負向對照），錯誤訊息與比對用同一次取樣；不改產品 guard、不放寬 `ALLOWED_FDS`。在本機 WSL Ubuntu-24.04 實跑（該檔 ≥ 20 次＋完整 unit 1 次），WSL 不可行時寫明並改以 CI 驗。
+- **之後**：兩單完成 → 合併工單（T1029 / T1030 同模式）→ 發 `0.8.2-pre.2`（本批未改安裝程式 / holder / quit 路徑，W6 預計不需要，發版前再確認 diff）。
+- **相關**：BUG-251 / BUG-252 / T1032 / T1033 / D628 / D632
+
+---
+
 ### D653 2026-11-30 13:23 — 斷點 E U-122：A → `ct-merge/T1031` 進 `main` `f7d24f2f`
 
 - **五步**：① base `0106d6ca`；② `ct/T1029` `64bbd522`、`ct/T1030` `9150371d` = 各 `validated_sha`；③ merge 鏈正確（D652）；⑤ `main` 期間只多 `_ct-workorders/**` → 整合分支 `merge --no-ff main` = `f7d24f2f`（產品樹 = `e1c00b65`，不重跑驗收）→ `merge --ff-only ct-merge/T1031` → ④ `main` = `f7d24f2f`。

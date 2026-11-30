@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-252
 title: "`pty-spawn-fd-guard-linux.test.ts`「two shells…」把讀取當下才關掉的暫時 fd 算成繼承的 fd，CI 偶發失敗（擋發版）"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "CI `pre-release.yml` run `46342010826` attempt 1（ubuntu，`v0.8.2-pre.1`）1 次；本版沒有改 Linux PTY 程式"
 created_at: "2026-11-30T10:42:54+08:00"
-updated_at: "2026-11-30T10:42:54+08:00"
+updated_at: "2026-11-30T13:25:38+08:00"
 impact:
   - unit-tests
   - ci-test-gate
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（測試判斷問題；產品行為無已知問題，但 CI Test gate 遇到會擋發版） |
 | 可重現 | CI 偶發 1 次 |
-| **狀態** | 📂 OPEN（下一批修正時處理，D632） |
+| **狀態** | 🔧 FIXING（T1033，使用者要求發版前修，D654） |
 | 回報者 | 塔台（2026-11-30 發 `0.8.2-pre.1` 時） |
 
 ## 現象

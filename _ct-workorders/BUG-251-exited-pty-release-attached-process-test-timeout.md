@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-251
 title: "`exited-pty-release.test.ts`「a process still attached to the console…」Windows 真 node-pty 測試在本機偶發 20 s 逾時，讓完整 `test:unit` exit 1"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "T1020 實測：本機單檔 base 8 次 5 次失敗、head 6 次 1 次失敗（當時有其他 Worker 並行，負載高）"
 created_at: "2026-11-30T10:03:50+08:00"
-updated_at: "2026-11-30T10:03:50+08:00"
+updated_at: "2026-11-30T13:25:38+08:00"
 impact:
   - unit-tests
 links:
@@ -20,7 +20,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只影響本機 Windows 的完整測試；產品行為無已知問題） |
 | 可重現 | 偶發；T1020 本機單檔 base 8 次 5 次失敗 |
-| **狀態** | 📂 OPEN（後續；下一批修正時處理，D628） |
+| **狀態** | 🔧 FIXING（T1032，使用者要求發版前修，D654） |
 | 回報者 | T1020 Worker（2026-11-30） |
 
 ## 現象
