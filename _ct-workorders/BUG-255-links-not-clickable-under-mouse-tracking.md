@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-255
 title: "終端分頁在程式開了滑鼠追蹤（agy / claude 全螢幕等 alt screen）時，畫面上的 `https://…` 連結點不開（一般點擊、Shift / Alt＋點擊都沒反應）"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "T1028 隔離實例實測：agy 1.5.20 全螢幕（`any`＋SGR）畫面上的純文字網址，3 種點擊都沒有呼叫 `shell.openExternal`；一般 buffer 的連結正常"
 created_at: "2026-11-30T12:47:12+08:00"
-updated_at: "2026-11-30T12:47:12+08:00"
+updated_at: "2026-11-30T12:49:16+08:00"
 impact:
   - terminal-links
   - antigravity-cli
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（網址可 Shift＋拖曳選取後複製） |
 | 可重現 | T1028 實測（agy 全螢幕）；claude 全螢幕推論相同，未實測 |
-| **狀態** | 📂 OPEN（處理方式等使用者 U-121，D648） |
+| **狀態** | 🔧 FIXING（T1030：滑鼠追蹤中 Shift＋點擊開連結，U-121：B，D649） |
 | 回報者 | T1028 Worker（2026-11-30） |
 
 ## 現象

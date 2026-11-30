@@ -650,6 +650,16 @@
 
 ---
 
+### D649 2026-11-30 12:48 — U-121：A、B、C → T1029（滾輪＋文件）、T1030（BUG-255 連結）
+
+- **使用者**：U-121：A、B、C（從待辦分頁 / 文字回答；塔台的選單被使用者中斷）。
+- **T1029**（P3、worktree、yolo）：T0698 多行滾輪回報開放給 `antigravity-cli`（表驅動、agy 上限以真 agy 校準、目標一格約 5–6 行；codex 不變；只涵蓋有 `agentPreset` 的 agy 分頁，不用 `previewAgentPreset`）＋README / `antigravity-cli.md` / `terminal-wheel-reports.md` / CLAUDE.md 一句（C 併入，連結寫「見 BUG-255」）。真 agy 最多 1 則訊息。
+- **T1030**（P3、worktree、yolo）：BUG-255——滑鼠追蹤中 Shift＋點擊開連結（沿用 T0713 開啟路徑與 scheme）；🔴 不改送給程式的滑鼠回報，Shift＋拖曳 / 右鍵不變；BUG-255 → FIXING。
+- **並行**：兩單都動 `TerminalPanel.tsx`（滾輪 handler vs 連結 / mousedown）與 CLAUDE.md 不同節 → 各自限定範圍，合併時一起處理。
+- **相關**：T1028 / T1029 / T1030 / BUG-255 / T0698 / T0713 / D648
+
+---
+
 ### D648 2026-11-30 12:47 — T1028 收單 DONE（研究）；使用者 agy 設定已改全螢幕；開 BUG-255；後續交使用者（U-121）
 
 - **設定**：全螢幕 = `~/.gemini/antigravity-cli/settings.json` `"altScreenMode": "always"`（切回 native 時 agy 刪掉此鍵）；已備份 `settings.json.bak-20261130-123130` 後只改此鍵（塔台確認檔內有該鍵、備份存在）。正在跑的 agy 分頁要重開才生效。
