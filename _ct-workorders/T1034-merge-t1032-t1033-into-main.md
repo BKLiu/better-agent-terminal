@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1034
 title: "合併 `ct/T1032`（BUG-251）、`ct/T1033`（BUG-252）→ `main`，合併後跑完整驗證"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T13:48:44+08:00"
-updated_at: "2026-11-30T13:48:44+08:00"
+started_at: "2026-11-30T13:49:55+08:00"
+updated_at: "2026-11-30T13:49:55+08:00"
 kind: merge
 merges:
   - "ct/T1032"
