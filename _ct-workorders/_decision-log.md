@@ -650,6 +650,15 @@
 
 ---
 
+### D639 2026-11-30 11:36 — U-119：A → T1026（終端分頁跟到底＋回到最下面按鈕，所有分頁、只在一般畫面）
+
+- **使用者**：U-119：A（推薦）。
+- **工單**：T1026（P2、M、worktree、yolo）：純模組 `src/lib/terminal-stick-to-bottom.ts`，`TerminalPanel.tsx` 只接線；不採信 resize / `CSI 3J` 造成的 DOM scroll、只讀偵測 `CSI 3J`（不吃序列）、alt buffer 不動；按鈕只在 normal buffer 且不在底部時顯示、不加快捷鍵（不攔 Ctrl+End / Shift+End）；不改 fit 時機、滾輪回報、縮圖、`reading`；不送真 agy 訊息。CLAUDE.md 加小節＋新 docs。
+- **並行**：T1025 進行中（不同檔；CLAUDE.md 不同節）。
+- **相關**：BUG-253 / T1024 / T1026 / D638
+
+---
+
 ### D638 2026-11-30 11:35 — T1024 收單 DONE（研究，無產品改動）；BUG-253 修法交使用者（U-119）
 
 - **結論**：可穩定重現、不是外部測試者B 特有（真 agy 1.5.20、80 行回答、6 種 resize 中 4 次停在最上方；假 agy 6 / 6）。agy 每次 resize 送 `CSI 2J`＋`3J`＋`H` 並整段重印；`3J` 讓 xterm scroll 區縮成一屏、瀏覽器把 scrollTop 夾成 0，這個非同步 DOM scroll 被 xterm 5.5 當成使用者捲到頂（`isUserScrolling`），之後不再跟到底。另：所有 normal buffer 分頁（含 pwsh）視窗變大時會停在底部上方約 5 列。claude CLI / codex 預設（alt screen）不受影響。「Jump to bottom」是 claude CLI 自己的；BAT 終端分頁沒有回到底部入口。
