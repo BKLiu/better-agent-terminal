@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1033
 title: "修 BUG-252：`pty-spawn-fd-guard-linux.test.ts`「two shells…」把讀取當下已關閉的暫時 fd 算成繼承（CI 偶發）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T13:24:35+08:00"
-updated_at: "2026-11-30T13:24:35+08:00"
+updated_at: "2026-11-30T13:26:18+08:00"
+started_at: "2026-11-30T13:26:18+08:00"
 session_ids: []
 depends_on: []
 related:
