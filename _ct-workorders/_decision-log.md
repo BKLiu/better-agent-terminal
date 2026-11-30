@@ -650,6 +650,18 @@
 
 ---
 
+### D662 2026-11-30 17:16 — U-123：A、B、C、D → T1036～T1039
+
+- **使用者**：U-123：A、B、C、D（四項都修）。
+- **T1036**（BUG-248 續，P3、S）：結果行只在換 PTY / PTY 結束 / ✕ 清除，同一 PTY 的 hooks 狀態變化不清（判斷換 PTY 不靠 hooks 狀態）。
+- **T1037**（BUG-256，P3、S）：查 5.1 實際 argv，修法擇一（5.1 內層雙引號跳脫 / `--settings <檔案>`）；pwsh 7 / cmd / bash 命令逐字不變、H-6 語意不變。
+- **T1038**（BUG-257，P3、M）：先查 codex 0.172.0 在信任畫面送什麼；A 補 OSC 解析 / B 派工時信任落點（需問塔台）/ C 不從輸出猜（問塔台）/ D 已知限制。
+- **T1039**（BUG-258，P2、M）：面板派工綁定塔台時，以該塔台 `--set-role --mode` 宣告的模式注入 `CT_MODE`（主行程決定、renderer 值不採信）；restricted / 未宣告不注入。
+- **並行**：四單同時派；`electron/terminal-command-handlers.ts` 只有 T1039 改（T1038 若要改派工命令先問塔台）。完成後一張合併工單。
+- **相關**：BUG-248 / 256 / 257 / 258 / T1035 / D661
+
+---
+
 ### D661 2026-11-30 17:12 — T1035 收單 DONE（聯合測試 BAT 端判定）；BUG-250 / 253 / 255 CLOSED、BUG-248 退回 FIXING、開 BUG-256 / 257 / 258；U-123
 
 - **T1035**（commit `563ad5df` / `35b0db62`，直接在 `main`）：8 個隔離實例＋真 claude / agy 1.5.20 / codex 0.172.0；交付版 `v0.8.2-pre.2` win.zip SHA-256 = Release digest。BAT 端：M-1～M-8、M-3、G-1、G-3、X-1～X-4、R-2、R-4～R-7 PASS；G-2 記錄（PS 5.1 信任 JSON 被拆）；**R-3 FAIL（部分）**；E-7 交 CT（E-4 後在真實環境跑 `codex --version`，真實 `~/.codex/tmp` 一次寫入，偏差）。結果 `ACC651/results-651/BAT-judgement.md`；已通知 CT 開判定單。`codex-home` 已清理。

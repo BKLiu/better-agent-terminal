@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-256
 title: "分頁 shell 是 Windows PowerShell 5.1 時，agy 派工的信任 JSON（`--settings '{\"trustedWorkspaces\":[…]}'`）雙引號被拆掉，agy 立即結束、派工 exit 8"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "T1035 聯合測試 G-2（交付版 v0.8.2-pre.2、隔離實例 `shell: powershell`）：必定發生"
 created_at: "2026-11-30T17:12:48+08:00"
-updated_at: "2026-11-30T17:12:48+08:00"
+updated_at: "2026-11-30T17:18:21+08:00"
 impact:
   - antigravity-cli
   - dispatch
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（預設 shell 是 pwsh 7；只有使用者改成 Windows PowerShell 5.1 才會遇到） |
 | 可重現 | 必定（T1035 G-2） |
-| **狀態** | 📂 OPEN（處理方式等使用者 U-123，D661） |
+| **狀態** | 🔧 FIXING（T1037，U-123，D662） |
 | 回報者 | T1035 Worker（2026-11-30） |
 
 ## 現象

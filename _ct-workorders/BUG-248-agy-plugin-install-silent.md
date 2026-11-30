@@ -7,7 +7,7 @@ status: FIXING
 severity: low
 reproducibility: "使用者實機（交付版 `v0.8.1-pre.9`，agy 塔台分頁，`hooks: none (agy-plugin-missing)`）：按「安裝」後整行無聲消失"
 created_at: "2026-11-30T09:03:39+08:00"
-updated_at: "2026-11-30T17:14:21+08:00"
+updated_at: "2026-11-30T17:18:21+08:00"
 impact:
   - inbox
   - antigravity-cli
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（安裝本身可能已成功；缺的是回饋與下一步說明） |
 | 可重現 | 使用者實機回報 1 次（`v0.8.1-pre.9`） |
-| **狀態** | 🔧 FIXING（T1035 R-3 FAIL（部分）：agy 熱載入 plugin 後 hooks 回報讓結果行在 ⏻ 前被清掉，MCP 仍要 ⏻；修法等 U-123，D661） |
+| **狀態** | 🔧 FIXING（T1036：結果行只在換 PTY / PTY 結束 / ✕ 清除，U-123：A，D662） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | `0.8.1-pre.9`（T1015 一鍵安裝加入） |
 

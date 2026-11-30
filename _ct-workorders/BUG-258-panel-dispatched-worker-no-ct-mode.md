@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-258
 title: "指揮塔面板「▶ 執行」派出的 Worker 沒有 `CT_MODE`，yolo 塔台收不到 Worker 的完成通知"
-status: OPEN
+status: FIXING
 severity: medium
 reproducibility: "T1035 聯合測試 X-3b（交付版 v0.8.2-pre.2，面板「▶ 執行」派 Codex Worker）：必定發生"
 created_at: "2026-11-30T17:12:48+08:00"
-updated_at: "2026-11-30T17:12:48+08:00"
+updated_at: "2026-11-30T17:18:21+08:00"
 impact:
   - control-tower-panel
   - dispatch
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（yolo 塔台用面板派工時，Worker 完成後不會自動 `--submit` 通知塔台，塔台停住等不到） |
 | 可重現 | 必定（T1035 X-3b；T1035 驅動代使用者在塔台送「T0002 完成」才繼續） |
-| **狀態** | 📂 OPEN（處理方式等使用者 U-123，D661） |
+| **狀態** | 🔧 FIXING（T1039，U-123，D662） |
 | 回報者 | T1035 Worker（2026-11-30） |
 
 ## 現象
