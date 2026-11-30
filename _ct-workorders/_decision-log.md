@@ -650,6 +650,14 @@
 
 ---
 
+### D653 2026-11-30 13:23 — 斷點 E U-122：A → `ct-merge/T1031` 進 `main` `f7d24f2f`
+
+- **五步**：① base `0106d6ca`；② `ct/T1029` `64bbd522`、`ct/T1030` `9150371d` = 各 `validated_sha`；③ merge 鏈正確（D652）；⑤ `main` 期間只多 `_ct-workorders/**` → 整合分支 `merge --no-ff main` = `f7d24f2f`（產品樹 = `e1c00b65`，不重跑驗收）→ `merge --ff-only ct-merge/T1031` → ④ `main` = `f7d24f2f`。
+- **清理**：整合 worktree `switch --detach`；`.bat-worktrees/…/T1029`、`T1030` 乾淨 → `git worktree remove`。分支保留到使用者同意刪除。不 push。
+- **相關**：T1029 / T1030 / T1031 / D652
+
+---
+
 ### D652 2026-11-30 13:22 — T1031 收單 DONE（`ct-merge/T1031` `e1c00b65`），斷點 E U-122
 
 - **核對**：`860d81a9`（parent1 base `0106d6ca`、parent2 `ct/T1029` `64bbd522`）→ `e1c00b65`（parent1 `860d81a9`、parent2 `ct/T1030` `9150371d`）；無衝突（ort 自動合併 CLAUDE.md、`TerminalPanel.tsx`）；範圍外無；完整 unit 第一次全綠 572 檔 / 10139 passed；typecheck 0 / 0、build 0、`verify:helpers` OK。`main` 自 base 只多 `_ct-workorders/**`。
