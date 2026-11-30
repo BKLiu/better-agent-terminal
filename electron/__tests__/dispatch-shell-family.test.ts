@@ -29,6 +29,7 @@ import { PtyManager } from '../pty-manager'
 import { createAgentPromptCommandBuilder, registerTerminalCommandHandlers } from '../terminal-command-handlers'
 import type { PersistedShellSettings } from '../shell-path-resolver'
 import { detectShellFamily, quoteCommandPath, type ShellFamily } from '../../src/utils/shell-quote'
+import { codexTrustArg } from '../../src/lib/codex-dispatch-trust'
 
 type Handler = (ctx: { windowId: string | null }, ...args: unknown[]) => Promise<unknown> | unknown
 
@@ -134,7 +135,7 @@ async function dispatch(opts: DispatchOptions) {
   if (!handler) throw new Error('terminal:create-agent-command was not registered')
   const result = await handler({ windowId: null }, {
     id: 'worker-1',
-    cwd: 'D:\\repo',
+    cwd: DISPATCH_CWD,
     skill: 'ct-exec',
     workorder: 'T0593',
     agent: opts.agent,
@@ -144,11 +145,14 @@ async function dispatch(opts: DispatchOptions) {
   return { family: families[0], createdShell: created[0]?.shell, command: written[0].replace(/\r$/, ''), logs, settingsReads }
 }
 
+const DISPATCH_CWD = 'D:\\repo'
+
 function codexArgs(family: ShellFamily): string {
   const r = buildBatMcpLaunchArgs(mcpHost(), { agentId: 'codex-cli', shellFamily: family })
   if (!r.injected) throw new Error('codex BAT MCP args not injected')
   // T0621 (C-6): + the dispatch-only update-check override (no quoting needed in any family)
-  return `${r.args} -c check_for_update_on_startup=false`
+  // BUG-257 / T1038: + the trust override of the dispatch cwd, quoted for the family
+  return `${r.args} -c check_for_update_on_startup=false ${codexTrustArg(DISPATCH_CWD, '', family).arg}`
 }
 
 describe('BUG-149: settings.json without "shell" (Windows)', () => {

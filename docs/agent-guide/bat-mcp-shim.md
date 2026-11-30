@@ -56,7 +56,7 @@
 
   | 路徑 | 帶什麼 | daemon |
   |---|---|---|
-  | helper 派工的 codex Worker | `-c check_for_update_on_startup=false`（BAT MCP 開時另有 `mcp_servers.bat.*`） | 否（embedded）；🔴 T0651 不加 `--no-daemon`，命令列不變 |
+  | helper 派工的 codex Worker | `-c check_for_update_on_startup=false`（BAT MCP 開時另有 `mcp_servers.bat.*`）；T1038 起另有 `-c 'projects={'<spawn cwd>'={trust_level='trusted'}}'`（信任派工落點，自訂參數已含 `projects` 時不加，見 [worker-launch-confirmation.md](worker-launch-confirmation.md)「信任派工落點」；面板「▶ 執行」同一組命令） | 否（embedded；`projects` 也是非 `features.*` 的 `-c`）；🔴 T0651 不加 `--no-daemon` |
   | 手動分頁 / ⏻ 重啟 / 還原 / 預設 Agent 終端（renderer 經 `withBatMcpLaunchArgs`），BAT MCP 有注入 | `-c mcp_servers.bat.*` | 否；命令列不變 |
   | 同上，BAT MCP **沒注入**（Settings 關、RemoteServer 未 listen、找不到 `bat-mcp.mjs`、自訂參數自己定義 `mcp_servers.bat`） | T0651：`--no-daemon`（版本確認時） | 否（版本確認時）；確認不到 → 維持原狀（非系統管理員時可能接上 daemon） |
   | 遠端 headless 的分頁 | 同上兩列（`buildBatMcpLaunchArgs` / `registerBatMcpHandlers` 本機與 headless 共用；server 端 `codex --version`） | 同上 |

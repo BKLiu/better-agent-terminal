@@ -16,7 +16,11 @@
 //      → cleared (working / idle); the OSC 7501 bytes still reach the tab (read-only tap)
 //      T0623: meanwhile the Worker's thumbnail badge is ⚠️ (`data-blocked-reason="input"`, not counted
 //      by the Tower's "Close reported Worker tabs (N)"), and no longer ⚠️ once approved
-//   3. dispatch into an untrusted git repository ("Trust this folder?", no OSC 7501) with
+//   3. BUG-257 / T1038: 3a. dispatch into an untrusted git repository → BAT trusts the spawn cwd on the
+//      command line (`-c projects={'<cwd>'={trust_level='trusted'}}`) → no "Trust this folder?", exit 0,
+//      "  started: <ISO>", `[agent-command] codex trust … trusted=cwd`;
+//      3b. the workspace codex args set `projects` themselves (another folder, inline table) → BAT adds
+//      nothing (`trusted=skipped(user-projects-arg)`) → "Trust this folder?" (no OSC 7501) with
 //      `--wait-started 15000` → exit 8, "  started: unconfirmed", stderr create: LAUNCH_UNCONFIRMED;
 //      the tab is not closed
 //   4. logs: `[codex-version] path=… version=<x.y.z> (probed|cached)`, `[codex-state]`, `[blocked] …
@@ -206,9 +210,11 @@ test('codex OSC 7501: --wait-started started / unconfirmed, blocked / input / os
   const folder = path.join(tmp, 'ws')
   const trusted = path.join(folder, 'trusted')
   const untrusted = path.join(folder, 'untrusted')
+  const untrusted2 = path.join(folder, 'untrusted2') // T1038 3b
   const codexHome = path.join(tmp, 'codex-home')
-  for (const dir of [folder, trusted, untrusted, codexHome]) fs.mkdirSync(dir, { recursive: true })
+  for (const dir of [folder, trusted, untrusted, untrusted2, codexHome]) fs.mkdirSync(dir, { recursive: true })
   execFileSync('git', ['init', '-q', untrusted], { timeout: 15_000, windowsHide: true })
+  execFileSync('git', ['init', '-q', untrusted2], { timeout: 15_000, windowsHide: true })
   const slash = (p: string) => p.split(path.sep).join('/')
   const runner = slash(path.join(tmp, 'runner.cjs'))
   fs.writeFileSync(runner, RUNNER)
@@ -334,9 +340,26 @@ test('codex OSC 7501: --wait-started started / unconfirmed, blocked / input / os
     expect(raw).toContain('\x1b]7501;state=') // read only: the sequence still reaches the tab
     expect(stripAnsi(raw)).toContain('check_for_update_on_startup=false') // C-6, the command as typed
 
-    // ── 3. an untrusted git repository: "Trust this folder?", no OSC 7501 → unconfirmed (exit 8) ──
-    const [unconfirmed] = await runInTab(win, TOWER, [dispatch(untrusted, 'T0622', 15_000)], 150_000)
-    log(`--wait-started (untrusted): code=${unconfirmed.code} stdout=${JSON.stringify(unconfirmed.stdout)} stderr=${JSON.stringify(unconfirmed.stderr)} ${unconfirmed.ms} ms`)
+    // ── 3a. BUG-257 / T1038: an untrusted git repository — BAT trusts the spawn cwd → started (no trust screen) ──
+    const [trustedByBat] = await runInTab(win, TOWER, [dispatch(untrusted, 'T0622', 60_000)], 180_000)
+    log(`--wait-started (untrusted, BAT trust): code=${trustedByBat.code} stdout=${JSON.stringify(trustedByBat.stdout)} stderr=${JSON.stringify(trustedByBat.stderr)} ${trustedByBat.ms} ms`)
+    expect(trustedByBat.code, `${trustedByBat.stdout}\n${trustedByBat.stderr}`).toBe(0)
+    expect((trustedByBat.stdout ?? '').trim().split(/\r?\n/).at(-1)).toMatch(/^ {2}started: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+    const batTrusted = /Terminal created: (\S+)/.exec(trustedByBat.stdout ?? '')?.[1]
+    expect(batTrusted).toBeTruthy()
+    expect(await state(win, batTrusted!)).toMatchObject({ terminalId: batTrusted, blockedDetection: 'osc', agentStarted: true })
+    const batTrustedScreen = stripAnsi(await buffer(batTrusted!))
+    expect(batTrustedScreen).not.toMatch(/Trust\s*this\s*folder|Trust\s*and\s*continue/)
+    expect(debugLog()).toContain(`[agent-command] codex trust id=${batTrusted} trusted=cwd cwd=${untrusted}`)
+
+    // ── 3b. the workspace codex args set `projects` (another folder) → BAT adds nothing → "Trust this folder?",
+    //        no OSC 7501 → unconfirmed (exit 8). Inline table (a `.` in the path cannot split it). ──
+    const userProjectsArgs = `${WORKER_CODEX_ARGS} -c "projects={'${path.join(folder, 'elsewhere')}'={trust_level='untrusted'}}"`
+    const saved = JSON.parse(await win.evaluate(async () => (window as AnyApi).electronAPI.workspace.load()) as string) as { workspaces: Array<{ id: string; agentCustomArgs?: Record<string, string> }> }
+    for (const w of saved.workspaces) if (w.id === WS) w.agentCustomArgs = { ...(w.agentCustomArgs ?? {}), 'codex-cli': userProjectsArgs }
+    expect(await win.evaluate(async (data) => (window as AnyApi).electronAPI.workspace.save(data), JSON.stringify(saved))).toBe(true)
+    const [unconfirmed] = await runInTab(win, TOWER, [dispatch(untrusted2, 'T0623', 15_000)], 150_000)
+    log(`--wait-started (untrusted, user projects): code=${unconfirmed.code} stdout=${JSON.stringify(unconfirmed.stdout)} stderr=${JSON.stringify(unconfirmed.stderr)} ${unconfirmed.ms} ms`)
     expect(unconfirmed.code).toBe(8)
     expect((unconfirmed.stdout ?? '').trim().split(/\r?\n/).at(-1)).toBe('  started: unconfirmed')
     expect(unconfirmed.stderr).toContain('create: LAUNCH_UNCONFIRMED')
@@ -346,7 +369,8 @@ test('codex OSC 7501: --wait-started started / unconfirmed, blocked / input / os
     log(`bat_get_state (trust prompt): ${JSON.stringify(stuckState)}`)
     expect(stuckState).toMatchObject({ terminalId: stuck, blockedDetection: 'osc', agentStarted: false })
     expect(stuckState.state).not.toBe('exited') // the tab is kept
-    expect(stripAnsi(await buffer(stuck!))).toMatch(/trust/i)
+    expect(stripAnsi(await buffer(stuck!))).toMatch(/Trust\s*this\s*folder|Trust\s*and\s*continue/)
+    expect(debugLog()).toContain(`[agent-command] codex trust id=${stuck} trusted=skipped(user-projects-arg)`)
 
     // ── 4. logs ──
     const debug = debugLog()

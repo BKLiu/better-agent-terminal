@@ -146,8 +146,9 @@ describe('createAgentPromptCommandBuilder — Electron output unchanged (T0431)'
       const build = createAgentPromptCommandBuilder(deps)
       for (const opts of OPTS_MATRIX) {
         // T0523 `agentSource` / T0529 `argsSource` are new (observability only); everything else is unchanged.
+        // BUG-257 / T1038: `codexTrust` / `codexCommandForCwd` likewise (no `cwd` here → the command is unchanged).
         const built = await build(opts)
-        const { agentSource: _agentSource, argsSource: _argsSource, codexSkillName: _codexSkillName, ...rest } = built ?? { agentSource: undefined, argsSource: undefined, codexSkillName: undefined }
+        const { agentSource: _agentSource, argsSource: _argsSource, codexSkillName: _codexSkillName, codexTrust: _codexTrust, codexCommandForCwd: _codexCommandForCwd, ...rest } = built ?? { agentSource: undefined, argsSource: undefined, codexSkillName: undefined }
         expect(built ? rest : null, JSON.stringify(opts)).toEqual(await legacyBuildAgentPromptCommand(deps, opts, workspaceAgents))
       }
     })
