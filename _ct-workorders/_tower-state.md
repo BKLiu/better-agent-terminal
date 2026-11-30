@@ -4,12 +4,12 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T11:10:37+08:00"
+updated_at: "2026-11-30T11:16:01+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
-  workorder: "T1024"
-  decision: "D634"
-  bug: "BUG-253"
+  workorder: "T1025"
+  decision: "D635"
+  bug: "BUG-254"
   plan: "PLAN-072"
   user: "U-119"
   action: "A-36"
@@ -18,8 +18,9 @@ todo:
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
   - "✅ T1013 DONE（D608，`ct/T1013` `a256a031`）：BUG-247 FIXED，agy 分頁縮圖改讀 xterm 畫面（U-111：D）；T1014 合併進 `main` `58ba9e27`（U-113：A，D610）；交付版 `v0.8.1-pre.9` 實機 A-33 PASS → BUG-247 CLOSED（D615）。後續：helper 派工的 agy Worker 分頁縮圖 → T1017 DONE（`ct/T1017` `b2a5d5d4`，D617）→ 合併工單 T1018 DONE（PARTIAL 收尾，D618）→ U-116：A，`main` ff 到 `5bbb98c3`（D619）；下次發版更版重點寫「塔台派出的 agy Worker 分頁縮圖不再重複」。T1017 剩下限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁照舊"
   - "✅ `v0.8.2-pre.1` 發佈（2026-11-30 11:07，D633；W6 `46341427480` 九情境 PASS）：T1017（塔台派出的 agy Worker 縮圖）、BUG-248（T1019）、BUG-249（T1020）、BUG-250（T1021 / T1022，claude＋agy）→ 皆 FIXED，待驗收：A-34 / A-35 實機；BUG-249 看下次發版第一次 Test gate。CT 已通知版號與〈競態〉四個條件（CT 6.5.1）。OPEN：BUG-251（`exited-pty-release.test.ts` 本機偶發逾時）、BUG-252（`pty-spawn-fd-guard-linux.test.ts` 暫時 fd，CI 偶發，pre.1 首跑因此失敗）→ 下一批。觀察：`docker-bundle-volume`、`headless-blocked-state-e2e` 負載下逾時。CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020。分支待刪（使用者同意後）：`ct/T1017`、`ct/T1019`–`T1022`、`ct-merge/T1017`、`ct-merge/T1023`"
+  - "BUG-253（medium，外部測試者B 回報：agy 分頁 resize 後跑到最上方、沒有移到最下面按鈕）→ 研究單 T1024 派工中（D634）；併入原候選「agy 長對話捲動手感」"
   - "✅ T1015 DONE（D612，`ct/T1015` `68708c7b`）：BAT agy plugin 一鍵安裝（U-112：B）；T1016 合併進 `main` `f0becfb7`（U-115：A，D613）；更版重點寫「agy 分頁的 BAT plugin 可在待辦分頁一鍵安裝」"
-  - "後續候選（未開單）：agy 長對話捲動手感；`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
+  - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
   - "✅ T1012 DONE（D606，`eb54968c`）：`ct610-driver.ts` `locatorFor` 加選用 `exact`，子選單用 `hasText: Git Bash` 加 `exact: true`"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
   - "PLAN-065 剩餘：per-machine 未提權互動升級（UAC）手動驗收（無法自動化）；降級到 `0.7.4-pre.9` 會結束所有終端且沒有說明（已寫在更版重點〈已知事項〉）"

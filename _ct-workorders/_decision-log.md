@@ -650,6 +650,15 @@
 
 ---
 
+### D634 2026-11-30 11:15 — 外部測試者B 回報 agy 分頁 resize 跑到最上方 → BUG-253、研究單 T1024
+
+- **回報**（使用者轉述，11:13）：agy 分頁重新渲染（視窗最大化 / 縮小）時跳到 session 最上方；agy 沒有像 claude 那樣「移到最下面」的按鈕；尚未確認是否只有他的環境。
+- **塔台初查**：BAT 的「移到最下面」按鈕只在 Claude / Codex Agent 面板（`ClaudeAgentPanel.tsx` / `CodexAgentPanel.tsx`），終端分頁沒有；使用者說的 claude 按鈕可能是 claude CLI 自己 TUI 的，待查。agy 在一般 buffer 原地重畫（T1013），resize 時 reflow＋agy 重畫都可能改捲動位置。
+- **決定**：開 BUG-253（medium，FIXING）→ 研究單 T1024（P2、worktree、yolo；先查證＋隔離實例重現＋對照 claude / codex / pwsh，提出 2～3 個方案，不改程式）。併入原後續候選「agy 長對話捲動手感」。外部測試者一律用代稱（D176）。
+- **相關**：BUG-253 / T1024 / T1013 / T0986 / PLAN-071
+
+---
+
 ### D633 2026-11-30 11:10 — `v0.8.2-pre.1` 發佈；網站確認；通知 CT 塔台版號與條文比對
 
 - **發版**：pre-release `46342010826` attempt 2 全綠（tests、typecheck、server-bundle ×3＋manifest、build ×3、release）；GitHub Release `v0.8.2-pre.1`（prerelease，2026-11-30T03:07:57Z，資產 4 個）；`server-bundle-v0.8.2-pre.1` 已發。`gh release edit --notes-file` 換上更版重點（修正：BUG-250、BUG-248、塔台派出的 agy Worker 縮圖、BUG-249；已知事項）。
