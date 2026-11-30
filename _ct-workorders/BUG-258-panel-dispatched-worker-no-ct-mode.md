@@ -7,7 +7,7 @@ status: FIXED
 severity: medium
 reproducibility: "T1035 聯合測試 X-3b（交付版 v0.8.2-pre.2，面板「▶ 執行」派 Codex Worker）：必定發生"
 created_at: "2026-11-30T17:12:48+08:00"
-updated_at: "2026-11-30T17:30:48+08:00"
+updated_at: "2026-11-30T17:32:37+08:00"
 impact:
   - control-tower-panel
   - dispatch
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（yolo 塔台用面板派工時，Worker 完成後不會自動 `--submit` 通知塔台，塔台停住等不到） |
 | 可重現 | 必定（T1035 X-3b；T1035 驅動代使用者在塔台送「T0002 完成」才繼續） |
-| **狀態** | ✅ FIXED（T1039 `df23c8ff`，分支 `ct/T1039`，待合併與驗收） |
+| **狀態** | ✅ FIXED（T1039 `df23c8ff`：面板 Worker 綁定塔台時依塔台 `--mode` 注入 `CT_MODE`，renderer 值不採信；待合併與下一版實機（X-3b 重跑），D668） |
 | 回報者 | T1035 Worker（2026-11-30） |
 
 ## 現象

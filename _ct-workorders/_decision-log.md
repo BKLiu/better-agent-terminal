@@ -650,6 +650,16 @@
 
 ---
 
+### D668 2026-11-30 17:32 — T1039 收單 DONE（`ct/T1039` `df23c8ff`），BUG-258 FIXED
+
+- **修法**：`panelWorkerCtMode` / `applyPanelWorkerCtMode`（`electron/panel-worker-role.ts`）：面板 Worker 綁定塔台 → 以 `getTowerMode(塔台)`（`--set-role --mode`）注入 `CT_MODE`，yolo 另 `CT_INTERACTIVE=0`；受限 / 未宣告 → 不注入；renderer 帶來的 `CT_MODE` / `CT_INTERACTIVE` 一律丟掉（唯一行為差異：工作區環境變數手設的 `CT_MODE` 不再到面板 Worker）。helper 派工、權杖角色、重建路徑、⏻ 不變。
+- **核對**：單元 31 / 31；完整 unit 10145 passed；typecheck 0 / 0、build 0；隔離實例 Playwright 點面板「▶ Execute」三次（yolo / ask / 兩個塔台受限）env 正確，假 codex、不啟動模型。範圍外無；與 `ct/T1037` 同檔 `merge-tree` 無衝突。
+- **已知限制**：重建的面板 Worker 不重新注入；舊 bat-server fallback 沒有 `CT_MODE`。驗收：合併後以 yolo 塔台面板派真 Worker 看是否自動 `--submit`（下次聯合測試 X-3b 重跑）。
+- **回收**：`--close-worker T1039 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：BUG-258 / T1039 / T1007 / T1037 / D662
+
+---
+
 ### D667 2026-11-30 17:31 — T1037 收單 DONE（`ct/T1037` `a995c88c`），BUG-256 FIXED
 
 - **原因**：`detectShellFamily` 把 `pwsh` 與 `powershell` 都回 `pwsh`，5.1 與 7 產生同一個單引號字串；5.1 不跳脫原生參數內層 `"`、被 `CommandLineToArgvW` 吃掉。
