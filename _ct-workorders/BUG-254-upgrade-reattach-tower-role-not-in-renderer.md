@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-254
 title: "安裝新版、自動重啟接回 PTY holder 後，主行程還原了塔台宣告，但畫面沒收到 → 待辦分頁顯示「沒有已宣告的塔台分頁」"
-status: FIXING
+status: FIXED
 severity: medium
 reproducibility: "使用者實機 1 次：安裝 `v0.8.2-pre.1`（從 `0.8.1-pre.9`）自動重啟後（2026-11-30 11:12）"
 created_at: "2026-11-30T11:28:29+08:00"
-updated_at: "2026-11-30T11:28:29+08:00"
+updated_at: "2026-11-30T11:39:51+08:00"
 impact:
   - tower-role
   - inbox
@@ -22,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（待辦分頁回答的目標、塔台縮圖 / 標題、契約 2 相關畫面依畫面這邊的塔台清單；升級後要重新宣告才恢復） |
 | 可重現 | 使用者實機 1 次 |
-| **狀態** | 🔧 FIXING（T1025 查證＋修正，D635） |
+| **狀態** | ✅ FIXED（T1025：`ct/T1025` `572abc29`＋`2eebb0bf`，待合併與升級接回實機驗收） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | 待查（T0861 自動接回＋T0949 還原宣告之後） |
 
@@ -41,3 +41,14 @@ links:
 ## 處置
 
 - 第一百四十四 session 開單 → T1025（D635）。塔台在派工後重新宣告一次，讓使用者能做 A-34 / A-35 驗收（日誌已保留現場）。
+
+## 原因（T1025 查證）
+
+- 日誌 `debug-20261130-111259.log`：holder 接回在視窗建立前就還原 4 個塔台（03:13:00.114–.117 UTC）；視窗 `did-finish-load` 重送確實送出（.304 `[tower-role] window loaded: sent 4`），但 React 的 `App useEffect fired` 在 .327，`terminal:role-changed` 監聽晚 23 ms 才註冊 → 那次重送沒人收（工單判定 ②；① 還原晚於 did-finish-load 不成立）。
+- T0949 實機驗收只走 Recovery「保留」：那條路要等使用者回答提示後才還原，renderer 早已在聽；holder 自動接回沒有提示，`did-finish-load` 重送是唯一送達路徑，而它只有主行程端的測試。
+
+## 修正（T1025）
+
+- renderer 在工作區載入後（`profileReady`）呼叫本機 IPC `terminal:resend-tower-roles`，主行程把目前所有塔台的 `terminal:role-changed` 只送回該視窗，由既有監聽冪等套用。不是 helper channel、不 proxied；`--set-role` 契約、還原條件、hooks 狀態不變。
+- commit：`ct/T1025` `572abc29`（修正）、`2eebb0bf`（BUG-095 guard：改字面值註冊）。
+- 驗收：安裝含修正的版本、升級自動重啟接回後，待辦分頁看得到塔台；日誌有 `[tower-role] window ready: sent N Tower declaration(s)`。
