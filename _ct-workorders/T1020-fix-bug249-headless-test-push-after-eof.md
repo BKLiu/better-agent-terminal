@@ -9,7 +9,7 @@ repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T09:03:39+08:00"
-updated_at: "2026-11-30T09:06:39+08:00"
+updated_at: "2026-11-30T09:20:34+08:00"
 started_at: "2026-11-30T09:06:39+08:00"
 session_ids:
   - "790d6b52-ee71-4275-8485-b89b1dff23f2"
@@ -27,6 +27,7 @@ affects_files:
 renew_count: 0
 isolation: worktree
 worker_question_timeout: 30
+tower_question: open
 interaction:
   mode_hint: yolo
   interactive: false
@@ -64,4 +65,18 @@ memory_overrides:
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：原因在產品端 `affects_files` 以外的檔案（`electron/terminal-server/process-tree.ts` 的 `releaseExitedPty`），要修產品還是只修測試？
+- **提問時間**：2026-11-30T09:20:34+08:00
+- **找到的原因**：Windows 上 PTY 在 node-pty 的 conout worker 回報 READY **之前**就被 BAT 釋放（`PtyManager.kill` → `releaseDirectPty` → `releaseExitedPty`，T0983）。順序：taskkill 後 shell 結束 → node-pty `_$onProcessExit` 對還沒連線的 `_outSocket` 掛 `data` listener（排了一個 `once('connect', _read)`）→ `releaseExitedPty` 的 `_close()` 設 `readable = false` → 1 s 後 node-pty `_cleanUpProcess` `destroy()` → 負載高時 worker 的 READY 晚到，node-pty `connectSocket` 對**已 destroy** 的 socket 呼叫 `connect()` → Node 的 `_undestroy()` 依 `readable === false` 把 `ended` / `endEmitted` 設成 true → 排好的 `_read` 開始讀，ConPTY 的第一個畫面 → `push()` → `ERR_STREAM_PUSH_AFTER_EOF` → node-pty 的 socket `error` handler 對非 EIO 錯誤 rethrow → uncaught。worker 那端同時出現 `write EPIPE`（也是 uncaught）。node-pty 自己的 `kill()` 會先等 terminal ready（`_deferNoArgs`），T0983 的釋放路徑沒有等。
+- **證據**：暫時壓力測試（建立 PTY 後立即 `dispose`，在完整測試負載下 60 輪）11 個 uncaught（6 個 push-after-EOF、5 個 EPIPE）；出錯 socket 的特徵是 node-pty `_outSocket`（有 `ready_datapipe` listener、`readable=false`、出錯前沒收過任何 `data` / `end`）；最小 Node 腳本照上面順序 100% 重現同一個錯誤。自然重現：`electron/remote/__tests__/` 連跑 8 次中 1 次（同一個測試名稱、同一個堆疊）。
+- **選項**：
+  - A：修產品 `releaseExitedPty`：釋放時 `_outSocket` 還沒連線（`pending`），就讓這個 PTY 之後晚到的 READY 不再連線（只對這個物件把 `connectSocket` 改成 no-op）。direct 模式與 Terminal Server（共用 conout，`connectSocket` 同介面）都受益。affects_files 需加 `electron/terminal-server/process-tree.ts` 與一個新單元測試（`electron/__tests__/`，用假的 node-pty 形狀確定性重現）。行為影響：只有「建立後 conout 還沒就緒就被關掉」的 PTY，原本它的第一個畫面就不會被讀到，不丟資料；不改 server stop / token registry。
+  - B：只修測試：harness 在 Windows 上 `pty:create` 成功後等該 id 第一個 `pty:output` 才回傳，測試永遠不會在 conout 就緒前關 PTY；產品端的競態保留，另開 BUG。
+  - 其他
+- **建議**：A。原因在產品程式（direct 模式 Electron 與 Terminal Server 都走 `releaseExitedPty`；Terminal Server 行程裡的 uncaught 會影響所有分頁），只修測試等於把產品 bug 藏起來；A 的改動小（一個條件＋一個覆寫）且有確定性測試。
+- **影響**：A 擴大 `affects_files`（2 個檔）並動到 CLAUDE.md「關閉分頁時的程序樹」節提到的釋放函式；B 不擴範圍。
+- **是否阻擋後續步驟**：是（修法與驗證都取決於這題）。
 
