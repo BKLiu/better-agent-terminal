@@ -650,6 +650,27 @@
 
 ---
 
+### D629 2026-11-30 10:10 — T1023 收單 DONE（`ct-merge/T1023` `b74b0716`），斷點 E U-117
+
+- **核對**：三個 merge commit 的 parent 鏈正確（`5cdd0db7` ← base `17685974` + `ct/T1019`；`b7abdb44` + `ct/T1020`；`63c6956c` + `ct/T1022`）；第 4 步 `b74b0716` 修 4 處「U-117：A」（`git grep` 產品檔 0）；21 檔 = 三分支聯集；完整 unit **第一次全綠** 567 檔 / 10069 passed；typecheck 0 / 0、build 0、`verify:helpers` OK；無範圍外檔案、無衝突。
+- **斷點 E**：模式 ② 驗收全綠且無範圍外檔案，yolo 可自動 ff；本專案 auto-session 是 `on`（非 yolo）→ 暫停問使用者（U-117）。`main` 之後只多 `_ct-workorders/**` → ff 前在整合分支 `merge --no-ff main` 一次。
+- **回收**：`--close-worker T1023 --delay-ms 10000` exit 0。
+- **相關**：T1019 / T1020 / T1021 / T1022 / T1023 / D628
+
+---
+
+### D628 2026-11-30 10:03 — T1020 收單 DONE（`ct/T1020` `535e7d5e`），BUG-249 FIXED；合併工單 T1023（三分支）；開 BUG-251
+
+- **T1020**：`releaseExitedPty` 先 `blockLateConoutConnect`（conout 尚未連線 → 只對該 PTY 的 `connectSocket` no-op；形狀不符 → 照舊並回 `released:late-connect-unguarded`）；新測試 10 項；修正後壓力 180 輪 0 uncaught（EPIPE 也 0）、remote 目錄 8 / 8、完整 unit 連續 3 次中 2 次全綠（第 3 次 `exited-pty-release.test.ts` 真 node-pty 逾時，base 單檔 8 次 5 次失敗 → 既有偶發）。
+- **產品影響更正**：Terminal Server 與 direct 主行程有 `uncaughtException` handler，只記一行、不結束（塔台在 Q-1 答覆寫「影響所有分頁」是錯的）；Windows headless bat-server 會 stop、exit 1、所有遠端分頁結束（只有 SSH 到 Windows 主機才走到）。BUG-249 維持 low。
+- **BUG-251**（low，OPEN）：`exited-pty-release.test.ts`「a process still attached…」本機偶發逾時，下一批修正時開工單。
+- **合併**：三分支各自 `conflicts: []`、`outOfScopeFiles: []`、`dirty: []`，兩兩 `merge-tree` 無衝突；`ct/T1019` / `ct/T1020` 判準第 1 條不成立（`main` 有 T1017 產品檔）→ 合併工單 T1023（模式 ②）一次合 `ct/T1019`、`ct/T1020`、`ct/T1022`（含 T1021），並以獨立 commit 修正 4 處「U-117：A」。ff 前斷點 E 問使用者。
+- **發版提醒**：T1020 改 Terminal Server 程式 → holder key 變 → 發版前跑 W6；CLAUDE.md「關閉分頁時的程序樹」節可補一句 T1020（T1020 後續建議 2，未做）。
+- **回收**：`--close-worker T1020 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：BUG-249 / BUG-251 / T1020 / T1023 / D622
+
+---
+
 ### D627 2026-11-30 09:47 — T1022 收單 DONE（`ct/T1022` `9bf71bfa`，含 T1021），BUG-250 FIXED；「不是回歸」有證據
 
 - **agy 時間線**（使用者安裝版日誌，agy 塔台 `408eb4b1…`）：CT 07:39:44 寫 `menu_open`（U-28）→ 07:41:32 待辦分頁回答 `sent reason=none`（agy working → 排隊）→ 07:42:39 OSC `kind=question`（距 `opened_at` 175 s）→ 07:42:49 再回答 → 一次 Esc → 72 ms 後 OSC `working` → 送達。⇒ 與 claude 同一個「選單將開」空窗；選單開著時的 Esc 對 agy 正常。
