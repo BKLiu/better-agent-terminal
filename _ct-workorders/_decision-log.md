@@ -650,6 +650,18 @@
 
 ---
 
+### D648 2026-11-30 12:47 — T1028 收單 DONE（研究）；使用者 agy 設定已改全螢幕；開 BUG-255；後續交使用者（U-121）
+
+- **設定**：全螢幕 = `~/.gemini/antigravity-cli/settings.json` `"altScreenMode": "always"`（切回 native 時 agy 刪掉此鍵）；已備份 `settings.json.bak-20261130-123130` 後只改此鍵（塔台確認檔內有該鍵、備份存在）。正在跑的 agy 分頁要重開才生效。
+- **實測**：全螢幕 resize 12 / 12 停在底部（無 `CSI 3J`、按鈕不出現）；BAT 的 OSC 狀態、選單紀錄＋Esc 交接（agy 把 Esc 當 Skip，回答以新訊息送達＝T0965 既有設計）、`agent-menu: ok`、縮圖、plugin、回合訊息卡、右鍵 / Shift＋拖曳 / 貼上都 PASS；**連結點不開 FAIL**（→ BUG-255）；滾輪一格 1 行（xterm 每事件 1 回報、agy 每回報 1 行；agy 符合 T0698 四條件、只差 preset；agy 對連續回報有自己的加速，套用需重新校準上限）。一般模式＋`clearScrollbackOnResize: false`：不清 scrollback 但每次 resize 重複印對話。
+- **BUG-255**（low，OPEN）：滑鼠追蹤中終端連結點不開。
+- **上游候選**（agy）：全螢幕無可點的 Jump to bottom；一般模式 resize 整段重印；`ask_question` 的 Esc = Skip。
+- **待使用者（U-121，多選）**：A agy 全螢幕套用 T0698 多行滾輪回報（先實測校準上限）；B 修 BUG-255（Shift＋點擊開連結）；C README / docs 補兩種模式的取捨（T1028 草稿）。
+- **收尾**：worktree 無變更；`--close-worker T1028 --delay-ms 10000 --worktree keep` exit 0（關閉後移除 worktree）。
+- **相關**：T1028 / BUG-253 / BUG-255 / T0698 / T0713 / D646 / D647
+
+---
+
 ### D647 2026-11-30 12:33 — agy 全螢幕沒有捲軸、往上捲慢 → T1028 追加滾輪量測與 T0698 評估
 
 - **使用者**（截圖，另一個 agy session 的分析）：agy 改全螢幕可解決跳頂，但旁邊沒有捲軸可以快速往上捲；分析提出兩條路：① 維持一般模式＋鎖底＋「移到最下面」按鈕（= T1026，已在 `main`）；② 全螢幕下把 T0698 多行滾輪回報開放給 `antigravity-cli`。
