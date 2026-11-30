@@ -650,6 +650,17 @@
 
 ---
 
+### D650 2026-11-30 13:13 — T1029 收單 DONE（`ct/T1029` `64bbd522`）；合併等 T1030
+
+- **做法**：T0698 改表驅動 `WHEEL_REPORT_PROFILES`：codex `{每 1 行 1 個, 上限 8}` 不變、agy `{每 2 行 1 個, 上限 6}`（真 agy 1.5.20 校準：一次 k 個回報 → 1/3/5/7/10/12/12 行，k ≥ 6 封頂）。agy 全螢幕滑鼠一格 1 → 5 行（3 / 3）；codex 修改前後回報數逐項相同；normal buffer 不接管。連續滑動約一般模式 1.2–1.5 倍（agy 自身加速，已寫 docs）。
+- **文件**：README（agy 兩種模式）、`antigravity-cli.md`、`terminal-wheel-reports.md`、CLAUDE.md 一句。
+- **核對**：完整 unit 10116 passed 一次全綠、typecheck 0 / 0、build 0；新測試 13 個；真 agy 只送 1 則訊息。範圍外檔案無、無衝突、worktree 乾淨。`main` 只多 `_ct-workorders/**` → 可走模式 ①，但與 T1030 一起合（兩單都動 `TerminalPanel.tsx` / CLAUDE.md）。
+- **已知限制**：helper agy Worker 分頁不接管（無 `agentPreset`）；macOS / 實體觸控板未實測。
+- **回收**：`--close-worker T1029 --delay-ms 10000 --worktree keep` exit 0。另：使用者回報的「往上還原」提示經塔台查證是 LINE.exe 的系統提示框卡住，與 BAT 無關。
+- **相關**：T1028 / T1029 / T1030 / T0698 / D649
+
+---
+
 ### D649 2026-11-30 12:48 — U-121：A、B、C → T1029（滾輪＋文件）、T1030（BUG-255 連結）
 
 - **使用者**：U-121：A、B、C（從待辦分頁 / 文字回答；塔台的選單被使用者中斷）。
