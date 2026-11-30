@@ -5,7 +5,8 @@
  *   A — the host builds the Worker with the helper dispatch's builder (`createAgentPromptCommandBuilder`): the
  *       same command (BAT hooks / MCP / `--name=<ws> · Worker · T####`, codex skill name, agy trust), the agent
  *       preset on the PTY (`agentKind`), the work order; the panel's agent / custom args / env as given (BUG-240
- *       `MSYS_NO_PATHCONV`, workspace env such as `CLAUDE_CODE_SESSION_ID`), no `CT_MODE`, BUG-059 unchanged.
+ *       `MSYS_NO_PATHCONV`, workspace env such as `CLAUDE_CODE_SESSION_ID`), no `CT_MODE` without a Tower mode
+ *       (BUG-258 / T1039: the bound Tower's declared `--mode`, see the last describe), BUG-059 unchanged.
  *   B — the Worker's helper role is decided by main: exactly one declared Tower in the workspace → bound to it
  *       (`BAT_TOWER_TERMINAL_ID`, worker capability, the Tower's `scope=mine` row with `workorder`, `isWorkerOf`);
  *       none / several → restricted (no `BAT_TOWER_TERMINAL_ID`). A helper cannot call the channel; `pty:create`
@@ -45,7 +46,7 @@ import {
   parsePanelDispatchRequest,
   registerTerminalCommandHandlers,
 } from '../terminal-command-handlers'
-import { applyPanelWorkerRole, decidePanelWorkerRole, decideRebuiltPanelWorkerRole, parsePanelWorkerField, rebuiltWorkerCreateOptions, takeSavedWorkerFields } from '../panel-worker-role'
+import { applyPanelWorkerCtMode, applyPanelWorkerRole, decidePanelWorkerRole, decideRebuiltPanelWorkerRole, panelWorkerCtMode, parsePanelWorkerField, rebuiltWorkerCreateOptions, takeSavedWorkerFields } from '../panel-worker-role'
 import { PROXIED_CHANNELS } from '../remote/protocol'
 import { HELPER_CHANNEL_ROLES } from '../remote/helper-capability'
 
@@ -175,10 +176,10 @@ function setup() {
     const index = ptySpawn.mock.calls.findIndex(([, , o]) => o.env.BAT_TERMINAL_ID === terminalId)
     return index >= 0 ? ptySpawn.mock.calls[index][2].env : {}
   }
-  /** A plain tab of the workspace that declared `--set-role tower`. */
-  const tower = (id: string, workspaceId = WS) => {
+  /** A plain tab of the workspace that declared `--set-role tower [--mode <mode>]`. */
+  const tower = (id: string, workspaceId = WS, mode?: 'yolo' | 'ask' | 'off' | 'on') => {
     manager.create({ id, cwd: CWD, type: 'terminal', workspaceId })
-    manager.setTerminalRole(id, 'tower')
+    manager.setTerminalRole(id, 'tower', mode)
   }
   const panel = (id: string, agent = 'claude-cli', extra: Record<string, unknown> = {}) => call(PANEL_DISPATCH_CHANNEL, win, {
     id, cwd: CWD, skill: 'ct-exec', workorder: 'T0003', agent, agentArgs: ARGS,
@@ -452,5 +453,92 @@ describe('BUG-246 / T1010: a saved helper-dispatched Worker tab created again (h
       .toEqual({ id: 'x', workspaceId: 'w', customEnv: { A: '1', BAT_TOWER_TERMINAL_ID: 't1' } })
     expect(rebuiltWorkerCreateOptions(ctx, { id: 'x', workspaceId: 'w2', customEnv: { BAT_TOWER_TERMINAL_ID: 't1' } }, { towerTerminalId: 't1' }).options)
       .toEqual({ id: 'x', workspaceId: 'w2', customEnv: {}, helperRole: 'restricted' })
+  })
+})
+
+describe('BUG-258 / T1039: the panel Worker gets CT_MODE from its bound Tower (U-123: D)', () => {
+  it.each([
+    ['yolo', '0'],
+    ['ask', undefined],
+    ['on', undefined],
+    ['off', undefined],
+  ] as const)('Tower declared --mode %s → CT_MODE=%s, CT_INTERACTIVE as a helper dispatch from that Tower', async (mode, interactive) => {
+    const t = setup()
+    t.tower('tower-1', WS, mode)
+    expect(await t.panel('panel-m', 'codex-cli')).toMatchObject({ ok: true, role: 'worker', towerTerminalId: 'tower-1' })
+    const env = t.envOf('panel-m')
+    expect(env.CT_MODE).toBe(mode)
+    expect(env.CT_INTERACTIVE).toBe(interactive)
+    expect(env.BAT_TOWER_TERMINAL_ID).toBe('tower-1')
+    expect(t.manager.isYoloTerminal('panel-m')).toBe(mode === 'yolo')
+    // the rest of the panel env is as given
+    expect(env.MSYS_NO_PATHCONV).toBe('1')
+    expect(env.FOO).toBe('bar')
+  })
+
+  it('the request cannot pick the mode: CT_MODE / CT_INTERACTIVE in the panel env are replaced (bound) or dropped (restricted / no mode)', async () => {
+    const t = setup()
+    const forged = { MSYS_NO_PATHCONV: '1', CT_MODE: 'yolo', CT_INTERACTIVE: '1' }
+    // no Tower → restricted
+    expect(await t.panel('panel-none', 'claude-cli', { customEnv: forged })).toMatchObject({ ok: true, role: 'restricted' })
+    expect(t.envOf('panel-none').CT_MODE).toBeUndefined()
+    expect(t.envOf('panel-none').CT_INTERACTIVE).toBeUndefined()
+    expect(t.manager.isYoloTerminal('panel-none')).toBe(false)
+    // a Tower that declared no --mode → bound, no CT_MODE
+    t.tower('tower-1')
+    expect(await t.panel('panel-nomode', 'claude-cli', { customEnv: forged })).toMatchObject({ ok: true, role: 'worker' })
+    expect(t.envOf('panel-nomode').CT_MODE).toBeUndefined()
+    expect(t.envOf('panel-nomode').CT_INTERACTIVE).toBeUndefined()
+    // the Tower declares ask → the forged yolo is replaced
+    t.manager.setTerminalRole('tower-1', 'tower', 'ask')
+    await t.panel('panel-ask', 'claude-cli', { customEnv: forged })
+    expect(t.envOf('panel-ask').CT_MODE).toBe('ask')
+    expect(t.envOf('panel-ask').CT_INTERACTIVE).toBeUndefined()
+    // two Towers (one yolo) → restricted, no CT_MODE
+    t.tower('tower-2', WS, 'yolo')
+    expect(await t.panel('panel-two', 'claude-cli', { customEnv: forged })).toMatchObject({ ok: true, role: 'restricted' })
+    expect(t.envOf('panel-two').CT_MODE).toBeUndefined()
+  })
+
+  it('the mode of the Tower when the panel dispatches; ⏻ restart keeps it; the helper dispatch is unchanged', async () => {
+    const t = setup()
+    t.tower('tower-1', WS, 'yolo')
+    await t.panel('panel-y')
+    t.manager.setTerminalRole('tower-1', 'tower', 'ask')
+    await t.panel('panel-a')
+    expect(t.envOf('panel-y').CT_MODE).toBe('yolo')
+    expect(t.envOf('panel-a').CT_MODE).toBe('ask')
+    ptySpawn.mockClear()
+    expect(t.manager.restart('panel-y', CWD)).toBe(true)
+    expect(t.envOf('panel-y').CT_MODE).toBe('yolo')
+    expect(t.envOf('panel-y').CT_INTERACTIVE).toBe('0')
+    // a helper dispatch without --mode still gets no CT_MODE from the Tower's declaration
+    await t.helperDispatch('tower-1', 'helper-1', 'claude-cli')
+    expect(t.envOf('helper-1').CT_MODE).toBeUndefined()
+  })
+
+  it('a saved panel Worker tab created again keeps the env it is given (the rebuild path does not inject a mode)', async () => {
+    const t = setup()
+    t.tower('tower-1', WS, 'yolo')
+    await t.call('pty:create', t.win, { id: 'saved-pw', cwd: CWD, type: 'terminal', workspaceId: WS, customEnv: { FOO: 'bar' }, panelWorker: { towerTerminalId: 'tower-1' } })
+    expect(t.envOf('saved-pw').BAT_TOWER_TERMINAL_ID).toBe('tower-1')
+    expect(t.envOf('saved-pw').CT_MODE).toBeUndefined()
+    await t.call('pty:create', t.win, { id: 'saved-hw', cwd: CWD, type: 'terminal', workspaceId: WS, customEnv: { CT_MODE: 'ask' }, helperWorker: { towerTerminalId: 'tower-1' } })
+    expect(t.envOf('saved-hw').CT_MODE).toBe('ask')
+  })
+
+  it('pure: panelWorkerCtMode / applyPanelWorkerCtMode', () => {
+    const ctx = { getTowerMode: (id: string) => ({ t1: 'yolo', t2: 'on' } as Record<string, 'yolo' | 'on'>)[id] }
+    expect(panelWorkerCtMode(ctx, { role: 'worker', towerTerminalId: 't1' })).toBe('yolo')
+    expect(panelWorkerCtMode(ctx, { role: 'worker', towerTerminalId: 't2' })).toBe('on')
+    expect(panelWorkerCtMode(ctx, { role: 'worker', towerTerminalId: 't3' })).toBeNull()
+    expect(panelWorkerCtMode(ctx, { role: 'restricted', reason: 'no-tower' })).toBeNull()
+    expect(panelWorkerCtMode({}, { role: 'worker', towerTerminalId: 't1' })).toBeNull()
+    expect(panelWorkerCtMode({ getTowerMode: () => 'YOLO ' as never }, { role: 'worker', towerTerminalId: 't1' })).toBe('yolo')
+    expect(panelWorkerCtMode({ getTowerMode: () => 'auto' as never }, { role: 'worker', towerTerminalId: 't1' })).toBeNull()
+    expect(applyPanelWorkerCtMode({ A: '1', CT_MODE: 'off', CT_INTERACTIVE: '1' }, 'yolo')).toEqual({ A: '1', CT_MODE: 'yolo', CT_INTERACTIVE: '0' })
+    expect(applyPanelWorkerCtMode({ A: '1', CT_MODE: 'yolo', CT_INTERACTIVE: '0' }, 'ask')).toEqual({ A: '1', CT_MODE: 'ask' })
+    expect(applyPanelWorkerCtMode({ A: '1', CT_MODE: 'yolo', CT_INTERACTIVE: '0' }, null)).toEqual({ A: '1' })
+    expect(applyPanelWorkerCtMode(undefined, null)).toEqual({})
   })
 })

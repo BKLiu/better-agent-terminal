@@ -23,7 +23,8 @@ import {
   type DispatchWorkspaceResolution,
 } from './dispatch-workspace'
 import { normalizeWorkorderId } from './close-worker'
-import { applyPanelWorkerRole, decidePanelWorkerRole, describePanelWorkerRole } from './panel-worker-role'
+import { applyPanelWorkerCtMode, applyPanelWorkerRole, decidePanelWorkerRole, describePanelWorkerRole, panelWorkerCtMode } from './panel-worker-role'
+import type { CtMode } from './ct-mode'
 import type { HandlerHelperIdentity } from './remote/handler-registry'
 import type { CodexSkillNameDecision } from './ct-install-detect'
 import type { ControlTowerPromptRequest, ControlTowerPromptResult } from '../src/types/ct-dispatch-prompt'
@@ -78,6 +79,8 @@ interface TerminalPtyManager {
   }): boolean
   /** BUG-245 / T1007: the workspace's running declared towers (`terminal:panel-dispatch` binds to the only one). */
   listDeclaredTowers?(workspaceId: string): string[]
+  /** BUG-258 / T1039: the mode a declared Tower gave with `--set-role --mode` (the bound panel Worker's `CT_MODE`). */
+  getTowerMode?(id: string): CtMode | undefined
   write(id: string, data: string): void
   /** BUG-151 / T0598: input for `id` waits until `writeDispatchCommand` wrote the command. */
   holdInputForDispatch?(id: string): void
@@ -1025,7 +1028,10 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     const ptyManager = deps.getPtyManager()
     // U-104: B — exactly one declared Tower in the workspace → bound to it; otherwise a restricted Worker
     const role = decidePanelWorkerRole(ptyManager ?? {}, request.workspaceId, request.id)
-    const applied = applyPanelWorkerRole(request.customEnv, role)
+    const roleApplied = applyPanelWorkerRole(request.customEnv, role)
+    // BUG-258 / T1039 (U-123: D): CT_MODE = the bound Tower's declared mode; restricted / none declared → none
+    const ctMode = panelWorkerCtMode(ptyManager ?? {}, role)
+    const applied = { ...roleApplied, customEnv: applyPanelWorkerCtMode(roleApplied.customEnv, ctMode) }
     const dispatchShell = resolveDispatchShell(undefined, deps.readPersistedSettingsSync(), deps, ptyManager)
     const shellFamily = detectShellFamily(dispatchShell.quoting)
     const resolved = await deps.buildAgentPromptCommand({
@@ -1045,7 +1051,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       deps.logger.log(`[agent-command] codex skill id=${request.id} name=$${resolved.codexSkillName.name} reason=${resolved.codexSkillName.reason}`)
     }
     if (resolved.agyTrust) logAgyTrust(request.id, resolved.agyTrust, request.cwd)
-    deps.logger.log(`[panel-dispatch] id=${request.id} skill=${request.skill} workorder=${request.workorder} agent=${resolved.agentId} shell family=${shellFamily} from=${dispatchShell.from} role=${describePanelWorkerRole(role)}`)
+    deps.logger.log(`[panel-dispatch] id=${request.id} skill=${request.skill} workorder=${request.workorder} agent=${resolved.agentId} shell family=${shellFamily} from=${dispatchShell.from} role=${describePanelWorkerRole(role)} mode=${ctMode ?? 'none'}`)
     deps.mirrorToBatScripts('panel-dispatch', {
       channel: PANEL_DISPATCH_CHANNEL,
       terminalId: request.id,
@@ -1053,6 +1059,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       agentId: resolved.agentId,
       role: role.role,
       ...(role.role === 'worker' ? { towerTerminalId: role.towerTerminalId } : { reason: role.reason }),
+      mode: ctMode ?? 'none',
     })
     const agentName = agentDisplayName(resolved.agentId)
     const result = await createWithCommand(ctx, {

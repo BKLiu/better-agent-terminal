@@ -22,6 +22,8 @@
  * 🔴 No `electron` import (headless-electron-free guard).
  */
 
+import { normalizeCtMode, type CtMode } from './ct-mode'
+
 export type PanelWorkerRole =
   | { role: 'worker'; towerTerminalId: string }
   | { role: 'restricted'; reason: 'no-tower' | 'several-towers' | 'tower-gone' | 'not-bound' }
@@ -30,6 +32,8 @@ export type PanelWorkerRole =
 export interface PanelWorkerRoleContext {
   /** Running PTYs of the workspace that declared `--set-role tower` (`PtyManager.listDeclaredTowers`). */
   listDeclaredTowers?(workspaceId: string): string[]
+  /** BUG-258 / T1039: the mode a Tower PTY declared with `--set-role tower --mode` (`PtyManager.getTowerMode`). */
+  getTowerMode?(terminalId: string): CtMode | undefined
 }
 
 /** Terminal ids that may be named (same whitelist as other external ids). */
@@ -78,6 +82,34 @@ export function applyPanelWorkerRole(
 /** One log fragment (ids and the reason only). */
 export function describePanelWorkerRole(role: PanelWorkerRole): string {
   return role.role === 'worker' ? `worker tower=${role.towerTerminalId}` : `restricted (${role.reason})`
+}
+
+/**
+ * BUG-258 / T1039 (U-123: D, D662): the CT mode of a panel-dispatched Worker. A helper dispatch gets `CT_MODE` from
+ * the Tower's `--mode` (scripts/bat-terminal.mjs → `customEnv.CT_MODE`); the panel has no such flag, so the Worker
+ * takes the mode its bound Tower declared with `--set-role tower --mode` (`PtyManager.getTowerMode`, T0562 / T0565).
+ * Restricted, or the Tower declared no mode → null (no `CT_MODE`, as before T1039).
+ * 🔴 Main decides: never read from the request.
+ */
+export function panelWorkerCtMode(ctx: PanelWorkerRoleContext, role: PanelWorkerRole): CtMode | null {
+  if (role.role !== 'worker') return null
+  return normalizeCtMode(ctx.getTowerMode?.(role.towerTerminalId))
+}
+
+/**
+ * BUG-258 / T1039: the panel Worker's env with the CT dispatch flags main decided. `CT_MODE` / `CT_INTERACTIVE` from
+ * the request (global / workspace env vars) are dropped; `mode` → `CT_MODE=<mode>`, and for `yolo` also
+ * `CT_INTERACTIVE=0` (a yolo Tower always dispatches with `--no-interactive`; ask / on / off: the Tower decides
+ * `--interactive` per research work order, which the panel cannot know → unset, the Worker follows the work order
+ * metadata). Every other key as given. A copy. Only the panel dispatch calls it: a saved Worker tab created again
+ * (`rebuiltWorkerCreateOptions`) keeps the env it is given.
+ */
+export function applyPanelWorkerCtMode(customEnv: Record<string, string> | undefined, mode: CtMode | null): Record<string, string> {
+  const env: Record<string, string> = { ...(customEnv ?? {}) }
+  delete env.CT_MODE
+  delete env.CT_INTERACTIVE
+  if (!mode) return env
+  return { ...env, CT_MODE: mode, ...(mode === 'yolo' ? { CT_INTERACTIVE: '0' } : {}) }
 }
 
 /**
