@@ -419,17 +419,26 @@ describe.skipIf(!IS_WIN)('Windows: real node-pty through the Terminal Server', (
     s.create(id)
     await s.prompt(id)
     const shellPid = s.pidOf(id)
-    s.server.handleMessage({ type: 'pty:write', id, data: "Start-Process -NoNewWindow -FilePath ping.exe -ArgumentList '-n','60','127.0.0.1'; Start-Sleep -Milliseconds 800; exit\r" }, 'ipc')
-    await vi.waitFor(() => expect(s.exits(id)).toBe(1), { timeout: 20_000, interval: 100 })
-    const pings = childPids(shellPid, 'PING.EXE')
+    // T1032 / BUG-251: ping's stdout goes to a file. node-pty emits `exit` only after the conout pipe has been quiet for
+    // its FLUSH_DATA_INTERVAL (1000 ms) after the shell ended; ping printing to the console every ~990 ms kept resetting
+    // that timer, so `pty:exit` came 1–60 s after the shell ended (measured). -NoNewWindow keeps ping on this console,
+    // so it still ends only when ✕ closes the pseudo console.
+    const pingOut = path.join(os.tmpdir(), `t0983-attached-ping-${process.pid}.txt`)
+    const psQuote = (v: string) => `'${v.replace(/'/g, "''")}'`
+    s.server.handleMessage({ type: 'pty:write', id, data: `Start-Process -NoNewWindow -FilePath ping.exe -ArgumentList '-n','60','127.0.0.1' -RedirectStandardOutput ${psQuote(pingOut)}; Start-Sleep -Milliseconds 800; exit\r` }, 'ipc')
+    let pings: number[] = []
     try {
+      await vi.waitFor(() => expect(s.exits(id)).toBe(1), { timeout: 20_000, interval: 100 })
+      pings = childPids(shellPid, 'PING.EXE')
       expect(pings).toHaveLength(1)
       await new Promise((r) => setTimeout(r, 1500))
       expect(alive(pings[0])).toBe(true)
       s.server.handleMessage({ type: 'pty:kill', id }, 'ipc')
       await vi.waitFor(() => expect(alive(pings[0])).toBe(false), { timeout: 15_000, interval: 200 })
     } finally {
+      if (pings.length === 0) { try { pings = childPids(shellPid, 'PING.EXE') } catch { /* none */ } }
       for (const p of pings) if (alive(p)) { try { execFileSync('taskkill', ['/F', '/PID', String(p)], { stdio: 'ignore', timeout: 3000, windowsHide: true }) } catch { /* gone */ } }
+      try { fs.rmSync(pingOut, { force: true }) } catch { /* in use or gone */ }
     }
   }, 120_000)
 
