@@ -650,7 +650,7 @@
 
 ---
 
-### D678 2026-11-30 19:40 — T1041 收單 DONE（BAT 端 0 FAIL）；已通知 CT 判定
+### D678 2026-11-30 19:38 — T1041 收單 DONE（BAT 端 0 FAIL）；已通知 CT 判定
 
 - **結果**：E-1～E-8、X-3b-1～4（BUG-258）、C-1-4（BUG-257）、G-2a / G-2b（BUG-256，含半形空白）、C-1-1 / C-1-3 PASS；X-3b-5、G-2-4 未觸發；C-1-2 交 CT。commit `28481857`（BUG-256 / 257 / 258〈驗證紀錄〉）、`94d70662`；結果在 `ct652-accept/results-652/`。
 - **收尾**：`--close-worker T1041 --delay-ms 10000` exit 0；跨 session 通知 CT（含 3 項交 CT 的發現、checklist 回饋）。

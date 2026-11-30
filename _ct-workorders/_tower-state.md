@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T19:40:30+08:00"
+updated_at: "2026-11-30T19:38:39+08:00"
 session: "2026-11-30 18:43 第一百四十五 session 開工（CT v6.5.1）；前 session v0.8.2-pre.1～pre.3 發佈（D676）"
 next_ids:
   workorder: "T1042"
