@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T11:30:28+08:00"
+updated_at: "2026-11-30T11:33:12+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
   workorder: "T1026"
-  decision: "D637"
+  decision: "D638"
   bug: "BUG-255"
   plan: "PLAN-072"
   user: "U-119"
@@ -20,6 +20,7 @@ todo:
   - "✅ `v0.8.2-pre.1` 發佈（2026-11-30 11:07，D633；W6 `46341427480` 九情境 PASS）：T1017（塔台派出的 agy Worker 縮圖）、BUG-248（T1019）、BUG-249（T1020）、BUG-250（T1021 / T1022，claude＋agy）→ 皆 FIXED，待驗收：A-34 / A-35 實機；BUG-249 看下次發版第一次 Test gate。CT 已通知版號與〈競態〉四個條件（CT 6.5.1）。OPEN：BUG-251（`exited-pty-release.test.ts` 本機偶發逾時）、BUG-252（`pty-spawn-fd-guard-linux.test.ts` 暫時 fd，CI 偶發，pre.1 首跑因此失敗）→ 下一批。觀察：`docker-bundle-volume`、`headless-blocked-state-e2e` 負載下逾時。CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020。分支待刪（使用者同意後）：`ct/T1017`、`ct/T1019`–`T1022`、`ct-merge/T1017`、`ct-merge/T1023`"
   - "BUG-253（medium，外部測試者B 回報：agy 分頁 resize 後跑到最上方、沒有移到最下面按鈕）→ 研究單 T1024 派工中（D634）；併入原候選「agy 長對話捲動手感」"
   - "BUG-254（medium，升級 `v0.8.2-pre.1` 自動接回後畫面沒有塔台宣告，主行程有）→ T1025 派工中（D635）；塔台已重新宣告讓 A-34 / A-35 可驗"
+  - "🔔 下一版發佈後：開自動驗收工單（使用者裁示 D637，取代 A-34 / A-35）——安裝版、可用實際 agy：① BUG-248 agy 塔台按 plugin「安裝」→ 結果行留著並說明 ⏻ 重開塔台分頁；② BUG-250 claude 與 agy 塔台「`menu_open` 已寫、選單未開」時從待辦分頁回答 → 已排入待送 → 選單開了代按 Esc → 送達；③ 一併驗 BUG-254（升級接回後畫面有塔台宣告）與 BUG-253 修正（若已併入）"
   - "✅ T1015 DONE（D612，`ct/T1015` `68708c7b`）：BAT agy plugin 一鍵安裝（U-112：B）；T1016 合併進 `main` `f0becfb7`（U-115：A，D613）；更版重點寫「agy 分頁的 BAT plugin 可在待辦分頁一鍵安裝」"
   - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
   - "✅ T1012 DONE（D606，`eb54968c`）：`ct610-driver.ts` `locatorFor` 加選用 `exact`，子選單用 `hasText: Git Bash` 加 `exact: true`"
@@ -32,17 +33,7 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（U-118：A，D631；從 `main` 發），`0.8.2-pre.1` 已發佈（D633）；下一版 `0.8.2-pre.2`；pre 最多到 9"
-user_actions:
-  - id: "A-34"
-    title: "安裝 v0.8.2-pre.1 後在 agy 塔台待辦分頁按 plugin「安裝」，確認結果行留著並說明要 ⏻ 重開塔台分頁（BUG-248）"
-    ref: "BUG-248"
-    kind: "verify"
-    created_at: "2026-11-30T11:10:37+08:00"
-  - id: "A-35"
-    title: "安裝 v0.8.2-pre.1 後，塔台列出問題、選單還沒開時從待辦分頁回答，確認顯示「已排入待送」、選單開了自動關掉並送出（BUG-250）"
-    ref: "BUG-250"
-    kind: "verify"
-    created_at: "2026-11-30T11:10:37+08:00"
+user_actions: []
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
