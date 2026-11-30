@@ -650,6 +650,13 @@
 
 ---
 
+### D670 2026-11-30 17:38 — T1038 Q-3：2（只補 `bat-mcp-shim.md`，README 留給發版）
+
+- **答覆**（BAT 通道，exit 0）：`affects_files` 加 `docs/agent-guide/bat-mcp-shim.md`（「codex 共用 daemon」表格補派工 codex 的新 `-c`）；README 版本對照表等發版時塔台同步。塔台補充 #1 提到 README 卻沒加進範圍，屬塔台疏失。
+- **相關**：BUG-257 / T1038 / D666 / D669
+
+---
+
 ### D669 2026-11-30 17:35 — T1038 Q-2：1（改寫 e2e t0621 案例 3）
 
 - **問題**：`e2e/t0621-codex-osc-state.spec.ts` 案例 3 依賴「未信任 repo → 信任畫面 → exit 8」，BUG-257 修正後會變 `started`。
