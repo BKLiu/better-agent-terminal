@@ -1928,6 +1928,8 @@
       "update": "Update",
       "running": "Installing…",
       "done": "BAT agy plugin installed. Restart this tab with ⏻ (or open a new agy tab) for it to take effect.",
+      "doneTowerAuto": "BAT agy plugin installed. It takes effect after you restart this Tower tab with ⏻; the restarted tab runs /control-tower again by itself.",
+      "doneTowerManual": "BAT agy plugin installed. It takes effect after you restart this Tower tab with ⏻; then run /control-tower in it again yourself.",
       "failed": "Install failed: {{reason}}{{detail}}",
       "failedExit": "Install failed (agy plugin install exit {{code}}).{{detail}}",
       "reason": {

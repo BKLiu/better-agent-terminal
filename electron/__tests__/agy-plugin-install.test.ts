@@ -227,7 +227,8 @@ describe('🔴 channel boundary (source guards)', () => {
     for (const lang of ['en', 'zh-TW', 'zh-CN']) {
       const json = JSON.parse(readFileSync(path.join(ROOT, 'src', 'locales', `${lang}.json`), 'utf8'))
       const block = json.hooksStatus.agyInstall
-      for (const key of ['install', 'update', 'running', 'done', 'failed', 'failedExit']) expect(typeof block[key]).toBe('string')
+      // T1019: + the Tower tab's two success lines
+      for (const key of ['install', 'update', 'running', 'done', 'doneTowerAuto', 'doneTowerManual', 'failed', 'failedExit']) expect(typeof block[key]).toBe('string')
       for (const reason of AGY_PLUGIN_INSTALL_FAILURES) expect(typeof block.reason[reason]).toBe('string')
     }
   })

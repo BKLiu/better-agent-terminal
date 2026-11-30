@@ -10,6 +10,7 @@
  */
 import type { AgyPluginInstallResult } from '../types/agy-plugin-install'
 import type { HooksStatus } from './hooks-status'
+import { towerLaunchPrompt } from './tower-launch-prompt'
 
 export type AgyPluginInstallAction = 'install' | 'update'
 
@@ -25,9 +26,38 @@ export function agyPluginInstallAction(
   return null
 }
 
-/** The i18n key + values of the line shown after an install. */
-export function agyPluginInstallMessage(result: AgyPluginInstallResult): { key: string; values: Record<string, string> } {
-  if (result.ok) return { key: 'hooksStatus.agyInstall.done', values: {} }
+/**
+ * T1019 / BUG-248: what a successful install's line tells the user to do next —
+ * - `tab`: not a declared Tower → ⏻ this tab or open a new agy tab (T1015's text)
+ * - `tower-auto`: a declared Tower whose ⏻ starts a new agy session with `-i /control-tower` (a tab opened by
+ *   「以塔台開啟 Antigravity」, `launchRole: 'tower'`, custom args that pick no conversation: `towerLaunchPrompt`)
+ * - `tower-manual`: any other declared Tower → after ⏻, run `/control-tower` again yourself
+ */
+export type AgyPluginInstallDoneVariant = 'tab' | 'tower-auto' | 'tower-manual'
+
+export function agyPluginInstallDoneVariant(input: {
+  /** The tab is a declared Tower (`--set-role tower`). */
+  tower: boolean
+  /** The tab's `TerminalInstance.launchRole`. */
+  launchRole: 'tower' | undefined | null
+  /** The tab's effective `antigravity-cli` custom args (what ⏻ launches with). */
+  customArgs: string | undefined | null
+}): AgyPluginInstallDoneVariant {
+  if (!input.tower) return 'tab'
+  // the shell family only changes the quoting of the prompt, not whether ⏻ adds it
+  const decision = towerLaunchPrompt({ launchRole: input.launchRole, resume: false, customArgs: input.customArgs, shellFamily: 'posix', agent: 'antigravity' })
+  return decision.reason === 'tower' ? 'tower-auto' : 'tower-manual'
+}
+
+const DONE_KEYS: Record<AgyPluginInstallDoneVariant, string> = {
+  tab: 'hooksStatus.agyInstall.done',
+  'tower-auto': 'hooksStatus.agyInstall.doneTowerAuto',
+  'tower-manual': 'hooksStatus.agyInstall.doneTowerManual',
+}
+
+/** The i18n key + values of the line shown after an install (T1019: a success's text by `variant`, default `tab`). */
+export function agyPluginInstallMessage(result: AgyPluginInstallResult, variant: AgyPluginInstallDoneVariant = 'tab'): { key: string; values: Record<string, string> } {
+  if (result.ok) return { key: DONE_KEYS[variant], values: {} }
   const reason = `hooksStatus.agyInstall.reason.${result.reason}`
   if (result.reason === 'exit') {
     return { key: 'hooksStatus.agyInstall.failedExit', values: { code: String(result.exitCode ?? '?'), detail: result.detail ?? '' } }
