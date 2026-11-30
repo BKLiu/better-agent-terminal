@@ -3,17 +3,17 @@ schema_version: 1
 schema_kind: bug
 id: BUG-248
 title: "待辦分頁按下 agy plugin「安裝」後提示行直接消失，沒有「已安裝、請重開塔台」的結果，使用者不知道裝好了"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "使用者實機（交付版 `v0.8.1-pre.9`，agy 塔台分頁，`hooks: none (agy-plugin-missing)`）：按「安裝」後整行無聲消失"
 created_at: "2026-11-30T09:03:39+08:00"
-updated_at: "2026-11-30T17:18:21+08:00"
+updated_at: "2026-11-30T17:27:40+08:00"
 impact:
   - inbox
   - antigravity-cli
 links:
   discovered_in: "使用者第一百四十四 session 回報"
-  related: [T1015, PLAN-071, T1019]
+  related: [T1015, PLAN-071, T1019, T1036]
 ---
 # BUG-248 — agy plugin 一鍵安裝後沒有結果提示
 
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（安裝本身可能已成功；缺的是回饋與下一步說明） |
 | 可重現 | 使用者實機回報 1 次（`v0.8.1-pre.9`） |
-| **狀態** | 🔧 FIXING（T1036：結果行只在換 PTY / PTY 結束 / ✕ 清除，U-123：A，D662） |
+| **狀態** | ✅ FIXED（T1036 `ct/T1036` `711ab4b8`：結果行只在換 PTY / recovery / PTY 結束 / ✕ 清除，hooks 熱載入後文字改為「hooks 已生效、BAT MCP 仍需 ⏻」；待合併與實機驗收） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | `0.8.1-pre.9`（T1015 一鍵安裝加入） |
 
@@ -35,6 +35,7 @@ links:
 
 - 第一百四十四 session 開單 → T1019（D618）。
 - T1019 修好（2026-11-30，`ct/T1019` `d3837b1b`）→ FIXED。
+- T1035 R-3 部分 FAIL → FIXING（D661 / U-123：A / D662）→ T1036 修好（2026-11-30，`ct/T1036` `711ab4b8`）→ FIXED：清除改看 `pty:exit` / `onPtySpawned`（`src/lib/pty-replay.ts`，⏻ / 新 PTY）/ Terminal Server `recovering` / ✕，不再看 hooks 狀態（Q-1 → A，D663）。待下次聯合驗收 R-3 重跑。
 
 ## 原因（T1019 摘要）
 
