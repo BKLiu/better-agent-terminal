@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1026
 title: "修 BUG-253：終端分頁 resize / `CSI 3J` 後自動跟到底＋「回到最下面」浮動按鈕（所有終端分頁、只在一般畫面，U-119：A）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T11:36:58+08:00"
-updated_at: "2026-11-30T11:36:58+08:00"
+updated_at: "2026-11-30T11:38:24+08:00"
+started_at: "2026-11-30T11:38:24+08:00"
 session_ids: []
 depends_on: [T1024]
 related:
