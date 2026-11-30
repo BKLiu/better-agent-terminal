@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T12:22:55+08:00"
+updated_at: "2026-11-30T12:26:23+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
-  workorder: "T1028"
-  decision: "D646"
+  workorder: "T1029"
+  decision: "D647"
   bug: "BUG-255"
   plan: "PLAN-072"
   user: "U-121"
@@ -19,7 +19,7 @@ todo:
   - "✅ T1013 DONE（D608，`ct/T1013` `a256a031`）：BUG-247 FIXED，agy 分頁縮圖改讀 xterm 畫面（U-111：D）；T1014 合併進 `main` `58ba9e27`（U-113：A，D610）；交付版 `v0.8.1-pre.9` 實機 A-33 PASS → BUG-247 CLOSED（D615）。後續：helper 派工的 agy Worker 分頁縮圖 → T1017 DONE（`ct/T1017` `b2a5d5d4`，D617）→ 合併工單 T1018 DONE（PARTIAL 收尾，D618）→ U-116：A，`main` ff 到 `5bbb98c3`（D619）；下次發版更版重點寫「塔台派出的 agy Worker 分頁縮圖不再重複」。T1017 剩下限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁照舊"
   - "✅ `v0.8.2-pre.1` 發佈（2026-11-30 11:07，D633；W6 `46341427480` 九情境 PASS）：T1017（塔台派出的 agy Worker 縮圖）、BUG-248（T1019）、BUG-249（T1020）、BUG-250（T1021 / T1022，claude＋agy）→ 皆 FIXED，待驗收：A-34 / A-35 實機；BUG-249 看下次發版第一次 Test gate。CT 已通知版號與〈競態〉四個條件 → CT 6.5.1 已發佈、HANDOVER CLOSED（D641）。OPEN：BUG-251（`exited-pty-release.test.ts` 本機偶發逾時）、BUG-252（`pty-spawn-fd-guard-linux.test.ts` 暫時 fd，CI 偶發，pre.1 首跑因此失敗）→ 下一批。觀察：`docker-bundle-volume`、`headless-blocked-state-e2e` 負載下逾時。CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020。分支待刪（使用者同意後）：`ct/T1017`、`ct/T1019`–`T1022`、`ct-merge/T1017`、`ct-merge/T1023`"
   - "BUG-253（medium，agy 分頁 resize 後跑到最上方）→ T1024 研究（D638）→ U-119：A → T1026 DONE（`ct/T1026` `99f8796e`，所有終端分頁跟到底＋捲動至底部按鈕，BUG-253 FIXED，D642）；合併工單 T1027 DONE（`ct-merge/T1027` `6bf843cc`，D643）→ U-120：A，`main` ff 到 `cb860e66`（D644）"
-  - "後續候選（D645）：agy 有 `/config` Rendering Mode `full screen (altscreen)`（設定鍵 `altScreenMode`）與 `clearScrollbackOnResize`；驗 BAT 的 agy 功能（OSC 狀態 / 選單、縮圖、plugin）在 agy 全螢幕下是否正常，docs / README 補建議"
+  - "T1028 派工中（D646，使用者授權改其 agy 設定＋實測）；原候選（D645）：agy 有 `/config` Rendering Mode `full screen (altscreen)`（設定鍵 `altScreenMode`）與 `clearScrollbackOnResize`；驗 BAT 的 agy 功能（OSC 狀態 / 選單、縮圖、plugin）在 agy 全螢幕下是否正常，docs / README 補建議"
   - "BUG-254（medium，升級接回後畫面沒有塔台宣告：React 監聽晚 23 ms 註冊）→ T1025 DONE（`ct/T1025` `2eebb0bf`，renderer 就緒後 `terminal:resend-tower-roles`，BUG-254 FIXED，D640）；經 T1027 進 `main` `cb860e66`（D644）；後續：W6 spec 加「升級後畫面有塔台宣告」斷言（下一批）"
   - "🔔 下一版發佈後：開自動驗收工單（使用者裁示 D637，取代 A-34 / A-35）——安裝版、可用實際 agy：① BUG-248 agy 塔台按 plugin「安裝」→ 結果行留著並說明 ⏻ 重開塔台分頁；② BUG-250 claude 與 agy 塔台「`menu_open` 已寫、選單未開」時從待辦分頁回答 → 已排入待送 → 選單開了代按 Esc → 送達；③ 一併驗 BUG-254（升級接回後畫面有塔台宣告）與 BUG-253 修正（若已併入）"
   - "✅ T1015 DONE（D612，`ct/T1015` `68708c7b`）：BAT agy plugin 一鍵安裝（U-112：B）；T1016 合併進 `main` `f0becfb7`（U-115：A，D613）；更版重點寫「agy 分頁的 BAT plugin 可在待辦分頁一鍵安裝」"

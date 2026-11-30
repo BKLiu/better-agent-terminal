@@ -650,6 +650,15 @@
 
 ---
 
+### D646 2026-11-30 12:25 — 使用者：把 agy Rendering Mode 改成全螢幕並實測 → T1028
+
+- **使用者**：「把 Rendering Mode 改成 full screen (altscreen)，然後實測」。
+- **工單**：T1028（research、P2、worktree、yolo）：先在測試家目錄以 `/config` 確認 `altScreenMode` 實際值（不猜）→ 備份使用者 `settings.json` 後只改這一鍵；隔離實例以 `main`（含 T1026）＋真 agy（最多 2 則短訊息）實測 resize、OSC 狀態 / 選單 Esc 交接 / `agent-menu` / 縮圖 / plugin、滑鼠與選取；選做 `clearScrollbackOnResize: false`。不改產品程式與 repo 文件（只寫草稿）。
+- **判斷**：改使用者自己的 agy 設定屬使用者明確授權的範圍；值先實測確認、備份、只改一鍵，可還原。
+- **相關**：D645 / BUG-253 / T1026
+
+---
+
 ### D645 2026-11-30 12:22 — 查證：agy 1.5.20 有全螢幕（alt screen）渲染模式
 
 - **使用者**：查 agy 是否支援「全螢幕 / alt screen」選項。
