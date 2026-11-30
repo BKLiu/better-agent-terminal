@@ -650,6 +650,14 @@
 
 ---
 
+### D619 2026-11-30 09:08 — 斷點 E U-116：A → `ct/T1017` 進 `main` `5bbb98c3`
+
+- **五步**：① `base_main_sha` `192e52b0`；② `head_sha` `b2a5d5d4` = `validated_sha` = `ct/T1017`；③ `afc0b0e9` parent1 `192e52b0`、parent2 `b2a5d5d4`；⑤ `main` 期間前進到 `180fc000`，`192e52b0..main` 只有 `_ct-workorders/**` → 整合 worktree `merge --no-ff main` = `5bbb98c3`（parent1 `afc0b0e9`、parent2 `180fc000`，產品樹 = `ct/T1017`，不重跑驗收）；`git merge --ff-only ct-merge/T1017` → ④ `main` = `5bbb98c3`。
+- **清理**：整合 worktree `switch --detach`；`.bat-worktrees/…/T1017` 乾淨 → `git worktree remove`（不加 `--force`）。分支 `ct/T1017`、`ct-merge/T1017` 保留到使用者同意刪除。不 push。
+- **相關**：T1017 / T1018 / D617 / D618
+
+---
+
 ### D618 2026-11-30 09:05 — BUG-248（agy plugin 安裝後無聲消失）→ T1019；T1018 PARTIAL 收成 DONE；BUG-249（偶發 `ERR_STREAM_PUSH_AFTER_EOF`）→ T1020；斷點 E U-116
 
 - **BUG-248**：使用者回報 `v0.8.1-pre.9` agy 塔台分頁按 plugin「安裝」後提示行無聲消失、沒有「請重開塔台」，不知道已裝好 → 開 BUG-248（low，FIXING）→ T1019（P2、worktree、yolo）：先查原因（安裝後 hooks 狀態重算讓提示整個 return null／元件 state 遺失／action 變 null），結果一定看得到並留到 ⏻ 重開，塔台分頁文字寫明要重開塔台；不自動重開、不改 `hooks:` 契約。
