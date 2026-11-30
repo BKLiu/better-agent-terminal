@@ -75,6 +75,7 @@ memory_overrides:
 - **取捨 / 風險**：codex 的信任畫面原文寫「Folder settings can run code automatically, even without a model request」——B 等於 BAT 替使用者信任派工資料夾裡的 codex 專案設定（agy H-6 的同類決定，但 codex 明講會自動執行）；使用者在該資料夾設過 `untrusted` 也會被這次 session 蓋掉；inline table 取代整個 `projects` 表（只在該 session，不影響 cwd 的判斷，也不寫檔）。C（從輸出文字判斷）不建議：違反 BAT「不從輸出猜狀態」。
 - **影響**：決定本單的 `affects_files` 與 BUG-257 的結案方式。
 - **是否阻擋後續**：是（修法與測試都等這題）。
+- **通道**：工單
 
 ### 原因
 
