@@ -650,6 +650,26 @@
 
 ---
 
+### D643 2026-11-30 12:16 — T1027 收單 DONE（`ct-merge/T1027` `6bf843cc`），斷點 E U-120
+
+- **核對**：merge 鏈 `f16fb7e6`（parent1 base `989ae8b4`、parent2 `ct/T1025` `2eebb0bf`）→ `6bf843cc`（parent1 `f16fb7e6`、parent2 `ct/T1026` `99f8796e`）；無衝突；完整 unit 第一次全綠 570 檔 / 10104 passed；typecheck 0 / 0、build 0、`verify:helpers` OK；build 後補跑讀 dist 的 2 檔 35 項全過。範圍外 `electron/preload.ts`、`src/types/electron.d.ts`（新 IPC 的 preload 方法＋型別）。`main` 自 base 只多 `_ct-workorders/**`。
+- **斷點 E**：範圍外檔案非空＋auto-session `on` → 問使用者（U-120）。
+- **回收**：`--close-worker T1027 --delay-ms 10000` exit 0。
+- **相關**：T1025 / T1026 / T1027 / BUG-253 / BUG-254 / D642
+
+---
+
+### D642 2026-11-30 12:11 — T1026 收單 DONE（`ct/T1026` `99f8796e`），BUG-253 FIXED；合併工單 T1027（T1025＋T1026）
+
+- **T1026**：純模組 `src/lib/terminal-stick-to-bottom.ts`＋`TerminalPanel.tsx` 接線＋「捲動至底部」按鈕（只 normal buffer、不在底部時顯示、無快捷鍵）。新測試 27 項（真 xterm 21＋元件 6）；完整 unit 第一次 1 failed＝T1013 source guard（dispose 順序）→ `99f8796e` 修 → 10095 passed 全綠；typecheck 0 / 0、build 0。隔離實例：pwsh 6 種 resize × 2 = 12 / 12 在底部（修正前偏 5 列）、假 agy 12 / 12（修正前 6 / 6 最上方）、alt screen 與真 claude CLI 不出現按鈕、按鈕不擋捲軸、焦點回 xterm。第二版補「DOM scroll 早於 ResizeObserver」的漏洞（clientHeight 變了就開守護）。
+- **已知限制**：使用者已往上捲時 agy 的 `CSI 3J` 重印仍停在重印第一列（按鈕會出現）；守護期間（resize ≤ 1.5 s、`3J` ≤ 1 s）看不到的使用者捲動會被拉回；macOS / Linux 未實測。
+- **合併**：T1025 範圍外 2 檔（新 IPC 的 preload 方法＋型別）→ 判準第 3 條不成立；T1026 判準全成立，但一起合只跑一次完整驗證 → T1027（模式 ②）；兩分支無衝突（都改 CLAUDE.md 不同節）。ff 前斷點 E。
+- **後續**：下一版自動驗收（D637）加 BUG-253（真 agy 長對話 resize、按鈕）；選用：回報 agy 上游（無 Jump to bottom、每次 resize `CSI 3J` 整段重印）；升 xterm 6 時重跑 `terminal-stick-to-bottom.test.ts`。
+- **回收**：`--close-worker T1026 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：BUG-253 / BUG-254 / T1024 / T1025 / T1026 / T1027 / D639 / D640
+
+---
+
 ### D641 2026-11-30 11:55 — CT 6.5.1 發佈（BUG-250 兩點寫入條文），HANDOVER 結案
 
 - **CT 通知**（跨 session）：CT 6.5.1（`ct-v6.5.1`，Latest，CT D986–D989）——兩步寫入順序（建議，Edit ② 後不自檢、下一個動作就開選單）＋〈競態〉四個條件（照 BAT D633 建議）；格式 / 契約 / BAT 最低版號不變，`0.8.2-pre.1` 標為選用。
