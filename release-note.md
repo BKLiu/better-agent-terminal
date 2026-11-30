@@ -2,6 +2,41 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.2-pre.3（2026-11-30）
+
+版號 0.8.2-pre.3，接續 `v0.8.2-pre.2`。
+
+本版重點：Control Tower 聯合測試（CT 6.5.1）發現的派工問題——指揮塔面板「▶ 執行」派出的 Worker 在 yolo 塔台下會自動回報完成；派 Codex Worker 不再卡在「Trust this folder?」；Windows PowerShell 5.1 分頁可以派 agy Worker。
+
+### 修正
+
+- **指揮塔面板「▶ 執行」派出的 Worker 完成後不會自動通知 yolo 塔台**（BUG-258）：Worker 綁定到工作區唯一已宣告的塔台時，會照該塔台宣告的模式（yolo / ask…）執行，yolo 塔台會收到完成通知。工作區沒有塔台或有多個塔台時照舊。工作區環境變數裡手動設的 `CT_MODE` 不再傳給面板派出的 Worker（一律以塔台宣告為準）。
+- **塔台派出的 Codex Worker 卡在「Trust this folder?」**（BUG-257）：派工時只對這次的工作資料夾設定信任（只在這個 Codex session 有效，不寫進 Codex 設定檔），Worker 會直接開始工作。自訂參數已設定 `projects` 時不加；手動開的 Codex 分頁照舊會問。
+- **分頁 shell 是 Windows PowerShell 5.1 時，派 agy Worker 會立即失敗**（BUG-256）：信任設定的 JSON 在 5.1 下會被拆壞（agy 顯示 `--settings must be a JSON object` 後結束），現在改用 5.1 能正確傳遞的寫法；pwsh 7、cmd、Git Bash 的派工命令不變。
+- **agy plugin「安裝」後的結果提示，在 agy 自己載入 plugin 後就消失**（BUG-248）：結果提示會留到你以 ⏻ 重開分頁、分頁結束或手動關掉為止；agy 已經載入 hooks 時，提示會說明 BAT MCP 等功能仍需 ⏻ 重開。
+
+### 已知事項
+
+- 手動開的 Codex 分頁在新資料夾仍會先顯示「Trust this folder?」，BAT 不會標示為「等你」。
+- Windows PowerShell 5.1 分頁派 agy / Codex Worker 時，工作資料夾路徑若含單引號（'），仍可能傳遞失敗。
+- 升級後少數分頁的 agent 資訊（`agentKind`）可能暫時是空的（BUG-259，查證中，不影響使用）。
+- 搭配 Control Tower 6.5.2（即將發佈）時，CT 會依本版的面板派工與 PowerShell 5.1 行為說明。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+## 歡迎協助測試
+
+本版改了 Codex Worker 的派工命令。如果你用 Codex CLI 當 Worker，歡迎幫忙跑一次：
+
+1. 在 BAT 開一個 Codex CLI 分頁，呼叫 MCP tool `bat_whoami`，確認 `role` 與 `agent`。
+2. 由塔台派一張小工單給 Codex Worker（工作資料夾選一個 Codex 沒信任過的資料夾）。
+3. 確認 Worker 沒有停在「Trust this folder?」、完成後通知回到塔台、分頁被回收。
+
+結果請到 GitHub issue 回報，附上 BAT 版本（0.8.2-pre.3）與 `codex --version`。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.2-pre.2...v0.8.2-pre.3
+
 ## v0.8.2-pre.2（2026-11-30）
 
 版號 0.8.2-pre.2，接續 `v0.8.2-pre.1`。

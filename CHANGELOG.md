@@ -4,6 +4,17 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2-pre.3] — 2026-11-30
+
+### Fixed
+- 指揮塔面板「▶ 執行」派出的 Worker 沒有 `CT_MODE`（BUG-258，T1039）：`panelWorkerCtMode` / `applyPanelWorkerCtMode`（`electron/panel-worker-role.ts`）——綁定塔台時依其 `--set-role --mode` 注入 `CT_MODE`（yolo 另 `CT_INTERACTIVE=0`），受限 / 未宣告不注入，renderer 帶來的值一律丟掉
+- 塔台派出的 Codex Worker 卡在「Trust this folder?」（BUG-257，T1038，U-124：A）：helper / 面板 / worktree 派工的 codex 非 resume 命令加 `-c projects={'<cwd>'={trust_level='trusted'}}`（inline table、只該次 session、不寫設定檔；自訂參數已含 `projects` 或沒有 cwd 時不加）；唯一實作 `src/lib/codex-dispatch-trust.ts`；e2e t0621 案例 3 拆 3a / 3b
+- Windows PowerShell 5.1 分頁的 agy 派工信任 JSON 被拆（BUG-256，T1037）：`isWindowsPowerShell` ＋ builder 選用欄位 `windowsPowerShell`，5.1 時依 Windows 命令列規則跳脫、空白改 ` `；pwsh 7 / cmd / bash 不變
+- agy plugin 安裝結果行被 agy 熱載入 hooks 清掉（BUG-248，T1036）：清除條件改為 PTY 結束 / 新 PTY（`pty-replay.ts` 新增 `onPtySpawned`）/ recovery / ✕，不再訂閱 hooks 狀態；hooks 已生效時文案提示 BAT MCP 仍需 ⏻
+
+### Docs
+- `claude-session-name.md` / `helper-query-channels.md`：改正「角色不持久化、接回要重新 `--set-role`」的舊敘述（BUG-230 / BUG-254 後已還原）；`new-pty-initial-size.md` 補 `onPtySpawned`（T1040）
+
 ## [0.8.2-pre.2] — 2026-11-30
 
 ### Added

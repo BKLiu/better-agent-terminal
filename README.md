@@ -287,6 +287,7 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | BAT agy plugin 一鍵安裝：本機視窗的 agy 分頁在 `hooks:` 為 `agy-plugin-missing` / `plugin-outdated` 時，待辦分頁提示行有「安裝」/「更新」按鈕（plugin 隨安裝檔附帶，按下才執行 `agy plugin install`）；agy 分頁的縮圖預覽改讀分頁畫面最後 8 個非空白列（BUG-247） | `>= 0.8.1-pre.9` | 任何版本（`hooks:` 行文法不變） |
 | 選單將開時從待辦分頁回答：`menu_open` 已寫、選單還沒打開時的回答先保留，選單打開後代按 Esc 再送（BUG-250）；agy plugin 安裝結果留到 ⏻ 重開並說明要重開塔台分頁（BUG-248）；塔台派出的 agy Worker 分頁縮圖也讀分頁畫面 | `>= 0.8.2-pre.1` | `menu_open`：`>= v6.4.0`；CT 6.5.1 起建議寫完 `menu_open` 立刻開選單（空窗更短，不升級也可用） |
 | 升級自動重開後畫面重新取得塔台宣告（BUG-254）；終端分頁縮放後跟到底＋「捲動至底部」按鈕（BUG-253）；agy 全螢幕滾輪加速、全螢幕程式 Shift＋點擊開連結（BUG-255） | `>= 0.8.2-pre.2` | 任何版本 |
+| 面板「▶ 執行」派出的 Worker 依綁定塔台宣告的模式帶 `CT_MODE`（yolo 塔台收得到完成通知，BUG-258）；塔台派出的 Codex Worker 只信任該次工作資料夾、不再停在「Trust this folder?」（`-c projects={…}`，自訂參數已設 `projects` 時不加，BUG-257）；Windows PowerShell 5.1 分頁的 agy 派工信任 JSON 可正確傳遞（BUG-256） | `>= 0.8.2-pre.3` | 面板派工的 `CT_MODE` 說明與 PowerShell 5.1 的版號條件：`>= v6.5.2` |
 
 <!-- #endregion compatibility -->
 
