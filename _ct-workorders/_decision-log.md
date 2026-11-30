@@ -650,6 +650,15 @@
 
 ---
 
+### D644 2026-11-30 12:17 — 斷點 E U-120：A → `ct-merge/T1027` 進 `main` `cb860e66`
+
+- **五步**：① base `989ae8b4`；② `ct/T1025` `2eebb0bf`、`ct/T1026` `99f8796e` = 各 `validated_sha`；③ merge 鏈正確（D643）；⑤ `main` 期間只多 `_ct-workorders/**` → 整合分支 `merge --no-ff main` = `cb860e66`（產品樹 = `6bf843cc`，不重跑驗收）→ `merge --ff-only ct-merge/T1027` → ④ `main` = `cb860e66`。
+- **清理**：整合 worktree `switch --detach`；`.bat-worktrees/…/T1025`、`T1026` 乾淨 → `git worktree remove`。分支保留到使用者同意刪除。不 push。
+- **使用者另問**（同回合）：「是否是 claude 無 scrollbar（full screen）模式與 agy 不同」→ 是，T1024 的結論即此（claude CLI alt screen 自己管捲動與 Jump to bottom；agy 畫在一般 buffer＋xterm scrollback，resize 時 `CSI 3J` 整段重印）。
+- **相關**：T1025 / T1026 / T1027 / D643
+
+---
+
 ### D643 2026-11-30 12:16 — T1027 收單 DONE（`ct-merge/T1027` `6bf843cc`），斷點 E U-120
 
 - **核對**：merge 鏈 `f16fb7e6`（parent1 base `989ae8b4`、parent2 `ct/T1025` `2eebb0bf`）→ `6bf843cc`（parent1 `f16fb7e6`、parent2 `ct/T1026` `99f8796e`）；無衝突；完整 unit 第一次全綠 570 檔 / 10104 passed；typecheck 0 / 0、build 0、`verify:helpers` OK；build 後補跑讀 dist 的 2 檔 35 項全過。範圍外 `electron/preload.ts`、`src/types/electron.d.ts`（新 IPC 的 preload 方法＋型別）。`main` 自 base 只多 `_ct-workorders/**`。
