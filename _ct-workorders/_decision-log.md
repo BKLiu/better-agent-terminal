@@ -650,6 +650,17 @@
 
 ---
 
+### D625 2026-11-30 09:30 — T1019 收單 DONE（`ct/T1019` `d3837b1b`），BUG-248 FIXED；併入三分支合併
+
+- **原因**：不是安裝後 hooks 狀態重算（使用者日誌：安裝到 ⏻ 之間狀態沒變）；結果只存在 `InboxHooksHint` 元件 state，提示行被卸載（待辦讀取中 / 閘門、切工作區再切回、待辦在主區時切頁）就消失、「安裝」又出現。隔離實例以切工作區重現。
+- **修正**：結果改存 `src/stores/agy-plugin-install-store.ts`（記憶體），留到 PTY 結束、⏻ / recovery 後 main 再送 hooks 狀態、或 ✕；塔台分頁成功文字寫明要 ⏻ 重開塔台分頁與重開後是否自動再執行 `/control-tower`；三語系。
+- **核對**：`validated_sha` = `head`；新測試 15 項（修正前 7 failed）；相關 10 檔 / 165 過；typecheck 0 / 0、build 0；隔離實例修正前後截圖對照（真 agy 只裝進測試家目錄）。第一次完整 unit 2 failed＝`headless-blocked-state-e2e.test.ts` harness 5 s 逾時（無關，同檔單跑 3 × 8 / 8；第 2 次另有 `ERR_STREAM_PUSH_AFTER_EOF` ×3＝BUG-249；第 3 次全綠）。當時本機 3 個 Worker 並行，負載高。
+- **合併判準**：`outOfScopeFiles: []`、`conflicts: []`、`dirty: []`，但 `main` 自 base 已併入 T1017 產品檔 → 第 1 條不成立 → 與 T1021、T1020 同一張合併工單。
+- **觀察**：並行 Worker 時全量 unit 有多種負載逾時（`docker-bundle-volume`、`headless-blocked-state-e2e`）；合併工單的完整驗證在 Worker 單獨執行時跑。
+- **相關**：BUG-248 / T1019 / D618 / D624
+
+---
+
 ### D624 2026-11-30 09:27 — T1021 收單 DONE（`ct/T1021` `4eb07f86`），BUG-250 FIXED；合併等 T1019 / T1020 一起
 
 - **收單核對**：DONE；`validated_sha` = `head` = `4eb07f86`；新測試 20 個（修正前 10 失敗 / 修正後 20 / 20）；相關既有 39 檔 / 729 全過；typecheck 0 / 0、`vite build` 0；第一次完整 unit 1 failed＝`docker-bundle-volume.test.ts` 真 `sh` probe 5 s 逾時（無關，單檔 163 / 163，記觀察）。隔離實例 e2e 未做（後續建議 1）。session id `ffcf5b57`。
