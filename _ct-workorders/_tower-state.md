@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T11:29:31+08:00"
+updated_at: "2026-11-30T11:30:28+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
   workorder: "T1026"
-  decision: "D636"
+  decision: "D637"
   bug: "BUG-255"
   plan: "PLAN-072"
   user: "U-119"

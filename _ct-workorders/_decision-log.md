@@ -650,6 +650,14 @@
 
 ---
 
+### D636 2026-11-30 11:30 — T1024 Q-1：A（對真 agy 送 1 則短訊息量長對話的 resize 重畫）
+
+- **T1024 已查到**（Worker 提問附記）：BAT 端機制已以假 agy 重現——放大視窗時 DOM scroll 讓 xterm 誤判使用者往上捲，agy 的 `CSI 3 J` 把 viewport 設成 0 後停在最上方；真 agy 啟動畫面每次 resize 都 `CSI 2 J`＋`3 J`＋`H` 從頂端重畫。只差長對話時 agy 是否整段重印。
+- **答覆**（BAT 通道 `q-ebdf31df-…`，`--answer` exit 0）：A，只此 1 則（隔離實例、測試用 agy 資料夾、不改使用者 agy 設定）；同一則回答後量完所有 resize，不再送第二則；fixture 去識別化；送不成就照 B 標「長對話未實測」。理由：1 則短訊息成本低，能決定方案（整段重印 vs 只畫一屏）。
+- **相關**：BUG-253 / T1024 / D634 / D635
+
+---
+
 ### D635 2026-11-30 11:28 — 「Jump to bottom」是 claude CLI 自己的；升級接回後畫面沒有塔台宣告 → BUG-254、T1025
 
 - **T1024 補充**：使用者截圖確認「移到最下面」是 claude CLI TUI 的 `Jump to bottom (ctrl+End) ↓`，不是 BAT 元件 → T1024〈塔台補充（執行中 #1）〉：方案分「agy 缺這個提示（上游差異）」與「BAT 是否提供自己的回到底部入口、不攔 claude 的 ctrl+End」；跨 session 提醒 Worker 重讀。
