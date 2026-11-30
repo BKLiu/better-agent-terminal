@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1036
 title: "修 BUG-248（續）：agy 熱載入 plugin hooks 後，「已安裝、請 ⏻ 重開」結果行在 ⏻ 前被 hooks 狀態清掉"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T17:16:39+08:00"
-updated_at: "2026-11-30T17:16:39+08:00"
+updated_at: "2026-11-30T17:18:46+08:00"
+started_at: "2026-11-30T17:18:46+08:00"
 session_ids: []
 depends_on: []
 related:
