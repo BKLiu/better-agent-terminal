@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-257
 title: "Codex 在新資料夾的「Trust this folder?」畫面不被 BAT 當成等使用者（`idle`、`agentStarted: false`、沒有 ⚠️），派工只得到 `started: unconfirmed`"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "T1035 聯合測試 X-3（codex 0.172.0、隔離 CODEX_HOME、新資料夾）：必定發生"
 created_at: "2026-11-30T17:12:48+08:00"
-updated_at: "2026-11-30T17:18:21+08:00"
+updated_at: "2026-11-30T17:44:29+08:00"
 impact:
   - codex
   - blocked-state
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只在 Codex 第一次進新資料夾時；塔台照契約收到 exit 8、不重派，但使用者看不到 ⚠️ 不知道要去按 Trust） |
 | 可重現 | 必定（T1035 X-3） |
-| **狀態** | 🔧 FIXING（T1038，U-123，D662） |
+| **狀態** | ✅ FIXED（T1038 commit `51c7bf81`，U-124：A，D666；等使用者實機驗收） |
 | 回報者 | T1035 Worker（2026-11-30） |
 
 ## 現象
@@ -33,3 +33,5 @@ links:
 ## 處置
 
 - 第一百四十四 session 開單（D661），處理方式等 U-123。
+- T1038 查證（2026-11-30）：codex 0.172.0 在「Trust this folder?」畫面不送 OSC 7501、也不送其他 OSC（T0619 已知限制再確認），BAT 無從判斷。U-124：A（D666）→ 方案 B：helper 派工與面板「▶ 執行」的 codex 命令加 `-c 'projects={'<spawn cwd>'={trust_level='trusted'}}'`（只信任該次 cwd，worktree 派工以最終 cwd 重組；自訂參數已含 `projects`、resume、手動分頁不加）。修正在 `ct/T1038` commit `51c7bf81`（唯一實作 `src/lib/codex-dispatch-trust.ts`）；e2e t0621 3a 未信任 repo → `started`、3b 自訂 `projects` → exit 8 照舊。FIXED，待合併與實機驗收。
+- 仍不涵蓋：手動開的 codex 分頁、Hooks need review / Open restricted 等其他啟動前畫面（docs 已知限制）。
