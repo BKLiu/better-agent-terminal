@@ -650,6 +650,15 @@
 
 ---
 
+### D622 2026-11-30 09:21 — T1020 Q-1：A（修產品 `releaseExitedPty`，擴充 `affects_files`）
+
+- **T1020 查證**：BUG-249 原因在產品——Windows PTY 在 node-pty conout READY 前被 `releaseExitedPty`（T0983）釋放，晚到的 READY 對已 destroy 的 `_outSocket` `connect()`，Node 依 `readable=false` 標成 ended，ConPTY 第一個畫面 `push` → `ERR_STREAM_PUSH_AFTER_EOF`（另有 worker 端 `write EPIPE`），node-pty rethrow → uncaught。壓力 60 輪 11 個、最小腳本 100% 重現、自然 8 次 1 次。
+- **答覆**（BAT 通道 `q-dca7d7bd-6a0d6fe9…`，`--answer` exit 0）：A。只在 `releaseExitedPty` 讓釋放時還沒連線的 PTY 晚到的 READY 不連線；形狀檢查不符照舊；`pty.kill()` 不呼叫、T0540 順序、共用 conout 規則、node-pty 1.1.0 不變；工單加〈塔台補充（執行中 #1）〉擴 `affects_files`（`process-tree.ts`、`electron/__tests__/`、`pty-process-tree.md`）與驗收。理由：Terminal Server 行程的 uncaught 影響所有分頁，只修測試會藏住產品 bug。
+- **待定**：回報〈產品影響〉後重判 BUG-249 嚴重度（現 low）。發版前：Terminal Server 程式改了 → holder key 變 → 跑 W6（同 `v0.8.1-pre.6`）。
+- **相關**：BUG-249 / T1020 / T0983 / BUG-238 / T0887 / T0889
+
+---
+
 ### D621 2026-11-30 09:15 — T1021 Q-1：A（BAT 新增「選單將開」回答保留 `menu-pending`）；CT 空窗建議寫 HANDOVER
 
 - **T1021 查證**：回答 09:06:55.381 送出，比 `ask-user-question` hook 早 566 ms；塔台寫 `menu_open`（09:06:36）後又跑兩個工具呼叫，19 s 後才開選單。BAT 沒有選單紀錄 → 直接寫入 → claude 排隊。不是回歸；「重新送出」日誌裡沒有第二次 `tower-inbox:answer`；提示行判斷與 Esc 判斷一致。
