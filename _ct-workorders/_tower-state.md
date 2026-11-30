@@ -4,14 +4,14 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T09:05:14+08:00"
+updated_at: "2026-11-30T09:06:36+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
   workorder: "T1021"
   decision: "D619"
   bug: "BUG-250"
   plan: "PLAN-072"
-  user: "U-116"
+  user: "U-117"
   action: "A-34"
 todo:
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
@@ -30,6 +30,18 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：D425 後 `0.8.1-pre.N`（從 `main` 發），`0.8.1-pre.9` 已發佈（2026-11-30 08:25，D614）＝這條線最後一版；下一個預覽版前先與使用者確認新版號線（例 `0.8.2-pre.1` 或正式版 `0.8.1`）"
+awaiting_user:
+  - id: "U-116"
+    workorder: "T1018"
+    kind: "decision"
+    source: "breakpoint-E"
+    summary: "T1017（helper 派工的 agy Worker 縮圖）合併進 main：ct-merge/T1017 afc0b0e9 驗收過（只有既有偶發測試錯誤），多改 2 個型別檔，要不要 ff"
+    options: ["A 合併進 main（推薦）", "B 先不合併，等 T1019 / T1020 一起"]
+    recommended: "A"
+    created_at: "2026-11-30T09:06:36+08:00"
+menu_open:
+  ids: ["U-116"]
+  opened_at: "2026-11-30T09:06:36+08:00"
 user_actions: []
 reminders:
   - id: "weekly-log-review"
