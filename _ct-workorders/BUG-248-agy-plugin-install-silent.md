@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-248
 title: "待辦分頁按下 agy plugin「安裝」後提示行直接消失，沒有「已安裝、請重開塔台」的結果，使用者不知道裝好了"
-status: FIXED
+status: FIXING
 severity: low
 reproducibility: "使用者實機（交付版 `v0.8.1-pre.9`，agy 塔台分頁，`hooks: none (agy-plugin-missing)`）：按「安裝」後整行無聲消失"
 created_at: "2026-11-30T09:03:39+08:00"
-updated_at: "2026-11-30T09:29:52+08:00"
+updated_at: "2026-11-30T17:14:21+08:00"
 impact:
   - inbox
   - antigravity-cli
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（安裝本身可能已成功；缺的是回饋與下一步說明） |
 | 可重現 | 使用者實機回報 1 次（`v0.8.1-pre.9`） |
-| **狀態** | ✅ FIXED（T1019，`ct/T1019` `d3837b1b`，待合併與驗收） |
+| **狀態** | 🔧 FIXING（T1035 R-3 FAIL（部分）：agy 熱載入 plugin 後 hooks 回報讓結果行在 ⏻ 前被清掉，MCP 仍要 ⏻；修法等 U-123，D661） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | `0.8.1-pre.9`（T1015 一鍵安裝加入） |
 
@@ -49,3 +49,5 @@ links:
 - FAIL 的部分（BAT 行為）：安裝後對**同一個**執行中的 agy 塔台送任何一則訊息，agy 1.5.20 會熱載入剛裝的 plugin hooks → `agy plugin reports set=1` → hooks 狀態變 ok → `[agy-plugin] install result cleared … cause=hooks-status`，結果行在 ⏻ 之前就消失；此時 BAT MCP 仍未載入（要 ⏻ 才有），使用者看不到「要 ⏻」的提醒。
 - 判定：R-3 BAT 端 FAIL（部分）；建議清除條件只限 ⏻ / recovery（PTY 換新）之後，或結果文字說明「hooks 已生效、MCP 仍需 ⏻」。狀態由塔台決定。
 - 證據：`%LOCALAPPDATA%/ct651-accept/results-651/R-3.md`、`R-3/`（`bat-log-r3.txt`、截圖、`result-line-*.txt`）。
+
+- 2026-11-30 17:12：交付版 v0.8.2-pre.2 聯合測試 T1035 R-3 FAIL（BAT 行為，部分）：結果行出現、說明要 ⏻、切頁籤仍在；但執行中的 agy 熱載入 plugin 的 hooks，hooks 狀態變 ok 後結果行被 `cause=hooks-status` 清掉，而 BAT MCP 仍要 ⏻ 才生效（T1019 的清除條件太寬）→ 退回 FIXING（D661）。

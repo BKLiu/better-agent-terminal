@@ -1,0 +1,35 @@
+---
+schema_version: 1
+schema_kind: bug
+id: BUG-257
+title: "Codex 在新資料夾的「Trust this folder?」畫面不被 BAT 當成等使用者（`idle`、`agentStarted: false`、沒有 ⚠️），派工只得到 `started: unconfirmed`"
+status: OPEN
+severity: low
+reproducibility: "T1035 聯合測試 X-3（codex 0.172.0、隔離 CODEX_HOME、新資料夾）：必定發生"
+created_at: "2026-11-30T17:12:48+08:00"
+updated_at: "2026-11-30T17:12:48+08:00"
+impact:
+  - codex
+  - blocked-state
+links:
+  discovered_in: "T1035 回報區〈偏差〉4、`ct651-accept/results-651/BAT-judgement.md`〈BAT 端發現〉2、`X-3.md`"
+  related: [T0621, T0600, T1035]
+---
+# BUG-257 — Codex 信任資料夾畫面不算「等你」
+
+| 欄位 | 內容 |
+|------|------|
+| 嚴重度 | 🟢 low（只在 Codex 第一次進新資料夾時；塔台照契約收到 exit 8、不重派，但使用者看不到 ⚠️ 不知道要去按 Trust） |
+| 可重現 | 必定（T1035 X-3） |
+| **狀態** | 📂 OPEN（處理方式等使用者 U-123，D661） |
+| 回報者 | T1035 Worker（2026-11-30） |
+
+## 現象
+
+- 派 Codex Worker 到 Codex 沒信任過的資料夾，Codex 先顯示「Trust this folder?」，此時 BAT 的狀態是 `idle`、`agentStarted: false`、縮圖沒有 ⚠️；派工 `--wait-started` 逾時回 `started: unconfirmed`（exit 8，契約內）。
+- 預期：這個畫面在等使用者，應該顯示 ⚠️（或至少讓塔台知道 Worker 卡在 Codex 的信任詢問）。
+- 待查：Codex 0.172.0 在這個畫面有沒有送 OSC 7501（T0621 的 `blocked`）；沒有的話是否只能從輸出判斷（BAT 規則不從輸出猜狀態，需塔台決策），或改在派工時就讓 Codex 信任該資料夾（對應 agy 的 H-6 做法）。
+
+## 處置
+
+- 第一百四十四 session 開單（D661），處理方式等 U-123。

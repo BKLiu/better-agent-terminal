@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-250
 title: "待辦分頁回答 U-116 後塔台的 AskUserQuestion 選單沒被關掉，回答變成 claude 的排隊訊息、卡住（代按 Esc 沒發生）"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "使用者實機 1 次（安裝版 `0.8.1-pre.9`，claude-cli 塔台、契約 2、CT 6.5.0，2026-11-30 09:06）"
 created_at: "2026-11-30T09:09:27+08:00"
-updated_at: "2026-11-30T09:45:09+08:00"
+updated_at: "2026-11-30T17:14:21+08:00"
+closed_at: "2026-11-30T17:14:21+08:00"
+closed_reason: "交付版 v0.8.2-pre.2 聯合測試 T1035：M-2（claude 塔台）與 R-4（agy 塔台）PASS（D661）"
 fixed_in: "ct/T1021 4eb07f86（claude、agy 共用）；ct/T1022 9bf71bfa（agy 測試與文件，含 T1021 合併 62fecc49）"
 impact:
   - inbox
@@ -22,7 +24,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（待辦分頁回答是主要作答路徑；卡住時使用者要自己在選單作答） |
 | 可重現 | 使用者實機 1 次 |
-| **狀態** | ✅ FIXED（claude 與 agy 塔台：T1021 `4eb07f86` 的「選單將開」保留兩者共用；agy 以 T1022 `9bf71bfa` 測試＋隔離實例驗證；待合併 `ct/T1022`、發版後實機驗證） |
+| **狀態** | 🚫 CLOSED（交付版 v0.8.2-pre.2 聯合測試 T1035：M-2（claude 塔台）與 R-4（agy 塔台）PASS（D661）） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | `0.8.1-pre.9`（T0965 / T0968 / T0971 之後；不是回歸：這個空窗從未處理） |
 
@@ -67,3 +69,5 @@ links:
 - claude 塔台（M-2，`e2e-651-s1`）：`menu_open { ids: [U-2] }` 寫入後 0.55 s、選單開前 0.66 s 從待辦分頁送出 → `[notify-hold] held … reason=menu-pending`、待辦分頁「已排入待送」→ 選單開 → `menu esc (question)` 一次 → `sent part=text`、`part=enter` 各一次。PASS。
 - agy 塔台（R-4，`e2e-651-s6`，agy 1.5.20）：`ask_question` 開前（`opened_at` 後 14 s）送出 → `held reason=menu-pending` → OSC `kind=question` → 一次 Esc → `question menu closed (osc working)` → 送字＋Enter 一次；塔台 D001 一筆。PASS。
 - 證據：`%LOCALAPPDATA%/ct651-accept/results-651/M-2.md`、`R-4.md` 與同名目錄（`bat-log.txt`、`inbox-answer-timing.json`、截圖）。狀態由塔台決定。
+
+- 2026-11-30 17:12：交付版 v0.8.2-pre.2 聯合測試 T1035：M-2（claude 塔台）與 R-4（agy 塔台）PASS（D661） → CLOSED。

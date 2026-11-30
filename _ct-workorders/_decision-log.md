@@ -650,6 +650,18 @@
 
 ---
 
+### D661 2026-11-30 17:12 — T1035 收單 DONE（聯合測試 BAT 端判定）；BUG-250 / 253 / 255 CLOSED、BUG-248 退回 FIXING、開 BUG-256 / 257 / 258；U-123
+
+- **T1035**（commit `563ad5df` / `35b0db62`，直接在 `main`）：8 個隔離實例＋真 claude / agy 1.5.20 / codex 0.172.0；交付版 `v0.8.2-pre.2` win.zip SHA-256 = Release digest。BAT 端：M-1～M-8、M-3、G-1、G-3、X-1～X-4、R-2、R-4～R-7 PASS；G-2 記錄（PS 5.1 信任 JSON 被拆）；**R-3 FAIL（部分）**；E-7 交 CT（E-4 後在真實環境跑 `codex --version`，真實 `~/.codex/tmp` 一次寫入，偏差）。結果 `ACC651/results-651/BAT-judgement.md`；已通知 CT 開判定單。`codex-home` 已清理。
+- **CLOSED**：BUG-250（M-2 claude＋R-4 agy）、BUG-253（R-5 真 agy 6 / 6）、BUG-255（R-7）。
+- **BUG-248 → FIXING**：執行中的 agy 熱載入 plugin hooks → hooks 狀態變 ok → 結果行被 `cause=hooks-status` 清掉，但 BAT MCP 仍要 ⏻（T1019 清除條件太寬）。
+- **新 BUG（OPEN）**：BUG-256（low，PS 5.1 agy 派工信任 JSON 被拆）、BUG-257（low，Codex 信任資料夾畫面不算等你）、BUG-258（medium，面板「▶ 執行」Worker 沒有 `CT_MODE`，yolo 塔台收不到完成通知）。
+- **觀察**：elicitation 對話框第一個按鍵就清除 `elicitation`（保留靠殘留 `menu_open` 撐到回合結束）；驅動 `ct-accept-act.mjs` 對隱藏分頁送字會進錯分頁（低優先）；T1035 期間塔台觀察 T1035 的 Worker 直接在 `main` commit（非 worktree 單，符合工單規則）。
+- **待使用者（U-123，多選）**：A 修 BUG-248 清除條件；B 修 BUG-256；C 修 BUG-257；D 修 BUG-258。
+- **相關**：T1035 / BUG-248 / 250 / 253 / 255 / 256 / 257 / 258 / D658 / D660
+
+---
+
 ### D660 2026-11-30 14:24 — CT T0608 收單（CT D992）→ 開 BAT 聯合測試驗收單 T1035
 
 - **CT**（跨 session）：準備完成，checklist `ACC651/checklist-651.md`（SHA-256 `2b81ff16…`）與 8 個工具檔 SHA-256；三個目標的 CT skill 都換成 6.5.1；`codex-home` 有登入檔複本、`config.toml` 無 ct plugin。

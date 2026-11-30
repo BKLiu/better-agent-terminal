@@ -1,0 +1,34 @@
+---
+schema_version: 1
+schema_kind: bug
+id: BUG-258
+title: "指揮塔面板「▶ 執行」派出的 Worker 沒有 `CT_MODE`，yolo 塔台收不到 Worker 的完成通知"
+status: OPEN
+severity: medium
+reproducibility: "T1035 聯合測試 X-3b（交付版 v0.8.2-pre.2，面板「▶ 執行」派 Codex Worker）：必定發生"
+created_at: "2026-11-30T17:12:48+08:00"
+updated_at: "2026-11-30T17:12:48+08:00"
+impact:
+  - control-tower-panel
+  - dispatch
+links:
+  discovered_in: "T1035 回報區〈偏差〉4、`ct651-accept/results-651/BAT-judgement.md`〈BAT 端發現〉3、`X-3.md`"
+  related: [T1007, BUG-245, T1035]
+---
+# BUG-258 — 面板「▶ 執行」派出的 Worker 沒有 `CT_MODE`
+
+| 欄位 | 內容 |
+|------|------|
+| 嚴重度 | 🟡 medium（yolo 塔台用面板派工時，Worker 完成後不會自動 `--submit` 通知塔台，塔台停住等不到） |
+| 可重現 | 必定（T1035 X-3b；T1035 驅動代使用者在塔台送「T0002 完成」才繼續） |
+| **狀態** | 📂 OPEN（處理方式等使用者 U-123，D661） |
+| 回報者 | T1035 Worker（2026-11-30） |
+
+## 現象
+
+- helper 派工以 `--mode yolo` 注入 `CT_MODE`（Worker 據以決定是否 `bat-notify --submit`）；面板「▶ 執行」（T1007 `terminal:panel-dispatch`，與 helper 共用 `createAgentPromptCommandBuilder`）派出的 Worker 沒有 `CT_MODE` → Worker 以非 yolo 收尾，只預填不送出，yolo 塔台收不到完成通知。
+- 預期：面板派工比照塔台目前的 auto-session 模式（契約 2 塔台的 `towerMode`）注入 `CT_MODE`；或面板可選模式。需塔台 / 使用者決定取值來源。
+
+## 處置
+
+- 第一百四十四 session 開單（D661），處理方式等 U-123。

@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-253
 title: "agy 分頁在視窗大小改變（最大化 / 還原 / resize）重繪後，畫面跑到 session 最上方；也沒有像 claude 那樣「移到最下面」的按鈕"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "外部測試者B 回報 1 次（2026-11-30 11:13）；T1024 以隔離實例穩定重現（真 agy 4 / 6、假 agy 6 / 6）"
 created_at: "2026-11-30T11:15:06+08:00"
-updated_at: "2026-11-30T12:10:25+08:00"
+updated_at: "2026-11-30T17:14:21+08:00"
+closed_at: "2026-11-30T17:14:21+08:00"
+closed_reason: "交付版 v0.8.2-pre.2 聯合測試 T1035 R-5 PASS：真 agy 6 / 6 resize 停在底部、按鈕正常（D661）"
 impact:
   - antigravity-cli
   - terminal-scroll
@@ -21,7 +23,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（長對話時每次調整視窗都要捲回最下面；agy 是新支援的 agent） |
 | 可重現 | 外部測試者B 回報 1 次；是否只有他的環境待確認 |
-| **狀態** | ✅ FIXED（T1026，`ct/T1026` `a2395a0f`＋`99f8796e`，等合併與真 agy 驗收） |
+| **狀態** | 🚫 CLOSED（交付版 v0.8.2-pre.2 聯合測試 T1035 R-5 PASS：真 agy 6 / 6 resize 停在底部、按鈕正常（D661）） |
 | 回報者 | 外部測試者B（經使用者轉述，2026-11-30 11:13） |
 | 影響版本 | 待查（agy preset 自 `0.8.1-pre.7` 起） |
 
@@ -56,3 +58,5 @@ links:
 - 6 種 resize（最大化、還原、拉窄、拉寬、變矮、變高）：6 / 6 `viewportY = baseY`（停在底部，最後一列是 agy 底部列）。
 - 滾輪往上捲 → 右下出現「捲動至底部」（↓）→ 點了回到底部、按鈕消失。
 - 判定：PASS。證據：`%LOCALAPPDATA%/ct651-accept/results-651/R-5.md`、`R-5/`（`resize-positions.txt`、`scroll-button.txt`、截圖）。狀態由塔台決定。
+
+- 2026-11-30 17:12：交付版 v0.8.2-pre.2 聯合測試 T1035 R-5 PASS：真 agy 6 / 6 resize 停在底部、按鈕正常（D661） → CLOSED。

@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-255
 title: "終端分頁在程式開了滑鼠追蹤（agy / claude 全螢幕等 alt screen）時，畫面上的 `https://…` 連結點不開（一般點擊、Shift / Alt＋點擊都沒反應）"
-status: FIXED
+status: CLOSED
 severity: low
 reproducibility: "T1028 隔離實例實測：agy 1.5.20 全螢幕（`any`＋SGR）畫面上的純文字網址，3 種點擊都沒有呼叫 `shell.openExternal`；一般 buffer 的連結正常"
 created_at: "2026-11-30T12:47:12+08:00"
-updated_at: "2026-11-30T13:16:18+08:00"
+updated_at: "2026-11-30T17:14:21+08:00"
+closed_at: "2026-11-30T17:14:21+08:00"
+closed_reason: "交付版 v0.8.2-pre.2 聯合測試 T1035 R-7 PASS：agy 全螢幕 Shift＋點擊開網址（D661）"
 fixed_commit: "9150371d (ct/T1030)"
 impact:
   - terminal-links
@@ -22,7 +24,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（網址可 Shift＋拖曳選取後複製） |
 | 可重現 | T1028 實測（agy 全螢幕）；claude 全螢幕推論相同，未實測 |
-| **狀態** | ✅ FIXED（T1030 `9150371d` on `ct/T1030`：滑鼠追蹤中 Shift＋點擊開連結，U-121：B，D649；等合併與實機驗收） |
+| **狀態** | 🚫 CLOSED（交付版 v0.8.2-pre.2 聯合測試 T1035 R-7 PASS：agy 全螢幕 Shift＋點擊開網址（D661）） |
 | 回報者 | T1028 Worker（2026-11-30） |
 
 ## 現象
@@ -43,3 +45,5 @@ links:
 - Shift＋點擊網址（`webContents.sendInputEvent`，modifiers `shift`）→ `[terminal-links] shift-click under mouse tracking scheme=https: length=32` → stub 收到 1 次。PASS。
 - 觀察：一般點擊（無修飾鍵）也開了網址（agy 沒有重畫時 xterm Linkifier 原有的行為，T1030 已說明）；「Shift 滑過游標變手指」未驗。
 - 證據：`%LOCALAPPDATA%/ct651-accept/results-651/R-7.md`、`R-7/`（`click-results.txt`、`bat-log.txt`、`url-position.json`）。狀態由塔台決定。
+
+- 2026-11-30 17:12：交付版 v0.8.2-pre.2 聯合測試 T1035 R-7 PASS：agy 全螢幕 Shift＋點擊開網址（D661） → CLOSED。
