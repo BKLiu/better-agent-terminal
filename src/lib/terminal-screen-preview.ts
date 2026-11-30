@@ -36,6 +36,25 @@ export function usesScreenPreview(agentPreset: string | undefined | null): boole
 }
 
 /**
+ * T1017: the preset `usesScreenPreview` is asked about for a tab — the tab's own `agentPreset`, else
+ * `previewAgentPreset`: the preset main recorded on the PTY of a helper-created tab (a Tower's
+ * `bat-terminal.mjs --agent agy` Worker), which has no `agentPreset` in the store (T0698 Q-1). That field
+ * is never saved and read nowhere else (restore, ⏻ restart, launch commands, titles keep ignoring it).
+ */
+export function screenPreviewPresetOf(terminal: { agentPreset?: string; previewAgentPreset?: string } | undefined): string | undefined {
+  return terminal?.agentPreset || terminal?.previewAgentPreset
+}
+
+/**
+ * T1017: what main adds to `terminal:created-externally` as `ptyAgentPreset` for the PTY's recorded
+ * preset (`createWithCommand`'s `agentPreset`): the agy preset only, so every other tab's event payload
+ * stays as before.
+ */
+export function createdExternallyPreviewPreset(agentPreset: string | undefined): string | undefined {
+  return usesScreenPreview(agentPreset) ? agentPreset : undefined
+}
+
+/**
  * The last PREVIEW_LINES non-blank rows of the visible screen (the viewport's `rows` rows, top to
  * bottom), each capped like an output preview line. The characters `stripAnsi` filters out of every
  * preview (Powerline / Nerd Font icons, braille, box drawing) are filtered here too, so a separator row of
