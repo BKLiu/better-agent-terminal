@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-251
 title: "`exited-pty-release.test.ts`「a process still attached to the console…」Windows 真 node-pty 測試在本機偶發 20 s 逾時，讓完整 `test:unit` exit 1"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "T1020 實測：本機單檔 base 8 次 5 次失敗、head 6 次 1 次失敗（當時有其他 Worker 並行，負載高）"
 created_at: "2026-11-30T10:03:50+08:00"
-updated_at: "2026-11-30T13:25:38+08:00"
+updated_at: "2026-11-30T13:48:25+08:00"
 impact:
   - unit-tests
 links:
@@ -20,7 +20,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只影響本機 Windows 的完整測試；產品行為無已知問題） |
 | 可重現 | 偶發；T1020 本機單檔 base 8 次 5 次失敗 |
-| **狀態** | 🔧 FIXING（T1032，使用者要求發版前修，D654） |
+| **狀態** | ✅ FIXED（T1032 `ct/T1032` `86e6de72`，待合併；使用者要求發版前修，D654） |
 | 回報者 | T1020 Worker（2026-11-30） |
 
 ## 現象
@@ -31,3 +31,8 @@ links:
 ## 處置
 
 - 第一百四十四 session 開單（D628），先列 OPEN，下一批修正時開工單。
+
+## 原因與修正（T1032）
+
+- 原因：node-pty 1.1.0 Windows 在 shell 結束後要等 conout 安靜 1000 ms（`FLUSH_DATA_INTERVAL`，每筆資料重設）才發 `exit`；測試裡附著的 ping 每約 990 ms 輸出一行，`pty:exit` 因此晚 1–60 s（實測），超過 20 s 等待即逾時。產品端 `releaseExitedPty` 無問題。
+- 修正：測試把 ping 的 stdout 導到檔案（仍 `-NoNewWindow` 附著同一主控台），驗的行為不變。修正前單檔 10 次 4 次失敗；修正後單一測試 10/10、整檔 12/12、完整 `test:unit` 3/3 通過。細節見 T1032 回報區。
