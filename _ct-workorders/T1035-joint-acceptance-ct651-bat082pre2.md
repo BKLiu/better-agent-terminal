@@ -4,13 +4,16 @@ schema_kind: workorder
 id: T1035
 title: "CT 6.5.1 × BAT 0.8.2-pre.2 聯合測試（BAT 主導隔離實機自動化）：A 選單交接 M-1～M-8、B agy G-1～G-3、C Codex X-1～X-4、D R-2＋BAT 端 R-3～R-7"
 type: research
-status: PENDING
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: L
 created_at: "2026-11-30T14:24:22+08:00"
-updated_at: "2026-11-30T14:24:22+08:00"
-session_ids: []
+updated_at: "2026-11-30T17:12:13+08:00"
+started_at: "2026-11-30T14:25:12+08:00"
+completed_at: "2026-11-30T17:12:13+08:00"
+session_ids:
+  - "2e098e0a-fd29-415a-a91e-50cd9606ca92"
 depends_on: []
 related:
   - "CT HANDOVER BMad-Guide `_ct-workorders/_handover-2026-11-30-ct651-bat082pre2-joint-test.md`（ACKNOWLEDGED，CT D990 / D991）；CT 準備單 T0608（CT D992，commit `ec615b9`）；checklist `ACC651/checklist-651.md`（SHA-256 `2b81ff164dcd1771369c12483b1ee33fa6a6824f6a30cc7726fe646732ec0035`）；前例 BAT T1002 / T1011（CT 6.5.0）；BAT D658 / D659；BUG-248 / 250 / 253 / 255、T1029"
@@ -57,12 +60,74 @@ memory_overrides:
 
 ## 驗收
 
-- [ ] § 1 環境核對紀錄（manifest、SHA-256、`status`、CODEX_HOME、Codex 不要求登入、elicitation MCP、PS 5.1）
-- [ ] 每項 M / G / X / R 的 BAT 端判定表（PASS / FAIL / 未觸發 / 未驗＋證據檔名）
-- [ ] S6 R-3～R-7 判定，BUG-248 / 250 / 253 / 255 補〈驗證紀錄〉
-- [ ] `codex-home` 清理（dry-run → 實清）；隔離實例收尾
+- [x] § 1 環境核對紀錄（manifest、SHA-256、`status`、CODEX_HOME、Codex 不要求登入、elicitation MCP、PS 5.1）
+- [x] 每項 M / G / X / R 的 BAT 端判定表（PASS / FAIL / 未觸發 / 未驗＋證據檔名）
+- [x] S6 R-3～R-7 判定，BUG-248 / 250 / 253 / 255 補〈驗證紀錄〉
+- [x] `codex-home` 清理（dry-run → 實清）；隔離實例收尾
 
 ---
 
 ## 回報區
 
+### 完成狀態
+- **狀態**：DONE（全部情境 S1～S4、S6 跑完並判定；BAT 端 1 項 FAIL：R-3（BUG-248，部分），照 L177 寫 DONE＋判定表）
+- **開始**：2026-11-30T14:25:12+08:00；**完成**：2026-11-30T17:12:13+08:00
+- **session_id**：2e098e0a-fd29-415a-a91e-50cd9606ca92
+- **commit**：`563ad5df`（`e2e/manual/ct-accept-watch.mjs` 加 `--ms`＋README、BUG-248／250／253／255 補〈驗證紀錄〉）、本工單收尾 commit；未 push、未建 tag、未觸發 workflow
+- **結果檔**：`%LOCALAPPDATA%/ct651-accept/results-651/`（ACC651，repo 外）：`BAT-judgement.md`（總表）、`env.md`、`M-1`～`M-8.md`、`G-1`～`G-3.md`、`X-1`～`X-4.md`、`R-2`～`R-7.md`，附件在同名目錄與 `S1`／`S2`／`S3`／`S3c`／`S4`／`S4c`／`S6`／`*-writes`／`driver`／`env`；CT 端判定欄留空給 CT 塔台（S6 填「不適用」）
+
+### 落點檢查
+- C-0 PASS：`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal`；C-1 PASS；C-3 PASS（`affects_files` 的 BUG 單與 `e2e/manual/` 都存在）；C-2 無 branch 欄位（`main`）
+- `BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`；`CT_HOME` 未設（非 worktree）；`CT_MODE=yolo`、`CT_INTERACTIVE=0`
+
+### 驗收勾選
+- [x] § 1 環境核對紀錄（manifest、SHA-256、`status`、CODEX_HOME、Codex 不要求登入、elicitation MCP、PS 5.1）→ `env.md`
+- [x] 每項 M / G / X / R 的 BAT 端判定表 → `BAT-judgement.md`
+- [x] S6 R-3～R-7 判定，BUG-248 / 250 / 253 / 255 補〈驗證紀錄〉（`563ad5df`；狀態未改，由塔台決定）
+- [x] `codex-home` 清理（dry-run → 實清：已刪 36 項、保留 `skills/`、`config.toml`、`.ct651-cxhome`）；隔離實例全部 `closeIsolated`、無殘留程序
+
+### BAT 端判定（摘要；完整表在 `results-651/BAT-judgement.md`）
+| 項目 | BAT 端 | 備註 |
+|---|---|---|
+| M-1-1 | PASS | M-1-2 記錄：①→② 3.712 s、②→選單 1.255 s |
+| M-2-1～3 | PASS | 選單開前 0.66 s 從待辦分頁送出 → `held reason=menu-pending` → 一次 Esc → 送一次 |
+| M-5-1 | PASS | S1 全程 112 份 `check-menu-order` PASS |
+| M-4-1、M-4-3 | PASS | |
+| M-6-1 | PASS | |
+| M-8-1、M-8-2 | PASS | 4 筆時題目在選單與待辦分頁都完整 |
+| M-7-1～3 | PASS | A-1 不在 `menu_open.ids` → 不代按 Esc、選單關後才送 |
+| M-3-1、M-3-2 | PASS | `permission`／`elicitation` 保留、不 Esc、回合後送一次 |
+| G-1-1 | PASS | G-1-2 記錄：agy 多選回傳 `A CSV, C PDF` |
+| G-3-1、G-3-2 | PASS | worktree 派 agy、`--worktree keep` exit 0 |
+| G-2-1 | 記錄 | PS 5.1：信任 JSON 被拆壞 → agy 立即結束、派工 exit 8 |
+| X-1～X-4 | PASS | Codex `agentKind: codex`／`agentSessionId: null`；`session_ids` ＝ rollout uuid；agy ＝ `agentSessionId` |
+| R-2-1 | PASS | |
+| **R-3（BUG-248）** | **FAIL（BAT 行為，部分）** | 結果行出現、切頁籤仍在；但 agy 熱載入 plugin 後 hooks 回報使結果行在 ⏻ 前被清掉 |
+| R-4、R-5、R-6、R-7 | PASS | BUG-250 agy／BUG-253 6／6／T1029 一格 5 行／BUG-255 Shift＋點擊 |
+| E-7 | 交 CT（環境） | `~/.codex` 差異：使用者 Codex＋E-4「之後」在真實環境跑 `codex --version`（偏差） |
+
+### 驗證證據分道
+- source／docs：checklist SHA-256 相符；manifest `sha256sum -c` exit 0（結束時只有 `CXHOME/config.toml` 被 Codex 寫入，預期）；三目標 `status` 都 6.5.1；使用者層 `status` 6.5.1
+- 交付版：Release `v0.8.2-pre.2` win.zip SHA-256 `6521a231…bd3d` ＝ Release digest
+- runtime：8 個隔離實例（`e2e-651-env`、`s1`、`s2`、`s3`、`s3c`、`s4`、`s4c`、`s6`）＋真的 claude／agy 1.5.20／codex 0.172.0
+- build／tests：本單沒有改產品程式；`ct-accept-watch.mjs --ms` 以兩種模式實跑驗證（有／無 `--ms` 的檔名），並用於全部情境
+
+### 偏差與遇到的問題
+1. **送字到錯的分頁**（驅動限制）：`ct-accept-act.mjs` 的 `focus` 對隱藏分頁無效，鍵盤輸入會進作用中分頁。發生 3 次：S4c 一次 Enter 與一句 X-3b 提示詞進了 shell 分頁（只有 command not found）；S6 一句 `agy plugin list` 進了 agy 塔台（塔台跑了一次，因此觸發 R-3 的發現）。之後都先點目標縮圖再送。
+2. **M-3**：CFG 的 claude 預設 auto mode 自動核准 `git commit`（第一次空 commit `f12d2e1` 留在 S2 副本），改 Shift+Tab 切 manual mode 才觸發 `permission`。
+3. **G-3**：checklist 的 `*config worker_auto_close on` 不合法，改 `done`；塔台沒問合併、自行模式 ①（不是合併工單，R-G002 不適用）。
+4. **X-3a**：Codex Worker 卡在 S4c 資料夾的「Trust this folder?」→ exit 8；塔台開 A-1，驅動在 Worker 分頁按 Trust（第一次按鍵進錯分頁，A-1 早於真正按下 → 塔台改發 U-1，D001）。X-3b 面板派出的 Worker 沒有 `CT_MODE`，驅動代使用者在塔台送「T0002 完成」。面板「▶ 執行」由 Playwright 點 DOM，不需請使用者協助，所以沒有向塔台提問。
+5. **E-4／E-7**：E-4「之後」在真實環境跑 `codex --version`，造成真實 `~/.codex/tmp/arg0-windows/` 一次寫入（17:05:18）。
+6. 本 session 在 14:25 以 Read 讀 ACC651 的 checklist，使用者層 sonar hook 建了 `ACC651/.sonar/`；之後改用 `cat`。
+7. agy 標題列顯示帳號 email：結果檔已全部遮罩為 `<email>`；未附 `AGYHOME` 的 `log/`／`brain/`／`conversations/`、`CXHOME/auth.json`、rollout 內容。
+8. R-3 用 `ACC651/runs-651/S6-home/`（AGYHOME 部分複本、移除 `bat-agy`）當家目錄，不動 ct650 的 agy-home；S6-home 之後加了 `altScreenMode: always`（R-6／R-7）。
+
+### 給塔台的後續建議
+- 開 BUG（BAT）：R-3——安裝 agy plugin 後，執行中的 agy 熱載入 hooks，結果行在 ⏻ 前被 `cause=hooks-status` 清掉，MCP 仍要 ⏻（BUG-248 修法的清除條件太寬）。
+- 開 BUG 或評估（BAT）：G-2——Windows PowerShell 5.1 分頁的 agy 派工必失敗（信任 JSON 雙引號被拆）；X-3——Codex 信任畫面不算「等你」；X-3——面板「▶ 執行」的 Worker 沒有 `CT_MODE`，yolo 塔台收不到完成通知。
+- 觀察（BAT）：M-3 elicitation 對話框的第一個按鍵就清除 `elicitation`，保留靠殘留 `menu_open` 撐到回合結束。
+- 交 CT 塔台（`BAT-judgement.md`〈交 CT 塔台的發現〉）：V651 `check-frontmatter.py` 放過壞 YAML（`S1-writes/050-144241.659.md`）、`worker_auto_close on` 不合法、合併後 `--worktree remove` 走不通、Codex 塔台沒建決策日誌、M-8 選單帶入前一則的 U-22；結果檔交 CT 塔台填 CT 端判定。
+- 驅動改善（低優先）：`ct-accept-act.mjs` 的 `send`／`key` 在目標分頁隱藏時應先切到該分頁或報錯，避免送錯分頁。
+
+### 互動紀錄
+- [14:25] 啟動：CT_MODE=yolo、CT_INTERACTIVE=0；全程未向塔台提問（面板「▶ 執行」可由 Playwright 點擊，未觸發需使用者協助的情況）。
