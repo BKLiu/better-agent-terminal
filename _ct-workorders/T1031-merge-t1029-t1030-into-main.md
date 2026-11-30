@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1031
 title: "合併 `ct/T1029`（agy 全螢幕滾輪＋文件）、`ct/T1030`（BUG-255 Shift＋點擊開連結）→ `main`，合併後跑完整驗證"
 type: chore
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T13:16:54+08:00"
-updated_at: "2026-11-30T13:18:23+08:00"
+updated_at: "2026-11-30T13:21:40+08:00"
 started_at: "2026-11-30T13:18:23+08:00"
+completed_at: "2026-11-30T13:21:40+08:00"
 kind: merge
 merges:
   - "ct/T1029"
@@ -25,7 +26,8 @@ related:
 affects_files:
   - _ct-workorders/T1031-merge-t1029-t1030-into-main.md
 renew_count: 0
-session_ids: []
+session_ids:
+  - "8efe2ed9-a59d-46e6-a747-b83245a0ea35"
 worker_question_timeout: 30
 interaction:
   mode_hint: yolo
@@ -61,4 +63,48 @@ T1029（agy 全螢幕多行滾輪回報＋兩種模式文件）與 T1030（BUG-2
 ---
 
 ## 回報區
+
+### 完成狀態
+- **狀態**：DONE（模式 ② `conflict`；實際無衝突）
+- **session_id**：8efe2ed9-a59d-46e6-a747-b83245a0ea35
+
+### 落點檢查
+- **結果**：PASS
+- C-0：`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal` → PASS；C-1 PASS；C-3 只有本工單檔（`_ct-workorders/**` 排除）→ not applicable；C-2 無 `branch` 欄位。
+- `CT_HOME` 未設定（非 BAT worktree 派工；合併在 `integration_worktree` 進行）。`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）。
+
+### 開工檢查（任務指令 1）
+- 整合 worktree `status --porcelain` 為空（原為 detached `cb860e66`）。
+- `ct/T1029` = `64bbd5229160436ae3ccb8291642806a6ad45ef0`、`ct/T1030` = `9150371d173c726c14cf470fe5c1b73bbcba607c`，與工單相符。
+- `main` = `7da8e0d4`（開工時），`base_main_sha..main` 只有 `_ct-workorders/**`（`T1031-…`、`_bug-tracker.md`、`_decision-log.md`、`_tower-state.md`）。`ct-merge/T1031` 原本不存在。
+
+### 合併結果
+| merge commit | 訊息 | parent1 | parent2 |
+|---|---|---|---|
+| `860d81a9fcc4fdf33ae196ca88537b1d5b114447` | `merge(ct): T1029 agy full-screen wheel reports and rendering mode docs` | `0106d6caef2b46323dab3f37d1e1a50eeb5b8e49`（`base_main_sha`） | `64bbd5229160436ae3ccb8291642806a6ad45ef0`（`ct/T1029`） |
+| `e1c00b6562ef7f05363dd00751cd31544deb8abf` | `merge(ct): T1030 Shift + click opens links under mouse tracking` | `860d81a9fcc4fdf33ae196ca88537b1d5b114447` | `9150371d173c726c14cf470fe5c1b73bbcba607c`（`ct/T1030`） |
+
+- 分支：`ct-merge/T1031`，head = `e1c00b6562ef7f05363dd00751cd31544deb8abf`；驗收跑在同一個 SHA（`validated_sha` = head）。
+- 衝突：**無**。兩次 `--no-ff` 都由 ort 自動完成（第二次 `Auto-merging CLAUDE.md`、`src/components/TerminalPanel.tsx`，無衝突標記）。
+
+### 驗收
+- [x] 樹比對：`git diff --name-only 0106d6ca e1c00b65`（排除 `_ct-workorders/**`）= `d95060d1..ct/T1029` ∪ `d95060d1..ct/T1030` 的聯集，`diff` 完全相同（13 檔）：
+  `CLAUDE.md`、`README.md`、`docs/agent-guide/antigravity-cli.md`、`docs/agent-guide/terminal-context-menu.md`、`docs/agent-guide/terminal-links.md`、`docs/agent-guide/terminal-wheel-reports.md`、`src/components/TerminalPanel.tsx`、`src/components/__tests__/terminal-wheel-reports-agy-t1029.test.tsx`、`src/lib/__tests__/terminal-tracking-links.test.ts`、`src/lib/__tests__/terminal-wheel-reports.test.ts`、`src/lib/terminal-file-links.ts`、`src/lib/terminal-tracking-links.ts`、`src/lib/terminal-wheel-reports.ts`。`d95060d1..base_main_sha` 沒有產品檔。
+  - `TerminalPanel.tsx`：T1029 的 `wheelReportProfile` / `WheelReportProfile` import、`wheelProfile` 與依 profile 重建 `WheelLineAccumulator`、`[wheel-reports]` 日誌多 `preset=`；T1030 的 `attachTrackingLinkClicks` / `createLinkActivationGate` import、`claimLinkActivation`（WebLinksAddon 與 file link `activate`）、`trackingLinkClicks` 接線與 `dispose()`，兩邊都在。
+  - `CLAUDE.md`：「Codex 分頁的滾輪回報」節的接管條件改為含 `antigravity-cli`（T1029）；「終端連結」節新增 Shift＋點擊一行（T1030），兩句都在。
+- [x] 範圍外檔案：**無**（13 檔都在 T1029 或 T1030 的 `affects_files` 內；`src/lib/terminal-tracking-links.ts` 屬 T1030 的 `src/lib/`）。
+- [x] 整合 worktree：`npm ci` exit 0（結尾 `electron-winstaller` install-scripts 警告，屬 CLAUDE.md 所述預期）；`npm run test:unit` 第一次即全綠：**Test Files 572 passed | 3 skipped (575)、Tests 10139 passed | 41 skipped (10180)**，exit 0，無偶發逾時需重跑；`npm run typecheck` = 0；`npm run typecheck:electron` = 0；`npx vite build` exit 0；`npm run verify:helpers` OK（6 個 helper，與 server bundle 同組）。
+- [x] 主 checkout：`git status --porcelain` 為空（本工單檔已 commit），沒有與合併檔重疊的髒檔。
+
+### 遭遇問題
+- 無。
+
+### 未執行（依工單）
+- 未 ff `main`、未 push、未建 tag、未觸發 workflow；未刪分支 / worktree；未執行 claude / agy、W6、e2e、`build:dir`。整合 worktree 停在 `ct-merge/T1031`、工作樹乾淨。
+
+### 互動紀錄
+- 無（yolo，未提問）。
+
+### Commit
+- 產品：合併 commit 在整合 worktree 分支 `ct-merge/T1031`（見上表）；主 checkout 只 commit 本工單檔。
 
