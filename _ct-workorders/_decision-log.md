@@ -650,6 +650,15 @@
 
 ---
 
+### D678 2026-11-30 19:40 — T1041 收單 DONE（BAT 端 0 FAIL）；已通知 CT 判定
+
+- **結果**：E-1～E-8、X-3b-1～4（BUG-258）、C-1-4（BUG-257）、G-2a / G-2b（BUG-256，含半形空白）、C-1-1 / C-1-3 PASS；X-3b-5、G-2-4 未觸發；C-1-2 交 CT。commit `28481857`（BUG-256 / 257 / 258〈驗證紀錄〉）、`94d70662`；結果在 `ct652-accept/results-652/`。
+- **收尾**：`--close-worker T1041 --delay-ms 10000` exit 0；跨 session 通知 CT（含 3 項交 CT 的發現、checklist 回饋）。
+- **後續**：BUG-256 / 257 / 258 等 CT 判定後 CLOSED；再開合併工單（docs 補句：T1036 `new-pty-initial-size.md` / CLAUDE.md、T1037 CLAUDE.md agy P3 的 5.1 分流、`claude-session-name.md:171`、`helper-query-channels.md:24`）。低優先：`ct-accept-act.mjs` 對非作用中分頁先切換或報錯（偏差 1 第二次）。
+- **相關**：D672 / D677 / T1035 / T1041
+
+---
+
 ### D677 2026-11-30 18:45 — CT 小聯合驗收備妥（CT T0611 / D999）→ 開 T1041 並派工
 
 - **CT 通知**（跨 session）：checklist `ct652-accept/checklist-652.md`（SHA-256 相符，塔台已核）三項 X-3b（BUG-258）、G-2（BUG-256，含半形空白路徑）、C-1（Codex 塔台建決策日誌）＋C-1-4（BUG-257）；三個隔離目標都是 6.5.2。
