@@ -650,6 +650,15 @@
 
 ---
 
+### D630 2026-11-30 10:11 — 斷點 E U-117：A → `ct-merge/T1023` 進 `main` `914a7ecd`
+
+- **五步**：① base `17685974`；② `ct/T1019` `d3837b1b`、`ct/T1020` `535e7d5e`、`ct/T1022` `9bf71bfa` = 各 `validated_sha`；③ merge 鏈 parent 正確（D629）；⑤ `main` 期間前進到 `60d07cdd`，`17685974..main` 只有 `_ct-workorders/**` → 整合分支 `merge --no-ff main` = `914a7ecd`（產品樹 = `b74b0716`，不重跑驗收）→ `merge --ff-only ct-merge/T1023` → ④ `main` = `914a7ecd`。
+- **清理**：整合 worktree `switch --detach`；`.bat-worktrees/…/T1019`–`T1022` 皆乾淨 → `git worktree remove`。分支 `ct/T1019`–`T1022`、`ct-merge/T1023`（及 `ct/T1017`、`ct-merge/T1017`）保留到使用者同意刪除。不 push。
+- **發版待辦**：W6（T1020 改 Terminal Server）；更版重點：塔台派出的 agy Worker 縮圖不重複（T1017）、agy plugin 安裝結果留到重開（BUG-248）、選單將開時待辦分頁回答會保留（BUG-250）、測試偶發修正（BUG-249）；發版後通知 CT 塔台版號（D623）；BUG-248 / 250 實機、BUG-249 看 CI Test gate。版號線：`0.8.1-pre.9` 已用完，下一版前與使用者確認。
+- **相關**：T1017–T1023 / BUG-248 / 249 / 250 / D629
+
+---
+
 ### D629 2026-11-30 10:10 — T1023 收單 DONE（`ct-merge/T1023` `b74b0716`），斷點 E U-117
 
 - **核對**：三個 merge commit 的 parent 鏈正確（`5cdd0db7` ← base `17685974` + `ct/T1019`；`b7abdb44` + `ct/T1020`；`63c6956c` + `ct/T1022`）；第 4 步 `b74b0716` 修 4 處「U-117：A」（`git grep` 產品檔 0）；21 檔 = 三分支聯集；完整 unit **第一次全綠** 567 檔 / 10069 passed；typecheck 0 / 0、build 0、`verify:helpers` OK；無範圍外檔案、無衝突。
