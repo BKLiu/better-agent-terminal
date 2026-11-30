@@ -41,3 +41,11 @@ links:
 - 使用者的 log：安裝成功（00:30:50Z）後到 ⏻（00:35:19Z）之間 main 的 hooks 狀態沒有任何變化，plugin 回報只在 ⏻ 後的新 agy 出現；所以不是「安裝後狀態被重算」。
 - 結果只存在 `InboxHooksHint` 的元件 state，而且整行在 hooks 狀態沒有提示時 `return null`：提示行被卸載（待辦「讀取中」/ 閘門、切到沒有塔台的工作區再切回、待辦放在主區時切頁）後結果消失、「安裝」又出現；T1019 隔離實例以「切工作區再切回」重現。
 - 修正：結果改存 `src/stores/agy-plugin-install-store.ts`（記憶體），留到該分頁 PTY 結束、⏻ / recovery 後 main 再送 hooks 狀態、或使用者按 ✕；塔台分頁的成功文字寫明要 ⏻ 重開塔台分頁，以及重開後是否自動再執行 `/control-tower`。細節見 T1019 回報區〈原因〉。
+
+## 驗證紀錄（T1035 聯合驗收 R-3，2026-11-30）
+
+- 交付版 `v0.8.2-pre.2`（win.zip，隔離實例 `e2e-651-s6`）、真 agy 1.5.20；測試家目錄是 AGYHOME 的複本並移除 `bat-agy`（`agy plugin list` → `No plugins installed.`）。
+- PASS 的部分：agy 塔台 `hooks: none (agy-plugin-missing)` → 待辦分頁按「安裝」→ `[agy-plugin] install result=ok` → 結果行「已安裝 BAT agy plugin。請以 ⏻ 重開這個塔台分頁才會生效；重開後會自動再執行 /control-tower。」＋ ✕；右側欄切到「塔台」再切回，結果行仍在（T1019 的修正路徑成立）。⏻ 後 `hooks: ok (plugin, set 1)`。
+- FAIL 的部分（BAT 行為）：安裝後對**同一個**執行中的 agy 塔台送任何一則訊息，agy 1.5.20 會熱載入剛裝的 plugin hooks → `agy plugin reports set=1` → hooks 狀態變 ok → `[agy-plugin] install result cleared … cause=hooks-status`，結果行在 ⏻ 之前就消失；此時 BAT MCP 仍未載入（要 ⏻ 才有），使用者看不到「要 ⏻」的提醒。
+- 判定：R-3 BAT 端 FAIL（部分）；建議清除條件只限 ⏻ / recovery（PTY 換新）之後，或結果文字說明「hooks 已生效、MCP 仍需 ⏻」。狀態由塔台決定。
+- 證據：`%LOCALAPPDATA%/ct651-accept/results-651/R-3.md`、`R-3/`（`bat-log-r3.txt`、截圖、`result-line-*.txt`）。

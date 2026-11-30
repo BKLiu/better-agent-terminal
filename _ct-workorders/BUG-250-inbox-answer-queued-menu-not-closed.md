@@ -60,3 +60,10 @@ links:
 - 待：合併 `ct/T1021`、發版後實機驗證 → `CLOSED`。
 - 2026-11-30 09:31：使用者回報 agy 塔台也有同樣問題，並問為何驗收過的功能會回歸 → 退回 FIXING，T1022（以 T1021 為基礎補 agy、查證是否回歸，D626）。
 - 2026-11-30 09:45：T1022 完成（`ct/T1022` `9bf71bfa`，含 T1021 合併 `62fecc49`）：agy 由 T1021 的同一段程式涵蓋，補測試、隔離實例、文件 → FIXED。待：塔台合併 `ct/T1022`（取代單獨合併 `ct/T1021`）、發版後 claude / agy 塔台實機驗證 → `CLOSED`。
+
+## 驗證紀錄（T1035 聯合驗收 M-2 / R-4，2026-11-30）
+
+- 交付版 `v0.8.2-pre.2`（win.zip，隔離實例），CT 6.5.1。
+- claude 塔台（M-2，`e2e-651-s1`）：`menu_open { ids: [U-2] }` 寫入後 0.55 s、選單開前 0.66 s 從待辦分頁送出 → `[notify-hold] held … reason=menu-pending`、待辦分頁「已排入待送」→ 選單開 → `menu esc (question)` 一次 → `sent part=text`、`part=enter` 各一次。PASS。
+- agy 塔台（R-4，`e2e-651-s6`，agy 1.5.20）：`ask_question` 開前（`opened_at` 後 14 s）送出 → `held reason=menu-pending` → OSC `kind=question` → 一次 Esc → `question menu closed (osc working)` → 送字＋Enter 一次；塔台 D001 一筆。PASS。
+- 證據：`%LOCALAPPDATA%/ct651-accept/results-651/M-2.md`、`R-4.md` 與同名目錄（`bat-log.txt`、`inbox-answer-timing.json`、截圖）。狀態由塔台決定。

@@ -49,3 +49,10 @@ links:
 - 第一百四十四 session 開單 → T1024（查證＋重現，D634）。
 - T1024 完成查證與重現（見〈原因〉），狀態留給塔台。
 - U-119：A（D639）→ T1026 實作 A＋B（所有終端分頁、只在 normal buffer）：`src/lib/terminal-stick-to-bottom.ts`（resize / `CSI 3J` / 帶新 viewport 高度的 DOM scroll 開守護，原本在底部就拉回；只認使用者真的捲動）＋終端分頁「捲動至底部」按鈕。commit `a2395a0f`、`99f8796e`（分支 `ct/T1026`，未合併）。隔離實例：pwsh 12 / 12、假 agy 12 / 12 resize 停在底部，alt screen（假程式、真 claude 全螢幕）不動。→ FIXED；驗收：合併後以真 agy 長對話最大化／還原／拖拉，及往上捲時按鈕出現、點了回底部（2026-11-30T12:10:25+08:00）。
+
+## 驗證紀錄（T1035 聯合驗收 R-5，2026-11-30）
+
+- 交付版 `v0.8.2-pre.2`（win.zip，隔離實例 `e2e-651-s6`）、真 agy 1.5.20 一般模式（normal buffer），一則 80 行的回答。
+- 6 種 resize（最大化、還原、拉窄、拉寬、變矮、變高）：6 / 6 `viewportY = baseY`（停在底部，最後一列是 agy 底部列）。
+- 滾輪往上捲 → 右下出現「捲動至底部」（↓）→ 點了回到底部、按鈕消失。
+- 判定：PASS。證據：`%LOCALAPPDATA%/ct651-accept/results-651/R-5.md`、`R-5/`（`resize-positions.txt`、`scroll-button.txt`、截圖）。狀態由塔台決定。

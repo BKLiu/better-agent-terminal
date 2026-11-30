@@ -198,6 +198,7 @@ node e2e/manual/ct-accept-watch.mjs C:/Users/demo/accept/runs/S1/_ct-workorders/
 ```
 
 - `ct-accept-watch.mjs`：每 100 ms 讀一次檔（不用 `fs.watch`：Windows 上快速連續的寫入可能漏或合併），內容變了而且 40 ms 後再讀相同才存，所以不會存到寫一半的檔；檔案不存在不算寫入；只讀不寫原檔。CT 6.4.0 的 `menu_open` 只出現在開選單前的那幾次寫入，靠這支才看得到每一次（包括塔台分幾次 Edit 寫的中間狀態）。
+- `--ms`（T1035，CT 6.5.1 checklist § 1.7）：檔名改成 `<seq>-<HHMMSS>.<毫秒>.md`，時間取「第一次讀到變動」的本機時間，給 `check-menu-gap.py` 算 Edit ①／②／開選單的空窗（毫秒精度）；不帶時檔名與時間照舊。例：`node e2e/manual/ct-accept-watch.mjs <…>/_tower-state.md <…>/S1-writes 50 --ms`。
 - 選單開著時要擷取「開選單前那一次寫入」：`wait … menu`（或 `turn` 回 0）成立後立刻複製狀態檔；選單開著時塔台不寫檔。
 - 選單開著時模擬 Worker 通知：在 renderer 以 `window.electronAPI.pty.create({ id, cwd, type: 'terminal', workspaceId, customEnv: { BAT_TOWER_TERMINAL_ID: <塔台分頁 id> } })` 開一個不掛進分頁列的 PTY（主行程發 worker 權杖，日誌 `[helper-cap] issued: terminal=<id> role=worker tower=<塔台>`），再以 `pty.write` 在裡面執行 `node "$env:BAT_HELPER_DIR/bat-notify.mjs" --source T9999 --target $env:BAT_TOWER_TERMINAL_ID --submit "T9999 完成"`。含引號的 `eval` 寫成 JSON 檔，用 `ct610-ctl.mjs <name> @<檔>` 送。
 - 右側欄收合時「待辦」是 `.right-sidebar-collapsed-btn[title="待辦"]`（`.right-sidebar-tab` 在收合時不可見）。
