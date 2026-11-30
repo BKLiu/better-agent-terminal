@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-254
 title: "安裝新版、自動重啟接回 PTY holder 後，主行程還原了塔台宣告，但畫面沒收到 → 待辦分頁顯示「沒有已宣告的塔台分頁」"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "使用者實機 1 次：安裝 `v0.8.2-pre.1`（從 `0.8.1-pre.9`）自動重啟後（2026-11-30 11:12）"
 created_at: "2026-11-30T11:28:29+08:00"
-updated_at: "2026-11-30T11:39:51+08:00"
+updated_at: "2026-11-30T17:26:55+08:00"
+closed_at: "2026-11-30T17:26:55+08:00"
+closed_reason: "使用者實機從 v0.8.2-pre.1 升級到 v0.8.2-pre.2（NSIS＋PTY holder 自動接回）後，待辦分頁看得到塔台（A-36；CT 聯合測試 R-1 / CT A-5，D665）"
 impact:
   - tower-role
   - inbox
@@ -22,7 +24,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（待辦分頁回答的目標、塔台縮圖 / 標題、契約 2 相關畫面依畫面這邊的塔台清單；升級後要重新宣告才恢復） |
 | 可重現 | 使用者實機 1 次 |
-| **狀態** | ✅ FIXED（T1025：`ct/T1025` `572abc29`＋`2eebb0bf`，待合併與升級接回實機驗收） |
+| **狀態** | 🚫 CLOSED（使用者實機從 v0.8.2-pre.1 升級到 v0.8.2-pre.2（NSIS＋PTY holder 自動接回）後，待辦分頁看得到塔台（A-36；CT 聯合測試 R-1 / CT A-5，D665）） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | 待查（T0861 自動接回＋T0949 還原宣告之後） |
 
@@ -52,3 +54,4 @@ links:
 - renderer 在工作區載入後（`profileReady`）呼叫本機 IPC `terminal:resend-tower-roles`，主行程把目前所有塔台的 `terminal:role-changed` 只送回該視窗，由既有監聽冪等套用。不是 helper channel、不 proxied；`--set-role` 契約、還原條件、hooks 狀態不變。
 - commit：`ct/T1025` `572abc29`（修正）、`2eebb0bf`（BUG-095 guard：改字面值註冊）。
 - 驗收：安裝含修正的版本、升級自動重啟接回後，待辦分頁看得到塔台；日誌有 `[tower-role] window ready: sent N Tower declaration(s)`。
+- 2026-11-30 17:26：使用者實機從 v0.8.2-pre.1 升級到 v0.8.2-pre.2（NSIS＋PTY holder 自動接回）後，待辦分頁看得到塔台（A-36；CT 聯合測試 R-1 / CT A-5，D665） → CLOSED。

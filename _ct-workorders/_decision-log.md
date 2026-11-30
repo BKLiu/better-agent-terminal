@@ -650,6 +650,14 @@
 
 ---
 
+### D665 2026-11-30 17:26 — A-36：完成 → BUG-254 CLOSED；通知 CT（R-1 / CT A-5）
+
+- **依據**：使用者實機從 `v0.8.2-pre.1` 升級到 `v0.8.2-pre.2`（NSIS＋PTY holder 自動接回）後，待辦分頁塔台欄看得到塔台。
+- **處置**：BUG-254 FIXED → CLOSED；`user_actions` 移除 A-36；跨 session 通知 CT 塔台聯合測試 R-1 完成（CT 端 A-5）。
+- **相關**：BUG-254 / T1025 / T1035 / D658 / D661
+
+---
+
 ### D664 2026-11-30 17:22 — T1037 Q-1：A（agy builder 加選用欄位，呼叫端只加傳遞；擴 `affects_files`）
 
 - **Worker 實測**（5.1.28000 / pwsh 7.6.10，node 印 argv）：現行 `'{"trustedWorkspaces":[...]}'` 在 5.1 到達成 `{trustedWorkspaces:[...]}`；內層 `\"`＋空白寫成 ` ` 的版本在 5.1 完整到達（空白、單引號、中文路徑 `JSON.parse` 正確），但給 pwsh 7.3+ 會壞 → 必須依 shell 分流；目前呼叫端只傳 family `pwsh`（5.1 與 7 相同）。
