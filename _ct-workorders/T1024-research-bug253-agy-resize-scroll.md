@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1024
 title: "研究 BUG-253：agy 分頁 resize 後跑到 session 最上方、沒有「移到最下面」按鈕——查證原因、重現、提出修法（先不改程式）"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T11:15:06+08:00"
-updated_at: "2026-11-30T11:15:06+08:00"
+updated_at: "2026-11-30T11:16:42+08:00"
+started_at: "2026-11-30T11:16:42+08:00"
 session_ids: []
 depends_on: []
 related:
