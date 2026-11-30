@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-250
 title: "待辦分頁回答 U-116 後塔台的 AskUserQuestion 選單沒被關掉，回答變成 claude 的排隊訊息、卡住（代按 Esc 沒發生）"
-status: FIXED
+status: FIXING
 severity: medium
 reproducibility: "使用者實機 1 次（安裝版 `0.8.1-pre.9`，claude-cli 塔台、契約 2、CT 6.5.0，2026-11-30 09:06）"
 created_at: "2026-11-30T09:09:27+08:00"
-updated_at: "2026-11-30T09:24:31+08:00"
+updated_at: "2026-11-30T09:31:39+08:00"
 fixed_in: "ct/T1021 4eb07f86"
 impact:
   - inbox
@@ -22,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（待辦分頁回答是主要作答路徑；卡住時使用者要自己在選單作答） |
 | 可重現 | 使用者實機 1 次 |
-| **狀態** | 🔧 FIXED（T1021 `4eb07f86`，分支 `ct/T1021`，待合併、待實機驗證） |
+| **狀態** | 🔧 FIXING（claude 塔台：T1021 `4eb07f86` 已修、待合併；agy 塔台同樣問題 → T1022，D626） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | `0.8.1-pre.9`（T0965 / T0968 / T0971 之後；不是回歸：這個空窗從未處理） |
 
@@ -51,3 +51,4 @@ links:
 - T1021 Q-1 塔台答覆 A（BAT 通道，D621）：BAT 新增「選單將開」保留（`menuPendingFor`，`electron/notify-hold.ts`）：回答的 `U-n` 在 `menu_open.ids`、`menuEscDecision` 以現在時間 = `esc`、尚無選單紀錄、塔台回合進行中 → 保留；選單開了走 T0968 Esc、回合結束 / `opened_at` 超過 5 分鐘 /「立即送出」照常送出。修正 commit `4eb07f86`（`ct/T1021`）。
 - CT 端寫完 `menu_open` 又跑工具的寫法偏差由塔台轉 CT 塔台（不影響 BAT 修法）。
 - 待：合併 `ct/T1021`、發版後實機驗證 → `CLOSED`。
+- 2026-11-30 09:31：使用者回報 agy 塔台也有同樣問題，並問為何驗收過的功能會回歸 → 退回 FIXING，T1022（以 T1021 為基礎補 agy、查證是否回歸，D626）。
