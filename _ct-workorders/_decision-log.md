@@ -650,6 +650,15 @@
 
 ---
 
+### D621 2026-11-30 09:15 — T1021 Q-1：A（BAT 新增「選單將開」回答保留 `menu-pending`）；CT 空窗建議寫 HANDOVER
+
+- **T1021 查證**：回答 09:06:55.381 送出，比 `ask-user-question` hook 早 566 ms；塔台寫 `menu_open`（09:06:36）後又跑兩個工具呼叫，19 s 後才開選單。BAT 沒有選單紀錄 → 直接寫入 → claude 排隊。不是回歸；「重新送出」日誌裡沒有第二次 `tower-inbox:answer`；提示行判斷與 Esc 判斷一致。
+- **答覆**（BAT 通道 `q-dca7d7bd-…`，`--answer` exit 0，choice 1）：A——契約 2 塔台、回答帶 `menu`、`U-n` 在 `ids`、`opened_at` 5 分鐘內、尚無選單紀錄、回合進行中 → 保留；選單出現走 T0968 Esc；`stop` 沒開選單或 5 分鐘 → 照常送出；「立即送出」可放行。提示行沿用既有字串；待辦分頁顯示「已排入待送」；`menuEscDecision` / `checkInboxAnswer` / `NOTIFY_HOLD_*` / Worker 通知不改；沒有 `menu` 資訊時逐字不變。屬 scope 內修法（只多一種只限回答的保留），塔台直接裁決（記憶 tower-decide-breakpoint-c）。
+- **CT 端**：本塔台寫 `menu_open` 後還跑了自檢，偏離「`menu_open` 只在開選單前那次寫入」的用意 → 本 session 起先自檢再單獨一次 Edit 加 `menu_open`、立刻開選單。HANDOVER `_handover-2026-11-30-menu-open-write-gap.md`（ADVISORY）給 CT 塔台，ListAgents 找不到 CT 塔台 → 請使用者轉交。
+- **相關**：BUG-250 / T1021 / D620
+
+---
+
 ### D620 2026-11-30 09:09 — BUG-250（待辦分頁回答沒關掉塔台選單、回答排隊卡住）→ T1021
 
 - **現象**（使用者截圖）：U-116 從待辦分頁送出（09:06，提示行顯示「會先關掉選單」，也按過「重新送出」），選單沒被代按 Esc；`U-116：A` 成為 claude 排隊訊息，使用者在選單自己選 A。塔台端：`menu_open` 09:06:36 寫入 → 驗證指令 → 開選單 → 選單答完同回合收到排隊回答 → commit 09:07:48。
