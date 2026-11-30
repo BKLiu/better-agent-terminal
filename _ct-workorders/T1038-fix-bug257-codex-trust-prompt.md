@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1038
 title: "查修 BUG-257：Codex「Trust this folder?」畫面不被當成等使用者（先查 Codex 有沒有送狀態，再決定修法）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 created_at: "2026-11-30T17:16:39+08:00"
-updated_at: "2026-11-30T17:16:39+08:00"
+started_at: "2026-11-30T17:19:38+08:00"
+updated_at: "2026-11-30T17:19:38+08:00"
 session_ids: []
 depends_on: []
 related:
