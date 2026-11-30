@@ -1,9 +1,9 @@
 # State Snapshot INDEX
 
-> Last archived: 2026-11-28（Session 141 收工 — Session 139 收工快照、Session 141 開工紀錄 → 2026-Q4-d.md）
+> Last archived: 2026-11-30（Session 145 收工 — Session 140 收工快照、Session 142～144 開工紀錄 → 2026-Q4-d.md）
 > Hot path retains: session 132 收工快照、session 131 摘要 + Quick Recovery / 基本資訊 / 進度快照 / 環境快照 / YOLO 歷程
 > Archive root: `_ct-workorders/_archive/state-snapshots/`
-> Total archived entries: 152 (27 in Q2-a / 31 in Q2-b / 5 in Q2-c / 2 in Q3 / 27 in Q4-a / 36 in Q4-b / 19 in Q4-c / 5 in Q4-d)
+> Total archived entries: 155 (27 in Q2-a / 31 in Q2-b / 5 in Q2-c / 2 in Q3 / 27 in Q4-a / 36 in Q4-b / 19 in Q4-c / 8 in Q4-d)
 
 | # | Session | Date | File | Summary |
 |---|---------|------|------|---------|
@@ -168,3 +168,6 @@
 | 159 | 第一百三十九 session | 2026-11-27 | 2026-Q4-d.md | 第一百三十九 session, 2026-11-27 20:46-11-28 00:17, T0946-T0962, BUG-228-233, D427-D470, v0.8.1-pre.1/pre.2 |
 | 160 | 第一百四十 session | 2026-11-28 | 2026-Q4-d.md | 第一百四十 session, 11-28 11:04-17:10, T0963-T0976, BUG-234-237, D471-D515, v0.8.1-pre.3/pre.4/pre.5, CT 6.4.0 |
 | 161 | 第一百四十一 session | 2026-11-28 | 2026-Q4-d.md | 第一百四十一 session, 11-28 17:13-21:07, T0977-T0984, BUG-238, D516-D528, v0.8.1-pre.6 |
+| 162 | 第一百四十二 session | 2026-11-29 | 2026-Q4-d.md | 第一百四十二 session, 11-29 13:37-11-30 05:53, T0985-T1011, BUG-239-246, D529-D603, v0.8.1-pre.7/pre.8, PLAN-071 agy, CT 6.5.0 |
+| 163 | 第一百四十三 session | 2026-11-30 | 2026-Q4-d.md | 第一百四十三 session, 11-30 06:54-08:27, T1012-T1016, BUG-247, D604-D614, v0.8.1-pre.9 |
+| 164 | 第一百四十四 session | 2026-11-30 | 2026-Q4-d.md | 第一百四十四 session, 11-30 08:38-18:29, T1017-T1040, BUG-248-259, D615-D676, v0.8.2-pre.1/pre.2/pre.3 |
