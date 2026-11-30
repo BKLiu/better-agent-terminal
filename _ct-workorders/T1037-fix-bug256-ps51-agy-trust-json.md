@@ -10,7 +10,8 @@ priority: P3
 sizing: S
 created_at: "2026-11-30T17:16:39+08:00"
 started_at: "2026-11-30T17:18:39+08:00"
-updated_at: "2026-11-30T17:18:39+08:00"
+updated_at: "2026-11-30T17:21:20+08:00"
+tower_question: open
 session_ids: []
 depends_on: []
 related:
@@ -55,4 +56,19 @@ memory_overrides:
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：要讓 builder 知道「分頁 shell 是 Windows PowerShell 5.1」，必須改 `electron/terminal-command-handlers.ts`（與 `src/utils/control-tower-launch.ts`），這兩個檔在 T1039 的範圍、本單 memory_overrides 禁改。怎麼處理？
+
+- **提問時間**：2026-11-30T17:21:20+08:00
+- **已查證**：`detectShellFamily` 對 `pwsh` 與 `powershell` 都回 `'pwsh'`；三個呼叫點（helper 派工 L910、面板派工 L1029、面板 prompt handler L1097）只把 family 傳進 `buildAgyPromptCommand`，shell 路徑沒進 builder。pwsh 7 的命令要逐字不變，所以 builder 只憑 `'pwsh'` 無法替 5.1 產出不同字串。實測（本機 5.1.28000 / pwsh 7.6.10，node 印 argv）：現行 `'{"trustedWorkspaces":[…]}'` 在 5.1 到達成 `{trustedWorkspaces:[D:/x/T1037]}`；改成 `'{\"trustedWorkspaces\":[\"D:/a\u0020b/T1037\"]}'`（內層 `\"`、JSON 字串裡的空白寫成 `\u0020`）在 5.1 完整到達且 JSON.parse 正確（含空白、`'`、中文路徑），但同字串給 pwsh 7.3+ 會壞 —— 一定要分流。
+- **選項**：
+  - A：builder 輸入多一個選用欄位 `windowsPowerShell?: boolean`（判斷函式 `isWindowsPowerShell(shellPath)` 放 `shell-quote.ts`）；呼叫端小改：`terminal-command-handlers.ts` 的 builder opts 多此欄位、L910 / L1029 以 `dispatchShell.quoting` 算出傳入、L1458 轉給 builder、L1097 回傳值多此欄位；`control-tower-launch.ts`（舊 host fallback 路徑）讀它轉給 builder；`src/types/ct-dispatch-prompt.ts` 多選用欄位。約 10 行，與 T1039 同檔不同段落，合併時可能小衝突。
+  - B：同 A，但本單先只交 builder＋`shell-quote.ts`＋測試（新欄位預設不帶 = 行為不變），呼叫端接線等 T1039 合併後另開單。
+  - C：`detectShellFamily` 新增 family `'powershell'`：不需改呼叫端，但 `ShellFamily` 的所有 consumer（`bat-mcp-launch.ts` `narrowShellFamily`、preload / `electron.d.ts` 型別、`terminal-drop`、`claude-login-guide`、`tower-launch-prompt`、`resolve-claude-base-command`…）都要處理，5.1 分頁的其他命令有回歸風險，範圍更大。
+  - 其他
+- **建議**：A。改動小、語意清楚（只 agy 信任參數在 5.1 分流，其他命令與 pwsh 7 / cmd / bash 逐字不變），helper 與面板都經同一個 builder；與 T1039 的衝突由合併順序處理（本單只加欄位傳遞，不碰 T1039 的角色 / CT_MODE 邏輯）。
+- **影響**：選 A 需要擴大 `affects_files`（加 `electron/terminal-command-handlers.ts`、`src/utils/control-tower-launch.ts`、`src/types/ct-dispatch-prompt.ts`）。
+- **是否阻擋後續步驟**：是（實作方式取決於答覆；builder / shell-quote 與測試可先寫）。
 
