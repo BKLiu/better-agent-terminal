@@ -650,6 +650,18 @@
 
 ---
 
+### D627 2026-11-30 09:47 — T1022 收單 DONE（`ct/T1022` `9bf71bfa`，含 T1021），BUG-250 FIXED；「不是回歸」有證據
+
+- **agy 時間線**（使用者安裝版日誌，agy 塔台 `408eb4b1…`）：CT 07:39:44 寫 `menu_open`（U-28）→ 07:41:32 待辦分頁回答 `sent reason=none`（agy working → 排隊）→ 07:42:39 OSC `kind=question`（距 `opened_at` 175 s）→ 07:42:49 再回答 → 一次 Esc → 72 ms 後 OSC `working` → 送達。⇒ 與 claude 同一個「選單將開」空窗；選單開著時的 Esc 對 agy 正常。
+- **T1021 涵蓋 agy**：agy 回合以 OSC `working` / `idle` 判斷（11 個回合全部 `ended (osc idle)`），`menuPendingFor` 成立；不需 agy 專屬程式。本單加 agy 重現測試 7 個（T1021 前 6 failed）、隔離實例假 agy 修正前 FAIL / 修正後 PASS（1 個 Esc、一行回答）；完整 unit 10043 passed 一次全綠、typecheck 0 / 0、build 0。
+- **是否回歸：否**。`v0.8.1-pre.5..main` 動 `notify-hold.ts` 的 3 個 commit 都只碰「已有 prompt / 選單紀錄」路徑；「沒有 prompt / 紀錄 / 草稿 → 直接送」從 T0965 起未變。驗收（T0969 claude、T1002 T2 / T3 / T7 agy、T0970 / T0974 / T0984 / T1011）都是選單開著時才作答（驅動等 `reason=question`），空窗那格從未驗；空窗在驗收時也存在（40–44 s），實際使用時塔台寫完 `menu_open` 又做別的事（19 s / 175 s）更容易落入。
+- **已知限制**：空窗 > 5 分鐘（`NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`）到期即送、之後 `stale` 不 Esc；CT 6.5.1 寫入順序（D623）會縮短空窗。
+- **合併判準**：`outOfScopeFiles: []`、`conflicts: []`、`dirty: []`、`behind` 3（只 `_ct-workorders/**`），可走模式 ①；塔台決定仍與 `ct/T1019`、`ct/T1020` 同一張合併工單一起合（`ct/T1019` 需合併工單，合一次只跑一次完整驗證）。待 T1020。
+- **回收**：`--close-worker T1022 --delay-ms 10000 --worktree keep` exit 0（T1021 worktree 也保留，合併後一起清）。
+- **相關**：BUG-250 / T1021 / T1022 / D621 / D623 / D624 / D626
+
+---
+
 ### D626 2026-11-30 09:31 — BUG-250 agy 塔台也有 → 退回 FIXING、T1022（以 T1021 為基礎）；回答「為何回歸」
 
 - **使用者**：agy 塔台從待辦分頁回答也沒關掉選單；這功能之前驗收正常，為何回歸。
