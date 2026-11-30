@@ -15,6 +15,7 @@ import { claudeResumeArgs, type ClaudeResumeArgsDecision } from '../src/lib/clau
 import { codexResumeArgs, type CodexResumeArgsDecision } from '../src/lib/codex-resume-args'
 import { agyResumeArgs, type AgyResumeArgsDecision } from '../src/lib/agy-resume-args'
 import { buildAgyPromptCommand, type AgyPromptCommand, type AgyTrustDecision } from '../src/lib/agy-dispatch-command'
+import { buildCodexPromptCommand, type CodexPromptCommand, type CodexTrustDecision } from '../src/lib/codex-dispatch-trust'
 import { createdExternallyPreviewPreset } from '../src/lib/terminal-screen-preview'
 import {
   passThroughDispatchWorkspace,
@@ -256,6 +257,23 @@ export interface BuiltAgentCommand {
    */
   agyTrust?: AgyTrustDecision
   agyCommandForCwd?: (cwd: string | null | undefined) => AgyPromptCommand
+  /**
+   * BUG-257 / T1038: a codex prompt build (not a resume) — the trust decision of `command` (built for
+   * `AgentPromptCommandOptions.cwd`) and the same command for another spawn cwd (a worktree dispatch's
+   * prepared cwd). Absent for every other agent.
+   */
+  codexTrust?: CodexTrustDecision
+  codexCommandForCwd?: (cwd: string | null | undefined) => CodexPromptCommand
+}
+
+/**
+ * PLAN-047 W1 / T0583: an `--isolation worktree` dispatch. `commandForCwd` (T0992, H-7) / `codexCommandForCwd`
+ * (BUG-257 / T1038): the agy / codex command built again for the prepared worktree cwd (both trust the exact cwd).
+ */
+interface DispatchIsolation {
+  workorder: string
+  commandForCwd?: (cwd: string | undefined) => AgyPromptCommand
+  codexCommandForCwd?: (cwd: string | undefined) => CodexPromptCommand
 }
 
 /** T0710: resolves the Codex CT skill name on this host (`createCodexSkillNameResolver`, electron/ct-install-detect.ts). */
@@ -625,12 +643,17 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     deps.logger.log(`[agent-command] agy trust id=${id} trusted=${trust}${trust === 'cwd' && cwd ? ` cwd=${cwd}` : ''}`)
     deps.mirrorToBatScripts('agy-trust', { channel: 'terminal:create-agent-command', terminalId: id, trusted: trust })
   }
+  /** BUG-257 / T1038: the trust decision of a codex dispatch (a path, never a token). */
+  const logCodexTrust = (id: string, trust: CodexTrustDecision, cwd: string | undefined) => {
+    deps.logger.log(`[agent-command] codex trust id=${id} trusted=${trust}${trust === 'cwd' && cwd ? ` cwd=${cwd}` : ''}`)
+    deps.mirrorToBatScripts('codex-trust', { channel: 'terminal:create-agent-command', terminalId: id, trusted: trust })
+  }
 
   /**
    * `commandForCwd` (PLAN-071 P3 / T0992, H-7): an isolated agy dispatch — its command is built again
    * for the prepared worktree cwd (agy trusts the exact cwd only), and the trust decision logged.
    */
-  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: { workorder: string; commandForCwd?: (cwd: string | undefined) => AgyPromptCommand }, dispatchShell?: DispatchShell, agentPreset?: string, helperRole?: 'restricted') => {
+  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: DispatchIsolation, dispatchShell?: DispatchShell, agentPreset?: string, helperRole?: 'restricted') => {
     const ptyManager = deps.getPtyManager()
     let reusedExisting = ptyManager ? ptyManager.isAlive(opts.id) : false
     const customEnv = deps.pickWhitelistedEnv(opts.customEnv)
@@ -736,6 +759,11 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
         const agy = isolation.commandForCwd(cwd)
         command = agy.command
         logAgyTrust(opts.id, agy.trust, cwd)
+      } else if (isolation.codexCommandForCwd) {
+        // BUG-257 / T1038: codex is trusted for the exact spawn cwd too — the worktree's, known only now
+        const codex = isolation.codexCommandForCwd(cwd)
+        command = codex.command
+        logCodexTrust(opts.id, codex.trust, cwd)
       }
     }
 
@@ -890,7 +918,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       return false
     }
     // PLAN-047 W1 / T0583: `--isolation worktree` (skill mode only; absent = not isolated, D152)
-    let isolation: { workorder: string; commandForCwd?: (cwd: string | undefined) => AgyPromptCommand } | undefined
+    let isolation: DispatchIsolation | undefined
     if (opts.isolation !== undefined && opts.isolation !== null) {
       if (normalizeIsolationMode(opts.isolation) !== 'worktree') {
         return worktreeFailed('terminal:create-agent-command', opts.id, `unsupported isolation '${String(opts.isolation)}' (expected: worktree)`)
@@ -992,6 +1020,12 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     } else if (resolved.agyTrust) {
       logAgyTrust(opts.id, resolved.agyTrust, opts.cwd)
     }
+    // BUG-257 / T1038: an isolated codex dispatch trusts the prepared worktree cwd (as agy above)
+    if (resolved.codexCommandForCwd && isolation) {
+      isolation = { ...isolation, codexCommandForCwd: resolved.codexCommandForCwd }
+    } else if (resolved.codexTrust) {
+      logCodexTrust(opts.id, resolved.codexTrust, opts.cwd)
+    }
     const result = deps.invokeHandler && !isolation
       ? await deps.invokeHandler('terminal:create-with-command', [commandOptions], _ctx.windowId)
       : await createWithCommand(_ctx, commandOptions, landing, isolation, dispatchShell, resolved.agentId)
@@ -1045,6 +1079,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       deps.logger.log(`[agent-command] codex skill id=${request.id} name=$${resolved.codexSkillName.name} reason=${resolved.codexSkillName.reason}`)
     }
     if (resolved.agyTrust) logAgyTrust(request.id, resolved.agyTrust, request.cwd)
+    if (resolved.codexTrust) logCodexTrust(request.id, resolved.codexTrust, request.cwd) // BUG-257 / T1038
     deps.logger.log(`[panel-dispatch] id=${request.id} skill=${request.skill} workorder=${request.workorder} agent=${resolved.agentId} shell family=${shellFamily} from=${dispatchShell.from} role=${describePanelWorkerRole(role)}`)
     deps.mirrorToBatScripts('panel-dispatch', {
       channel: PANEL_DISPATCH_CHANNEL,
@@ -1467,6 +1502,26 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
         argsSource: effectiveArgs.source,
         agyTrust: built.trust,
         agyCommandForCwd,
+      }
+    }
+    if (agentId === 'codex-cli') {
+      // BUG-257 / T1038 (D666): `-c projects={'<spawn cwd>'={trust_level='trusted'}}` after BAT's `-c`, before the
+      // custom args — codex shows "Trust this folder?" (and writes no OSC 7501) otherwise. A worktree dispatch
+      // builds it again after `ctWorktree.prepare` with `codexCommandForCwd` (as agy's H-7).
+      const shellFamily = opts.shellFamily ?? 'posix'
+      const codexCommandForCwd = (cwd: string | null | undefined): CodexPromptCommand =>
+        buildCodexPromptCommand({ launch: baseCommand, cwd, extraArgs, prompt: normalized.prompt, shellFamily })
+      const built = codexCommandForCwd(opts.cwd)
+      return {
+        command: built.command,
+        agentId,
+        prompt: normalized.prompt,
+        prefixNormalized: normalized.normalized,
+        agentSource,
+        argsSource: effectiveArgs.source,
+        ...(codexSkillName ? { codexSkillName } : {}),
+        codexTrust: built.trust,
+        codexCommandForCwd,
       }
     }
     return {

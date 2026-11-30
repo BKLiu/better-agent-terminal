@@ -47,6 +47,8 @@ import {
 } from '../terminal-command-handlers'
 import { applyPanelWorkerRole, decidePanelWorkerRole, decideRebuiltPanelWorkerRole, parsePanelWorkerField, rebuiltWorkerCreateOptions, takeSavedWorkerFields } from '../panel-worker-role'
 import { PROXIED_CHANNELS } from '../remote/protocol'
+import { codexTrustOverride } from '../../src/lib/codex-dispatch-trust'
+import { quoteArgForShell } from '../../src/utils/shell-quote'
 import { HELPER_CHANNEL_ROLES } from '../remote/helper-capability'
 
 class FakePty {
@@ -202,7 +204,12 @@ describe('A: the panel builds its Worker like a helper dispatch (U-105: B)', () 
     expect(panelCommand).toBe(t.written.get('helper-1'))
     expect(t.manager.getTerminalInfo('panel-1')).toMatchObject({ agentPreset: agent, workorder: 'T0003', towerTerminalId: 'tower-1' })
     if (agent === 'claude-cli') expect(panelCommand).toContain(`--settings=hooks.json --mcp-config=mcp.json '--name=${WS_NAME} · Worker · T0003' ${ARGS} '/ct-exec T0003'`)
-    if (agent === 'codex-cli') expect(panelCommand).toBe(`codex -c 'mcp_servers.bat.command=node' -c check_for_update_on_startup=false ${ARGS} '$ct:ct-exec T0003'\r`)
+    // BUG-257 / T1038: + the trust override of the spawn cwd (the only new `-c`)
+    // (quoted for the dispatch shell: pwsh on a Windows host, posix elsewhere; both quote the rest of this command alike)
+    if (agent === 'codex-cli') {
+      expect((['posix', 'pwsh'] as const).map(family => `codex -c 'mcp_servers.bat.command=node' -c check_for_update_on_startup=false -c ${quoteArgForShell(codexTrustOverride(CWD), family)} ${ARGS} '$ct:ct-exec T0003'\r`))
+        .toContain(panelCommand)
+    }
     if (agent === 'antigravity-cli') expect(panelCommand).toContain(`'{"trustedWorkspaces":[`)
   })
 

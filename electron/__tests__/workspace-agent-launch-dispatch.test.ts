@@ -19,6 +19,10 @@ import {
   resolveDispatchWorkspaceFromEntries,
   type DispatchRegistryEntry,
 } from '../dispatch-workspace'
+import { codexTrustArg } from '../../src/lib/codex-dispatch-trust'
+
+/** BUG-257 / T1038: the trust override a dispatched codex gets for its cwd (posix quoting here). */
+const trust = (cwd: string) => codexTrustArg(cwd, '', 'posix').arg
 
 type Handler = (ctx: { windowId: string | null }, ...args: unknown[]) => Promise<unknown> | unknown
 
@@ -93,7 +97,7 @@ describe('helper --agent dispatch uses the landing workspace (T0529)', () => {
 
     expect(written).toEqual([
       // T0621 (C-6): a dispatched codex gets the update-check override before the custom args
-      "codex -c check_for_update_on_startup=false --model gpt-5 -c x=1 '$ct-exec T0529'\r",
+      `codex -c check_for_update_on_startup=false ${trust('/repo/a')} --model gpt-5 -c x=1 '$ct-exec T0529'\r`,
       "claude --dangerously-skip-permissions '/ct-exec T0529'\r",
     ])
   })
@@ -106,9 +110,9 @@ describe('helper --agent dispatch uses the landing workspace (T0529)', () => {
     await invoke('terminal:create-agent-command', dispatch(TOWER_B, 'codex-cli'))
 
     expect(written).toEqual([
-      "codex -c check_for_update_on_startup=false --model o3 '$ct-exec T0529'\r",
-      "codex -c check_for_update_on_startup=false --model o3 '$ct-exec T0529'\r",
-      "codex -c check_for_update_on_startup=false --yolo '$ct-exec T0529'\r",
+      `codex -c check_for_update_on_startup=false ${trust('/repo/a')} --model o3 '$ct-exec T0529'\r`,
+      `codex -c check_for_update_on_startup=false ${trust('/repo/a')} --model o3 '$ct-exec T0529'\r`,
+      `codex -c check_for_update_on_startup=false ${trust('/repo/b')} --yolo '$ct-exec T0529'\r`,
     ])
   })
 
