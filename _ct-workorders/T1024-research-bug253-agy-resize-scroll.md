@@ -9,7 +9,8 @@ repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T11:15:06+08:00"
-updated_at: "2026-11-30T11:16:42+08:00"
+updated_at: "2026-11-30T11:29:29+08:00"
+tower_question: open
 started_at: "2026-11-30T11:16:42+08:00"
 session_ids: []
 depends_on: []
@@ -56,7 +57,30 @@ memory_overrides:
 - [ ] 〈修法方案〉2～3 個＋建議
 - [ ] BUG-253 補〈原因〉摘要（狀態留給塔台）
 
+## 塔台補充（執行中 #1）
+
+> 2026-11-30T11:26:03+08:00。使用者以截圖確認了「移到最下面的按鈕」是哪一個。範圍與驗收不變，只回答了 memory_overrides 第 3 點 ④。
+
+- **「移到最下面」按鈕 = claude CLI 自己 TUI 的提示**：claude CLI 分頁捲離底部時，畫面上出現 `Jump to bottom (ctrl+End) ↓`。這是 claude 在自己的畫面內畫出來的，不是 BAT 的元件；BAT 的 scroll-to-bottom 只在 Claude / Codex Agent 面板。
+- 因此〈修法方案〉請分清楚：
+  - (a) agy 自己的 TUI 沒有這個提示：這是 agy 的功能差異，BAT 只能記錄或回報給上游。
+  - (b) BAT 是否要在終端分頁提供自己的「回到最下面」入口（浮動按鈕或快捷鍵；先查 xterm 是否已有 Ctrl+End / Shift+End 之類的行為），以及它和 claude CLI 自己的提示會不會重複或衝突（例如只在 agy 分頁顯示、或只在 xterm viewport 不在底部時顯示）。
+  - 另外查：claude CLI 的 `ctrl+End` 是 claude 自己處理的按鍵，BAT 不得攔截它。
+
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：要不要對真 agy 送 1 則短訊息，確認長對話時 resize 的重畫是不是從頭印整段對話？
+- **提問時間**：2026-11-30T11:29:29+08:00
+- **已查到的**：BAT 端的機制已在隔離實例以假 agy 重現（視窗放大時 `.xterm-viewport` 先變高 → 瀏覽器夾住 scrollTop 觸發 DOM scroll → xterm 把它當成使用者往上捲（`isUserScrolling = true`）→ agy 的 `CSI 2J`＋`CSI 3J`＋`CSI H` 把 viewport 設成 0，之後重畫的輸出不再跟到底 → 停在最上方）。真 agy（沒有對話、只有啟動畫面）的 resize 輸出也已錄到：每次都是 `CSI 2J CSI 3J CSI H`＋從頂端重畫。還沒確認的只有一點：**對話比一屏長時，agy 重畫是印整段對話（會跑到最上方），還是只畫一屏（不會跑到最上方，但對話會從 scrollback 消失）**。
+- **選項**：
+  - A. 在隔離實例的真 agy 分頁送 1 則短訊息（例「列出 1 到 80，每行一個數字，不要其他文字」，回答約 80 行、超過一屏），再最大化 / 還原，記錄輸出與 viewport。用使用者 agy 配額 1 則。
+  - B. 不送，原因寫「假 agy 重現＋真 agy 啟動畫面錄製」，長對話的重畫方式列為未驗證。
+  - 其他。
+- **建議**：A。修法方案的影響範圍取決於這一點（整段重印 → 跑到頂端；只畫一屏 → 是另一種現象）。只送 1 則、回答不含任何個人資料。
+- **影響**：選 B 時〈原因〉第 ② 點會標「長對話未實測」。
+- **阻擋後續步驟**：否（其他對照與方案照做，只差這一筆證據）。
 
