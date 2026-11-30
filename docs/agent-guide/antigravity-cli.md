@@ -202,6 +202,7 @@ agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--i
 
 - agy 的 OSC `state=blocked:kind=question`（`observeCodexState(id, 'blocked', 'question')`，只有 agy 會給 `question`）開一筆選單紀錄（`openedAt` = BAT 收到的時間；agy 每個序列送兩次，第二次不重設），下一個其他 OSC 狀態（`working` / `idle` / `done` / `error` / `clear` / 其他 kind 的 `blocked`）就關閉。`hasOpenQuestionMenu` / `questionMenuOpenedAt` 照此回答。唯一實作 `TerminalBlockedTracker.observeCodexState`（`electron/terminal-blocked-state.ts`）。codex / claude 的 OSC 永遠是 `input`，不開紀錄；hook 分頁的選單紀錄照舊只由 hook 結束。
 - `NotifyHoldController` 拿掉 P2 的 `questionFromOsc`：T0965 `considerMenuEsc` 與 T0968 `menuEscDecision` / `menuEscPreview` **程式不變**，對契約 2 的 agy 塔台直接適用。BAT 的 Esc 之後 PTY 有輸出 → `closeQuestionMenu` 刪紀錄（OSC 的 `question` 不由它清，等 agy 的 OSC）；agy 收到 `A1: User Skipped`、OSC 變 `working` → `question` 清除 → 照一般條件等安靜後送文字＋Enter（回合還在跑時文字進 agy 的 queued messages，回合結束後以一般使用者訊息送到，T0985 Q15）。同一則回答最多一個 Esc；Esc 沒效果（3 s 沒輸出）→ 保留；模型又開選單 → 回答保留到選單關閉。🔴 前提是 CT 的「收到 `User Skipped` 簡短結束回合、不重開選單」。
+- 選單將開（T1021 / T1022，BUG-250）：CT 已寫 `menu_open`、agy 還在同一回合（OSC `working`，還沒有 `kind=question`）時，待辦分頁的回答也保留，選單開了走上面的 Esc，agy 以 OSC `idle` 結束回合沒開選單 / `opened_at` 超過 5 分鐘 /「立即送出」照一般條件送出。**沒有 agy 專屬程式**：T1021 的 `menuPendingFor` 用的「回合進行中」（`isAgentTurnActive`）就是 agy 的 OSC `working` → `idle`、「選單紀錄」就是上一點的 OSC `kind=question`。實測：使用者 `0.8.1-pre.9` 的 agy 塔台寫 `menu_open` 後又關 Worker、commit，175 s 後才開 `ask_question`（claude 的實例是 19 s）；中間的回答被 agy 當成輸入排隊。測試 `electron/__tests__/notify-hold-menu-pending-agy-t1022.test.ts`（真 PtyManager＋agy OSC），細節見 [tower-inbox.md](tower-inbox.md)「選單將開」的 agy 段。
 
 ### 能力行 `  agent-menu: ok`（H-4 (e)）
 
@@ -236,6 +237,7 @@ agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--i
 - 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常；沒有 `agent-menu: ok`、沒有回合訊息卡。面板一鍵派工的 agy 分頁 T1003 起有 preset（見〈P3〉(d)）；T1007 起由主機組命令（`terminal:panel-dispatch`，與 helper 派工同一個 builder），舊 bat-server 才走〈P3〉(d) 的 payload。
 - ~~面板一鍵派工的分頁沒有塔台可綁：權杖 `role=tower`、沒有自動通知、標題 `New Terminal`~~ → BUG-245 / T1007 已改：工作區恰好一個已宣告塔台 → Worker 綁該塔台（worker 權杖、自動通知、該塔台可 `--close-worker`）；沒有或多個 → 受限 Worker（不能派工 / `--set-role` / 回答 / 通知，見 [remote-tower-notify.md](remote-tower-notify.md)）；標題 `<Agent> · Worker · T####`。舊 bat-server 仍是 T1003 的行為。
 - agy 的 `ask_question` 多選：BAT 端交接可用 —— 選單紀錄來自 OSC `kind=question`、`menuEscDecision`（`electron/notify-hold.ts`）只看回答的 `U-n` 與 `menu_open.opened_at`，不分單選 / 多選（T1002 T7 實測：BAT 依 `menu_open` 對 agy 多選選單代按 Esc，之後送 `U-3：A、C`，塔台解析成功）。CT 對 agy 多選的作答方式以 CT 規範為準（T1003 依塔台補充改寫，原寫「未支援」）。
+- 選單將開的保留（T1021 / T1022）以 `menu_open.opened_at` 起 5 分鐘為上限（`NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`）：agy 塔台寫 `menu_open` 到開選單之間做的事越多，空窗越長（實測 175 s）；超過 5 分鐘才開選單時，回答在 5 分鐘到時照一般條件送出（= T1021 前），選單開了也不送 Esc（`stale`）。CT 6.5.1 起建議「寫完 `menu_open` 立刻開選單」（CT D986）。agy 回合中 60 s 沒有任何輸出時，`AGENT_TURN_QUIET_END_MS` 也會結束回合（使用者 11-30 的日誌 11 個 agy 回合都由 OSC `idle` 結束，沒有一次是它）。
 - 縮圖預覽：agy 的主畫面用游標移動原地重畫，`outputPreview` 不是終端模擬，偶爾把兩段併成一行或留下已消失的 spinner 行。
 - 遠端視窗的安裝提示一律給 macOS / Linux 指令（SSH 到 Windows 主機時不對）。
 - BAT agy plugin 一鍵安裝（T1015）只在本機視窗：遠端視窗（WSL / SSH / Docker）的 agy 在遠端主機，沒有按鈕，要照 README 在遠端主機手動安裝；server bundle 不附帶 plugin。BAT 是在 agy 安裝前就開著時，PATH 上找不到 agy（`agy-not-found`），重開 BAT 後再按。

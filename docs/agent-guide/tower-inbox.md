@@ -607,6 +607,10 @@ T0965 只知道「有選單」，不知道選單裡是哪幾題，所以任何�
   - 狀態列的保留原因顯示「等你回答對話框」（`question`），雖然選單還沒出現。
   - 縮圖「📨 待送」的「立即送出」按鈕只在 `draft` / `reading` 顯示（`NOTIFY_HOLD_SKIPPABLE_REASONS`），`question` 時不顯示——與 T0965「只剩選單紀錄」相同；controller 的 `sendNow` 會放行。
 - **測試**：`electron/__tests__/notify-hold-menu-pending-t1021.test.ts`（本次時間線修正前直接送出、修正後保留並在選單開啟後代按 Esc；使用者自己在選單作答後不再保留；回合結束送出；5 分鐘到期送出；「立即送出」；去重；取消清掉計時器；日誌不含內容；不變的情況；提示行；真 PtyManager 的兩段時序）。修正前 10 / 20 個失敗（新行為），10 個不變案例兩邊都通過。
+- **agy 塔台（T1022 / BUG-250 延伸，D626）**：同一個空窗，沒有 agy 專屬程式——`menuPendingFor` 的條件在契約 2 的 agy 塔台都有訊號：回合 = agy 的 OSC `working` → `idle`（`isAgentTurnActive`），選單紀錄 = OSC `kind=question`（T0993），`closeQuestionMenu` 由 PtyManager 提供；選單開了 → T0993 的 Esc（agy 回 `A1: User Skipped`、OSC `working`）→ 送文字＋Enter（agy 回合中的文字進它的排隊訊息）。
+  - **現象**（使用者 `0.8.1-pre.9`，2026-11-30，+08:00）：agy 塔台 07:39:03 OSC `working`；CT 寫 `menu_open { ids: [U-28], opened_at: 07:39:44 }`；07:41:32 待辦分頁回答 `U-28` → `sent … reason=none`（agy 當成輸入）；塔台接著 `--close-worker`（07:41:50）、commit 狀態檔（07:42:23），07:42:39 才 OSC `kind=question`（距 `opened_at` 175 s）；07:42:49 使用者再從待辦分頁回答 → `held` → Esc → 72 ms 後 `working` → 文字送出（這段正常）。日誌 11 個 agy 回合都由 OSC `idle` 結束。
+  - **已知限制**（agy 更明顯）：空窗超過 `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`（5 分鐘）時，回答在到期時送出，之後選單開了 `menuEscDecision` = `stale` 不送 Esc（常數不改；CT D986 的寫入順序可縮短空窗）；agy 回合中 60 s 完全沒有輸出時回合由 `AGENT_TURN_QUIET_END_MS` 結束、回答照一般條件送出。
+  - **測試**：`electron/__tests__/notify-hold-menu-pending-agy-t1022.test.ts`（真 PtyManager＋`antigravity-cli` 分頁＋agy OSC 序列，各送兩次：報告的時間線、空窗中的 `kind=permission`、使用者在 agy 選單作答、OSC `idle` 結束、`opened_at` 到期、已過期時直接送、60 s 安靜）。T1021 前的 `notify-hold.ts` 6 / 7 失敗，T1021 之上 7 / 7 通過；隔離實例（假 agy、「以塔台開啟 Antigravity」、待辦分頁 UI 作答）同樣 T1021 前 `sent`、之後 `held` → 一次 Esc → 送達。
 
 ### 「📨 待送」在遠端視窗（T0904 建議後續 1）
 
