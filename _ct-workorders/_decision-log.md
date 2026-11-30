@@ -650,6 +650,15 @@
 
 ---
 
+### D631 2026-11-30 10:14 — 使用者「發版」＋U-118：A → 新版號線 `0.8.2-pre.N`，先 push、desktop-build ×2、W6，全 PASS 才發 `0.8.2-pre.1`
+
+- **版號**：`0.8.1-pre.9` 用完（pre 最多到 9，_local-rules〈版號線〉）→ U-118：A `0.8.2-pre.1`（不發正式版：BUG-248 / 250 待實機、PLAN-065 等待驗）。
+- **去識別化**（push 前）：`.private/` 對照表全部檢查樣式＋金鑰樣式掃 `origin/main..main` 新增行與 commit 訊息（3,878 行）→ 全部 0 筆。
+- **順序**：push `main` → desktop-build A（`-f ref=v0.8.1-pre.9 -f checks=false`，使用者目前安裝版的 holder key）、B（`-f ref=main -f checks=false`，T1020 新 key）→ `windows-upgrade-acceptance.yml` 全情境 → 全 PASS 才 `pre-release.yml -f version=0.8.2-pre.1` → 更版重點、三文件、Pages → 通知 CT 塔台版號（D623）。
+- **相關**：D630 / D525 / T1020
+
+---
+
 ### D630 2026-11-30 10:11 — 斷點 E U-117：A → `ct-merge/T1023` 進 `main` `914a7ecd`
 
 - **五步**：① base `17685974`；② `ct/T1019` `d3837b1b`、`ct/T1020` `535e7d5e`、`ct/T1022` `9bf71bfa` = 各 `validated_sha`；③ merge 鏈 parent 正確（D629）；⑤ `main` 期間前進到 `60d07cdd`，`17685974..main` 只有 `_ct-workorders/**` → 整合分支 `merge --no-ff main` = `914a7ecd`（產品樹 = `b74b0716`，不重跑驗收）→ `merge --ff-only ct-merge/T1023` → ④ `main` = `914a7ecd`。
