@@ -650,6 +650,15 @@
 
 ---
 
+### D666 2026-11-30 17:28 — U-124：A（T1038 派工時信任該次資料夾）；T1036 收單 DONE（BUG-248 FIXED）；開 BUG-259
+
+- **U-124**（T1038 Q-1，安全取捨交使用者）：codex 0.172.0 在信任畫面不送任何 OSC（T0619 已知限制）→ 使用者選 A：helper / 面板派工的 codex 命令加 `-c 'projects={"<spawn cwd>"={trust_level="trusted"}}'`（inline table、只信任該次 cwd、不寫設定檔、worktree 以最終 cwd 重組、自訂參數已含 `projects` 不加、手動分頁 / resume 不加）。代價：等於 BAT 替使用者信任派工資料夾的 codex 專案設定（codex 說可能自動執行）；該資料夾設過 untrusted 會在該 session 被蓋掉。T1038 工單加〈塔台補充（執行中 #1）〉（擴 `affects_files` 含 `terminal-command-handlers.ts`）並跨 session 提醒 Worker。
+- **T1036**（`ct/T1036` `711ab4b8`）：結果行清除條件改為 `exit` / `new-pty`（`pty-replay.ts` 新增 `onPtySpawned`）/ `recovery` / `dismissed`，不再訂閱 hooks 狀態；hooks 已生效時文案改「hooks 已生效；BAT MCP 仍需 ⏻」。重現測試修正前失敗、完整 unit 10155 passed、typecheck 0 / 0、build 0；範圍外無、無衝突。隔離實機未跑（建議下次聯合驗收 R-3 重跑）。docs `new-pty-initial-size.md` / CLAUDE.md 一句未補（塔台補充寫了但沒加進 `affects_files`，塔台疏失）→ 合併工單補。
+- **BUG-259**（low，OPEN）：CT 回報升級接回後 CT 塔台分頁 `agent` / `agentKind` / `agentSessionId` 變空；BAT 塔台分頁同次升級正常（塔台 `bat_whoami` 確認）。待查，下一批。
+- **相關**：BUG-248 / BUG-257 / BUG-259 / T1036 / T1038 / D662 / D665
+
+---
+
 ### D665 2026-11-30 17:26 — A-36：完成 → BUG-254 CLOSED；通知 CT（R-1 / CT A-5）
 
 - **依據**：使用者實機從 `v0.8.2-pre.1` 升級到 `v0.8.2-pre.2`（NSIS＋PTY holder 自動接回）後，待辦分頁塔台欄看得到塔台。

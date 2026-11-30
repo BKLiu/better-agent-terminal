@@ -7,7 +7,7 @@ status: FIXED
 severity: low
 reproducibility: "使用者實機（交付版 `v0.8.1-pre.9`，agy 塔台分頁，`hooks: none (agy-plugin-missing)`）：按「安裝」後整行無聲消失"
 created_at: "2026-11-30T09:03:39+08:00"
-updated_at: "2026-11-30T17:27:40+08:00"
+updated_at: "2026-11-30T17:29:25+08:00"
 impact:
   - inbox
   - antigravity-cli
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（安裝本身可能已成功；缺的是回饋與下一步說明） |
 | 可重現 | 使用者實機回報 1 次（`v0.8.1-pre.9`） |
-| **狀態** | ✅ FIXED（T1036 `ct/T1036` `711ab4b8`：結果行只在換 PTY / recovery / PTY 結束 / ✕ 清除，hooks 熱載入後文字改為「hooks 已生效、BAT MCP 仍需 ⏻」；待合併與實機驗收） |
+| **狀態** | ✅ FIXED（T1036 `711ab4b8`：結果行只在換 PTY / PTY 結束 / recovery / ✕ 清除，待合併與下一版實機，D666） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | `0.8.1-pre.9`（T1015 一鍵安裝加入） |
 

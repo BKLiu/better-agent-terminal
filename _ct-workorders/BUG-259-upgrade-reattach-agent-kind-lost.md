@@ -1,0 +1,35 @@
+---
+schema_version: 1
+schema_kind: bug
+id: BUG-259
+title: "升級自動接回 PTY holder 後，部分塔台分頁的 `agent` / `agentKind` / `agentSessionId` 變成空的（升級前是 `claude` 與同一個 session id）"
+status: OPEN
+severity: low
+reproducibility: "CT 塔台回報 1 次（實機 v0.8.2-pre.1 → pre.2 升級後，BMad-Guide 工作區的 Claude 塔台分頁）；同一次升級的 BAT 塔台分頁沒有發生（`bat_whoami` 仍有 `agent: claude-cli`、`agentKind: claude`）"
+created_at: "2026-11-30T17:28:15+08:00"
+updated_at: "2026-11-30T17:28:15+08:00"
+impact:
+  - pty-holder
+  - helper-query
+links:
+  discovered_in: "CT 塔台跨 session 訊息（CT D994，聯合測試 R-1 之後）"
+  related: [BUG-254, T1025, T0861, T0988, T1035]
+---
+# BUG-259 — 升級接回後部分分頁的 agent 資訊遺失
+
+| 欄位 | 內容 |
+|------|------|
+| 嚴重度 | 🟢 low（CT 收單補記 session id 時會跳過這個分頁，但不會寫錯；其他以 agent preset 判斷的功能可能受影響，待查） |
+| 可重現 | CT 實機 1 次；BAT 塔台分頁同次升級沒有發生 |
+| **狀態** | 📂 OPEN（待查，下一批處理，D666） |
+| 回報者 | CT 塔台（2026-11-30） |
+
+## 現象
+
+- 實機從 `v0.8.2-pre.1` 升級到 `v0.8.2-pre.2`（NSIS＋PTY holder 自動接回）後，CT 塔台分頁的 `bat_whoami`：`role: tower`、`towerContract: 2`、`hooksStatus ok`、`claudeSessionId` 都正確，但 `agentKind` 與 `agentSessionId` 變成 `null`、`agent` 欄不見（升級前是 `claude` 與同一個 session id）。
+- 同一次升級，BAT 塔台分頁（`f32bfa46…`）的 `bat_whoami` 仍有 `agent: claude-cli`、`agentKind: claude`、`agentSessionId`。
+- 待查：holder 接回時 `PtyInstance.agentPreset` 怎麼還原（renderer 重送的 `pty:create` 是 `created: false` 時是否帶回 preset）；兩個分頁的差異（開啟方式：「以塔台開啟 Claude」/ 一般 claude-cli 分頁 / helper 派工；工作區；是否 detached）；`agentKind` 為 null 時哪些功能受影響（agy OSC 判斷、hooks 狀態的 `agent`、`agentKindOfPreset` 的 consumer）。
+
+## 處置
+
+- 第一百四十四 session 開單（D666），OPEN 待查，下一批處理。
