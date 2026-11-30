@@ -4,6 +4,14 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2-pre.1] — 2026-11-30
+
+### Fixed
+- 待辦分頁回答沒關掉塔台選單、回答變成塔台的排隊訊息（BUG-250，T1021 / T1022）：「選單將開」保留 `menuPendingFor`（`electron/notify-hold.ts`）——契約 2 塔台、回答帶 `menu`、`U-n` 在 `menu_open.ids`、`opened_at` 在容差內、還沒有選單紀錄、回合進行中 → 保留（日誌 `reason=menu-pending`，視窗顯示「已排入待送」）；選單出現走 T0968 Esc，回合結束 / 超過 5 分鐘 / 立即送出照常送出；claude 與 agy（OSC 回合訊號）塔台都涵蓋；`menuEscDecision` / `checkInboxAnswer` / `NOTIFY_HOLD_*` 不變
+- agy plugin「安裝」後提示行無聲消失（BUG-248，T1019）：結果改存 `src/stores/agy-plugin-install-store.ts`（記憶體），留到 PTY 結束、⏻ / recovery 後 hooks 狀態重送或 ✕；塔台分頁成功文字說明要 ⏻ 重開塔台分頁與重開後是否自動再執行 `/control-tower`
+- helper 派工的 agy Worker 分頁縮圖照舊重複（T1017）：`terminal:created-externally` 只對 PTY preset `antigravity-cli` 多帶 `ptyAgentPreset`，renderer 存 `previewAgentPreset`（不存檔），縮圖判斷 `screenPreviewPresetOf`；store `agentPreset` 不變
+- Windows：分頁在 conout 就緒前被釋放時 `ERR_STREAM_PUSH_AFTER_EOF`（BUG-249，T1020）：`releaseExitedPty` 先 `blockLateConoutConnect`（只對該 PTY 讓晚到的 READY 不連線；形狀不符照舊並記一行）。Terminal Server 程式改變 → W6 `46341427480` 九情境 PASS（`v0.8.1-pre.9` → 本版）
+
 ## [0.8.1-pre.9] — 2026-11-30
 
 ### Added

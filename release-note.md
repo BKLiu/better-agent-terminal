@@ -2,6 +2,32 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.2-pre.1（2026-11-30）
+
+版號 0.8.2-pre.1，接續 `v0.8.1-pre.9`。
+
+本版重點：從待辦分頁回答塔台問題更可靠——塔台剛列出問題、選單還沒打開時送出的回答不再卡住；Antigravity CLI（agy）的兩項改善；Windows 上一個釋放分頁時的偶發錯誤。
+
+### 修正
+
+- **從待辦分頁回答，塔台的選單沒被關掉、回答卡在塔台的排隊訊息**（BUG-250）：塔台列出問題後、選單還沒打開前（塔台還在處理別的事）送出的回答，現在會先保留（待辦分頁顯示「已排入待送」），等選單打開後由 BAT 關掉選單再送出；塔台這回合結束都沒開選單、或等超過 5 分鐘，就照一般方式送出。Claude Code 與 Antigravity CLI 塔台都適用。這個情況以前就存在，只是過去的驗收都是等選單打開才作答。
+- **agy plugin 按「安裝」後提示整行消失，看不出有沒有裝好**（BUG-248）：安裝結果現在會一直留在待辦分頁的提示行（切換工作區、重新開啟待辦分頁都還在），直到你以 ⏻ 重開那個分頁或關掉提示；塔台分頁的文字會說明要重開塔台分頁，以及重開後是否會自動再執行 `/control-tower`。
+- **由塔台派出的 agy Worker 分頁，縮圖出現重複行或已消失的 `Generating …` 行**：上一版只修了自己開的 agy 分頁，現在塔台派出的 agy Worker 分頁也改成顯示分頁畫面上最後 8 個非空白列。
+- **Windows：分頁剛建立就被關掉時，偶發 `stream.push() after EOF` 錯誤**（BUG-249）：BAT 釋放分頁時，若分頁的輸出連線還沒接好，之後就不再連線。一般使用時只會在日誌留一行；在 Windows 主機上跑的遠端 bat-server 以前可能因此停止。
+
+### 已知事項
+
+- 塔台這邊（Control Tower）建議在列出問題後立刻開選單，空窗越短越好；這個建議會在 Control Tower 6.5.1 寫入，不升級也能正常使用。
+- BAT 重開後還原的、或分離到另一個視窗裡的塔台 agy Worker 分頁，縮圖仍是原本的做法。
+- agy plugin 一鍵安裝只在本機視窗提供；遠端視窗照 README〈BAT agy plugin〉手動安裝。
+- agy 當 Control Tower 的 Worker 或塔台，需要 Control Tower 6.5.0；待辦分頁需要 6.1.0 以上，選單交接需要 6.4.0。
+- 只在 macOS / Linux 主機上使用 agy 的情況尚未實測。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.1-pre.9...v0.8.2-pre.1
+
 ## v0.8.1-pre.9（2026-11-30）
 
 版號 0.8.1-pre.9，接續 `v0.8.1-pre.8`。
