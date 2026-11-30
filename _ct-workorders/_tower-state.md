@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T13:54:38+08:00"
+updated_at: "2026-11-30T14:03:53+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
   workorder: "T1035"
-  decision: "D658"
+  decision: "D659"
   bug: "BUG-256"
   plan: "PLAN-072"
   user: "U-123"
@@ -22,7 +22,7 @@ todo:
   - "T1028 DONE（D648）：使用者 agy 已改全螢幕 `altScreenMode: always`（備份 `settings.json.bak-20261130-123130`）；全螢幕 resize 不跳頂、BAT 的 agy 功能都正常；滾輪一格 1 行、連結點不開（BUG-255 OPEN）；U-121：A、B、C → T1029 DONE（`ct/T1029` `64bbd522`，agy 全螢幕一格 1 → 5 行＋文件，D650）、T1030 DONE（`ct/T1030` `9150371d`，BUG-255 FIXED，D651）→ 合併工單 T1031 DONE（`ct-merge/T1031` `e1c00b65`，D652）→ U-122：A，`main` ff 到 `f7d24f2f`（D653）；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
   - "發版前先修（D654）：BUG-251 → T1032 DONE（`ct/T1032` `86e6de72`，FIXED，D656）、BUG-252 → T1033 DONE（`ct/T1033` `45df8748`，FIXED，D655）；合併工單 T1034 DONE → `main` `c1984d53`（D657）→ 發 `0.8.2-pre.2` 進行中（W6 不需要）；觀察：`headless-blocked-state-e2e.test.ts` 高負載下兩次逾時（CI 未見），再出現就開 BUG；產品候選（未開單）：Windows 分頁 shell 結束後附著程序持續輸出時，分頁晚顯示已結束（node-pty 1 s flush 計時器）"
   - "BUG-254（medium，升級接回後畫面沒有塔台宣告：React 監聽晚 23 ms 註冊）→ T1025 DONE（`ct/T1025` `2eebb0bf`，renderer 就緒後 `terminal:resend-tower-roles`，BUG-254 FIXED，D640）；經 T1027 進 `main` `cb860e66`（D644）；後續：W6 spec 加「升級後畫面有塔台宣告」斷言（下一批）"
-  - "🔔 下一版發佈後：開自動驗收工單（使用者裁示 D637，取代 A-34 / A-35）——安裝版、可用實際 agy：① BUG-248 agy 塔台按 plugin「安裝」→ 結果行留著並說明 ⏻ 重開塔台分頁；② BUG-250 claude 與 agy 塔台「`menu_open` 已寫、選單未開」時從待辦分頁回答 → 已排入待送 → 選單開了代按 Esc → 送達；③ 一併驗 BUG-254（升級接回後畫面有塔台宣告）與 BUG-253 修正（若已併入）；④ agy 全螢幕滾輪手感（T1029）、回覆含網址時 Shift＋點擊開連結（BUG-255）"
+  - "🔔 pre.2 發佈後：CT 6.5.1 × BAT 0.8.2-pre.2 聯合測試（CT HANDOVER `_handover-2026-11-30-ct651-bat082pre2-joint-test.md`，CT 準備 T0608 → BAT 驗收單 T1035（隔離實機自動化，結果 `ACC651/results-651/`）→ CT 判定；A M-1～M-8、B G-1～G-3、C X-1～X-4、D R-1～R-2＋BAT 加 R-3～R-7（BUG-248 / 250 agy / 253 / T1029 / 255），取代 D637；R-1（BUG-254）以使用者實機升級 pre.1 → pre.2 驗，D658）"
   - "✅ T1015 DONE（D612，`ct/T1015` `68708c7b`）：BAT agy plugin 一鍵安裝（U-112：B）；T1016 合併進 `main` `f0becfb7`（U-115：A，D613）；更版重點寫「agy 分頁的 BAT plugin 可在待辦分頁一鍵安裝」"
   - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
   - "✅ T1012 DONE（D606，`eb54968c`）：`ct610-driver.ts` `locatorFor` 加選用 `exact`，子選單用 `hasText: Git Bash` 加 `exact: true`"

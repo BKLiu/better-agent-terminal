@@ -650,6 +650,14 @@
 
 ---
 
+### D658 2026-11-30 14:03 — CT HANDOVER：CT 6.5.1 × BAT 0.8.2-pre.2 聯合測試，BAT 回覆六點
+
+- **CT**（跨 session，CT D990 / PLAN-024，BMad-Guide `_handover-2026-11-30-ct651-bat082pre2-joint-test.md` DRAFT）：A 選單交接 M-1～M-8、B agy G-1～G-3、C Codex X-1～X-4、D pre.2 迴歸 R-1～R-2；分工照 6.5.0（CT 準備 T0608 → BAT 隔離實機自動化 → CT 判定），`ACC651/` = `<使用者資料夾>/AppData/Local/ct651-accept/`。
+- **BAT 回覆**：① 同意，加 BAT 項 R-3（BUG-248）、R-4（BUG-250 agy）、R-5（BUG-253 真 agy）、R-6（T1029 滾輪）、R-7（BUG-255）——取代 D637 的「下一版自動驗收」；② R-1 只能走 NSIS 升級＋holder 接回，隔離 source build 做不到、真安裝程式不在開發機跑 → 以使用者實機升級 pre.1 → pre.2 驗（看待辦分頁＋`[tower-role] window ready: sent N`），W6 斷言另議；③ CODEX_HOME 放 BAT 主行程 env（或工作區 env），skill 裝 `CODEX_HOME/skills/`（判斷順序 T0710 有單元測試）；④ permission 用預設權限模式＋需核准的 Bash；elicitation 用 `e2e/t0757` 的 stdio MCP 經測試工作區 `.mcp.json` 掛上；⑤ PS 5.1 可（settings `shell: "powershell"`）；⑥ pre.2 發佈後通知，BAT 驗收單預定 T1035、結果 `results-651/`。
+- **相關**：D637 / D657 / BUG-248 / 250 / 253 / 254 / 255 / T1029
+
+---
+
 ### D657 2026-11-30 13:54 — T1034 收單 DONE → `ct-merge/T1034` 進 `main` `c1984d53`；發 `0.8.2-pre.2`
 
 - **T1034**：`3a80568d`（parent1 base `6b969212`、parent2 `ct/T1032` `86e6de72`）→ `45c42d23`（parent1 `3a80568d`、parent2 `ct/T1033` `45df8748`）；無衝突、範圍外無；完整 unit 第一次全綠 573 檔 / 10143 passed；`exited-pty-release.test.ts` 單獨 3 × 22 / 22；typecheck 0 / 0、build 0、`verify:helpers` OK。
