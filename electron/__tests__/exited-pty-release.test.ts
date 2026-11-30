@@ -36,7 +36,9 @@ function fakeWinPty(pid: number) {
   const calls: string[] = []
   const inSocket = { destroyed: false, destroy: vi.fn(() => { calls.push('conin'); inSocket.destroyed = true }) }
   const native = { kill: vi.fn((h: number) => { calls.push(`native-kill:${h}`) }) }
-  const conout = { dispose: vi.fn(() => { calls.push('conout') }) }
+  const conout = { dispose: vi.fn(() => { calls.push('conout') }), connectSocket: vi.fn() }
+  // T1020: a conout socket that already connected (node-pty's `_outSocket` after the relay's READY)
+  const outSocket = { connecting: false, _handle: {} }
   const proc = {
     pid,
     calls,
@@ -44,7 +46,7 @@ function fakeWinPty(pid: number) {
     write: vi.fn(),
     resize: vi.fn(),
     _close: vi.fn(() => { calls.push('close') }),
-    _agent: { _ptyNative: native, _pty: pid + 1, inSocket, _conoutSocketWorker: conout },
+    _agent: { _ptyNative: native, _pty: pid + 1, inSocket, _conoutSocketWorker: conout, _outSocket: outSocket },
   }
   return { proc, calls, native, inSocket, conout }
 }
