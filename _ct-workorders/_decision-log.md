@@ -650,6 +650,14 @@
 
 ---
 
+### D669 2026-11-30 17:35 — T1038 Q-2：1（改寫 e2e t0621 案例 3）
+
+- **問題**：`e2e/t0621-codex-osc-state.spec.ts` 案例 3 依賴「未信任 repo → 信任畫面 → exit 8」，BUG-257 修正後會變 `started`。
+- **答覆**（BAT 通道，exit 0）：1——`affects_files` 加該 e2e；案例 3 拆 3a（預設派工 → started）／3b（自訂參數已含 projects 信任設定 → BAT 不加、仍 exit 8；路徑避開「.」或用 inline table，確保測的是「已含 projects 就不加」）；其他案例期望值不改；跑 t0621 與 t0592。理由：codex 升版必跑的 e2e 不能留已知會失敗的案例。
+- **相關**：BUG-257 / T1038 / T0621 / D666
+
+---
+
 ### D668 2026-11-30 17:32 — T1039 收單 DONE（`ct/T1039` `df23c8ff`），BUG-258 FIXED
 
 - **修法**：`panelWorkerCtMode` / `applyPanelWorkerCtMode`（`electron/panel-worker-role.ts`）：面板 Worker 綁定塔台 → 以 `getTowerMode(塔台)`（`--set-role --mode`）注入 `CT_MODE`，yolo 另 `CT_INTERACTIVE=0`；受限 / 未宣告 → 不注入；renderer 帶來的 `CT_MODE` / `CT_INTERACTIVE` 一律丟掉（唯一行為差異：工作區環境變數手設的 `CT_MODE` 不再到面板 Worker）。helper 派工、權杖角色、重建路徑、⏻ 不變。
