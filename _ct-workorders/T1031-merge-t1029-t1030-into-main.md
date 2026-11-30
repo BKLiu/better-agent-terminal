@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1031
 title: "合併 `ct/T1029`（agy 全螢幕滾輪＋文件）、`ct/T1030`（BUG-255 Shift＋點擊開連結）→ `main`，合併後跑完整驗證"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T13:16:54+08:00"
-updated_at: "2026-11-30T13:16:54+08:00"
+updated_at: "2026-11-30T13:18:23+08:00"
+started_at: "2026-11-30T13:18:23+08:00"
 kind: merge
 merges:
   - "ct/T1029"
