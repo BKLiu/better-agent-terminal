@@ -650,6 +650,14 @@
 
 ---
 
+### D660 2026-11-30 14:24 — CT T0608 收單（CT D992）→ 開 BAT 聯合測試驗收單 T1035
+
+- **CT**（跨 session）：準備完成，checklist `ACC651/checklist-651.md`（SHA-256 `2b81ff16…`）與 8 個工具檔 SHA-256；三個目標的 CT skill 都換成 6.5.1；`codex-home` 有登入檔複本、`config.toml` 無 ct plugin。
+- **T1035**（research、P2、L、yolo，非隔離 worktree——驗收單只寫工單 / BUG 驗證紀錄 / `e2e/manual/`）：照 checklist § 1 → S1 → S2 → S3 → S4（R-2 穿插）→ S6（R-3～R-7）；交付版 `v0.8.2-pre.2` win.zip＋`launchIsolated`；Claude / agy / Codex 三套隔離；M-3 elicitation 用 t0757 MCP；X-3 面板點擊無法自動化時經塔台請使用者點；結果 `results-651/`；BUG-248 / 250 / 253 / 255 補驗證紀錄。
+- **相關**：D658 / D659 / CT D990–D992 / T1002 / T1011
+
+---
+
 ### D659 2026-11-30 14:22 — `v0.8.2-pre.2` 發佈；BUG-249 / 251 / 252 CLOSED；通知 CT
 
 - **發版**：pre-release `46362735876` attempt 1 全綠（tests、typecheck、server-bundle ×3＋manifest、build ×3、release）；GitHub Release `v0.8.2-pre.2`（prerelease，2026-11-30T06:20:35Z，資產 4 個）；`server-bundle-v0.8.2-pre.2` 已發。`gh release edit --notes-file` 換上更版重點（新增：捲動至底部按鈕、agy 全螢幕滾輪；修正：BUG-253 / 255 / 254 / 251 / 252；已知事項）。
