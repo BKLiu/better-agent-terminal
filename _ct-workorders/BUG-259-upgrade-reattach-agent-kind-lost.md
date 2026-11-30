@@ -7,7 +7,7 @@ status: OPEN
 severity: low
 reproducibility: "CT 塔台回報 1 次（實機 v0.8.2-pre.1 → pre.2 升級後，BMad-Guide 工作區的 Claude 塔台分頁）；同一次升級的 BAT 塔台分頁沒有發生（`bat_whoami` 仍有 `agent: claude-cli`、`agentKind: claude`）"
 created_at: "2026-11-30T17:28:15+08:00"
-updated_at: "2026-11-30T17:28:15+08:00"
+updated_at: "2026-11-30T17:29:57+08:00"
 impact:
   - pty-holder
   - helper-query
@@ -33,3 +33,11 @@ links:
 ## 處置
 
 - 第一百四十四 session 開單（D666），OPEN 待查，下一批處理。
+
+## CT 補充事實（2026-11-30T17:29:57+08:00，跨 session）
+
+- 分頁 `1eb834d7-ec60-4baa-9305-8aa7d07e4f59`（BMad-Guide 工作區）。
+- 升級前（11-30 12:49）`bat_whoami`：`agent: claude-cli`、`agentKind: claude`、`agentSessionId` = `claudeSessionId`、`claudeSessionName: BMad-Guide · Tower`。
+- 升級後（17:27）：`agent` 鍵不見、`agentKind` / `agentSessionId` = `null`；`role: tower`、`towerContract: 2`、`hooksStatus ok (injected, set 2)`、`claudeSessionId`、`claudeSessionName` 不變。
+- 開啟方式：CT 推斷是「以塔台開啟 Claude」（session 名稱一開始就是 BAT 給的 `… · Tower`），以 BAT 存檔的分頁紀錄（`launchRole` / `agentPreset`）為準。12:49 起同一個 claude session，沒有 `/clear` / `/resume`。
+- 對照：BAT 塔台分頁 `f32bfa46…`（better-agent-terminal 工作區）同次升級後正常。
