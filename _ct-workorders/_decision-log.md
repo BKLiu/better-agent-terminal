@@ -650,6 +650,15 @@
 
 ---
 
+### D632 2026-11-30 10:42 — W6 九情境 PASS → pre-release `46342010826`；Test gate 偶發失敗 → 重跑失敗 job、開 BUG-252
+
+- **W6**：`46341427480`（A `46339672859` = `v0.8.1-pre.9`、B `46339676619` = `main`）prepare＋情境 1–9 全 success（10:37）。
+- **pre-release**（`-f version=0.8.2-pre.1`，10:37 觸發）：typecheck、server-bundle ×3＋manifest 綠；`tests / unit-tests` 失敗 → build / release skipped（沒有發佈任何東西）。失敗 1 項：`pty-spawn-fd-guard-linux.test.ts`「two shells…」把 `readlink` 失敗（已關閉）的暫時 `fd 3` 算成繼承（同一訊息裡先算的 fd 清單只有 0–2）；其餘 10080 passed。
+- **判定**：測試判斷偶發，與本版無關（本版沒改 Linux PTY 路徑；T0806 起的測試）→ 塔台決定 `gh run rerun --failed`（attempt 2，build / release 隨之重跑）；開 BUG-252（low，OPEN），下一批修正時與 BUG-251 一起處理。使用者 10:42 問「CI 有錯?」，回報此判斷。
+- **相關**：D631 / BUG-252 / BUG-251 / T0806
+
+---
+
 ### D631 2026-11-30 10:14 — 使用者「發版」＋U-118：A → 新版號線 `0.8.2-pre.N`，先 push、desktop-build ×2、W6，全 PASS 才發 `0.8.2-pre.1`
 
 - **版號**：`0.8.1-pre.9` 用完（pre 最多到 9，_local-rules〈版號線〉）→ U-118：A `0.8.2-pre.1`（不發正式版：BUG-248 / 250 待實機、PLAN-065 等待驗）。
