@@ -1377,9 +1377,9 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
       unregisterLeftoverMouseTracking()
       exitAltScreenRef.current = null
       linkHover.dispose()
-      unregisterScreen()
       stickToBottom.dispose()
       stickToBottomRef.current = null
+      unregisterScreen()
       terminal.dispose()
     }
   }, [terminalId])
