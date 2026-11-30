@@ -2,6 +2,35 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.1-pre.9（2026-11-30）
+
+版號 0.8.1-pre.9，接續 `v0.8.1-pre.8`。
+
+本版重點：Antigravity CLI（agy）分頁的兩項改善——BAT agy plugin 可以在待辦分頁一鍵安裝，agy 分頁的縮圖預覽不再出現重複或已消失的行。
+
+### 新增
+
+- **BAT agy plugin 一鍵安裝**：agy 分頁沒有裝 BAT agy plugin（待辦分頁顯示「這個 agy 分頁沒有 BAT agy plugin 的回報」）或 plugin 版本較舊時，提示旁多一個「安裝」/「更新」按鈕。按下後 BAT 才執行 `agy plugin install`，裝好後以 ⏻ 重開分頁即可生效（BAT 不會自己重開分頁、不會自動安裝）。plugin 已隨安裝檔附帶，不必再從 repo 路徑安裝；手動安裝的方式仍寫在 README〈BAT agy plugin〉。agy 只能從檔案載入 hooks 與 MCP，沒有像 claude 那樣的啟動參數可以帶入，所以仍需要安裝一次。
+
+### 修正
+
+- **agy 分頁的縮圖預覽出現重複行、已消失的 `Generating …` 行，或兩行併成一行**（BUG-247）：agy 會在畫面上原地重畫同幾列，縮圖改成顯示該分頁畫面上最後 8 個非空白列，和分頁內容一致。只有 agy 分頁改變，Claude、Codex 與一般終端的縮圖不變。
+
+### 已知事項
+
+- 一鍵安裝只在本機視窗提供；遠端視窗（WSL / SSH / Docker）照 README 手動安裝。
+- 如果 BAT 比 agy 先開（agy 是在 BAT 開著時才安裝的），按「安裝」會顯示找不到 agy，重開 BAT 即可。
+- 由塔台用 helper 派出的 agy Worker 分頁，縮圖仍是原本的做法，可能出現重複行。
+- agy 當 Control Tower 的 Worker 或塔台，需要 Control Tower 6.5.0。
+- agy 不讀 `CLAUDE.md`（它讀 `AGENTS.md` / `GEMINI.md`）。
+- 只在 macOS / Linux 主機上使用 agy 的情況尚未實測。
+- 待辦分頁需要 Control Tower 6.1.0 以上；選單交接需要 6.4.0。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.1-pre.8...v0.8.1-pre.9
+
 ## v0.8.1-pre.8（2026-11-30）
 
 版號 0.8.1-pre.8，接續 `v0.8.1-pre.7`。

@@ -4,6 +4,17 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.1-pre.9] — 2026-11-30
+
+### Added
+- BAT agy plugin 一鍵安裝（U-112：B，T1015）：`plugins/bat-agy` 以頂層 `build.extraResources` 隨安裝檔附帶（`<resources>/plugins/bat-agy`，不進 asar / server bundle，`verify-packaged-native.js` 新增 `agy-plugin` 逐檔檢查）；本機 IPC `agy-plugin:install`（拒 helper 與遠端視窗、不 proxied）以 `execFile(<agy.exe>, ['plugin', 'install', <plugin>])`、`shell: false`、60 s、同時只一個；待辦分頁 `InboxHooksHint` 只在本機 × agy 分頁 × `agy-plugin-missing` / `plugin-outdated` 顯示「安裝」/「更新」，成功提示 ⏻ 重開、不自動重開；日誌只記結果 / exit / 耗時 / 版本
+
+### Fixed
+- agy 分頁的縮圖預覽併行、留下已消失的 `Generating …` 行（BUG-247，T1013，U-111：D）：只有 `agentPreset === 'antigravity-cli'` 的分頁改讀該分頁 xterm 可見畫面最後 8 個非空白列（`src/lib/terminal-screen-preview.ts`，唯讀、沿用 150 ms flush＋一次性 `onWriteParsed`）；其他分頁照舊 `outputPreview`，既有測試期望值不變
+
+### Tests
+- 驗收驅動 `e2e/manual/ct610-driver.ts` 的 `locatorFor` 加選用 `exact`（整段文字或元素自己的文字節點），子選單項目不再命中父項目（T1012）
+
 ## [0.8.1-pre.8] — 2026-11-30
 
 ### Changed

@@ -1,6 +1,6 @@
 {
   "name": "better-agent-terminal",
-  "version": "0.8.1-pre.8",
+  "version": "0.8.1-pre.9",
   "description": "Windows terminal aggregator with multi-workspace support and Claude Code integration",
   "author": "Gower",
   "main": "dist-electron/main.js",
