@@ -650,6 +650,15 @@
 
 ---
 
+### D652 2026-11-30 13:22 — T1031 收單 DONE（`ct-merge/T1031` `e1c00b65`），斷點 E U-122
+
+- **核對**：`860d81a9`（parent1 base `0106d6ca`、parent2 `ct/T1029` `64bbd522`）→ `e1c00b65`（parent1 `860d81a9`、parent2 `ct/T1030` `9150371d`）；無衝突（ort 自動合併 CLAUDE.md、`TerminalPanel.tsx`）；範圍外無；完整 unit 第一次全綠 572 檔 / 10139 passed；typecheck 0 / 0、build 0、`verify:helpers` OK。`main` 自 base 只多 `_ct-workorders/**`。
+- **斷點 E**：驗收全綠、無範圍外檔案（yolo 可自動 ff），auto-session `on` → 問使用者（U-122）。
+- **回收**：`--close-worker T1031 --delay-ms 10000` exit 0。
+- **相關**：T1029 / T1030 / T1031 / BUG-255 / D651
+
+---
+
 ### D651 2026-11-30 13:16 — T1030 收單 DONE（`ct/T1030` `9150371d`），BUG-255 FIXED；合併工單 T1031（T1029＋T1030）
 
 - **原因**：不是滑鼠回報攔下連結——xterm Linkifier 在追蹤中也收得到事件；agy 全螢幕會重畫，Linkifier 在重畫時清掉連結且滑鼠不換格就不再查，所以點擊時沒有連結。不重畫的程式本來就能點。沒有追蹤但會清列重畫的程式同樣留不住（本單不處理，記後續候選）。
