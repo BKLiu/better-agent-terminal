@@ -2,6 +2,37 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.2-pre.2（2026-11-30）
+
+版號 0.8.2-pre.2，接續 `v0.8.2-pre.1`。
+
+本版重點：終端分頁調整視窗大小後不再跳到最上方，並加上「捲動至底部」按鈕；Antigravity CLI（agy）全螢幕模式的滾輪加速與連結點擊；升級後待辦分頁看得到塔台。
+
+### 新增
+
+- **終端分頁「捲動至底部」按鈕**：一般終端畫面（shell、agy 預設模式等）捲離底部時，右下角出現按鈕，按一下回到最新輸出。不佔用任何快捷鍵（不影響 claude 的 Ctrl+End、PowerShell 的 Shift+End）；claude / codex 這類全螢幕程式不會出現。
+- **agy 全螢幕模式的滾輪加速**：agy 在 `/config` → Rendering Mode 選 `full screen (altscreen)` 時，滑鼠滾一格從 1 行變成約 5 行（與 codex 分頁同一套機制，依 agy 實測校準）。README〈Antigravity CLI〉新增兩種模式的取捨與設定方式。
+
+### 修正
+
+- **調整視窗大小（最大化、還原、拖拉）後畫面跳到最上方**（BUG-253，外部測試者B 回報）：原本在最下方的，調整後會留在最下方；agy 預設模式每次調整大小會清畫面重印整段對話，現在也會停在底部。一般 shell 分頁放大視窗時停在底部上方幾行的問題一起修好。
+- **全螢幕程式（agy / claude 全螢幕）畫面上的網址點不開**（BUG-255）：按住 Shift 點連結即可開啟（游標變手指）；沒按 Shift 的點擊照常交給程式。
+- **安裝新版、自動重開後，待辦分頁顯示「沒有已宣告的塔台分頁」**（BUG-254）：畫面就緒後會重新取得塔台宣告，不必再手動重新宣告。
+- **測試偶發失敗**（BUG-251、BUG-252）：兩個在 Windows / Linux 偶爾逾時或誤判的測試修正，發版時的測試關卡更穩定。
+
+### 已知事項
+
+- 由塔台派出的 agy Worker 分頁還沒有全螢幕滾輪加速。
+- 使用者已經往上捲在看時，agy 預設模式調整大小仍會停在重印內容的開頭（會出現「捲動至底部」按鈕）。
+- agy 全螢幕模式沒有終端捲軸，選取文字要按住 Shift 拖曳，右鍵選單要 Shift＋右鍵。
+- macOS / Linux 上的 agy 滾輪與 Shift＋點擊尚未實機測試；macOS 上 Shift＋點擊會同時把點擊送給程式。
+- agy 當 Control Tower 的 Worker 或塔台，需要 Control Tower 6.5.0；建議搭配 6.5.1（選單交接的寫入順序）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.2-pre.1...v0.8.2-pre.2
+
 ## v0.8.2-pre.1（2026-11-30）
 
 版號 0.8.2-pre.1，接續 `v0.8.1-pre.9`。

@@ -4,6 +4,20 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2-pre.2] — 2026-11-30
+
+### Added
+- 終端分頁「捲動至底部」按鈕（BUG-253，T1026）：只在 normal buffer 且不在底部時顯示，不加快捷鍵；唯一實作 `src/lib/terminal-stick-to-bottom.ts`
+- agy 全螢幕的多行滾輪回報（T1029，U-121：A）：T0698 改表驅動 `WHEEL_REPORT_PROFILES`，codex `{1 行 / 回報, 上限 8}` 不變、`antigravity-cli` `{2 行 / 回報, 上限 6}`（真 agy 1.5.20 校準，一格 1 → 5 行）；只涵蓋有 `agentPreset` 的 agy 分頁
+- README / `antigravity-cli.md`：agy 兩種渲染模式（native inline / `full screen (altscreen)`、`altScreenMode: "always"`）的取捨（T1028 / T1029）
+
+### Fixed
+- 終端分頁 resize 後跳到最上方（BUG-253，T1024 / T1026）：以真的使用者捲動判斷是否黏在底部、不採信 resize / `CSI 3J` 造成的 DOM scroll，resize 與 `CSI 3J` 後補捲到底；alt buffer 不動
+- 升級自動接回 PTY holder 後 renderer 沒有塔台宣告（BUG-254，T1025）：renderer 就緒後經本機 IPC `terminal:resend-tower-roles` 讓主行程只對該視窗重送 `terminal:role-changed`
+- 滑鼠追蹤中（agy / claude 全螢幕）終端連結點不開（BUG-255，T1030）：Shift＋點擊向 xterm link provider 查該格連結並呼叫其 `activate`（沿用 T0713 開啟路徑與 scheme）；只觀察事件、不改送進 PTY 的滑鼠回報；唯一實作 `src/lib/terminal-tracking-links.ts`
+- `exited-pty-release.test.ts` 偶發逾時（BUG-251，T1032）：ping 輸出導到檔案，避免 node-pty 的 1 s flush 計時器被持續重設而晚發 `pty:exit`
+- `pty-spawn-fd-guard-linux.test.ts` 把讀取當下已關閉的暫時 fd 算成繼承（BUG-252，T1033）：兩次取樣、只算持續存在且 `readlink` 讀得到的 fd，加負向測試
+
 ## [0.8.2-pre.1] — 2026-11-30
 
 ### Fixed

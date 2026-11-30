@@ -238,10 +238,10 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | 縮放視窗 | agy 會重印整段對話；BAT 會把畫面拉回底部。啟動 agy 前的終端輸出會被 agy 清掉 | 畫面停在對話底部、不閃，終端輸出保留 |
 | 往上看 | 可以拖右邊的捲軸；捲離底部時右下角有「捲動至底部」按鈕 | 沒有捲軸，用滑鼠滾輪讓 agy 自己捲（一格約 5 行，觸控板連續滑動會更快） |
 | 選取文字 | 直接拖曳 | 按住 Shift 拖曳；右鍵選單要 Shift＋右鍵 |
-| 點連結 | 可以 | 目前點不開，要手動複製（已知問題，另案處理） |
+| 點連結 | 可以 | 按住 Shift 點擊（BAT `0.8.2-pre.2` 起） |
 
 - BAT 的狀態偵測、提問選單、縮圖、待辦分頁與 BAT agy plugin 在兩種模式下都能用。
-- 長對話、常縮放視窗、在意畫面穩定，選全螢幕；常往上捲很遠或要點連結，留在一般模式。
+- 長對話、常縮放視窗、在意畫面穩定，選全螢幕；常往上捲很遠、想用捲軸快速拖曳，留在一般模式。
 - 改了設定檔後，已經開著的 agy 分頁要重開（⏻，或結束 agy 再執行一次）才保證生效；在 agy 裡用 `/config` 切換則立即生效。
 
 ### 版本對照
@@ -286,6 +286,7 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | 指揮塔「▶ 執行」/「補結」與 helper 派工一致（claude / codex / agy 都帶 BAT hooks、BAT MCP、session 名稱、`agentKind`，標題 `<Agent> · Worker · T####`）；開出的 Worker 不拿塔台權杖：工作區恰好一個已宣告塔台時綁該塔台，否則為受限 Worker（沒有 `BAT_TOWER_TERMINAL_ID`，不能派工 / 宣告塔台 / 回答）；面板派 agy Worker 有 `agentKind` / `agentSessionId` | `>= 0.8.1-pre.8` | `>= v6.5.0`（CT 只看 `BAT_TOWER_TERMINAL_ID`：受限 Worker 不通知、收尾給手動訊息；面板不設 `CT_MODE`，Worker 照 ask 處理；在 Worker 分頁開塔台時面板「分頁標題」顯示「未設定（Worker 分頁）」；`bat_whoami` 的 `restricted` 只當診斷） |
 | BAT agy plugin 一鍵安裝：本機視窗的 agy 分頁在 `hooks:` 為 `agy-plugin-missing` / `plugin-outdated` 時，待辦分頁提示行有「安裝」/「更新」按鈕（plugin 隨安裝檔附帶，按下才執行 `agy plugin install`）；agy 分頁的縮圖預覽改讀分頁畫面最後 8 個非空白列（BUG-247） | `>= 0.8.1-pre.9` | 任何版本（`hooks:` 行文法不變） |
 | 選單將開時從待辦分頁回答：`menu_open` 已寫、選單還沒打開時的回答先保留，選單打開後代按 Esc 再送（BUG-250）；agy plugin 安裝結果留到 ⏻ 重開並說明要重開塔台分頁（BUG-248）；塔台派出的 agy Worker 分頁縮圖也讀分頁畫面 | `>= 0.8.2-pre.1` | `menu_open`：`>= v6.4.0`；CT 6.5.1 起建議寫完 `menu_open` 立刻開選單（空窗更短，不升級也可用） |
+| 升級自動重開後畫面重新取得塔台宣告（BUG-254）；終端分頁縮放後跟到底＋「捲動至底部」按鈕（BUG-253）；agy 全螢幕滾輪加速、全螢幕程式 Shift＋點擊開連結（BUG-255） | `>= 0.8.2-pre.2` | 任何版本 |
 
 <!-- #endregion compatibility -->
 
