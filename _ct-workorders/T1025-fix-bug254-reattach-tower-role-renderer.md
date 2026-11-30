@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1025
 title: "查修 BUG-254：升級自動接回 PTY holder 後，畫面沒收到主行程還原的塔台宣告（先以日誌查證時序，再修）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T11:28:29+08:00"
-updated_at: "2026-11-30T11:28:29+08:00"
+started_at: "2026-11-30T11:29:47+08:00"
+updated_at: "2026-11-30T11:29:47+08:00"
 session_ids: []
 depends_on: []
 related:
