@@ -650,6 +650,14 @@
 
 ---
 
+### D616 2026-11-30 08:41 — 使用者「開單：helper 派工的 agy Worker 縮圖」→ T1017
+
+- **背景**：T1013 的畫面預覽只看 renderer store `agentPreset`；helper 派工的 agy Worker 分頁在 store 沒有 preset，縮圖照舊 `outputPreview`（BUG-247 已知限制）。
+- **工單**：T1017（implementation、P3、M、`isolation: worktree`、yolo）。先查證主行程是否記了 `antigravity-cli` 與傳到 renderer 的路徑；預設做法是 renderer 另存一個不持久化、只供預覽判斷的欄位。🔴 helper Worker 分頁的還原 / ⏻ / 啟動命令 / 標題 / 滾輪回報 / 存檔不得改變；要直接設 store `agentPreset` 須先問塔台。隔離實例以假 `agy` 重播 T1013 fixture，不耗使用者配額。
+- **相關**：BUG-247 / T1013 / T1003 / T0698 / T0639 / D615
+
+---
+
 ### D615 2026-11-30 08:38 — A-33：完成 → BUG-247 CLOSED
 
 - **依據**：使用者安裝交付版 `v0.8.1-pre.9`，實機開 agy 分頁送一則訊息，縮圖跟著 spinner / 回答更新、沒有重複行（A-33）。
