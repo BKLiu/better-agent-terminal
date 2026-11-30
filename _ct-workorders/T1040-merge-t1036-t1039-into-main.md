@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1040
 title: "合併 `ct/T1036`（BUG-248）、`ct/T1037`（BUG-256）、`ct/T1039`（BUG-258）、`ct/T1038`（BUG-257）→ `main`（含 T1038 × T1039 衝突解決與文件補記），合併後跑完整驗證"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T17:45:15+08:00"
-updated_at: "2026-11-30T17:45:15+08:00"
+updated_at: "2026-11-30T17:46:36+08:00"
+started_at: "2026-11-30T17:46:36+08:00"
 kind: merge
 merges:
   - "ct/T1036"
