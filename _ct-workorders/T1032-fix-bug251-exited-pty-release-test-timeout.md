@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1032
 title: "修 BUG-251：`exited-pty-release.test.ts`「a process still attached to the console…」Windows 真 node-pty 測試偶發 20 s 逾時"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T13:24:35+08:00"
-updated_at: "2026-11-30T13:24:35+08:00"
+started_at: "2026-11-30T13:26:03+08:00"
+updated_at: "2026-11-30T13:26:03+08:00"
 session_ids: []
 depends_on: []
 related:
