@@ -650,6 +650,14 @@
 
 ---
 
+### D663 2026-11-30 17:20 — T1036 Q-1：A（`pty-replay.ts` 加 `onPtySpawned` 訂閱點）
+
+- **Worker 查證**：⏻ 走 `pty:restart`（kill＋create 同 id），主行程把舊程序 exit 當過期丟掉、不送 `pty:exit`；renderer 唯一知道新 PTY 已 spawn 的地方是 `pty-replay.ts` 的兩個 `requestPtySizeSync` 呼叫點；沒有 PTY pid / generation 查詢 API；`registerPtySizeSyncSink` 每 id 一個 sink 不能共用。
+- **答覆**（BAT 通道，exit 0）：A——`affects_files` 加 `src/lib/pty-replay.ts`；只新增 `onPtySpawned(listener)`、兩點旁通知、listener 例外吞掉；兩個函式的回傳 / 步驟 / `requestPtySizeSync` 不變；store 訂閱 `onPtySpawned`＋`pty:exit`＋recovering＋✕。工單加〈塔台補充（執行中 #1）〉。理由：B 讓 ⏻ 後結果行不自動清，違背修法目的；A 改動小、是 T1019 已指出的訂閱點。
+- **相關**：BUG-248 / T1036 / T1019 / T0572 / D662
+
+---
+
 ### D662 2026-11-30 17:16 — U-123：A、B、C、D → T1036～T1039
 
 - **使用者**：U-123：A、B、C、D（四項都修）。
