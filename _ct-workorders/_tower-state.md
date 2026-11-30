@@ -4,14 +4,14 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T17:26:55+08:00"
+updated_at: "2026-11-30T17:27:48+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
   workorder: "T1040"
   decision: "D666"
   bug: "BUG-259"
   plan: "PLAN-072"
-  user: "U-124"
+  user: "U-125"
   action: "A-37"
 todo:
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
@@ -35,6 +35,15 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.2` 已發佈（D659）；下一版 `0.8.2-pre.3`"
+awaiting_user:
+  - id: "U-124"
+    workorder: "T1038"
+    kind: "decision"
+    source: "worker-question"
+    summary: "BUG-257：Codex 信任畫面不送任何狀態。要不要讓 BAT 派 Codex Worker 時，在命令列替該次資料夾信任（只限該 session、不寫設定檔；codex 說資料夾設定可能自動執行程式）"
+    options: ["A 本單就做：派工時信任該次資料夾（推薦）", "B 先只補文件，信任另開單排在 T1039 之後", "C 不做信任，一律交給使用者按 Trust"]
+    recommended: "A"
+    created_at: "2026-11-30T17:27:48+08:00"
 user_actions: []
 reminders:
   - id: "weekly-log-review"
