@@ -7,7 +7,7 @@ status: FIXED
 severity: low
 reproducibility: "T1035 聯合測試 G-2（交付版 v0.8.2-pre.2、隔離實例 `shell: powershell`）：必定發生"
 created_at: "2026-11-30T17:12:48+08:00"
-updated_at: "2026-11-30T17:31:06+08:00"
+updated_at: "2026-11-30T17:32:06+08:00"
 impact:
   - antigravity-cli
   - dispatch
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（預設 shell 是 pwsh 7；只有使用者改成 Windows PowerShell 5.1 才會遇到） |
 | 可重現 | 必定（T1035 G-2） |
-| **狀態** | ✅ FIXED（T1037 `a995c88c`，分支 `ct/T1037` 待合併；待 T1035 G-2 以 5.1 分頁重跑驗收） |
+| **狀態** | ✅ FIXED（T1037 `a995c88c`：5.1 分頁的信任 JSON 依 Windows 命令列規則跳脫、空白改 `\u0020`，pwsh 7 / cmd / bash 不變；待合併與下一版實機（G-2 重跑），D667） |
 | 回報者 | T1035 Worker（2026-11-30） |
 
 ## 現象

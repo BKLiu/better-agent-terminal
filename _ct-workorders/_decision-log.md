@@ -650,6 +650,17 @@
 
 ---
 
+### D667 2026-11-30 17:31 — T1037 收單 DONE（`ct/T1037` `a995c88c`），BUG-256 FIXED
+
+- **原因**：`detectShellFamily` 把 `pwsh` 與 `powershell` 都回 `pwsh`，5.1 與 7 產生同一個單引號字串；5.1 不跳脫原生參數內層 `"`、被 `CommandLineToArgvW` 吃掉。
+- **修法**：`isWindowsPowerShell`（執行檔名）＋ builder 選用欄位 `windowsPowerShell`；5.1 時 JSON 內空白改 ` `、`"` 依 Windows 命令列規則跳脫，再照舊 `quoteArgForShell(…, 'pwsh')`；呼叫端只加傳遞（helper / 面板派工 / 面板 prompt handler / 舊 host fallback）；不是 5.1 時 options 物件與修改前相同。H-6 語意不變。
+- **核對**：新測試 13；完整 unit 10151 passed；typecheck 0 / 0、build 0；node-pty 開真的 5.1 / pwsh 7.6 分頁 × 3 種 cwd（含空白、單引號、中文）6 / 6 JSON 完整。真 agy 對 ` ` 未實測（標準 JSON），列入下次 G-2 重跑。
+- **範圍**：`src/types/ct-dispatch-prompt.ts`（塔台把路徑誤寫成 `src/lib/`，塔台疏失）→ 合併時視為已授權；CLAUDE.md「Antigravity CLI」P3 補一句由合併工單做。
+- **回收**：`--close-worker T1037 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：BUG-256 / T1037 / T1035 / D664
+
+---
+
 ### D666 2026-11-30 17:28 — U-124：A（T1038 派工時信任該次資料夾）；T1036 收單 DONE（BUG-248 FIXED）；開 BUG-259
 
 - **U-124**（T1038 Q-1，安全取捨交使用者）：codex 0.172.0 在信任畫面不送任何 OSC（T0619 已知限制）→ 使用者選 A：helper / 面板派工的 codex 命令加 `-c 'projects={"<spawn cwd>"={trust_level="trusted"}}'`（inline table、只信任該次 cwd、不寫設定檔、worktree 以最終 cwd 重組、自訂參數已含 `projects` 不加、手動分頁 / resume 不加）。代價：等於 BAT 替使用者信任派工資料夾的 codex 專案設定（codex 說可能自動執行）；該資料夾設過 untrusted 會在該 session 被蓋掉。T1038 工單加〈塔台補充（執行中 #1）〉（擴 `affects_files` 含 `terminal-command-handlers.ts`）並跨 session 提醒 Worker。
