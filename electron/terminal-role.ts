@@ -63,6 +63,28 @@ import { HOOKS_STATUS_WAIT_MS, hooksAgentKindOf, hooksStatusNeedsWait, type Hook
 
 export const SET_ROLE_CHANNEL = 'terminal:set-role'
 export const ROLE_CHANGED_CHANNEL = 'terminal:role-changed'
+/**
+ * T1025 / BUG-254: a window that is ready (workspaces loaded, its `terminal:role-changed` listeners
+ * registered) asks main to send it the `terminal:role-changed` of every Tower main knows. Local
+ * `ipcMain.handle` only: not proxied, not a helper channel (`HELPER_CHANNEL_ROLES`). main.ts registers
+ * it with the string literal (the BUG-095 guard in proxied-channels-binding.test.ts scans literals).
+ */
+export const RESEND_TOWER_ROLES_CHANNEL = 'terminal:resend-tower-roles'
+
+/**
+ * T0949 / T1025: sends each Tower declaration to one window (`did-finish-load`, and the window's own
+ * request once it is ready). Returns how many were sent; a window that is closing ends it quietly.
+ */
+export function sendTowerRoleChanges(changes: readonly TerminalRoleChange[], send: (channel: string, change: TerminalRoleChange) => void): number {
+  let sent = 0
+  for (const change of changes) {
+    try {
+      send(ROLE_CHANGED_CHANNEL, change)
+      sent++
+    } catch { /* window closing */ }
+  }
+  return sent
+}
 
 /** The roles a tab can be given (T0562: Tower only). */
 export const TERMINAL_ROLES = ['tower'] as const

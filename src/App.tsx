@@ -28,6 +28,7 @@ import { InterruptedAgentsController } from './components/InterruptedAgentsDialo
 import { OPEN_INTERRUPTED_AGENTS_EVENT, parseUpgradeInterruptionNotice, useInterruptedAgents, type UpgradeInterruptionNotice } from './stores/interrupted-agents-store'
 import { CtToast, useCtToast } from './components/CtToast'
 import { applyTowerContract, claimTowerContractHint, clearTowerContract, towerContractHint } from './stores/tower-contract-store'
+import { resyncTowerRoles } from './stores/tower-role-resync'
 import { useRuntimeToasts } from './hooks/useRuntimeToasts'
 import { useRemoteToolInstall } from './hooks/useRemoteToolInstall'
 import { dispatchControlTowerWorkOrder, resolveControlTowerAgentRuntime } from './utils/control-tower-launch'
@@ -805,6 +806,15 @@ export default function App() {
       unsubExit()
     }
   }, [detachedWorkspaceId, detachedIds, addRuntimeToast, t])
+
+  // T1025 / BUG-254: main's `did-finish-load` resend (T0949) comes before the two role listeners
+  // above are registered, so a Tower main restored before this window existed (PTY holder reattach
+  // after an upgrade) was lost. Once the workspaces are loaded (the listeners are registered on mount,
+  // and the tabs are in the store), ask main to send every Tower declaration to this window again.
+  useEffect(() => {
+    if (!profileReady) return
+    void resyncTowerRoles(window.electronAPI?.pty, (message) => window.electronAPI.debug.log(message))
+  }, [profileReady])
 
   // PLAN-068 W4 / T0906: "open this panel" from another one (Inbox → Control Tower Bugs, overview →
   // Inbox). Shown wherever it is docked; a detached window shows every panel as a workspace tab.
