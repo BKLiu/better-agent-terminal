@@ -21,7 +21,7 @@
 
 ## 行為不變
 
-- T0572：`requestPtySizeSync`（`created: true` 與 ⏻ restart 後重送尺寸、hidden 分頁等下次 activation 送出）不變。hidden 時 sink 仍重設去重，只是 `doResize` 本來就不會被呼叫（`isActiveRef` 檢查）；容器 0x0 的 active 分頁則由守門略過，去重維持重設，下一次有尺寸時送出。
+- T0572：`requestPtySizeSync`（`created: true` 與 ⏻ restart 後重送尺寸、hidden 分頁等下次 activation 送出）不變。T1036（BUG-248）在它的兩個呼叫點旁另以 `onPtySpawned`（`src/lib/pty-replay.ts`）通知「這個分頁剛換了新 PTY」（⏻ restart 不會有舊程序的 `pty:exit`），只通知、不等待，監聽者丟例外只記日誌；尺寸同步的行為不變。hidden 時 sink 仍重設去重，只是 `doResize` 本來就不會被呼叫（`isActiveRef` 檢查）；容器 0x0 的 active 分頁則由守門略過，去重維持重設，下一次有尺寸時送出。
 - active 分頁正常 resize、切回分頁時恢復 fit 尺寸、ResizeObserver 200 ms debounce 都不變（有版面尺寸的容器守門恆為真）。
 - 背景分頁不 fit 的既有設計不變：沒被選過的分頁 PTY 維持 spawn 尺寸 120x30（或被隱藏前送過的尺寸），直到第一次切過去。
 - 非 `display: none` 的隱藏（隱藏工作區的 `visibility: hidden`）有版面尺寸，行為與修正前相同。

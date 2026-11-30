@@ -168,7 +168,7 @@
 - 舊 BAT（T0643 前）：`scope: 'towers'` 回 `{ ok: false, code: 'INVALID_ARGS', message: 'scope' }`，與其他未知 scope 相同 —— CT 以此判斷「BAT 不支援」，退回 `scope: 'mine'` / ListAgents 目錄名。shim 與 BAT 同一份安裝（`$BAT_HELPER_DIR/bat-mcp.mjs`），所以舊 BAT 的 shim 的 `bat_list_terminals` schema 沒有 `towers`（shim 本身不檢查 enum、照轉送，但 MCP client 可能依 schema 先擋下）；照轉送時 BAT 回 `INVALID_ARGS`，tool error 文字為 `INVALID_ARGS: scope`。
 - MCP：`bat_list_terminals` 的 `scope` enum 加 `towers`，仍 `readOnlyHint: true`；文字摘要 `<id> (self, workspace="<名稱>", session="<名稱>", <state>)`。helper `bat-terminal.mjs` 沒有 list 參數，不變。
 - 稽核：`[helper-query] channel=terminal:list caller=<id> target=scope=towers → ok count=<n>`（失敗 `→ NOT_OWNER (…)`），`bat-scripts.log` 的 `helper-query` 事件同欄位；不記名稱、工作區或其他內容。
-- 已知限制：headless 沒有工作區名稱（`workspaceName: null`）；一個 BAT host 只看得到自己的塔台（另一台機器 / 另一個 BAT 實例 / 遠端 headless 的塔台要各自查）；T0108 replay 註冊的 PTY（BAT 重開、Terminal Server 存活）要重新 `--set-role tower` 才會被列出（角色不持久化，T0562）。
+- 已知限制：headless 沒有工作區名稱（`workspaceName: null`）；一個 BAT host 只看得到自己的塔台（另一台機器 / 另一個 BAT 實例 / 遠端 headless 的塔台要各自查）；BAT 重開、Terminal Server 存活時，同一個 PTY 程序接回的塔台會還原宣告、照常列出（T0949 / BUG-230；renderer 就緒後重送，T1025 / BUG-254，見 [tower-tab-title.md](tower-tab-title.md)「接回後還原宣告」）；⏻ 重啟、recovery 重建、新 PTY 要重新 `--set-role tower` 才會被列出。
 - 驗證：`electron/__tests__/terminal-list-towers.test.ts`、`electron/remote/__tests__/headless-terminal-query-e2e.test.ts`（T0643 段）、`scripts/__tests__/bat-mcp.test.mjs`（T0643 段）；e2e `e2e/t0643-list-towers.spec.ts`（隔離實例、不耗 token；需先 `npx vite build`）。
 
 ## 日誌
