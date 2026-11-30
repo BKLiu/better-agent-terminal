@@ -650,6 +650,15 @@
 
 ---
 
+### D615 2026-11-30 08:38 — A-33：完成 → BUG-247 CLOSED
+
+- **依據**：使用者安裝交付版 `v0.8.1-pre.9`，實機開 agy 分頁送一則訊息，縮圖跟著 spinner / 回答更新、沒有重複行（A-33）。
+- **處置**：BUG-247 FIXED → CLOSED（`closed_reason` 記交付版＋A-33）；`_bug-tracker.md` 移到〈已關閉〉；`user_actions` 移除 A-33。
+- **仍未處理**：helper 派工的 agy Worker 分頁沒有 `agentPreset`，縮圖照舊 `outputPreview`（後續候選，未開單）。
+- **相關**：BUG-247 / T1013 / T1014 / D614
+
+---
+
 ### D614 2026-11-30 08:27 — 使用者「push 並發 0.8.1-pre.9」→ `v0.8.1-pre.9` 發佈
 
 - **push 前**：`.private/` 去識別化樣式 9 組＋金鑰樣式（push 範圍新增行）皆 0；`git push origin main` `c8aa0a20..9a6327d2`。
