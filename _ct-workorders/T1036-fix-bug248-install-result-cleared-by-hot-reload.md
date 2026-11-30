@@ -9,7 +9,8 @@ repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T17:16:39+08:00"
-updated_at: "2026-11-30T17:18:46+08:00"
+updated_at: "2026-11-30T17:20:02+08:00"
+tower_question: open
 started_at: "2026-11-30T17:18:46+08:00"
 session_ids: []
 depends_on: []
@@ -59,4 +60,17 @@ memory_overrides:
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：「換了 PTY」的信號要用 `src/lib/pty-replay.ts`（不在 `affects_files`），可以把它加進範圍嗎？
+- **提問時間**：2026-11-30T17:20:02+08:00
+- **現況**：⏻ 走 `pty:restart`（kill＋create 同 id），主行程把舊程序的 exit 當成過期丟掉、**不送 `pty:exit`**；renderer 唯一知道「新 PTY 已 spawn」的地方是 `src/lib/pty-replay.ts` 的 `restartOrCreatePty`（restart 成功）與 `createPtyWithReplay`（`created: true`）——就是 T0572 呼叫 `requestPtySizeSync` 的兩個點，也是 T1019〈後續建議〉提的訂閱點。renderer 沒有查 PTY pid / generation 的 API；`registerPtySizeSyncSink` 每個 id 只有一個 sink（TerminalPanel 用），不能共用。Terminal Server recovery 另有 `terminal-server:status` `recovering`（store 可直接訂閱，在範圍內）；PTY 結束有 `pty:exit`；✕ 走 kill → `pty:exit`。
+- **選項**：
+  - **A（推薦）**：把 `src/lib/pty-replay.ts` 加進範圍，只新增 `onPtySpawned(listener)`（回傳取消函式），在 `requestPtySizeSync` 的兩個呼叫點旁通知；listener 例外吞掉、不影響回傳值與既有步驟。store 訂閱它（＋ `pty:exit`、`recovering`、✕），不再訂閱 hooks 狀態。測試放 `src/lib/__tests__/`（已在範圍）。
+  - **B**：不擴範圍：只靠 `pty:exit`＋`recovering`＋✕；⏻ 後結果行不會自動清，要使用者按 ✕（⏻ 後仍顯示「請 ⏻」的舊結果，不建議）。
+  - **其他**：塔台指定別的信號。
+- **推薦理由**：A 是「新 PTY 已 spawn」唯一的 renderer 時機，且 CLAUDE.md 規定新建 PTY 一律經這兩個函式；只加通知、不改既有行為。
+- **影響**：A 多改 1 個檔（只加一段 listener 註冊與兩行通知）；B 的 ⏻ 驗收項不成立。
+- **是否阻塞**：是（決定 store 的清除條件）；等待期間先寫不依賴此題的部分（文案、測試骨架）。
 
