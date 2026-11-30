@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1030
 title: "修 BUG-255：滑鼠追蹤中（agy / claude 全螢幕）終端連結點不開 → Shift＋點擊開連結（U-121：B）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 created_at: "2026-11-30T12:48:07+08:00"
-updated_at: "2026-11-30T12:48:07+08:00"
+started_at: "2026-11-30T12:50:08+08:00"
+updated_at: "2026-11-30T12:50:08+08:00"
 session_ids: []
 depends_on: [T1028]
 related:
