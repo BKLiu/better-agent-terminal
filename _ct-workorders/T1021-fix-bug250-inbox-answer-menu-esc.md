@@ -4,13 +4,15 @@ schema_kind: workorder
 id: T1021
 title: "查修 BUG-250：待辦分頁回答沒關掉塔台 AskUserQuestion 選單，回答變成 claude 排隊訊息（先以日誌查證，再修）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T09:09:27+08:00"
-updated_at: "2026-11-30T09:09:27+08:00"
-session_ids: []
+updated_at: "2026-11-30T09:11:09+08:00"
+started_at: "2026-11-30T09:11:09+08:00"
+session_ids:
+  - "ffcf5b57-b575-43ef-9ddb-9f4dabde5c27"
 depends_on: []
 related:
   - "BUG-250；BUG-235 / T0964（`user-prompt-submit` 清草稿、去重）；BUG-236 / T0965（選單開著時代按 Esc）；T0968（`menu_open`、`menuEscDecision`）；BUG-237 / T0971（提示行 `menuEscPreview`）；T0904（契約 2 草稿 / reading 保留）；`docs/agent-guide/tower-inbox.md`「選單開著時的回答」「選單交接」、`docs/agent-guide/notify-hold.md`；D620"
