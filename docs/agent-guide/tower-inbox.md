@@ -592,6 +592,22 @@ T0965 只知道「有選單」，不知道選單裡是哪幾題，所以任何�
 - **測試**：`src/lib/__tests__/tower-inbox-menu-open-t0968.test.ts`（CT 的四個範例 `src/types/__tests__/fixtures/ct-tower-state-v640/`，CT commit `7fee085` 的複本）、`electron/__tests__/notify-hold-menu-open-t0968.test.ts`、`src/components/__tests__/inbox-menu-open-t0968.test.tsx`。T0971：`electron/__tests__/notify-hold-menu-hint-t0971.test.ts`（`menuEscPreview` 與實際 Esc 逐案一致、handler、channel 清單）、`src/lib/__tests__/tower-inbox-menu-open-t0971.test.ts`（B-1 / B-2、`inboxMenuHintIdsFromHost`）、`src/components/__tests__/inbox-menu-hint-t0971.test.tsx`（殘留 `menu_open`＋別的選單不顯示、同一選單顯示、舊 host、只剩選單紀錄）。
 - **agy 塔台（PLAN-071 P4 / T0993，BAT ↔ CT H-4 (c)(d)）**：agy 的 OSC `kind=question` 就是 `question`＋選單紀錄（`openedAt` = BAT 收到時間，下一個 OSC 狀態關閉；`TerminalBlockedTracker.observeCodexState`），T0965 / T0968 / T0971 的程式不變、直接適用（P2 的 `questionFromOsc` 已移除）。Esc 之後 agy 收到 `A1: User Skipped`、OSC 變 `working` 才清 `question`，回答再照一般條件送出；同一則最多一個 Esc。能力行 `  agent-menu: ok` 告訴 CT 可以開 `ask_question`。細節見 [antigravity-cli.md](antigravity-cli.md)「P4」。
 
+### 選單將開：`menu_open` 已寫、選單還沒開（T1021 / BUG-250，U-117：A）
+
+- **現象**（`0.8.1-pre.9`，2026-11-30）：CT 09:06:36 寫 `menu_open { ids: [U-116] }`，之後又跑兩個 tool batch，19 s 後才開 AskUserQuestion。使用者在這段時間從待辦分頁回答 `U-116：A`（09:06:55.381），回答 `sent`（`reason=none`），claude 收成排隊訊息（`user-prompt-submit` `unchanged` 09:06:55.745），選單在 566 ms 後才開（`ask-user-question` 09:06:55.947）；BAT 沒有代按 Esc，使用者只好在選單作答。
+- **原因**：T0965 / T0968 / T0971 都以選單紀錄（`question` / `hasOpenQuestionMenu`）為前提；`menu` 資訊只用來判斷 Esc。選單紀錄開始前，契約 2 塔台工作中、沒有 prompt / 草稿的回答直接寫入。不是回歸（`v0.8.1-pre.5` 之後沒改這條路徑）。CT 端在寫 `menu_open` 後又跑工具是寫法偏差（塔台轉 CT 塔台），但模型寫檔後產生 AskUserQuestion 呼叫本身就要數秒，空窗不會消失，所以 BAT 端也要處理。
+- **新行為**（唯一實作 `menuPendingFor` / `menuPending` / `noteMenuPending` / `markMenuSeen`，`electron/notify-hold.ts`）：契約 2 塔台、回答帶 `menu`（物件）、回答的 `U-n` 在 `menu.ids`、`menuEscDecision(menu, 回答, 現在)` = `esc`（= `opened_at` 在現在之前 5 分鐘到之後 5 s 內）、分頁沒有 prompt 也沒有選單紀錄、塔台回合進行中（`PtyManager.isAgentTurnActive`，經 `NotifyHoldPtyManager` 的選用方法）、PtyManager 能關選單（`closeQuestionMenu`）→ 保留。
+  - 對視窗：`enqueueAnswer` 回 `held`（待辦分頁「已排入待送」，T0942 的 held 路徑）、保留原因顯示 `question`（不新增原因代碼與字串）；日誌 `[notify-hold] held … reason=menu-pending` 與 `menu pending terminal=<id> holdId=<h> (menu_open, no menu yet; held until the menu opens or the turn ends)`（每筆一次）。
+  - 放行：① 選單紀錄開始 → 這筆記為「已看過選單」（`menuSeen`），直接進 T0965 / T0968 的 Esc 流程（`opened_at` 在紀錄前 → `esc`）；Esc 關掉選單、或使用者自己在選單作答後，回合可能還在進行，這筆**不會**再被判成選單將開；② 回合結束（`stop` 等，`onBlockedChange`）沒開選單 → 照一般條件送出；③ `opened_at` 超過 `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`（計時器到期再看一次）→ 照一般條件送出；④「立即送出」。結束時記一次 `menu pending ended … (the menu opened|the turn ended|menu_open too old|send-now)`。
+  - 提示行：`menuEscPreview` 在這個狀態回 `{ ids, via: 'menu', decision: 'esc' }`，提示行照樣顯示「塔台正以選單詢問此題：在這裡回答會先關掉選單」（最終確實會代按 Esc；不新增 i18n 字串）；`via: 'menu'` 讓 renderer 每 2 s 再問（狀態可能在沒有 attention 變動時到期），🔴 renderer 與 IPC 形狀不變。
+- 🔴 不變：Worker 通知（不因選單將開保留、不送 Esc）；`permission` / `elicitation` / `input` 不送 Esc；Esc 只送一次、3 s 沒回應留在待送；`menu_open` 部分無效 → 整個無效（`menu: null`，不保留）；沒有 `menu` 資訊（CT ≤ 6.3.x、舊視窗）、`menu: null`、別的 `U-n`、`A-n`、不在回合中、舊 PtyManager（沒有 `isAgentTurnActive`）→ 逐字照舊直接送出；`menuEscDecision`、`checkInboxAnswer`、`NOTIFY_HOLD_*` 常數、`tower-inbox:answer` / `menu-hint` 的形狀與 `HELPER_CHANNEL_ROLES`；renderer 不比時間；日誌不記回答內容。
+- **已知限制**：
+  - 「回合進行中」以 `TerminalBlockedTracker` 為準：塔台回合中 60 s 沒有輸出（`AGENT_TURN_QUIET_END_MS`，例如長指令沒有輸出）會被當成回合結束，回答照一般條件送出（= 修正前）。
+  - CT 寫 `menu_open` 後若改變主意不開選單、回合又一直進行（不太可能），回答最多等到回合結束或 `opened_at` 滿 5 分鐘。
+  - 狀態列的保留原因顯示「等你回答對話框」（`question`），雖然選單還沒出現。
+  - 縮圖「📨 待送」的「立即送出」按鈕只在 `draft` / `reading` 顯示（`NOTIFY_HOLD_SKIPPABLE_REASONS`），`question` 時不顯示——與 T0965「只剩選單紀錄」相同；controller 的 `sendNow` 會放行。
+- **測試**：`electron/__tests__/notify-hold-menu-pending-t1021.test.ts`（本次時間線修正前直接送出、修正後保留並在選單開啟後代按 Esc；使用者自己在選單作答後不再保留；回合結束送出；5 分鐘到期送出；「立即送出」；去重；取消清掉計時器；日誌不含內容；不變的情況；提示行；真 PtyManager 的兩段時序）。修正前 10 / 20 個失敗（新行為），10 個不變案例兩邊都通過。
+
 ### 「📨 待送」在遠端視窗（T0904 建議後續 1）
 
 T0908 起（遠端 bat-server 也要是這一版以上）：`terminal:notify-hold-list` / `-cancel` / `-send-now` 改由共用的 `registerNotifyHoldHandlers`（`electron/notify-hold.ts`）在 Electron main 與 headless 都註冊，加進 `PROXIED_CHANNELS`；事件 `terminal:notify-hold-changed` / `-reminder` 加進 `PROXIED_EVENTS`（headless 的 controller 以 `host.emit` 送出；main 改送所有視窗＋broadcastHub）。回應形狀與 T0788 相同（陣列 / 數字）；helper 權杖呼叫回 `[]` / `0`。renderer `notify-hold-store` 不必改：遠端視窗的呼叫自動路由到它的 bat-server。

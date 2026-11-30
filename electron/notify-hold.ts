@@ -90,6 +90,15 @@
  *   - a contract-2 Tower's Worker notifications are held by the menu record too (not only by `question`;
  *     never an Esc), whatever the CT version; sent by the T0788 rules once the record closes.
  *
+ * T1021 / BUG-250 (U-117：A) — the menu is about to open: CT writes `menu_open` before the AskUserQuestion
+ * call, and its turn may still run tools for a while (19 s in the report) before the menu shows. An answer
+ * that came in that gap was written at once and claude queued it. Now a contract-2 Tower's answer whose
+ * `U-n` is in `menu.ids`, with `opened_at` that would match a menu record starting now (`menuEscDecision`
+ * with the current time = `esc`), no menu record yet and the Tower's turn running (`isAgentTurnActive`) is
+ * held (`menuPending`; shown to the windows as `question`, logged `menu pending`). It goes on when the menu
+ * opens (the T0968 Esc), the turn ends without a menu, `opened_at` gets older than
+ * `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`, or「立即送出」. Answers only; nothing else changes.
+ *
  * PLAN-068 W5 / T0908: the windows' channels are registered here for both hosts and proxied
  * (`registerNotifyHoldHandlers`: `terminal:notify-hold-list` / `-cancel` / `-send-now`;
  * `registerTowerInboxAnswerHandler`: `tower-inbox:answer`), so a remote window sees and drives its
@@ -238,6 +247,11 @@ export interface NotifyHoldPtyManager {
   /** T0965: ms epoch of tab `id`'s last output (`now`'s clock), or null. Absent = unknown (quiet). */
   getLastOutputAt?(id: string): number | null
   /**
+   * T1021 / BUG-250: the agent of tab `id` is in a turn (PtyManager `isAgentTurnActive`). Absent = unknown
+   * (no answer is held for a menu that has not opened yet).
+   */
+  isAgentTurnActive?(id: string): boolean
+  /**
    * T0978 / D516: the `user-prompt-submit` being reported for tab `id` is its launch-prompt turn (the first
    * one after a launch command ending with the tower tab's prompt, PtyManager). Absent = never (the 2 s
    * Enter guard applies as before).
@@ -285,6 +299,11 @@ interface HeldItem {
   forced?: boolean
   /** T0968: an answer's `menu` from the window (`menuEscDecision`); undefined = none sent (T0965). */
   menu?: InboxMenuInfo
+  /**
+   * T1021: a menu (`question` or the menu record) was open while this answer waited — it no longer waits for
+   * a menu to open (after BAT's Esc, or the user answering in the menu, the turn goes on).
+   */
+  menuSeen?: boolean
 }
 
 interface TargetQueue {
@@ -307,6 +326,9 @@ interface TargetQueue {
   menuWaitLogged: string | null
   /** T0968: the answer whose skipped Esc was logged, and why (once per answer and reason). */
   menuSkipLogged: string | null
+  /** T1021: the answer held for a menu about to open (logged once), and the timer of its `opened_at` limit. */
+  menuPendingLogged: string | null
+  menuPendingTimer: unknown
 }
 
 /** T0965 / BUG-236: BAT's Esc to the AskUserQuestion menu, for answer `holdId`. */
@@ -472,7 +494,10 @@ export class NotifyHoldController {
       this.deps.logger.log(`[notify-hold] answer duplicate ${describe(waiting)} holdId=${waiting.holdId} len=${text.length} (already held)`)
       return { ok: true, held: true, holdId: waiting.holdId }
     }
-    const hold = this.holdReason(null, targetId, 'answer', 'answer')
+    let hold = this.holdReason(null, targetId, 'answer', 'answer')
+    // T1021 / BUG-250: CT announced the menu for this answer and its turn has not opened it yet
+    const pending = !hold && this.menuPendingFor(targetId, opts.menu, text)
+    if (pending) hold = 'question'
     const queue = this.queueOf(targetId)
     if (queue.items.length >= NOTIFY_HOLD_MAX_PER_TARGET) {
       this.deps.logger.log(`[notify-hold] dropped terminal=${targetId} source=answer reason=held-full (${hold ?? 'none'}) len=${text.length} max=${NOTIFY_HOLD_MAX_PER_TARGET}`)
@@ -485,7 +510,7 @@ export class NotifyHoldController {
       targetId,
       connectionId: opts.connectionId ?? null,
       heldAt: now,
-      reason: hold ?? 'none',
+      reason: pending ? 'menu-pending' : hold ?? 'none',
       kind: 'answer',
       text,
       textAt: now,
@@ -656,7 +681,12 @@ export class NotifyHoldController {
     const prompt = this.promptReason(id)
     // T0993 (H-4 (c)): agy's OSC `question` is a menu like claude's (P2 / T0988 sent it no Esc)
     const via = prompt === 'question' ? 'question' : prompt === null && this.questionMenuOpen(id) ? 'menu' : null
-    if (!via) return { ids: [], via: null, decision: 'no-menu' }
+    if (!via) {
+      // T1021 / BUG-250: the menu is about to open — an answer now is held and closes it once it shows.
+      // `via: 'menu'` (no record says so yet; the window asks again every 2 s, as for the record alone)
+      const pendingIds = prompt === null ? menu.ids.filter(answerId => this.menuPendingFor(id, menu, `${answerId}：-`)) : []
+      return pendingIds.length > 0 ? { ids: pendingIds, via: 'menu', decision: 'esc' } : { ids: [], via: null, decision: 'no-menu' }
+    }
     const recordOpenedAt = pm.getQuestionMenuOpenedAt?.(id) ?? null
     let decision: MenuEscDecision | 'no-menu' = 'no-menu'
     const ids: string[] = []
@@ -838,6 +868,8 @@ export class NotifyHoldController {
     // T0965 / BUG-236: an answer waits for the menu to close (「立即送出」releases it: the record may be stale)
     // T0968: a Worker notification too
     if (!head.forced && this.questionMenuOpen(id)) return 'question'
+    // T1021 / BUG-250: the menu this answer belongs to is about to open (「立即送出」releases it)
+    if (this.menuPending(id, head)) return 'question'
     if (head.forced) return null
     if (this.hasDraft(id)) return 'draft'
     if (head.kind !== 'answer' && this.readingActive(id) && !this.readingCapped(queue)) return 'reading'
@@ -864,6 +896,8 @@ export class NotifyHoldController {
         menuTimer: null,
         menuWaitLogged: null,
         menuSkipLogged: null,
+        menuPendingLogged: null,
+        menuPendingTimer: null,
       }
       this.queues.set(id, queue)
     }
@@ -884,6 +918,7 @@ export class NotifyHoldController {
     queue.remindTimer = null
     this.clearMenuTimer(queue) // T0965
     this.endMenuEsc(queue)
+    this.clearMenuPendingTimer(queue) // T1021
   }
 
   private newItem(ctx: HandlerContext, targetId: string, reason: string, now: number): HeldItem {
@@ -972,8 +1007,10 @@ export class NotifyHoldController {
   private schedule(id: string): void {
     const queue = this.queues.get(id)
     if (!queue || queue.items.length === 0 || this.disposed) return
+    this.markMenuSeen(id, queue) // T1021 (before headHold: an answer that saw the menu never waits for one again)
     const reason = this.headHold(id)
     this.noteHold(id, queue, reason)
+    this.noteMenuPending(id, queue) // T1021
     if (this.shownReason(id, reason) !== queue.lastReason) this.emitChangedEvent(id)
     if (reason) {
       if (queue.quietTimer !== null) {
@@ -1019,6 +1056,72 @@ export class NotifyHoldController {
         }
       }, Math.max(0, heldSince + NOTIFY_HOLD_DRAFT_REMIND_MS - this.now()))
     }
+  }
+
+  // ── T1021 / BUG-250: an answer to a menu that is about to open ──
+
+  /**
+   * Answer `text` with the window's `menu` would be held now because its menu is about to open: a contract-2
+   * Tower that can close a menu (`closeQuestionMenu`) and reports its turn, no prompt and no menu record yet,
+   * the turn running, and `menuEscDecision` = `esc` for a record that would begin now (the `U-n` in `ids`,
+   * `opened_at` within [now − BEFORE, now + AFTER]). No `menu` (CT ≤ 6.3.x) or `null` → never.
+   */
+  private menuPendingFor(id: string, menu: InboxMenuInfo | undefined, text: string): boolean {
+    if (!menu || this.disposed) return false
+    const pm = this.deps.getPtyManager()
+    if (!pm?.closeQuestionMenu || !pm.isAgentTurnActive || !pm.isAlive(id) || !this.isContractTower(id)) return false
+    if (this.promptReason(id) !== null || this.questionMenuOpen(id) || !pm.isAgentTurnActive(id)) return false
+    return menuEscDecision(menu, text, this.now()) === 'esc'
+  }
+
+  /** `item` (an answer whose text has not gone out, not「立即送出」) is held by `menuPendingFor`. */
+  private menuPending(id: string, item: HeldItem): boolean {
+    return item.kind === 'answer' && !item.textSent && !item.forced && !item.menuSeen && this.menuPendingFor(id, item.menu, item.text ?? '')
+  }
+
+  /** A menu is open in tab `id` now: every answer waiting in its queue has seen one (`menuSeen`). */
+  private markMenuSeen(id: string, queue: TargetQueue): void {
+    if (this.promptReason(id) !== 'question' && !this.questionMenuOpen(id)) return
+    for (const item of queue.items) if (item.kind === 'answer' && !item.textSent) item.menuSeen = true
+  }
+
+  /**
+   * Logs when the head answer starts / stops waiting for its menu (once each), and looks again when its
+   * `opened_at` gets too old (no other event says so; the menu opening and the turn's end do).
+   */
+  private noteMenuPending(id: string, queue: TargetQueue): void {
+    const head = queue.items[0]
+    if (head && this.menuPending(id, head)) {
+      if (queue.menuPendingLogged !== head.holdId) {
+        queue.menuPendingLogged = head.holdId
+        this.deps.logger.log(`[notify-hold] menu pending terminal=${id} holdId=${head.holdId} (menu_open, no menu yet; held until the menu opens or the turn ends)`)
+      }
+      if (queue.menuPendingTimer === null) {
+        const openedAt = parseCtTime(head.menu?.openedAt ?? '')
+        const left = openedAt === null ? 0 : openedAt + NOTIFY_HOLD_MENU_OPENED_BEFORE_MS - this.now()
+        queue.menuPendingTimer = this.setTimer(() => {
+          queue.menuPendingTimer = null
+          if (this.queues.get(id) === queue) this.schedule(id)
+        }, Math.max(1, Math.ceil(left) + 1))
+      }
+      return
+    }
+    this.clearMenuPendingTimer(queue)
+    if (queue.menuPendingLogged === null) return
+    const logged = queue.items.find(item => item.holdId === queue.menuPendingLogged)
+    queue.menuPendingLogged = null
+    if (!logged) return
+    const pm = this.deps.getPtyManager()
+    const cause = logged.forced ? 'send-now'
+      : this.promptReason(id) !== null || this.questionMenuOpen(id) ? 'the menu opened'
+        : pm?.isAgentTurnActive && !pm.isAgentTurnActive(id) ? 'the turn ended'
+          : 'menu_open too old'
+    this.deps.logger.log(`[notify-hold] menu pending ended terminal=${id} holdId=${logged.holdId} (${cause})`)
+  }
+
+  private clearMenuPendingTimer(queue: TargetQueue): void {
+    if (queue.menuPendingTimer !== null) this.clearTimer(queue.menuPendingTimer)
+    queue.menuPendingTimer = null
   }
 
   // ── T0965 / BUG-236: BAT's Esc to the AskUserQuestion menu (answers only) ──
@@ -1255,6 +1358,10 @@ export class NotifyHoldController {
     if (queue.menuEsc?.holdId === item.holdId) this.endMenuEsc(queue) // T0965
     if (queue.menuWaitLogged === item.holdId) queue.menuWaitLogged = null
     if (queue.menuSkipLogged?.startsWith(`${item.holdId}:`)) queue.menuSkipLogged = null // T0968
+    if (queue.menuPendingLogged === item.holdId) { // T1021
+      queue.menuPendingLogged = null
+      this.clearMenuPendingTimer(queue)
+    }
     if (!action) return
     const parts = len !== undefined ? 'text' : partsOf(item)
     const length = len ?? item.text?.length ?? 0

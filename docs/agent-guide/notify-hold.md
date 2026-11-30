@@ -54,6 +54,7 @@ T0968（CT 6.4.0-pre.1 `menu_open`，D492）：
 - 契約 2 塔台的 **Worker 通知**也看選單紀錄：`question` 已被清掉、選單紀錄還開著時保留（原因 `question`，🔴 不送 Esc），紀錄關閉後依第 4 點送出；「立即送出」可放行。不論 CT 版本；非契約 2 不變。
 - T0971 / BUG-237：待辦分頁的提示行「塔台正以選單詢問此題」問 host 的唯讀 `tower-inbox:menu-hint`（`NotifyHoldController.menuEscPreview`：上兩點的 Esc 條件去掉等待，同一個 `menuEscDecision`），只在回答會代按 Esc 時顯示；不改任何保留 / 送出 / Esc 規則與常數。
 - 細節、原因表、已知限制：[tower-inbox.md](tower-inbox.md)「選單交接：讀 CT 6.4.0 的 `menu_open`（T0968）」。
+- T1021 / BUG-250（U-117：A）：**選單將開**——CT 已寫 `menu_open`、回合還在跑、選單紀錄還沒開始時，回答（只限回答）的 `U-n` 在 `menu.ids`、`opened_at` 對得上「現在開始的選單紀錄」（`menuEscDecision` 以現在時間判斷 = `esc`）→ 保留（對視窗顯示原因 `question`、畫面「已排入待送」，日誌 `[notify-hold] menu pending …`）。選單開了 → 上面的 Esc 流程；回合結束沒開選單、`opened_at` 超過 5 分鐘、「立即送出」→ 照一般條件送出（`menu pending ended … (<原因>)`）。🔴 Worker 通知、`permission` / `elicitation` / `input`、沒有 `menu` 資訊（CT ≤ 6.3.x）、`menuEscDecision`、`checkInboxAnswer`、常數都不變。見 [tower-inbox.md](tower-inbox.md)「選單將開：`menu_open` 已寫、選單還沒開（T1021）」。
 
 T0964（BUG-235）：閒置塔台的回答被 `draft` 擋住、要等使用者下一次送出才送達。原因查證、修正（claude `user-prompt-submit` 時清掉送出前的草稿，送出後打的字不清）、診斷日誌與相同回答去重，見 [tower-inbox.md](tower-inbox.md)「claude 取走輸入框時清掉草稿」。T0972（D503 ①）：啟動參數回合（`/control-tower`）的 `user-prompt-submit` 早於塔台宣告契約 2，清除改為所有分頁都做（條件不變；只有契約 2 塔台讀草稿、重新排程佇列），同一節「宣告契約前送出的回合」。T0978（D516）：啟動命令以 `/control-tower` 結尾的 PTY，第一個 `user-prompt-submit`（啟動參數回合）不套 2 s Enter 保護窗（`PtyManager.isLaunchPromptTurn`；300 ms 輸入窗、括號貼上與其他回合不變），同一節「啟動參數回合不套 2 s Enter 保護窗」。
 
@@ -93,7 +94,7 @@ T0964（BUG-235）：閒置塔台的回答被 `draft` 擋住、要等使用者�
 - `blockedDetection: none`（使用者關掉 hooks、非 claude / codex 分頁）照舊直接送出，Enter 仍可能作答對話框：BAT 無法判斷。
 - 保留以 `TerminalBlockedTracker` 的狀態為準。T0788 e2e 量到一次（60 次裡 1 次，假模型回得極快）：claude 的 hook 回報亂序，`permission-request` 先到、`user-prompt-submit` 後到，把 `blocked` 清掉，對話框其實還在 → 那次通知不會被保留（`--submit` 時 Enter 仍會作答）。這是 hook 回報的既有競態（BUG-197）。**T0790 已修**：hook 回報帶程序啟動時間 `at`，晚到、發生得比 `blocked` 早的清除事件不再清除（[blocked-state.md](blocked-state.md)「晚到的清除回報」）；e2e 拿掉 T0788 的「偵測到 `RACE` 就重跑」，改成直接斷言通知前 `blocked` 仍在，另記被保留的晚到回報（`lateReports`）。殘留：`at` 是 hook 的 node 程序啟動時間，兩個事件間隔小於 shell + node 啟動時間的差異時仍可能判斷錯（量不到發生率）。
 - ~~遠端 profile 視窗看不到待送清單~~：T0908（PLAN-068 W5）起 `terminal:notify-hold-*` 已加進 `PROXIED_CHANNELS` / `PROXIED_EVENTS`，遠端視窗看得到 bat-server 的「待送 N」、原因、取消、「立即送出」與 5 分鐘提醒。舊 bat-server 沒有 handler → 遠端視窗照舊看不到（不報錯）。
-- 送出時塔台若正在工作中（使用者答完後 claude 繼續原回合），文字會打進 claude 的輸入框、Enter 讓 claude 排隊 —— 與修正前塔台忙碌時收到通知相同。
+- 送出時塔台若正在工作中（使用者答完後 claude 繼續原回合），文字會打進 claude 的輸入框、Enter 讓 claude 排隊 —— 與修正前塔台忙碌時收到通知相同。T1021 起例外：契約 2 塔台的待辦分頁回答，若 CT 已為該題寫了 `menu_open`、選單還沒開，會保留到選單開啟（代按 Esc）或回合結束（見 T1021 那一點）；其他回答與 Worker 通知照舊。
 - 文字送出後、Enter 送出前（250 ms）塔台若又進入 blocked：Enter 留著等下次答完，但已送出的文字可能被新對話框吞掉（與修正前同一個競態，窗口縮到 250 ms）。
 - CT 看不到「通知被保留、塔台還沒看到」（第 10 點未加 `--report-hold`）。
 - `--close-worker`：取消條件是**被關閉的 Worker 分頁**自己的使用者輸入（`close-worker.ts` `fire`），塔台分頁的 submit Enter 本來就不影響它（BUG-196「附帶發現」中這一項的推論不成立）；只有塔台分頁本身也是被排程關閉的 Worker 時才相關。第 9 點實際修到的是塔台分頁自己的 ⚠️ 與用量限制等待。
