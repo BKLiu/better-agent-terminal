@@ -15,11 +15,14 @@
  * component, and is shown whenever the tab has one — also when the line would otherwise show nothing — until
  * the tab's PTY is replaced / ends or the user closes it (✕). A Tower's success line says to ⏻ the Tower tab and
  * whether ⏻ runs `/control-tower` again (`agyPluginInstallDoneVariant`).
+ * T1036: the tab's hooks status turning `ok` (agy loads the plugin's hooks while it runs) no longer drops the line;
+ * its text then says the hooks run and BAT MCP still needs the ⏻ (`agyPluginHooksLive`).
  */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { agyInstallCommand } from '../../lib/agy-install-hint'
 import {
+  agyPluginHooksLive,
   agyPluginInstallAction,
   agyPluginInstallDoneVariant,
   agyPluginInstallMessage,
@@ -78,7 +81,7 @@ export function InboxHooksHint({ terminalId }: Readonly<{ terminalId: string | n
       launchRole: terminal?.launchRole,
       customArgs: terminal?.workspaceId ? workspaceStore.getEffectiveAgentArgs(terminal.workspaceId, 'antigravity-cli') : undefined,
     })
-    const message = agyPluginInstallMessage(done.result, variant)
+    const message = agyPluginInstallMessage(done.result, variant, agyPluginHooksLive(status)) // T1036
     if (message.key === 'hooksStatus.agyInstall.failed') {
       const notFound = !done.result.ok && done.result.reason === 'agy-not-found'
       const reason = t(message.values.reasonKey, notFound ? { command: agyInstallCommand(window.electronAPI?.platform) } : {})

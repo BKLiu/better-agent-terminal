@@ -55,9 +55,33 @@ const DONE_KEYS: Record<AgyPluginInstallDoneVariant, string> = {
   'tower-manual': 'hooksStatus.agyInstall.doneTowerManual',
 }
 
-/** The i18n key + values of the line shown after an install (T1019: a success's text by `variant`, default `tab`). */
-export function agyPluginInstallMessage(result: AgyPluginInstallResult, variant: AgyPluginInstallDoneVariant = 'tab'): { key: string; values: Record<string, string> } {
-  if (result.ok) return { key: DONE_KEYS[variant], values: {} }
+/** T1036: the same three, once the running agy already loaded the plugin's hooks (BAT MCP still needs ⏻). */
+const DONE_HOOKS_LIVE_KEYS: Record<AgyPluginInstallDoneVariant, string> = {
+  tab: 'hooksStatus.agyInstall.doneHooksLive',
+  'tower-auto': 'hooksStatus.agyInstall.doneTowerAutoHooksLive',
+  'tower-manual': 'hooksStatus.agyInstall.doneTowerManualHooksLive',
+}
+
+/**
+ * T1036 (BUG-248): whether the tab's hooks status shows the installed agy plugin's hooks running — `ok` from the
+ * agy plugin, not `plugin-outdated` (after an update the old hooks still run until agy loads the new ones). agy
+ * loads a newly installed plugin's hooks into the running session (T1035 R-3), BAT MCP only at the next start.
+ * Only picks the text of the line; it never decides whether the line is shown.
+ */
+export function agyPluginHooksLive(status: HooksStatus | null): boolean {
+  return !!status && status.state === 'ok' && status.agent === 'antigravity' && status.reason !== 'plugin-outdated'
+}
+
+/**
+ * The i18n key + values of the line shown after an install (T1019: a success's text by `variant`, default `tab`;
+ * T1036: `hooksLive` = `agyPluginHooksLive` of the tab's status → the text says hooks run, BAT MCP needs ⏻).
+ */
+export function agyPluginInstallMessage(
+  result: AgyPluginInstallResult,
+  variant: AgyPluginInstallDoneVariant = 'tab',
+  hooksLive = false,
+): { key: string; values: Record<string, string> } {
+  if (result.ok) return { key: (hooksLive ? DONE_HOOKS_LIVE_KEYS : DONE_KEYS)[variant], values: {} }
   const reason = `hooksStatus.agyInstall.reason.${result.reason}`
   if (result.reason === 'exit') {
     return { key: 'hooksStatus.agyInstall.failedExit', values: { code: String(result.exitCode ?? '?'), detail: result.detail ?? '' } }

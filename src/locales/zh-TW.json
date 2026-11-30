@@ -1930,6 +1930,9 @@
       "done": "已安裝 BAT agy plugin，請以 ⏻ 重開這個分頁（或開新 agy 分頁）後生效。",
       "doneTowerAuto": "已安裝 BAT agy plugin。請以 ⏻ 重開這個塔台分頁才會生效；重開後會自動再執行 /control-tower。",
       "doneTowerManual": "已安裝 BAT agy plugin。請以 ⏻ 重開這個塔台分頁才會生效；重開後請在分頁裡自己再下一次 /control-tower。",
+      "doneHooksLive": "已安裝 BAT agy plugin，hooks 已在這個 agy 生效；BAT MCP 等功能仍需以 ⏻ 重開這個分頁（或開新 agy 分頁）後才會載入。",
+      "doneTowerAutoHooksLive": "已安裝 BAT agy plugin，hooks 已在這個 agy 生效；BAT MCP 等功能仍需以 ⏻ 重開這個塔台分頁才會載入；重開後會自動再執行 /control-tower。",
+      "doneTowerManualHooksLive": "已安裝 BAT agy plugin，hooks 已在這個 agy 生效；BAT MCP 等功能仍需以 ⏻ 重開這個塔台分頁才會載入；重開後請在分頁裡自己再下一次 /control-tower。",
       "failed": "安裝失敗：{{reason}}{{detail}}",
       "failedExit": "安裝失敗（agy plugin install exit {{code}}）。{{detail}}",
       "reason": {
