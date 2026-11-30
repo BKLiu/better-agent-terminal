@@ -3,18 +3,18 @@ schema_version: 1
 schema_kind: bug
 id: BUG-250
 title: "待辦分頁回答 U-116 後塔台的 AskUserQuestion 選單沒被關掉，回答變成 claude 的排隊訊息、卡住（代按 Esc 沒發生）"
-status: FIXING
+status: FIXED
 severity: medium
 reproducibility: "使用者實機 1 次（安裝版 `0.8.1-pre.9`，claude-cli 塔台、契約 2、CT 6.5.0，2026-11-30 09:06）"
 created_at: "2026-11-30T09:09:27+08:00"
-updated_at: "2026-11-30T09:31:39+08:00"
-fixed_in: "ct/T1021 4eb07f86"
+updated_at: "2026-11-30T09:45:09+08:00"
+fixed_in: "ct/T1021 4eb07f86（claude、agy 共用）；ct/T1022 9bf71bfa（agy 測試與文件，含 T1021 合併 62fecc49）"
 impact:
   - inbox
   - notify-hold
 links:
   discovered_in: "使用者第一百四十四 session 回報（截圖）"
-  related: [BUG-236, BUG-237, T0965, T0968, T0971, T0964, T1021]
+  related: [BUG-236, BUG-237, T0965, T0968, T0971, T0964, T0993, T1021, T1022]
 ---
 # BUG-250 — 待辦分頁回答沒有關掉塔台選單，回答排隊卡住
 
@@ -22,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（待辦分頁回答是主要作答路徑；卡住時使用者要自己在選單作答） |
 | 可重現 | 使用者實機 1 次 |
-| **狀態** | 🔧 FIXING（claude 塔台：T1021 `4eb07f86` 已修、待合併；agy 塔台同樣問題 → T1022，D626） |
+| **狀態** | ✅ FIXED（claude 與 agy 塔台：T1021 `4eb07f86` 的「選單將開」保留兩者共用；agy 以 T1022 `9bf71bfa` 測試＋隔離實例驗證；待合併 `ct/T1022`、發版後實機驗證） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | `0.8.1-pre.9`（T0965 / T0968 / T0971 之後；不是回歸：這個空窗從未處理） |
 
@@ -45,6 +45,13 @@ links:
 - 「重新送出」：日誌中沒有第二次 `tower-inbox:answer`（main 與 renderer 都沒有），那次點擊沒有進入送出路徑。
 - 提示行：選單開出來之後才顯示，描述「現在送出」的行為，與 `considerMenuEsc` 一致。
 
+## 原因：agy 塔台（T1022 查證，詳見 T1022 回報區）
+
+- 同一個「選單將開」空窗：agy 塔台 07:39:03 OSC `working`；CT 寫 `menu_open { ids: [U-28], opened_at: 07:39:44 }`；07:41:32 待辦分頁回答 `U-28` → `sent … reason=none`（agy 當成輸入）；塔台又 `--close-worker`、commit 狀態檔，07:42:39 才 OSC `kind=question`（距 `opened_at` 175 s）。07:42:49 使用者在選單開著時再回答 → `held` → Esc → `A1: User Skipped` → 送出（這段 T0993 正常）。
+- T1021 的 `menuPendingFor` 對 agy 成立（回合 = OSC `working` → `idle`、選單紀錄 = OSC `kind=question`），不需 agy 專屬程式；T1022 加真 PtyManager＋agy OSC 測試（T1021 前 6 / 7 失敗、之後 7 / 7 通過）與隔離實例假 agy 驗證。
+- 不是回歸：`v0.8.1-pre.5..main` 沒有 commit 改到「沒有 prompt / 選單紀錄 → 直接送」這條路徑；T0969（claude）、T1002 T2 / T3（agy）都只驗了選單開著時回答，選單將開的情境沒驗過；agy 的空窗更長是 CT 寫入順序（CT D986 處理中）。
+- 已知限制：空窗 > 5 分鐘（`opened_at` 起算）時回答照舊送出、之後選單不送 Esc（`stale`）；agy 回合中 60 s 完全沒輸出時回合由安靜備援結束。
+
 ## 處置
 
 - 第一百四十四 session 開單 → T1021（D620）。
@@ -52,3 +59,4 @@ links:
 - CT 端寫完 `menu_open` 又跑工具的寫法偏差由塔台轉 CT 塔台（不影響 BAT 修法）。
 - 待：合併 `ct/T1021`、發版後實機驗證 → `CLOSED`。
 - 2026-11-30 09:31：使用者回報 agy 塔台也有同樣問題，並問為何驗收過的功能會回歸 → 退回 FIXING，T1022（以 T1021 為基礎補 agy、查證是否回歸，D626）。
+- 2026-11-30 09:45：T1022 完成（`ct/T1022` `9bf71bfa`，含 T1021 合併 `62fecc49`）：agy 由 T1021 的同一段程式涵蓋，補測試、隔離實例、文件 → FIXED。待：塔台合併 `ct/T1022`（取代單獨合併 `ct/T1021`）、發版後 claude / agy 塔台實機驗證 → `CLOSED`。
