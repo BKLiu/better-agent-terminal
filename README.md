@@ -218,7 +218,7 @@ Antigravity CLI（`agy`）分頁不需要 plugin 也能用：BAT 從 agy 自己�
 
 plugin 只有一個小 launcher：在 BAT 分頁裡執行**該分頁所屬 BAT** 的 `bat-hook.mjs` / `bat-mcp.mjs`（路徑取自分頁環境變數 `BAT_HELPER_DIR`，檔名固定）；不在 BAT 裡（沒有 `BAT_*` 環境變數）就立即結束、什麼都不輸出。hooks 只註冊 `SessionStart` / `PreInvocation` / `Stop`（不註冊會影響工具執行的 `PreToolUse` / `PostToolUse`），一律不輸出任何東西；MCP 設定不寫權杖（MCP 子程序繼承分頁的環境變數）。BAT 只在你按下「安裝」/「更新」時安裝 plugin，不會自動安裝、也不會改 agy 的其他設定。需要 `node` 在 PATH 上。
 
-- **一鍵安裝**（本機視窗）：BAT 安裝檔附帶這個 plugin。agy 塔台分頁沒有 plugin 時，右側欄「待辦」分頁標頭的提示行有「安裝」按鈕（plugin 較舊時是「更新」）；按下後 BAT 執行 `agy plugin install <BAT 安裝目錄>/resources/plugins/bat-agy`（找 PATH 上的 `agy`，最多 60 秒）。成功後以 ⏻ 重開這個分頁（或開新 agy 分頁）才生效，BAT 不會自動重開分頁；失敗時顯示 exit code 與一行原因。遠端視窗（WSL / SSH / Docker）沒有這個按鈕，請照下一點在遠端主機安裝。
+- **一鍵安裝**（本機視窗）：BAT 安裝檔附帶這個 plugin。agy 塔台分頁沒有 plugin 時，右側欄「待辦」分頁標頭的提示行有「安裝」按鈕（plugin 較舊時是「更新」）；按下後 BAT 執行 `agy plugin install <BAT 安裝目錄>/resources/plugins/bat-agy`（找 PATH 上的 `agy`，最多 60 秒）。成功後以 ⏻ 重開這個塔台分頁才生效（用「以塔台開啟 Antigravity」開的分頁重開後會自動再執行 `/control-tower`，其他塔台分頁要自己再下一次），BAT 不會自動重開分頁；安裝結果會留在提示行，直到分頁重開或你按 ✕ 關掉。失敗時顯示 exit code 與一行原因。遠端視窗（WSL / SSH / Docker）沒有這個按鈕，請照下一點在遠端主機安裝。
 - **手動安裝**（在要用的那台主機執行；遠端主機要在遠端執行）：取得 BAT repo（`git clone https://github.com/gowerlin/better-agent-terminal`，或下載 zip 解開），再執行
   ```
   agy plugin install <repo 路徑>/plugins/bat-agy

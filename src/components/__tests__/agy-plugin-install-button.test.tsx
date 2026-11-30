@@ -15,6 +15,7 @@ import i18n from '../../i18n'
 import en from '../../locales/en.json'
 import { InboxHooksHint } from '../inbox/InboxHooksHint'
 import { applyHooksStatus, resetHooksStatusStore } from '../../stores/hooks-status-store'
+import { resetAgyPluginInstallStore } from '../../stores/agy-plugin-install-store'
 import { workspaceStore } from '../../stores/workspace-store'
 import { agyPluginInstallAction, agyPluginInstallMessage, isLocalBatWindow, resetLocalBatWindowCache } from '../../lib/agy-plugin-install'
 import type { AgyPluginInstallResult } from '../../types/agy-plugin-install'
@@ -56,7 +57,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  act(() => { resetHooksStatusStore() })
+  act(() => { resetHooksStatusStore(); resetAgyPluginInstallStore() }) // T1019: the result now lives in a store
   vi.restoreAllMocks()
 })
 

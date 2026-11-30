@@ -1927,6 +1927,8 @@
       "update": "更新",
       "running": "安装中…",
       "done": "已安装 BAT agy plugin，请以 ⏻ 重开这个分页（或开新 agy 分页）后生效。",
+      "doneTowerAuto": "已安装 BAT agy plugin。请以 ⏻ 重开这个塔台分页才会生效；重开后会自动再执行 /control-tower。",
+      "doneTowerManual": "已安装 BAT agy plugin。请以 ⏻ 重开这个塔台分页才会生效；重开后请在分页里自己再下一次 /control-tower。",
       "failed": "安装失败：{{reason}}{{detail}}",
       "failedExit": "安装失败（agy plugin install exit {{code}}）。{{detail}}",
       "reason": {
