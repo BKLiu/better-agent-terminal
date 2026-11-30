@@ -3,11 +3,12 @@ schema_version: 1
 schema_kind: bug
 id: BUG-255
 title: "終端分頁在程式開了滑鼠追蹤（agy / claude 全螢幕等 alt screen）時，畫面上的 `https://…` 連結點不開（一般點擊、Shift / Alt＋點擊都沒反應）"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "T1028 隔離實例實測：agy 1.5.20 全螢幕（`any`＋SGR）畫面上的純文字網址，3 種點擊都沒有呼叫 `shell.openExternal`；一般 buffer 的連結正常"
 created_at: "2026-11-30T12:47:12+08:00"
-updated_at: "2026-11-30T12:49:16+08:00"
+updated_at: "2026-11-30T13:16:18+08:00"
+fixed_commit: "9150371d (ct/T1030)"
 impact:
   - terminal-links
   - antigravity-cli
@@ -21,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（網址可 Shift＋拖曳選取後複製） |
 | 可重現 | T1028 實測（agy 全螢幕）；claude 全螢幕推論相同，未實測 |
-| **狀態** | 🔧 FIXING（T1030：滑鼠追蹤中 Shift＋點擊開連結，U-121：B，D649） |
+| **狀態** | ✅ FIXED（T1030 `9150371d` on `ct/T1030`：滑鼠追蹤中 Shift＋點擊開連結，U-121：B，D649；等合併與實機驗收） |
 | 回報者 | T1028 Worker（2026-11-30） |
 
 ## 現象
@@ -33,3 +34,5 @@ links:
 ## 處置
 
 - 第一百四十四 session 開單（D648），處理方式等 U-121。
+- T1030（2026-11-30）：原因查證——xterm 5.5 的 Linkifier 在追蹤中照樣收到滑鼠事件（不重畫的程式下連結本來就能點）；問題是程式重畫時該列短暫空白，Linkifier 丟掉目前的連結、滑鼠不換格就不再查，所以 agy 全螢幕的連結留不住（沒有追蹤、會清列重畫的程式也一樣，不在本單範圍）。修法：追蹤中 Shift＋點擊放開時直接向 xterm 的 link provider 查該格連結、呼叫它自己的 `activate`（沿用 T0713 開啟路徑與 scheme 規則，同一事件只開一次），只觀察事件、不改送進 PTY 的回報。唯一實作 `src/lib/terminal-tracking-links.ts`。狀態 → FIXED（`9150371d`），細節見 T1030 回報區。
+- 驗收方式：在 agy（或 claude）全螢幕畫面出現網址時，按住 Shift 滑過 → 游標變手指；Shift＋點擊 → 開啟；不按 Shift 的點擊照舊交給程式。
