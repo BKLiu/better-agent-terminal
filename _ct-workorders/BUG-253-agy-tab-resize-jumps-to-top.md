@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-253
 title: "agy 分頁在視窗大小改變（最大化 / 還原 / resize）重繪後，畫面跑到 session 最上方；也沒有像 claude 那樣「移到最下面」的按鈕"
-status: FIXING
+status: FIXED
 severity: medium
-reproducibility: "外部測試者B 回報 1 次（2026-11-30 11:13），尚未確認是否只有他的環境會發生"
+reproducibility: "外部測試者B 回報 1 次（2026-11-30 11:13）；T1024 以隔離實例穩定重現（真 agy 4 / 6、假 agy 6 / 6）"
 created_at: "2026-11-30T11:15:06+08:00"
-updated_at: "2026-11-30T11:34:42+08:00"
+updated_at: "2026-11-30T12:10:25+08:00"
 impact:
   - antigravity-cli
   - terminal-scroll
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（長對話時每次調整視窗都要捲回最下面；agy 是新支援的 agent） |
 | 可重現 | 外部測試者B 回報 1 次；是否只有他的環境待確認 |
-| **狀態** | 🔧 FIXING（T1024 先查證與重現，D634） |
+| **狀態** | ✅ FIXED（T1026，`ct/T1026` `a2395a0f`＋`99f8796e`，等合併與真 agy 驗收） |
 | 回報者 | 外部測試者B（經使用者轉述，2026-11-30 11:13） |
 | 影響版本 | 待查（agy preset 自 `0.8.1-pre.7` 起） |
 
@@ -48,3 +48,4 @@ links:
 
 - 第一百四十四 session 開單 → T1024（查證＋重現，D634）。
 - T1024 完成查證與重現（見〈原因〉），狀態留給塔台。
+- U-119：A（D639）→ T1026 實作 A＋B（所有終端分頁、只在 normal buffer）：`src/lib/terminal-stick-to-bottom.ts`（resize / `CSI 3J` / 帶新 viewport 高度的 DOM scroll 開守護，原本在底部就拉回；只認使用者真的捲動）＋終端分頁「捲動至底部」按鈕。commit `a2395a0f`、`99f8796e`（分支 `ct/T1026`，未合併）。隔離實例：pwsh 12 / 12、假 agy 12 / 12 resize 停在底部，alt screen（假程式、真 claude 全螢幕）不動。→ FIXED；驗收：合併後以真 agy 長對話最大化／還原／拖拉，及往上捲時按鈕出現、點了回底部（2026-11-30T12:10:25+08:00）。
