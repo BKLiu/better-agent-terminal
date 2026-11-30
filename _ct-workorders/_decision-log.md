@@ -656,6 +656,7 @@
 - **發版**：`pre-release.yml -f version=0.8.1-pre.9` run `46326626595` success（typecheck、tests、server-bundle ×3＋manifest、build ×3、release）；GitHub Release `v0.8.1-pre.9`（prerelease，2026-11-30T00:25:40Z，資產 4 個）；`server-bundle-v0.8.1-pre.9` 已發。`gh release edit --notes-file` 換上更版重點（新增：agy plugin 一鍵安裝；修正：BUG-247；已知事項：遠端視窗無按鈕、BAT 早於 agy 開啟時 `agy-not-found`、helper 派工的 agy Worker 縮圖照舊等）。
 - **repo 文件**：`CHANGELOG.md` `[0.8.1-pre.9]`、`release-note.md` 最上方、`README.md` 版本對照表新增一鍵安裝＋縮圖一列（`>= 0.8.1-pre.9`、CT 任何版本）；`package.json` / lock `0.8.1-pre.9`。
 - **NSIS 重裝驗收**：本版未改安裝程式 / holder / quit 路徑（T1015 只加頂層 extraResources 附帶 plugin），不需要（D331）。
+- **網站**：Pages run `46328997392`（`a0cd3f4b`）build / deploy / link-check 皆 success，lychee 1721 / 1721 成功、0 broken；首頁版號 `0.8.1-pre.9`。
 - **BUG-247**：維持 FIXED，使用者實機開 agy 分頁送一則訊息看縮圖 → CLOSED。
 - **版號線**：`0.8.1-pre.N` 已用到 pre.9（上限）；下一個預覽版前先與使用者確認新版號線（_local-rules〈版號線〉）。
 - **相關**：T1013 / T1015 / D610 / D613
