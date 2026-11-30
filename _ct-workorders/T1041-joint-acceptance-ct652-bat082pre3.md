@@ -4,12 +4,16 @@ schema_kind: workorder
 id: T1041
 title: "CT 6.5.2 × BAT 0.8.2-pre.3 小聯合驗收（BAT 主導隔離實機自動化）：SX X-3b＋對照組＋C-1-4、SG G-2、SC C-1"
 type: research
-status: TODO
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T18:45:50+08:00"
-updated_at: "2026-11-30T18:45:50+08:00"
+started_at: "2026-11-30T18:47:01+08:00"
+updated_at: "2026-11-30T19:37:55+08:00"
+completed_at: "2026-11-30T19:37:55+08:00"
+session_ids:
+  - "55095606-7f37-4c16-81e9-efde7deb0d2d"
 depends_on: []
 related:
   - "CT 通知（跨 session，2026-11-30 18:4x）：CT T0611 已收單（CT D999，commit `a2261e0`）；CT 6.5.2 `0.8.2-pre.3` 字樣 `395c24d`；checklist `ACC652/checklist-652.md`（SHA-256 `9c1c4cc94d0d7057f0927441e5a6244275e3531311855e3a5280dd4a8768150a`）；前例 T1035（CT 6.5.1）；BAT D672 / D676 / D677；BUG-256 / 257 / 258"
@@ -52,13 +56,65 @@ memory_overrides:
 
 ## 驗收
 
-- [ ] § 1 環境核對紀錄（checklist 與各檔 SHA-256、manifest、三目標 `status` 6.5.2、交付版 SHA-256、`CODEX_HOME`、`config.toml` 無 `runs-652` 的 `[projects]`）
-- [ ] X-3b、X-3b 對照組、C-1-4、G-2（兩次）、C-1 的 BAT 端判定表（PASS / FAIL / 未觸發 / 未驗＋證據檔名）
-- [ ] BUG-256 / 257 / 258 補〈驗證紀錄〉
-- [ ] `codex-home/auth.json` 清理（dry-run → 實清）；SG 的 userData `shell` 已改回；隔離實例收尾
+- [x] § 1 環境核對紀錄（checklist 與各檔 SHA-256、manifest、三目標 `status` 6.5.2、交付版 SHA-256、`CODEX_HOME`、`config.toml` 無 `runs-652` 的 `[projects]`）
+- [x] X-3b、X-3b 對照組、C-1-4、G-2（兩次）、C-1 的 BAT 端判定表（PASS / FAIL / 未觸發 / 未驗＋證據檔名）
+- [x] BUG-256 / 257 / 258 補〈驗證紀錄〉
+- [x] `codex-home/auth.json` 清理（dry-run → 實清）；SG 的 userData `shell` 已改回；隔離實例收尾
 
 ---
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+- **狀態**：DONE（§ 1 環境、SX、SG×2、SC 全部跑完；BAT 端 0 項 FAIL，X-3b-5（可選）與 G-2-4 未觸發）
+- **開始**：2026-11-30T18:47:01+08:00；**完成**：2026-11-30T19:37:55+08:00
+- **session_id**：55095606-7f37-4c16-81e9-efde7deb0d2d
+- **commit**：`28481857`（BUG-256／257／258 補〈驗證紀錄〉，狀態未改）、本工單收尾 commit；`e2e/manual/` 沒有改動（輔助腳本只放 scratchpad）；未 push、未建 tag、未觸發 workflow
+- **結果檔**：`<使用者資料夾>/AppData/Local/ct652-accept/results-652/`（ACC652，repo 外）：`BAT-judgement.md`（總表）、`env.md`、`X-3b.md`（含對照組）、`C-1-4.md`、`G-2.md`（G-2b、G-2a）、`C-1.md`；附件在同名目錄與 `X-3b-ask/`、`G-2b/`、`G-2a/`、`SX/`、`SGb/`、`SGa/`、`SC/`、`env/`、`driver/`；CT 端判定欄與〈CT 端判定說明〉留空給 CT 塔台
+
+### 落點檢查
+- C-0 PASS：`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal`；C-1 PASS；C-3 PASS（BUG-256／257／258 與 `e2e/manual/` 都存在）；C-2 無 branch 欄位（`main`）
+- `BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`；`CT_HOME` 未設（非 worktree）；`CT_MODE=yolo`、`CT_INTERACTIVE=0`；`BAT_REMOTE_TOKEN` 已設定
+
+### BAT 端判定（摘要；完整表在 `results-652/BAT-judgement.md`）
+| 項目 | 修正 | BAT 端 | 備註 |
+|---|---|---|---|
+| E-1～E-8 | — | PASS | checklist／腳本／manifest SHA-256 相符；三目標 6.5.2；Release win.zip SHA-256 `3d7bedef…79ed` ＝ digest；`CODEX_HOME` 在主行程 env；E-4 前後都在隔離 shell（agy 1.5.20、codex 0.172.0），E-7 無 `~/.codex/tmp/arg0-windows/` 差異 |
+| X-3b-1 | BUG-258 | PASS | `customEnv` `CT_MODE=yolo`、`CT_INTERACTIVE=0`；Worker `printenv` 相同 |
+| X-3b-2 | BUG-258 | PASS | Worker `--submit`，塔台不按鍵自動收單 |
+| X-3b-3 | BUG-258 | PASS | `CT_MODE=ask`、無 `CT_INTERACTIVE` |
+| X-3b-4 | BUG-258 | PASS | 30 秒後仍預填 `T0002 完成`；腳本 Enter 後收單 |
+| X-3b-5（可選） | BUG-258 | 未觸發 | 沒做 |
+| C-1-4 | BUG-257 | PASS | 命令列 `-c 'projects={''<SX 副本>''={trust_level=''trusted''}}'`；Codex Worker 無信任提示；`config.toml` `runs-652` 前後 0 行；`started:` exit 0 |
+| G-2-1／2／3（G-2b 含空白） | BUG-256 | PASS | 5.1：`\"`＋` `；`started:` exit 0；真 agy 無 JSON 錯誤、無信任提示；Worker `--submit`、塔台收單 |
+| G-2-1／2／3（G-2a） | BUG-256 | PASS | 同上（無空白） |
+| G-2-4 | — | 未觸發 | 沒失敗 |
+| C-1-1 | — | PASS | 無選單紀錄，待辦分頁顯示 U-1 |
+| C-1-2 | — | （CT 端） | 記錄：`_decision-log.md` 建立、D001、`next_ids.decision` D002 |
+| C-1-3（可選） | — | PASS | A-1 從待辦分頁消失；D002、`next_ids.decision` D003 |
+
+### 驗證證據分道
+- source／docs：checklist SHA-256 `9c1c4cc9…150a` 相符；其他 4 檔與工單相符、`snap-real.sh`／`credmeta.ps1` 與 ct651 相同；manifest `sha256sum -c` 開始 exit 0，結束時只有 `CXHOME/config.toml` 不同（SC 塔台答信任，預期）；三目標 `status` 6.5.2；使用者層 `status` 6.5.1
+- 交付版：Release `v0.8.2-pre.3` win.zip，SHA-256 ＝ Release digest，`resources/package.json` `0.8.2-pre.3`
+- runtime：5 個隔離實例（`e2e-652-env`／`sx`／`sgb`／`sga`／`sc`）＋真的 claude／agy 1.5.20／codex 0.172.0；全部 `closeIsolated`（Terminal Server 結束、runtime userData 刪除），無殘留程序
+- build／tests：本單沒有改產品程式、沒有改 `e2e/manual/`
+
+### 偏差與遇到的問題
+1. **送字到錯的分頁**（T1035 偏差 1 再現一次）：X-3b 對照組第一次 `*config auto-session ask` 沒先點塔台縮圖，進了作用中的 T0001 Worker 分頁；Worker 回覆是塔台指令、沒有執行，無副作用。之後全部改「點目標縮圖 → 確認 `.thumbnail.active` → 送」。
+2. **G-2b 的 Recovery 提示**：先 seed（shell 分頁以 pwsh 7 起）再設 `shell: "powershell"`＋reload，出現 View→Reload 的 Recovery 提示，選「重新開始」後 shell 分頁以 5.1 重建；G-2a 改成先設 shell 再 seed，沒有提示。不是派工的 `RECOVERY_PENDING`（R-G002 案例 E 未觸發）。
+3. **`[pty-env]` 日誌標籤不存在**：本版 BAT 沒有這個標籤；X-3b 的 env 證據改用 `bat-scripts.log` 的 `terminal:create-with-command` `customEnv` 與 Worker 分頁內的 `printenv`。
+4. checklist § 2「開 Claude 塔台 → 送 `/control-tower`」：BAT 已把 `/control-tower` 當啟動參數，不必另送（checklist 與實際不同，以實際為準）。
+5. E-5：空資料夾（非 git）`runs-652/onboard-codex/` 手動開 Codex 分頁**沒有**信任提示、也沒有沙箱設定畫面（checklist 寫「手動開的 Codex 分頁照舊會問」）；SC（git repo）的 Codex 塔台分頁有問。
+6. X-3b-1「工作區環境變數手動設的 `CT_MODE` 不傳」：本輪沒有設工作區環境變數，未驗。
+7. BUG 單〈驗證紀錄〉以 heredoc（引號 `'EOF'`）附加，非 Edit 工具；已以 bytes 檢查反斜線（` `、`\"`、`runs-652\SX`）與換行（LF）都正確。
+8. 結果檔中 agy／claude 畫面帶出的帳號 email 已全部遮罩為 `<email>`；未附 `AGYHOME` 的 `log/`／`brain/`／`conversations/`、`CXHOME/auth.json`、rollout 內容。
+
+### 給塔台的後續建議
+- BUG-256／257／258：BAT 端驗收全部 PASS，可依 CT 端判定改 CLOSED（狀態由塔台改）。
+- 交 CT 塔台（`BAT-judgement.md`〈交 CT 塔台的發現〉）：T0001 Worker 把名稱清單與 `printenv` 串在同一指令；T0003 Codex Worker 回報區〈Renew 歷程〉留範本文字；G-2b 塔台說明「BAT 不加 `--dangerously-skip-permissions`」與實際不符。結果檔交 CT 塔台填 CT 端判定（通知 CT 由塔台負責）。
+- checklist 回饋（下一輪）：E-5「手動開的 Codex 分頁照舊會問信任」只在 git repo 成立；§ 2 開 Claude 塔台不必另送 `/control-tower`；SG 先設 shell 再 seed 可避免 Recovery 提示；BAT 沒有 `[pty-env]` 標籤，改看 `create-with-command` 的 `customEnv`。
+- 驅動改善（低優先，沿用 T1035 建議）：`ct-accept-act.mjs` 的 `send`／`key` 在目標分頁不是作用中時應先切換或報錯。
+- 觀察（BAT）：G-2b agy Worker 啟動瞬間 OSC `blocked reason=input` 1.03 秒後自行清除（G-2a 無），未影響派工。
+
+### 互動紀錄
+- [18:47] 啟動：`CT_MODE=yolo`、`CT_INTERACTIVE=0`；全程未向塔台提問（面板「▶ 執行」由 Playwright 點 DOM 成功，checklist 沒有不清楚而需提問之處）。
