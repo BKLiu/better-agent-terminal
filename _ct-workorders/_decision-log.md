@@ -650,6 +650,14 @@
 
 ---
 
+### D672 2026-11-30 17:44 — CT D996：CT 6.5.2 搭 BAT 0.8.2-pre.3；pre.3 後小聯合驗收
+
+- **CT**（跨 session，使用者 U-29：A）：CT T0610 先定稿 6.5.2（不打包），BAT 版號用佔位 `〔BAT-PRE3〕`；auto-session 面板 Worker 一節照 BUG-258 規則、PowerShell 5.1 一節寫實測症狀＋`〔BAT-PRE3〕` 起已修正。
+- **pre.3 發佈後**：BAT 通知 CT 版號＋5.1 實測輸出；CT 準備小聯合驗收三項（X-3b 面板派工 yolo 自動 `--submit`、G-2 PS 5.1 派 agy Worker、Codex 塔台回答 `U-1` 後建決策日誌 = CT BUG-009 補驗），BAT 跑、CT 判定，通過後 CT 發 6.5.2。
+- **相關**：BUG-256 / BUG-258 / T1037 / T1039 / D671
+
+---
+
 ### D671 2026-11-30 17:42 — CT T0609 判定收單（CT D995，HANDOVER RESOLVED）；回覆 CT 第 4 點
 
 - **CT 端**：35 項，PASS 31、FAIL 1（X-2-2 Codex 塔台沒建決策日誌，CT BUG-009）、記錄 3；R-1 PASS；BAT 交 CT 發現 1 屬實（CT BUG-008，`check-frontmatter.py` 放過壞 YAML），2 / 3 / 5 為 checklist 問題，E-7 為驗收步驟問題。BAT 欄位 0 改動。
