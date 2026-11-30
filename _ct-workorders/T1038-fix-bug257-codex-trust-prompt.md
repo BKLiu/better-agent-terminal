@@ -10,7 +10,8 @@ priority: P3
 sizing: M
 created_at: "2026-11-30T17:16:39+08:00"
 started_at: "2026-11-30T17:19:38+08:00"
-updated_at: "2026-11-30T17:19:38+08:00"
+updated_at: "2026-11-30T17:25:23+08:00"
+tower_question: open
 session_ids: []
 depends_on: []
 related:
@@ -58,4 +59,24 @@ memory_overrides:
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：Codex 在信任畫面什麼都不送（方案 A 不可行），改走哪個修法？
+- **提問時間**：2026-11-30T17:25:23+08:00
+- **查證摘要**（細節見〈原因〉）：codex 0.172.0（BAT 內嵌）＋隔離 `CODEX_HOME`（scratchpad，假 API key 以 `codex login --with-api-key` 登入，不碰真實登入檔）在 ConPTY 下開進未信任的 git repo：信任畫面 15 s 內**沒有任何 OSC 7501、也沒有其他 OSC**（只有 ConPTY 自己的標題 OSC 0）；X-3 原始輸出也一樣，第一個 `7501` 出現在按 Trust 之後。docs 已記載這是 T0619 實測的已知限制（`blocked-state.md`「已知限制」：啟動前畫面不送任何序列 → 只表現為未啟動 / exit 8）。
+- **方案 B 可行性實測**：派工時加 `-c 'projects={"<spawn cwd>"={trust_level="trusted"}}'`（inline table，只信任該次 cwd）→ 信任畫面不出現、照常送 `state=idle`；git worktree（`.wt/<repo>/T9999`）、worktree 子資料夾、路徑含 `.` 都成立。🔴 點號寫法 `-c projects.<路徑>.trust_level=…` 在路徑含 `.` 時失效（codex 以 `.` 切 key；BAT worktree 路徑 `.bat-worktrees` 就含點），所以只能用 inline table。
+- **選項**：
+  1. **本單改做 B**：helper 派工與面板「▶ 執行」（同一個 `createAgentPromptCommandBuilder`）的 codex 命令在 `check_for_update_on_startup` 旁加上述 `-c`；worktree 派工在 `ctWorktree.prepare` 後以最終 cwd 重組（同 agy H-7 的 `commandForCwd`）；自訂參數已含 `projects` 時不加；手動 codex 分頁、resume 不加。純函式放 `src/lib/`、測試＋docs（`worker-launch-confirmation.md` codex 節、`blocked-state.md` 已知限制）＋ CLAUDE.md 一行。需塔台把 `electron/terminal-command-handlers.ts` 加進 `affects_files`，並裁示與 T1039（同檔）的先後。
+  2. **本單只做 D**（docs 補 BUG-257 / X-3 證據與塔台處置：exit 8 → `bat_read_output` 判讀、請使用者按 Trust），B 另開工單排在 T1039 之後。
+  3. **只做 D、不做 B**（信任一律交給使用者）。
+  4. 其他。
+- **建議**：1（T1039 若沒改 builder 的 codex 區段，兩單衝突很小；有改就選 2）。理由：yolo Worker 不再卡在信任畫面、`--wait-started` 可回 `started`；做法與 agy H-6 一致（只信任該次 cwd、只放命令列、不寫使用者設定檔）。
+- **取捨 / 風險**：codex 的信任畫面原文寫「Folder settings can run code automatically, even without a model request」——B 等於 BAT 替使用者信任派工資料夾裡的 codex 專案設定（agy H-6 的同類決定，但 codex 明講會自動執行）；使用者在該資料夾設過 `untrusted` 也會被這次 session 蓋掉；inline table 取代整個 `projects` 表（只在該 session，不影響 cwd 的判斷，也不寫檔）。C（從輸出文字判斷）不建議：違反 BAT「不從輸出猜狀態」。
+- **影響**：決定本單的 `affects_files` 與 BUG-257 的結案方式。
+- **是否阻擋後續**：是（修法與測試都等這題）。
+
+### 原因
+
+- 見 Q-1〈查證摘要〉；收單時補完整證據表。
 
