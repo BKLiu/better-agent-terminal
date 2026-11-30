@@ -650,6 +650,17 @@
 
 ---
 
+### D679 2026-11-30 19:55 — CT T0612 判定 0 FAIL → BUG-256 / 257 / 258 CLOSED；更正 D678「再開合併工單」
+
+- **CT 判定**（CT T0612 / D1001，跨 session）：16 項中 PASS 10、PASS＋記錄 1、記錄 3、未觸發 2，CT 端 0 FAIL；C-1-2 PASS（CT BUG-009 修正有效）。三項發現與 CT 另外發現的 ④ 都屬模型偶發或 CT 條文，不屬 BAT。
+- **結案**：BUG-256 / 257 / 258 → CLOSED（`closed_reason`：交付版 `v0.8.2-pre.3`＋T1041＋CT T0612）；`_bug-tracker.md` 三列移到 CLOSED、統計 Fixed 2 / Closed 119；以 vitest 載入 `parseBugTracker` 讀真實 tracker：三張 CLOSED、BUG-259 OPEN、BUG-248 FIXED（L179）；`bug-tracker.test.ts` 12 passed。
+- **更正 D678**：docs 補句（T1036 `new-pty-initial-size.md` / CLAUDE.md、T1037 CLAUDE.md agy P3、`claude-session-name.md`、`helper-query-channels.md`）已在 T1040 第 4 步完成並進 `main`（D675），**不需要**再開合併工單；D678 是照過時的待辦寫的。
+- **README**：對照表已有 CT `>= v6.5.2` 搭 BAT `>= 0.8.2-pre.3`（D676），不改；CT 6.5.2 Release 發布後 CT 會通知。
+- **BUG-259**：`helper-query-channels.md`〈已知限制〉已記 T0108 replay 的 PTY 沒有 `customEnv` / workorder，與 CT 回報的 `workorder` 鍵消失一致 → 補進 BUG 單。
+- **相關**：D676 / D678 / T1040 / T1041
+
+---
+
 ### D678 2026-11-30 19:38 — T1041 收單 DONE（BAT 端 0 FAIL）；已通知 CT 判定
 
 - **結果**：E-1～E-8、X-3b-1～4（BUG-258）、C-1-4（BUG-257）、G-2a / G-2b（BUG-256，含半形空白）、C-1-1 / C-1-3 PASS；X-3b-5、G-2-4 未觸發；C-1-2 交 CT。commit `28481857`（BUG-256 / 257 / 258〈驗證紀錄〉）、`94d70662`；結果在 `ct652-accept/results-652/`。

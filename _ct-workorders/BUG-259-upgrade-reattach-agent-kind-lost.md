@@ -53,3 +53,4 @@ links:
 - BAT 18:42:17 重開（推測實機升到 pre.3）後，CT 的 T0611 Worker 分頁 `0df48a18…`（18:29 helper 派出）在 `bat_list_terminals` 裡 `agentKind` / `agentSessionId` 是 `null`，而且**沒有 `workorder` 鍵**；`--close-worker T0611` 仍 exit 0（歸屬判斷走已存分頁，不受影響）。
 - 同次 CT 塔台分頁正常（`agentKind: claude`）。
 - 新線索：接回後遺失的不只 `agentPreset`，helper Worker 的 `workorder` 也沒還原到查詢結果（查 `terminal:list` 的 `workorder` 來源與接回路徑）。
+- 塔台補充（2026-11-30T19:55:26+08:00，D679）：`docs/agent-guide/helper-query-channels.md`〈已知限制〉已記「T0108 replay 註冊的 PTY（BAT 重開、Terminal Server 存活）沒有 `customEnv` / workorder」，與上列 `workorder` 鍵消失一致；查的時候從這段的接回路徑開始，並一起看 `agentPreset` 還原。

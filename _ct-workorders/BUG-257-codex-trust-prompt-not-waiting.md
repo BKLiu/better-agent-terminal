@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-257
 title: "Codex 在新資料夾的「Trust this folder?」畫面不被 BAT 當成等使用者（`idle`、`agentStarted: false`、沒有 ⚠️），派工只得到 `started: unconfirmed`"
-status: FIXED
+status: CLOSED
 severity: low
 reproducibility: "T1035 聯合測試 X-3（codex 0.172.0、隔離 CODEX_HOME、新資料夾）：必定發生"
 created_at: "2026-11-30T17:12:48+08:00"
-updated_at: "2026-11-30T17:46:06+08:00"
+updated_at: "2026-11-30T19:54:01+08:00"
+closed_at: "2026-11-30T19:54:01+08:00"
+closed_reason: "交付版 v0.8.2-pre.3 小聯合驗收 T1041 C-1-4（Codex Worker 無信任提示）BAT 端 PASS、CT T0612 判定 0 FAIL（D679）"
 impact:
   - codex
   - blocked-state
@@ -21,7 +23,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只在 Codex 第一次進新資料夾時；塔台照契約收到 exit 8、不重派，但使用者看不到 ⚠️ 不知道要去按 Trust） |
 | 可重現 | 必定（T1035 X-3） |
-| **狀態** | ✅ FIXED（T1038 `51c7bf81`：派工的 codex 只信任該次落點，`-c projects={…}`；待合併與下一版實機，D673） |
+| **狀態** | 🚫 CLOSED（交付版 v0.8.2-pre.3 小聯合驗收 T1041 C-1-4（Codex Worker 無信任提示）BAT 端 PASS、CT T0612 判定 0 FAIL（D679）） |
 | 回報者 | T1035 Worker（2026-11-30） |
 
 ## 現象
