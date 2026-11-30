@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1028
 title: "實測：agy Rendering Mode 改成 `full screen (altscreen)` 後的 resize 行為與 BAT 的 agy 功能（含套用到使用者的 agy 設定）"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T12:25:48+08:00"
-updated_at: "2026-11-30T12:25:48+08:00"
+started_at: "2026-11-30T12:26:57+08:00"
+updated_at: "2026-11-30T12:26:57+08:00"
 session_ids: []
 depends_on: []
 related:
