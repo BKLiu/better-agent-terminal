@@ -10,7 +10,7 @@ priority: P3
 sizing: M
 created_at: "2026-11-30T17:16:39+08:00"
 started_at: "2026-11-30T17:19:38+08:00"
-updated_at: "2026-11-30T17:34:30+08:00"
+updated_at: "2026-11-30T17:37:41+08:00"
 tower_question: open
 session_ids: []
 depends_on: []
@@ -19,6 +19,7 @@ related:
 affects_files:
   - src/lib/codex-terminal-state.ts
   - electron/terminal-command-handlers.ts
+  - e2e/t0621-codex-osc-state.spec.ts
   - src/lib/
   - electron/terminal-blocked-state.ts
   - electron/agent-runtime/agent-registry.ts
@@ -100,6 +101,17 @@ memory_overrides:
 - **建議**：1。理由：codex 升版必跑的 e2e 不能留一個已知會失敗的案例；拆段後新舊兩條路都有實跑證據。
 - **影響**：`affects_files` 多一個 e2e 檔；e2e 需先 `npx vite build`、真 codex＋假模型，不耗 token。
 - **是否阻擋後續**：否（docs、單元測試、build、typecheck 先做；只有 e2e 這一步等答覆）。
+
+#### Q-3：〈塔台補充（執行中 #1）〉提到的 `docs/agent-guide/bat-mcp-shim.md` 與 README 不在 `affects_files`，要改嗎？
+- **提問時間**：2026-11-30T17:37:41+08:00
+- **背景**：`bat-mcp-shim.md`「codex 共用 daemon」節的表格列出「helper 派工的 codex Worker：`-c check_for_update_on_startup=false`」，新的 `-c projects=…` 也是非 `features.*` 的 `-c`（不影響 embedded 判斷），表格應補上。README 只有「與 BMad Control Tower 協作」的版本對照表（agy 那列有「只信任該次落點」的說明），codex 派工沒有對應說明；新增一列需要版號（下一版由塔台定）。frontmatter 只加了 `terminal-command-handlers.ts` / `src/lib/` / e2e，依規則以 frontmatter 為準。
+- **選項**：
+  1. 兩個都加進 `affects_files`：`bat-mcp-shim.md` 表格補一句；README 對照表新增一列「塔台派 codex 當 CT Worker 時只信任該次落點（不再停在 Trust this folder?；自訂參數有 `projects` 時不加）」，BAT 版號欄寫 `>= <下一版>` 由塔台發版時填。
+  2. 只加 `bat-mcp-shim.md`；README 留給塔台發版時的 release docs 同步。
+  3. 都不改（記在回報區後續事項）。
+- **建議**：2（README 對照表的版號要等發版；docs 事實表格本單一起改比較不會漏）。
+- **影響**：只是文件。
+- **是否阻擋後續**：否（收單前需要答覆）。
 
 ### 原因
 
