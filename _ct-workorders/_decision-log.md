@@ -650,6 +650,16 @@
 
 ---
 
+### D655 2026-11-30 13:35 — T1033 收單 DONE（`ct/T1033` `45df8748`），BUG-252 FIXED；合併等 T1032
+
+- **改法**（只改測試）：`readlink` 讀不到記 `null`；`persistentExtraFds` 只算兩次取樣（隔 200 ms）都在、目標讀得到且相同的 fd；`expect` 與錯誤訊息用同一組取樣；加純函式測試（所有平台）與 Linux 正式負向測試（不經 guard 繼承長存 fd → 抓到）。未提交對照：拿掉 guard → 抓到 `/dev/ptmx`。
+- **驗證**：WSL Ubuntu-24.04 該檔 25 / 25、完整 unit 10122 passed；Windows 完整 unit 第 2 次 10142 passed（第 1 次 `headless-blocked-state-e2e.test.ts` 3 失敗，當時 WSL 測試並行、單獨重跑 2 × 8 / 8）；typecheck 0 / 0、build 0。範圍外無、無衝突。
+- **觀察**：`headless-blocked-state-e2e.test.ts` 在高負載下已兩次逾時（T1019、T1033），CI 尚未出現；再出現（特別是 CI）就開 BUG。
+- **回收**：`--close-worker T1033 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：BUG-252 / T1033 / T1032 / D654
+
+---
+
 ### D654 2026-11-30 13:24 — 使用者：先修 BUG-251、BUG-252 再發版 → T1032、T1033
 
 - **使用者**：「先把 BUG-251、BUG-252 修掉，再發版」。
