@@ -650,6 +650,16 @@
 
 ---
 
+### D613 2026-11-30 08:02 — T1016 收單 DONE＋斷點 E U-115：A → `ct/T1015` 進 `main` `f0becfb7`
+
+- **T1016**：模式 ①，merge commit `79ffc042`（parent1 `295070b0` = base、parent2 `68708c7b` = `ct/T1015`）；21 檔 = T1015 的變更檔（CLAUDE.md 為 `main` 版加上 T1015 那一行，T1013 / T1015 兩句都在）；`test:unit` 561 檔 / 10007 passed、兩個 typecheck 0、vite build 0、`verify:helpers` OK、build 後補跑 `asar-runtime-deps` / `no-elkjs-in-dist` 35 passed。
+- **SHA 比對第 5 步**：`main` 期間只在 `_ct-workorders/**` 前進 → 整合分支 `merge --no-ff main`（`f0becfb7`），產品樹相同、不重跑。
+- **斷點 E**：U-115：A → `git merge --ff-only ct-merge/T1015`，`main` = `f0becfb7`，對 ff 前只多 T1015 的 21 個檔。
+- **清理**：`git worktree remove` T1015（乾淨）、整合 worktree `switch --detach`；分支 `ct/T1013`、`ct-merge/T1013`、`ct/T1015`、`ct-merge/T1015` 保留到使用者同意刪除。未 push。
+- **相關**：T1015 / T1016 / D612
+
+---
+
 ### D612 2026-11-30 07:56 — T1015 收單 DONE（`ct/T1015` `68708c7b`）→ 合併工單 T1016
 
 - **結果**：plugin 以頂層 `build.extraResources` 附帶到 `<resources>/plugins/bat-agy`（不進 asar、不用平台層、不進 server bundle），`verify-packaged-native.js` 新增 `agy-plugin` 逐檔 SHA-256 檢查；`electron/agy-plugin-install.ts`（`execFile` 陣列參數、`shell: false`、60 s、同時只一個、Windows 只認 `agy.exe`、日誌只記結果 / exit / 耗時 / 版本）；本機 `ipcMain.handle('agy-plugin:install')` 拒 helper 與遠端視窗、不 proxied、不進 `HELPER_CHANNEL_ROLES`；`InboxHooksHint` 只在本機 × agy 分頁 × `agy-plugin-missing` / `plugin-outdated` 顯示「安裝」/「更新」，成功提示 ⏻、不自動重開；claude 提示不變；README 標題不變、docs / CLAUDE.md 一句。
