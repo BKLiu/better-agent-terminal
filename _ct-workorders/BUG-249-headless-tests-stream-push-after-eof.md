@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-249
 title: "完整平行 `test:unit` 偶發 unhandled error `ERR_STREAM_PUSH_AFTER_EOF`（headless 測試檔），exit 1、測試本身全過"
-status: FIXED
+status: CLOSED
 severity: low
 reproducibility: "偶發：完整平行執行 3 次出現（T0986、T1015、T1018），單檔重跑皆通過"
 created_at: "2026-11-30T09:03:39+08:00"
-updated_at: "2026-11-30T10:03:01+08:00"
+updated_at: "2026-11-30T14:22:56+08:00"
+closed_at: "2026-11-30T14:22:56+08:00"
+closed_reason: "交付版 v0.8.2-pre.2 pre-release run 46362735876 的 CI Test gate 第一次即全綠（D659）"
 impact:
   - unit-tests
   - ci-test-gate
@@ -21,7 +23,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（測試全過，但 vitest 回報 1 個 unhandled error → exit 1；CI Test gate 遇到會擋發版） |
 | 可重現 | 偶發；完整平行執行才出現，單檔重跑皆通過 |
-| **狀態** | ✅ FIXED（T1020，`ct/T1020` `7157c671` / `535e7d5e`；CI Test gate 綠後由塔台改 CLOSED） |
+| **狀態** | 🚫 CLOSED（交付版 v0.8.2-pre.2 pre-release run 46362735876 的 CI Test gate 第一次即全綠（D659）） |
 | 回報者 | T1018 Worker（2026-11-30） |
 
 ## 現象
@@ -45,3 +47,5 @@ links:
 - `electron/terminal-server/process-tree.ts` `releaseExitedPty` 第一步 `blockLateConoutConnect`：conout socket 還沒連線 → 只把這個 PTY 的轉送物件 `connectSocket` 改成 no-op；形狀不符 → 照舊釋放並回 `released:late-connect-unguarded`。新測試 `electron/__tests__/exited-pty-release-late-conout.test.ts`（10 項，含共用 conout 與 node-pty 自己的 Worker）。
 - 修正後：同樣負載下壓力測試 180 輪 0 個 uncaught（EPIPE 也 0）；remote 目錄 8/8 全過；完整 `test:unit` 連續 3 次全綠、0 個 unhandled error。
 - 產品影響（修正前）：Terminal Server 與 direct 模式主行程只記一行、不結束；Windows 上的 headless bat-server 會 stop、exit 1。細節見 T1020 回報區〈產品影響〉。
+
+- 2026-11-30 14:22：交付版 v0.8.2-pre.2 pre-release run 46362735876 的 CI Test gate 第一次即全綠（D659） → CLOSED。

@@ -4,15 +4,15 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T14:03:53+08:00"
+updated_at: "2026-11-30T14:23:31+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
   workorder: "T1035"
-  decision: "D659"
+  decision: "D660"
   bug: "BUG-256"
   plan: "PLAN-072"
   user: "U-123"
-  action: "A-36"
+  action: "A-37"
 todo:
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
@@ -20,7 +20,7 @@ todo:
   - "✅ `v0.8.2-pre.1` 發佈（2026-11-30 11:07，D633；W6 `46341427480` 九情境 PASS）：T1017（塔台派出的 agy Worker 縮圖）、BUG-248（T1019）、BUG-249（T1020）、BUG-250（T1021 / T1022，claude＋agy）→ 皆 FIXED，待驗收：A-34 / A-35 實機；BUG-249 看下次發版第一次 Test gate。CT 已通知版號與〈競態〉四個條件 → CT 6.5.1 已發佈、HANDOVER CLOSED（D641）。OPEN：BUG-251（`exited-pty-release.test.ts` 本機偶發逾時）、BUG-252（`pty-spawn-fd-guard-linux.test.ts` 暫時 fd，CI 偶發，pre.1 首跑因此失敗）→ 下一批。觀察：`docker-bundle-volume`、`headless-blocked-state-e2e` 負載下逾時。CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020。分支待刪（使用者同意後）：`ct/T1017`、`ct/T1019`–`T1022`、`ct-merge/T1017`、`ct-merge/T1023`"
   - "BUG-253（medium，agy 分頁 resize 後跑到最上方）→ T1024 研究（D638）→ U-119：A → T1026 DONE（`ct/T1026` `99f8796e`，所有終端分頁跟到底＋捲動至底部按鈕，BUG-253 FIXED，D642）；合併工單 T1027 DONE（`ct-merge/T1027` `6bf843cc`，D643）→ U-120：A，`main` ff 到 `cb860e66`（D644）"
   - "T1028 DONE（D648）：使用者 agy 已改全螢幕 `altScreenMode: always`（備份 `settings.json.bak-20261130-123130`）；全螢幕 resize 不跳頂、BAT 的 agy 功能都正常；滾輪一格 1 行、連結點不開（BUG-255 OPEN）；U-121：A、B、C → T1029 DONE（`ct/T1029` `64bbd522`，agy 全螢幕一格 1 → 5 行＋文件，D650）、T1030 DONE（`ct/T1030` `9150371d`，BUG-255 FIXED，D651）→ 合併工單 T1031 DONE（`ct-merge/T1031` `e1c00b65`，D652）→ U-122：A，`main` ff 到 `f7d24f2f`（D653）；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
-  - "發版前先修（D654）：BUG-251 → T1032 DONE（`ct/T1032` `86e6de72`，FIXED，D656）、BUG-252 → T1033 DONE（`ct/T1033` `45df8748`，FIXED，D655）；合併工單 T1034 DONE → `main` `c1984d53`（D657）→ 發 `0.8.2-pre.2` 進行中（W6 不需要）；觀察：`headless-blocked-state-e2e.test.ts` 高負載下兩次逾時（CI 未見），再出現就開 BUG；產品候選（未開單）：Windows 分頁 shell 結束後附著程序持續輸出時，分頁晚顯示已結束（node-pty 1 s flush 計時器）"
+  - "✅ `v0.8.2-pre.2` 發佈（2026-11-30 14:20，D659；W6 不需要）：BUG-253 / 254 / 255、T1029、BUG-251 / 252；CI Test gate 一次全綠 → BUG-249 / 251 / 252 CLOSED；Pages 綠、link-check 1730 成功、首頁版號 `0.8.2-pre.2`；CT 已通知。FIXED 待驗：BUG-248 / 250 / 253 / 255（聯合測試 T1035）、BUG-254（A-36）、BUG-241（e2e t0787）。觀察：`headless-blocked-state-e2e.test.ts` 高負載逾時兩次；產品候選：Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）"
   - "BUG-254（medium，升級接回後畫面沒有塔台宣告：React 監聽晚 23 ms 註冊）→ T1025 DONE（`ct/T1025` `2eebb0bf`，renderer 就緒後 `terminal:resend-tower-roles`，BUG-254 FIXED，D640）；經 T1027 進 `main` `cb860e66`（D644）；後續：W6 spec 加「升級後畫面有塔台宣告」斷言（下一批）"
   - "🔔 pre.2 發佈後：CT 6.5.1 × BAT 0.8.2-pre.2 聯合測試（CT HANDOVER `_handover-2026-11-30-ct651-bat082pre2-joint-test.md`，CT 準備 T0608 → BAT 驗收單 T1035（隔離實機自動化，結果 `ACC651/results-651/`）→ CT 判定；A M-1～M-8、B G-1～G-3、C X-1～X-4、D R-1～R-2＋BAT 加 R-3～R-7（BUG-248 / 250 agy / 253 / T1029 / 255），取代 D637；R-1（BUG-254）以使用者實機升級 pre.1 → pre.2 驗，D658）"
   - "✅ T1015 DONE（D612，`ct/T1015` `68708c7b`）：BAT agy plugin 一鍵安裝（U-112：B）；T1016 合併進 `main` `f0becfb7`（U-115：A，D613）；更版重點寫「agy 分頁的 BAT plugin 可在待辦分頁一鍵安裝」"
@@ -34,8 +34,13 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板，需實機操作確認）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`0.8.2-pre.N`（U-118：A，D631；從 `main` 發），`0.8.2-pre.1` 已發佈（D633）；下一版 `0.8.2-pre.2`；pre 最多到 9"
-user_actions: []
+  - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.2` 已發佈（D659）；下一版 `0.8.2-pre.3`"
+user_actions:
+  - id: "A-36"
+    title: "把實機 BAT 從 v0.8.2-pre.1 升級到 v0.8.2-pre.2，自動重開後確認待辦分頁塔台欄看得到塔台（BUG-254；CT 聯合測試 R-1 / CT A-5）"
+    ref: "BUG-254"
+    kind: "verify"
+    created_at: "2026-11-30T14:23:31+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

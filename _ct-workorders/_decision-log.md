@@ -650,6 +650,16 @@
 
 ---
 
+### D659 2026-11-30 14:22 — `v0.8.2-pre.2` 發佈；BUG-249 / 251 / 252 CLOSED；通知 CT
+
+- **發版**：pre-release `46362735876` attempt 1 全綠（tests、typecheck、server-bundle ×3＋manifest、build ×3、release）；GitHub Release `v0.8.2-pre.2`（prerelease，2026-11-30T06:20:35Z，資產 4 個）；`server-bundle-v0.8.2-pre.2` 已發。`gh release edit --notes-file` 換上更版重點（新增：捲動至底部按鈕、agy 全螢幕滾輪；修正：BUG-253 / 255 / 254 / 251 / 252；已知事項）。
+- **repo 文件**（`bca73f0c`）：CHANGELOG `[0.8.2-pre.2]`、release-note 最上方、README（agy 模式表「點連結」改 Shift＋點擊、版本對照表 `>= 0.8.2-pre.2` 一列）、`package.json` / lock `0.8.2-pre.2`；push 前去識別化 0。W6 / NSIS 不需要（D657）。
+- **BUG-249 / 251 / 252 CLOSED**：CI Test gate 第一次即全綠（BUG-249 的結案條件「下次發版第一次 Test gate 沒有 `ERR_STREAM_PUSH_AFTER_EOF`」成立；251 / 252 的「CI Test gate 綠」成立）。
+- **CT**：已通知版號與時間（D658 ⑥）；聯合測試等 CT T0608 收單後開 T1035。R-1（BUG-254）→ 使用者實機從 pre.1 升 pre.2 時驗（A-36）。
+- **相關**：D657 / D658 / BUG-249 / 251 / 252 / 253 / 254 / 255
+
+---
+
 ### D658 2026-11-30 14:03 — CT HANDOVER：CT 6.5.1 × BAT 0.8.2-pre.2 聯合測試，BAT 回覆六點
 
 - **CT**（跨 session，CT D990 / PLAN-024，BMad-Guide `_handover-2026-11-30-ct651-bat082pre2-joint-test.md` DRAFT）：A 選單交接 M-1～M-8、B agy G-1～G-3、C Codex X-1～X-4、D pre.2 迴歸 R-1～R-2；分工照 6.5.0（CT 準備 T0608 → BAT 隔離實機自動化 → CT 判定），`ACC651/` = `<使用者資料夾>/AppData/Local/ct651-accept/`。
