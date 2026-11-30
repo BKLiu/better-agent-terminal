@@ -10,7 +10,7 @@ priority: P3
 sizing: M
 created_at: "2026-11-30T17:16:39+08:00"
 started_at: "2026-11-30T17:19:38+08:00"
-updated_at: "2026-11-30T17:25:23+08:00"
+updated_at: "2026-11-30T17:34:30+08:00"
 tower_question: open
 session_ids: []
 depends_on: []
@@ -18,6 +18,8 @@ related:
   - "BUG-257；T1035 X-3（`ct651-accept/results-651/X-3.md`）；T0621（codex OSC 7501 `blocked` → `input`）；T0600（`--wait-started`、`agentStarted`）；T0992 / H-6（agy 派工以命令列信任落點）；`createAgentPromptCommandBuilder`（`electron/terminal-command-handlers.ts`）；U-123：C（D662）"
 affects_files:
   - src/lib/codex-terminal-state.ts
+  - electron/terminal-command-handlers.ts
+  - src/lib/
   - electron/terminal-blocked-state.ts
   - electron/agent-runtime/agent-registry.ts
   - electron/__tests__/
@@ -56,6 +58,16 @@ memory_overrides:
 - [ ] 修法（或塔台裁示的已知限制）＋測試、unit / build / 兩個 typecheck；〈相關通過案例〉
 - [ ] BUG-257 狀態
 
+## 塔台補充（執行中 #1）
+
+> 2026-11-30T17:28:15+08:00。Q-1：使用者 U-124 選 **A（= 你的選項 1，方案 B）**（D666）。`affects_files` 加 `electron/terminal-command-handlers.ts`、`src/lib/`；本段取代 memory_overrides 第 1 點「需改派工命令先問塔台、不要同時改該檔」與第 3 點方案 B 的「需問塔台」。
+
+- 照你的選項 1 實作：helper 派工與面板「▶ 執行」（同一個 `createAgentPromptCommandBuilder`）的 codex 命令在 `check_for_update_on_startup` 旁加 `-c 'projects={"<spawn cwd>"={trust_level="trusted"}}'`（inline table、只信任該次 cwd；🔴 不用點號寫法）；worktree 派工在 `ctWorktree.prepare` 後以最終 cwd 重組（同 agy H-7）；自訂參數已含 `projects` 時不加；手動 codex 分頁、resume 不加；引號一律經 `quoteArgForShell`（pwsh 7 / 5.1 / cmd / bash 各實測或單元測試）。
+- 🔴 不寫使用者 codex 設定檔、不加 yolo / 略過權限旗標；codex 其他命令列逐字不變（既有測試期望值不改，除了新增的 `-c`）。
+- 同檔衝突：T1039（面板派工 `CT_MODE`）與 T1037（傳遞 5.1 欄位）也在改 `terminal-command-handlers.ts` 的其他段落；本單只改 codex 命令組裝那幾行，🔴 不重排、不格式化其他段落，衝突交合併工單。
+- docs：`worker-launch-confirmation.md` codex 節、`blocked-state.md` 已知限制改寫（派工的 codex 不再卡信任畫面；手動分頁仍會）、`docs/agent-guide/bat-mcp-shim.md` 若列 codex 命令也補；CLAUDE.md「Worker 啟動確認」或「BAT MCP shim」codex 那句補一行（標題不改）。README 若有使用者看得到的說明（派工會替該次資料夾信任 Codex 專案設定）補一句。
+- 收單時 `#### Q-1` 下補「- **塔台答覆**」紀錄（本段即答覆）。
+
 ---
 
 ## 回報區
@@ -76,6 +88,18 @@ memory_overrides:
 - **影響**：決定本單的 `affects_files` 與 BUG-257 的結案方式。
 - **是否阻擋後續**：是（修法與測試都等這題）。
 - **通道**：工單
+- **塔台答覆**：U-124 選 A（＝選項 1，方案 B），D666；見〈塔台補充（執行中 #1）〉（2026-11-30T17:28:15+08:00）。
+
+#### Q-2：e2e `t0621-codex-osc-state.spec.ts` 案例 3 依賴「未信任 repo → 信任畫面 → exit 8」，本修正後會變成 `started`；可以改這個 e2e 嗎？
+- **提問時間**：2026-11-30T17:34:30+08:00
+- **背景**：案例 3（第 337–349 行）派工進未信任的 git repo，期望 exit 8、`started: unconfirmed`、畫面含 trust。B 實作後派工命令會信任 spawn cwd，該案例改回 `started`。工單要求「改到 codex 派工則跑 t0621 / t0592 e2e」，但 `e2e/` 不在 `affects_files`。
+- **選項**：
+  1. **把 `e2e/t0621-codex-osc-state.spec.ts` 加進 `affects_files`**，案例 3 拆兩段：3a 未信任 repo 用預設派工 → `started`（BUG-257 修正，畫面不含 trust、日誌 `codex trust … trusted=cwd`）；3b 工作區自訂參數帶 `-c projects.<x>.trust_level=untrusted`（BAT 不加信任 → `skipped(user-projects-arg)`）→ 仍出現信任畫面、exit 8 `unconfirmed`（保留 T0600 契約的實跑驗證）。然後本單跑 t0621 與 t0592。
+  2. 不改 e2e，本單不跑 t0621（回報區記為「需另開單更新期望值」），只跑 t0592。
+  3. 其他。
+- **建議**：1。理由：codex 升版必跑的 e2e 不能留一個已知會失敗的案例；拆段後新舊兩條路都有實跑證據。
+- **影響**：`affects_files` 多一個 e2e 檔；e2e 需先 `npx vite build`、真 codex＋假模型，不耗 token。
+- **是否阻擋後續**：否（docs、單元測試、build、typecheck 先做；只有 e2e 這一步等答覆）。
 
 ### 原因
 
