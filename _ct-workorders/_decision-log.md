@@ -650,6 +650,18 @@
 
 ---
 
+### D633 2026-11-30 11:10 — `v0.8.2-pre.1` 發佈；網站確認；通知 CT 塔台版號與條文比對
+
+- **發版**：pre-release `46342010826` attempt 2 全綠（tests、typecheck、server-bundle ×3＋manifest、build ×3、release）；GitHub Release `v0.8.2-pre.1`（prerelease，2026-11-30T03:07:57Z，資產 4 個）；`server-bundle-v0.8.2-pre.1` 已發。`gh release edit --notes-file` 換上更版重點（修正：BUG-250、BUG-248、塔台派出的 agy Worker 縮圖、BUG-249；已知事項）。
+- **repo 文件**（`90255f7f`）：`CHANGELOG.md` `[0.8.2-pre.1]`、`release-note.md` 最上方、`README.md`（說明一段＋版本對照表一列，CT 欄註明 `menu_open` `>= v6.4.0`、6.5.1 建議）、`package.json` / lock `0.8.2-pre.1`；push 前去識別化 0。
+- **網站**：Pages `46345253319` build / link-check / deploy success，lychee 1725 / 1725、0 errors；首頁版號 `0.8.2-pre.1`。
+- **NSIS 重裝驗收**：未改 `build/installer.nsh` / quit；holder key 變更已由 W6 `46341427480` 九情境涵蓋 → 不需要另跑（D331）。
+- **CT 通知**（跨 session，D623 待辦）：版號 `v0.8.2-pre.1`；條文比對：寫入順序一致；〈競態〉建議補四個條件（只保留在 `menu_open.ids` 的 `U-n`、只在回合進行中、`opened_at` 5 分鐘到期後照送且之後 `stale` 不 Esc、claude / agy 都適用）。
+- **待驗收**：BUG-248 / 250 使用者實機（A-34 / A-35）；BUG-249 CI Test gate 已綠（attempt 2 的 tests 通過）但第一次因 BUG-252 失敗 → BUG-249 看下次發版第一次 Test gate 是否沒有 `ERR_STREAM_PUSH_AFTER_EOF`。
+- **相關**：D631 / D632 / D623
+
+---
+
 ### D632 2026-11-30 10:42 — W6 九情境 PASS → pre-release `46342010826`；Test gate 偶發失敗 → 重跑失敗 job、開 BUG-252
 
 - **W6**：`46341427480`（A `46339672859` = `v0.8.1-pre.9`、B `46339676619` = `main`）prepare＋情境 1–9 全 success（10:37）。
