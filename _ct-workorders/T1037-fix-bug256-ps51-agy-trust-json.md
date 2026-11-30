@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1037
 title: "修 BUG-256：Windows PowerShell 5.1 分頁的 agy 派工信任 JSON 雙引號被拆掉"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-11-30T17:16:39+08:00"
-updated_at: "2026-11-30T17:16:39+08:00"
+started_at: "2026-11-30T17:18:39+08:00"
+updated_at: "2026-11-30T17:18:39+08:00"
 session_ids: []
 depends_on: []
 related:
