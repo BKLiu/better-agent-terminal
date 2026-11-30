@@ -650,6 +650,14 @@
 
 ---
 
+### D664 2026-11-30 17:22 — T1037 Q-1：A（agy builder 加選用欄位，呼叫端只加傳遞；擴 `affects_files`）
+
+- **Worker 實測**（5.1.28000 / pwsh 7.6.10，node 印 argv）：現行 `'{"trustedWorkspaces":[...]}'` 在 5.1 到達成 `{trustedWorkspaces:[...]}`；內層 `\"`＋空白寫成 ` ` 的版本在 5.1 完整到達（空白、單引號、中文路徑 `JSON.parse` 正確），但給 pwsh 7.3+ 會壞 → 必須依 shell 分流；目前呼叫端只傳 family `pwsh`（5.1 與 7 相同）。
+- **答覆**（BAT 通道，exit 0）：A——加 `terminal-command-handlers.ts`、`control-tower-launch.ts`、`ct-dispatch-prompt.ts`；判斷來源一律 `resolveDispatchShell` 已解析的 shell（執行檔名分 5.1 / 7），不在 consumer 推導；不帶欄位逐字不變；與 T1039 同檔不同段落，只改傳遞行、衝突交合併工單。不選 B（延後到另一單）、C（改 `ShellFamily` 影響所有 consumer、5.1 其他命令有回歸風險）。
+- **相關**：BUG-256 / T1037 / T1039 / D662
+
+---
+
 ### D663 2026-11-30 17:20 — T1036 Q-1：A（`pty-replay.ts` 加 `onPtySpawned` 訂閱點）
 
 - **Worker 查證**：⏻ 走 `pty:restart`（kill＋create 同 id），主行程把舊程序 exit 當過期丟掉、不送 `pty:exit`；renderer 唯一知道新 PTY 已 spawn 的地方是 `pty-replay.ts` 的兩個 `requestPtySizeSync` 呼叫點；沒有 PTY pid / generation 查詢 API；`registerPtySizeSyncSink` 每 id 一個 sink 不能共用。
