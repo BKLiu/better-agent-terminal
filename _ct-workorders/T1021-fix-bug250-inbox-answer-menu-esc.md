@@ -9,7 +9,7 @@ repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T09:09:27+08:00"
-updated_at: "2026-11-30T09:11:09+08:00"
+updated_at: "2026-11-30T09:14:23+08:00"
 started_at: "2026-11-30T09:11:09+08:00"
 session_ids:
   - "ffcf5b57-b575-43ef-9ddb-9f4dabde5c27"
@@ -36,6 +36,7 @@ affects_files:
   - _ct-workorders/T1021-fix-bug250-inbox-answer-menu-esc.md
   - _ct-workorders/BUG-250-inbox-answer-queued-menu-not-closed.md
 renew_count: 0
+tower_question: open
 isolation: worktree
 worker_question_timeout: 30
 interaction:
@@ -77,4 +78,56 @@ memory_overrides:
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：BUG-250 的修法要改「塔台工作中」時的回答保留規則，採哪個方案？
+- **提問時間**：2026-11-30T09:13:21+08:00
+- **背景**：見下方〈時間線〉〈原因〉。回答在選單打開前 0.57 秒送出：塔台已寫 `menu_open`（09:06:36）但還在跑工具（兩個 tool batch），19 秒後才開選單。這段空窗 BAT 沒有選單紀錄、沒有 prompt、沒有草稿，依現行規則直接寫入 → claude 把它收成排隊訊息（`user-prompt-submit` 55.745 → `ask-user-question` 55.947）。現行 BAT 文件沒有任何規則涵蓋「`menu_open` 已宣告、選單還沒開」；CT〈競態〉只寫「BAT 沒代按 Esc 時回答由 BAT 保留」，也沒寫這個空窗。要修就得新增保留條件（工單停止條件：改既有規則 → 問塔台）。
+- **選項**：
+  - **A（推薦）BAT 新增「選單將開」保留**：契約 2 塔台、回答帶 `menu`、回答的 `U-n` 在 `menu.ids`、`opened_at` 不早於現在 − `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`（5 分鐘，沿用既有常數）、還沒有選單紀錄、塔台回合進行中（`isTurnActive`）→ 保留（新原因代碼，例 `menu-pending`，日誌一行）。放行：① 選單紀錄出現 → 直接進 T0968 的 Esc 流程（`opened_at` 在紀錄前 → `esc`）；② 回合結束（`stop`）沒開選單 → 照一般條件送出；③ 超過 5 分鐘仍沒選單 → 照一般條件送出；「立即送出」可放行。影響：只多一種只限回答、只限 `menu` 資訊對得上的保留；Worker 通知、`permission` / `elicitation` / `input`、T0788 / T0904 / T0964 / T0965 / T0968 / T0971 的條件與常數不變（`menuEscDecision`、`checkInboxAnswer`、`NOTIFY_HOLD_*` 不改）；`menuEscPreview` 提示行同樣在這個狀態下顯示（或改顯示「塔台正要開選單」，見 Q-1 附記）。CT 不用改。
+  - **B 只請 CT 收窄空窗**：CT 把寫 `menu_open` 的那次寫入改到「下一個動作就是 AskUserQuestion」（中間不跑驗證指令）。BAT 不改。缺點：模型寫檔後產生 AskUserQuestion 呼叫仍要數秒（本次 tool batch 結束 49.3 → 選單 55.9 就有 6.6 s），空窗縮小但不會消失，BUG-250 仍會發生。
+  - **C renderer 擋送出**：待辦分頁在 `menu_open` 含該題、塔台尚未 `question` 時停用送出鈕或改「等選單開啟後送出」。缺點：判斷移到 renderer（遠端視窗、多視窗不一致），且仍要 host 狀態；效果與 A 相同但分散、違反「判斷只在主行程」的現行做法。
+  - **其他**
+- **建議**：A（可另請 CT 塔台評估 B 作為降低頻率的輔助，不影響 BAT 修法）。
+- **影響**：決定本單是否改程式；A 需改 `electron/notify-hold.ts`（保留、放行、preview）、測試與 docs；CLAUDE.md「塔台等使用者回答時保留 Worker 通知」節補一句。
+- **是否阻擋後續步驟**：是（改程式、測試、docs 都等此答覆）。
+- **附記**：Q-1 選 A 時，提示行在「選單將開」狀態下我預設顯示既有字串「塔台正以選單詢問此題：在這裡回答會先關掉選單」（行為上最終確實會代按 Esc，不新增 i18n 字串）；若塔台要另一段文字請在答覆註明。
+
+### 時間線（使用者安裝版 `0.8.1-pre.9`，日誌時間為 UTC，括號內為 +08:00）
+
+| 時間（+08:00） | 事件 | 來源 |
+|---|---|---|
+| 09:03:12.633 | 塔台回合開始（`user-prompt-submit`） | debug log |
+| 09:06:36 | CT 寫 `_tower-state.md`：`awaiting_user` U-116＋`menu_open { ids: [U-116], opened_at: 09:06:36 }`（工單背景）；塔台 `post-tool-batch` 09:06:36.896 | 工單 / bat-scripts.log |
+| 09:06:45.157、09:06:49.347 | 塔台再兩個 tool batch（驗證指令） | bat-scripts.log `post-tool-batch` |
+| **09:06:55.381** | 待辦分頁回答 U-116：A，帶 `menu_open=U-116`；`reason=none`、直接送出文字 | debug log ① |
+| 09:06:55.640 | 送出 Enter（`reason=none part=enter`） | debug log |
+| 09:06:55.745 | claude 收下這一行（`user-prompt-submit`，回合已在進行 → `unchanged`）= 排隊訊息 | bat-scripts.log |
+| **09:06:55.947** | `ask-user-question` hook → `blocked reason=question`（選單紀錄開始，比回答晚 566 ms） | debug log |
+| 09:06:56.056 | `permission-request`（tool=AskUserQuestion）`unchanged` | bat-scripts.log |
+| 09:07:15 ～ 09:07:39 | 三次 `focus regain`（視窗取回焦點）；**沒有任何第二次 `tower-inbox:answer`**（main 與 renderer 都沒有） | debug log |
+| 09:07:40.186 | 分頁內滑鼠按下 → `cleared (mouse press)`（使用者在選單作答） | debug log |
+| 09:08:38.009 | 塔台回合結束（`stop`） | debug log |
+
+必要的日誌行（已去掉工作區路徑、權杖；終端 id 為塔台分頁）：
+
+```
+[2026-11-30T01:06:55.381Z] [LOG] [tower-inbox] answer menu terminal=f32bfa46-… menu_open=U-116
+[2026-11-30T01:06:55.381Z] [LOG] [notify-hold] answer terminal=f32bfa46-… source=answer len=7 (sending)
+[2026-11-30T01:06:55.382Z] [LOG] [notify-hold] sent terminal=f32bfa46-… source=answer reason=none part=text len=7
+[2026-11-30T01:06:55.383Z] [LOG] [RENDERER] [tower-inbox] answer terminal=f32bfa46-… id=U-116 len=7 → sent
+[2026-11-30T01:06:55.640Z] [LOG] [notify-hold] sent terminal=f32bfa46-… source=answer reason=none part=enter len=0
+{"ts":"2026-11-30T01:06:55.745Z","script":"remote-server","event":"report-hook",…,"hook":"user-prompt-submit","result":"unchanged"}
+[2026-11-30T01:06:55.947Z] [LOG] [blocked] terminal=f32bfa46-… → blocked reason=question (hook ask-user-question)
+[2026-11-30T01:07:40.186Z] [LOG] [blocked] terminal=f32bfa46-… → cleared (mouse press)
+```
+
+### 原因
+
+1. **① 第一次回答**：09:06:55.381，結果 `sent`（`reason=none`），在選單紀錄（`ask-user-question` hook 09:06:55.947）**之前** 566 ms。`ask-user-question` 是同步的 `PreToolUse` hook（`BAT_CLAUDE_HOOKS`，非 async），選單在 hook 之後才畫出，所以送出當下 claude 還在產生 AskUserQuestion 呼叫、畫面上沒有選單。
+2. **② 屬於哪一種**：塔台回合進行中、沒有 prompt / 草稿，`enqueueAnswer` 的 `holdReason` 為空 → 直接寫入；claude 回合中收到「文字＋Enter」= 排隊訊息（`user-prompt-submit` `unchanged` 為證），選單開出來時排隊訊息顯示在上方。這不是 CT〈競態〉描述的情況（CT 寫的是「選單開著時 BAT 代按 Esc，或 BAT 保留到選單關閉」），而是兩邊文件都沒涵蓋的**空窗**：CT 在 09:06:36 寫 `menu_open` 後又跑了兩個 tool batch，19 秒後才開選單；待辦分頁在 09:06:36 就列出 U-116，使用者在空窗內作答。BAT 現行規則（T0965 / T0968 / T0971）全部以選單紀錄（`question` / `hasOpenQuestionMenu`）為前提，`menu` 資訊只用來判斷 Esc，不會讓回答保留。⇒ 判斷與文件一致（不是實作錯誤），要修就要新增保留規則（Q-1）。
+3. **③「重新送出」**：日誌中 09:06:55 之後到回合結束，main 與 renderer 都**沒有**第二次 `tower-inbox:answer`（renderer 的 `sendInboxAnswer` 每次都記 `→ <結果>`，連 `failed` 也記）。所以那次點擊沒有進入送出路徑（可能點擊沒落在按鈕上，或使用者看到的是按鈕而非實際按下）；無法從日誌進一步判斷。若當時真的送出，分頁已是 `question`、`opened_at`（09:06:36）在選單紀錄（09:06:55.947）之前 19 s，`menuEscDecision` = `esc`，會走 T0965 的 Esc 流程。
+4. **④ 提示行**：`menuEscPreview` 需要 `question` 或選單紀錄，09:06:55.947 之前不會顯示；之後顯示「在這裡回答會先關掉選單」是正確的（描述「現在送出」會發生的事，與 `considerMenuEsc` 同一判斷）。使用者看到的提示是在選單開出來之後、第一次回答已經送出之後，兩者不矛盾；但畫面同時顯示「✓ 已送出」與這行提示，容易讓人以為已送出的那次會關選單（UX 上的誤導，不是判斷不一致）。
+5. **⑤ 是否回歸**：不是。T0965 / T0968 / T0971 從未處理「`menu_open` 已寫、選單未開」；`v0.8.1-pre.5..HEAD` 改到 `electron/notify-hold.ts` 的只有 `f9738360`（T0978 launch-prompt 回合的 Enter 窗）、`4d6cac65` / `8984fd4c`（agy OSC 選單），都不碰「沒有選單紀錄」時的保留判斷。本次是第一次在空窗內作答被觀察到。
 
