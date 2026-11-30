@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T09:23:50+08:00"
+updated_at: "2026-11-30T09:27:21+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
   workorder: "T1022"
-  decision: "D624"
+  decision: "D625"
   bug: "BUG-251"
   plan: "PLAN-072"
   user: "U-117"
@@ -17,7 +17,7 @@ todo:
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
   - "✅ T1013 DONE（D608，`ct/T1013` `a256a031`）：BUG-247 FIXED，agy 分頁縮圖改讀 xterm 畫面（U-111：D）；T1014 合併進 `main` `58ba9e27`（U-113：A，D610）；交付版 `v0.8.1-pre.9` 實機 A-33 PASS → BUG-247 CLOSED（D615）。後續：helper 派工的 agy Worker 分頁縮圖 → T1017 DONE（`ct/T1017` `b2a5d5d4`，D617）→ 合併工單 T1018 DONE（PARTIAL 收尾，D618）→ U-116：A，`main` ff 到 `5bbb98c3`（D619）；下次發版更版重點寫「塔台派出的 agy Worker 分頁縮圖不再重複」。T1017 剩下限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁照舊"
-  - "BUG-248（low，agy plugin 安裝後提示無聲消失）→ T1019 派工中；BUG-249（low，完整 test:unit 偶發 `ERR_STREAM_PUSH_AFTER_EOF`）→ T1020 派工中（D618；Q-1：A 修產品 `releaseExitedPty`，D622；🔴 改到 Terminal Server → 發版前跑 W6）；BUG-250（medium，待辦分頁回答沒關掉塔台選單、排隊卡住）→ T1021 派工中（D620；Q-1：A「選單將開」保留，D621）；HANDOVER `_handover-2026-11-30-menu-open-write-gap.md` CT ACCEPTED（CT D986，D623）→ 🔔 含 T1021 的預覽版發佈後通知 CT 塔台版號、比對 CT 6.5.1 條文與 BAT docs〈選單交接〉"
+  - "BUG-248（low，agy plugin 安裝後提示無聲消失）→ T1019 派工中；BUG-249（low，完整 test:unit 偶發 `ERR_STREAM_PUSH_AFTER_EOF`）→ T1020 派工中（D618；Q-1：A 修產品 `releaseExitedPty`，D622；🔴 改到 Terminal Server → 發版前跑 W6）；BUG-250（medium，待辦分頁回答沒關掉塔台選單、排隊卡住）→ T1021 DONE（`ct/T1021` `4eb07f86`，Q-1：A「選單將開」保留，D621 / D624；BUG-250 FIXED）；合併：T1019 / T1020 完成後一張合併工單合三條分支（合併時把程式註解與 docs 的「U-117：A」改成「T1021 Q-1：A」）；觀察：`docker-bundle-volume.test.ts` 真 sh probe 全量負載下 5 s 逾時 1 次；HANDOVER `_handover-2026-11-30-menu-open-write-gap.md` CT ACCEPTED（CT D986，D623）→ 🔔 含 T1021 的預覽版發佈後通知 CT 塔台版號、比對 CT 6.5.1 條文與 BAT docs〈選單交接〉"
   - "✅ T1015 DONE（D612，`ct/T1015` `68708c7b`）：BAT agy plugin 一鍵安裝（U-112：B）；T1016 合併進 `main` `f0becfb7`（U-115：A，D613）；更版重點寫「agy 分頁的 BAT plugin 可在待辦分頁一鍵安裝」"
   - "後續候選（未開單）：agy 長對話捲動手感；`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
   - "✅ T1012 DONE（D606，`eb54968c`）：`ct610-driver.ts` `locatorFor` 加選用 `exact`，子選單用 `hasText: Git Bash` 加 `exact: true`"

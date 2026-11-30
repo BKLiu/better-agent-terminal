@@ -650,6 +650,17 @@
 
 ---
 
+### D624 2026-11-30 09:27 — T1021 收單 DONE（`ct/T1021` `4eb07f86`），BUG-250 FIXED；合併等 T1019 / T1020 一起
+
+- **收單核對**：DONE；`validated_sha` = `head` = `4eb07f86`；新測試 20 個（修正前 10 失敗 / 修正後 20 / 20）；相關既有 39 檔 / 729 全過；typecheck 0 / 0、`vite build` 0；第一次完整 unit 1 failed＝`docker-bundle-volume.test.ts` 真 `sh` probe 5 s 逾時（無關，單檔 163 / 163，記觀察）。隔離實例 e2e 未做（後續建議 1）。session id `ffcf5b57`。
+- **做法**：`menuPendingFor` 保留（日誌 `reason=menu-pending`，對視窗原因沿用 `question` → 待辦分頁「已排入待送」）；選單出現後 `menuSeen` 不再等；回合結束 / `opened_at` 超過 5 分鐘 / 立即送出放行；`menuEscPreview` 在將開狀態回 `via: 'menu'`。
+- **更正**：Worker 把 Q-1 記成「U-117：A」（不存在，U-117 是待用編號）→ 工單 / BUG-250 已改；程式註解與 docs 4 處在合併工單一併改成「T1021 Q-1：A」。
+- **合併判準**：`behind` 7（只有 `_ct-workorders/**`）、`conflicts: []`、`dirty: []`，範圍外 `CLAUDE.md`（塔台答覆授權但 `affects_files` 漏列）→ 第 3 條不成立 → 合併工單；塔台決定等 T1019 / T1020 完成後一張合併工單合三條分支、跑一次完整驗證（省兩次 Worker 與驗證）。
+- **回收**：`--close-worker T1021 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：BUG-250 / T1021 / D620 / D621
+
+---
+
 ### D623 2026-11-30 09:23 — CT 塔台 ACCEPTED menu_open 空窗建議（CT D986，併入 CT 6.5.1）
 
 - **CT 回覆**（跨 session 訊息，`BMad-Guide · Tower`）：兩項建議採納為「建議」（沒照做不算違規，T1021 仍會保住回答）；寫入順序 Edit ① `awaiting_user` → 自檢 → Edit ② 加 `menu_open` → 立刻開選單；〈競態〉補新 / 舊 BAT 的行為。正式紀錄 BMad-Guide `_reply-2026-11-30-menu-open-write-gap.md`（`947a3e2`）。

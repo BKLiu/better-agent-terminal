@@ -48,6 +48,6 @@ links:
 ## 處置
 
 - 第一百四十四 session 開單 → T1021（D620）。
-- T1021 Q-1 塔台答覆 A（U-117：A）：BAT 新增「選單將開」保留（`menuPendingFor`，`electron/notify-hold.ts`）：回答的 `U-n` 在 `menu_open.ids`、`menuEscDecision` 以現在時間 = `esc`、尚無選單紀錄、塔台回合進行中 → 保留；選單開了走 T0968 Esc、回合結束 / `opened_at` 超過 5 分鐘 /「立即送出」照常送出。修正 commit `4eb07f86`（`ct/T1021`）。
+- T1021 Q-1 塔台答覆 A（BAT 通道，D621）：BAT 新增「選單將開」保留（`menuPendingFor`，`electron/notify-hold.ts`）：回答的 `U-n` 在 `menu_open.ids`、`menuEscDecision` 以現在時間 = `esc`、尚無選單紀錄、塔台回合進行中 → 保留；選單開了走 T0968 Esc、回合結束 / `opened_at` 超過 5 分鐘 /「立即送出」照常送出。修正 commit `4eb07f86`（`ct/T1021`）。
 - CT 端寫完 `menu_open` 又跑工具的寫法偏差由塔台轉 CT 塔台（不影響 BAT 修法）。
 - 待：合併 `ct/T1021`、發版後實機驗證 → `CLOSED`。

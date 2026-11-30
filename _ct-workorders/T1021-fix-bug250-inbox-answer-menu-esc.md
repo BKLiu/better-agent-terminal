@@ -203,3 +203,10 @@ memory_overrides:
 3. UX（不在本單範圍）：已送出後提示行仍說「在這裡回答會先關掉選單」，可考慮在該筆已送出時改寫提示（〈原因〉④）。
 4. CT 端：寫 `menu_open` 後下一步就是 AskUserQuestion（塔台已表示轉 CT 塔台）。
 
+
+### 塔台收尾補記（2026-11-30 09:27）
+
+- 收單 DONE（D624）。`validated_sha` = `head` = `4eb07f86`；worktree 乾淨、`conflicts: []`；範圍外 `CLAUDE.md`（塔台答覆補充 5 授權，但 `affects_files` 漏列，塔台疏失）。
+- 更正：本單與程式註解、docs 寫的「U-117：A」不存在（Q-1 走 BAT 通道，不是 `U-n`；U-117 是待用編號，會混淆）。合併時改成「T1021 Q-1：A」（`docs/agent-guide/notify-hold.md`、`docs/agent-guide/tower-inbox.md`、`electron/notify-hold.ts`、`electron/__tests__/notify-hold-menu-pending-t1021.test.ts`）。
+- 第一次完整 `test:unit` 的 `docker-bundle-volume.test.ts` 真 `sh` probe 逾時（5 s）與本單無關，單檔重跑 163 / 163；記為觀察，再出現就開 BUG。
+- 合併：等 T1019 / T1020 完成後以一張合併工單一起合併、跑一次完整驗證。
