@@ -650,6 +650,15 @@
 
 ---
 
+### D677 2026-11-30 18:45 — CT 小聯合驗收備妥（CT T0611 / D999）→ 開 T1041 並派工
+
+- **CT 通知**（跨 session）：checklist `ct652-accept/checklist-652.md`（SHA-256 相符，塔台已核）三項 X-3b（BUG-258）、G-2（BUG-256，含半形空白路徑）、C-1（Codex 塔台建決策日誌）＋C-1-4（BUG-257）；三個隔離目標都是 6.5.2。
+- **決定**：照 D672 由 BAT 跑，範本 T1035，交付版 `v0.8.2-pre.3` win.zip、隔離實例；T1035 的偏差（送錯分頁、E-4 在真實環境跑 `codex --version`、Read 觸發 sonar hook）寫進 memory_overrides。完成後塔台通知 CT 判定，再開合併工單（D672 待辦）。
+- **BUG-259**：CT 附新資料（T0611 Worker 分頁升級接回後 `agentKind` / `agentSessionId` null、沒有 `workorder` 鍵，`--close-worker` 仍 exit 0）→ 補進 BUG 單，不回覆。
+- **相關**：D672 / D676 / T1035 / T1041
+
+---
+
 ### D676 2026-11-30 18:29 — `v0.8.2-pre.3` 已發佈；已通知 CT
 
 - **發佈**：pre-release run `46395705648` attempt 1 全綠（含 typecheck / tests / 三平台 build / server-bundle），GitHub Release `v0.8.2-pre.3`（prerelease、4 個安裝檔，2026-11-30T10:26:25Z）＋`server-bundle-v0.8.2-pre.3`。更版重點已 `gh release edit`；CHANGELOG / release-note / README 對照表（`>= 0.8.2-pre.3`，CT `>= v6.5.2`）/ `package.json` 於 `04c6f3d3` push（去識別化 0 命中）。Pages run `46400227206` 進行中。
