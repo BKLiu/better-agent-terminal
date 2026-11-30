@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1021
 title: "查修 BUG-250：待辦分頁回答沒關掉塔台 AskUserQuestion 選單，回答變成 claude 排隊訊息（先以日誌查證，再修）"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-11-30T09:09:27+08:00"
-updated_at: "2026-11-30T09:14:23+08:00"
+updated_at: "2026-11-30T09:26:35+08:00"
 started_at: "2026-11-30T09:11:09+08:00"
+completed_at: "2026-11-30T09:26:35+08:00"
 session_ids:
   - "ffcf5b57-b575-43ef-9ddb-9f4dabde5c27"
 depends_on: []
@@ -36,7 +37,6 @@ affects_files:
   - _ct-workorders/T1021-fix-bug250-inbox-answer-menu-esc.md
   - _ct-workorders/BUG-250-inbox-answer-queued-menu-not-closed.md
 renew_count: 0
-tower_question: open
 isolation: worktree
 worker_question_timeout: 30
 interaction:
@@ -70,10 +70,10 @@ memory_overrides:
 
 ## 驗收
 
-- [ ] 回報區〈時間線〉〈原因〉（附必要日誌行）
-- [ ] 重現測試修正前失敗、修正後通過（或〈原因〉證明 BAT 不需改）
-- [ ] unit / build / 兩個 typecheck 全綠；〈相關通過案例〉；docs
-- [ ] BUG-250 狀態
+- [x] 回報區〈時間線〉〈原因〉（附必要日誌行）
+- [x] 重現測試修正前失敗、修正後通過（或〈原因〉證明 BAT 不需改）
+- [x] unit / build / 兩個 typecheck 全綠；〈相關通過案例〉；docs
+- [x] BUG-250 狀態
 
 ---
 
@@ -93,6 +93,7 @@ memory_overrides:
 - **影響**：決定本單是否改程式；A 需改 `electron/notify-hold.ts`（保留、放行、preview）、測試與 docs；CLAUDE.md「塔台等使用者回答時保留 Worker 通知」節補一句。
 - **是否阻擋後續步驟**：是（改程式、測試、docs 都等此答覆）。
 - **附記**：Q-1 選 A 時，提示行在「選單將開」狀態下我預設顯示既有字串「塔台正以選單詢問此題：在這裡回答會先關掉選單」（行為上最終確實會代按 Esc，不新增 i18n 字串）；若塔台要另一段文字請在答覆註明。
+- **通道**：BAT（`q-dca7d7bd-272790c4640be613`，`answered`，choice 1 = A＋補充 1–5；答覆內容記在〈互動紀錄〉）
 
 ### 時間線（使用者安裝版 `0.8.1-pre.9`，日誌時間為 UTC，括號內為 +08:00）
 
@@ -130,4 +131,75 @@ memory_overrides:
 3. **③「重新送出」**：日誌中 09:06:55 之後到回合結束，main 與 renderer 都**沒有**第二次 `tower-inbox:answer`（renderer 的 `sendInboxAnswer` 每次都記 `→ <結果>`，連 `failed` 也記）。所以那次點擊沒有進入送出路徑（可能點擊沒落在按鈕上，或使用者看到的是按鈕而非實際按下）；無法從日誌進一步判斷。若當時真的送出，分頁已是 `question`、`opened_at`（09:06:36）在選單紀錄（09:06:55.947）之前 19 s，`menuEscDecision` = `esc`，會走 T0965 的 Esc 流程。
 4. **④ 提示行**：`menuEscPreview` 需要 `question` 或選單紀錄，09:06:55.947 之前不會顯示；之後顯示「在這裡回答會先關掉選單」是正確的（描述「現在送出」會發生的事，與 `considerMenuEsc` 同一判斷）。使用者看到的提示是在選單開出來之後、第一次回答已經送出之後，兩者不矛盾；但畫面同時顯示「✓ 已送出」與這行提示，容易讓人以為已送出的那次會關選單（UX 上的誤導，不是判斷不一致）。
 5. **⑤ 是否回歸**：不是。T0965 / T0968 / T0971 從未處理「`menu_open` 已寫、選單未開」；`v0.8.1-pre.5..HEAD` 改到 `electron/notify-hold.ts` 的只有 `f9738360`（T0978 launch-prompt 回合的 Enter 窗）、`4d6cac65` / `8984fd4c`（agy OSC 選單），都不碰「沒有選單紀錄」時的保留判斷。本次是第一次在空窗內作答被觀察到。
+
+### 完成狀態
+
+- **結果**：DONE —— 查證（〈時間線〉〈原因〉）→ 依停止條件問塔台（Q-1）→ 塔台答覆 A → BAT 新增「選單將開」保留並測試、文件。
+- **session_id**：ffcf5b57-b575-43ef-9ddb-9f4dabde5c27
+- **落點檢查**：PASS。C-0 `repo` = `better-agent-terminal`、`basename "$CT_HOME"` = `better-agent-terminal`；C-1 工單在 `$CT_HOME/_ct-workorders/`；C-3 `affects_files` 皆存在（資訊用）；`CT_HOME` 已設、`CT_WORKTREE_BRANCH` = `ct/T1021`；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）；`CT_MODE` = `yolo`、`CT_INTERACTIVE` = `0`。
+
+### 修正內容（commit `4eb07f86`，分支 `ct/T1021`）
+
+- `electron/notify-hold.ts`：
+  - `NotifyHoldPtyManager` 多一個選用方法 `isAgentTurnActive?(id)`（PtyManager 既有的 `isAgentTurnActive`，本機與 headless 同一個類別，PtyManager 不用改）。
+  - `menuPendingFor(id, menu, text)`：契約 2 塔台、PtyManager 能關選單也回報回合、沒有 prompt、沒有選單紀錄、回合進行中、`menuEscDecision(menu, text, 現在)` = `esc`（即 `U-n` 在 `ids` 且 `opened_at` 在 [現在 − 5 分鐘, 現在 + 5 s]）。`menuEscDecision` 本身沒改，只是以「現在」當假想的選單紀錄開始時間來呼叫。
+  - `enqueueAnswer`：其他保留都不成立而 `menuPendingFor` 成立 → `held`（對視窗原因 `question`，日誌 `reason=menu-pending`）。
+  - `headHold`：佇列第一筆是這種回答 → `question`；`markMenuSeen`（`schedule` 開頭）：選單（`question` 或選單紀錄）一出現，佇列中所有還沒送文字的回答記 `menuSeen`，之後不再等選單（Esc 關掉或使用者在選單作答後回合仍在進行，不會再被保留——第一版漏了這點，T1021 測試抓到後修正）。
+  - `noteMenuPending`：開始 / 結束各記一行（`menu pending …` / `menu pending ended … (the menu opened|the turn ended|menu_open too old|send-now)`）；以 `opened_at` + 5 分鐘設計時器再看一次；取消 / 移除時清計時器。
+  - `menuEscPreview`：沒有 prompt / 選單紀錄但選單將開 → `{ ids, via: 'menu', decision: 'esc' }`（提示行沿用既有字串；renderer 對 `via: 'menu'` 本來就每 2 s 再問，renderer 與型別不用改）。
+- 測試：`electron/__tests__/notify-hold-menu-pending-t1021.test.ts`（20 個）。
+- 文件：`docs/agent-guide/tower-inbox.md` 新節「選單將開：`menu_open` 已寫、選單還沒開（T1021 / BUG-250，U-117：A）」（現象、原因、新行為、不變、已知限制、測試）；`docs/agent-guide/notify-hold.md` T0968 段落後一點＋〈已知限制〉「塔台工作中」那一點補例外；`CLAUDE.md`「塔台等使用者回答時保留 Worker 通知」節補一句（塔台答覆補充 5 授權；標題不改）。
+- 塔台補充 1 對照：待辦分頁在這個狀態收到 `held` → 顯示「已排入待送」（T0942 的 held 路徑），不顯示「已送出」（測試斷言 `enqueueAnswer` 回 `held: true`）。
+
+### 驗證
+
+| 關卡 | 結果 |
+|---|---|
+| worktree `npm ci` | PASS（749 packages；`electron-winstaller` install script 被擋屬預期，見 CLAUDE.md） |
+| 重現測試修正前 / 後 | 修正前（以 `git show HEAD:electron/notify-hold.ts` 暫時放回原檔，跑完以 `cmp` 確認還原）：**10 失敗 / 10 通過**（失敗的 10 個全是新行為：本次時間線、使用者在選單作答、回合結束送出、5 分鐘到期、立即送出、去重、取消、提示行、真 PtyManager 兩段時序；通過的 10 個是「不變的情況」，兩邊都應通過）。修正後 **20 / 20 通過** |
+| 相關既有測試（修正後） | `electron/__tests__/notify-hold*`、`tower-inbox-answer`、`terminal-blocked*`、`agent-turn*`、`src/components/__tests__/inbox*`、`notify-hold*`、`src/lib/__tests__/tower-inbox*`、`inbox-model*`、`tower-input-draft*`：**39 檔 / 729 個全過** |
+| `npm run test:unit`（head `4eb07f86` 第一次完整執行） | **1 failed / 10030 passed / 47 skipped（567 檔：1 failed、563 passed、3 skipped）**。失敗：`electron/__tests__/docker-bundle-volume.test.ts`「compatibility probe (T0852) › probe script runs under a real sh…」`Test timed out in 5000ms`（真 `sh` 的 spawnSync 在全量負載下逾時；不是 BUG-249 的 `ERR_STREAM_PUSH_AFTER_EOF`；本單沒改該檔與其受測模組）。單檔重跑：**163 / 163 通過** |
+| `npx vite build` | exit 0 |
+| `npm run typecheck` | 0 |
+| `npm run typecheck:electron` | 0 |
+| 隔離 BAT 實例實機 | **未執行**：沒有現成能驅動「`menu_open` → 回合中 → AskUserQuestion hook」的 e2e（最接近的 `e2e/t0913-tower-inbox-integration.spec.ts` 需要另寫一段假塔台時序與 `bat-hook.mjs ask-user-question`），本單以真 PtyManager＋`TerminalBlockedTracker` 的兩段時序測試覆蓋主行程鏈；renderer 送出 `menu` 的路徑本單沒改、既有元件測試覆蓋。列為後續建議 1 |
+
+- `branch`：`ct/T1021`
+- `base_sha`：`6fd6f181c605e09ebb1e5ea0d7b283f76fb37420`
+- `validated_sha`：`4eb07f866d9fda75b9b8bc41cce0b201c5b9e713`（unit / build 在這個 HEAD 執行；兩個 typecheck 與相關測試在 commit 前對同一份工作樹執行，commit 只加入這些檔案、內容未再改）
+- `head_sha`：`4eb07f866d9fda75b9b8bc41cce0b201c5b9e713`
+- worktree `git status --porcelain`：空
+
+### 相關通過案例
+
+| 案例（既有測試） | 判定 |
+|---|---|
+| T0788 Worker 通知保留（`notify-hold.test.ts`、`notify-hold-ask-held-full.test.ts`） | 成立：Worker 通知不經 `enqueueAnswer`，`holdReason` 沒改；新測試另斷言空窗中的 Worker 通知照舊直接寫入 |
+| T0904 契約 2 草稿 / reading / 原子送出（`notify-hold-contract-tower.test.ts`、`notify-hold-contract-handlers.test.ts`） | 成立：`draft` / `reading` 判斷順序在新條件之前，只有它們都不成立時才看選單將開 |
+| T0940 單鍵 / 提示中按鍵（`notify-hold-single-key.test.ts`、`tower-input-draft*.test.ts`） | 成立：`isPromptShown` 未改（選單將開不算提示中，按鍵照舊進草稿判斷） |
+| T0964 `user-prompt-submit` 清草稿、去重（`notify-hold-prompt-submit.test.ts`） | 成立：去重路徑在新條件之前；新測試另斷言等待中的同一行不重複排入 |
+| T0965 選單開著代按 Esc（`notify-hold-question-menu.test.ts`，含真 PtyManager 時序） | 成立：選單紀錄存在時 `menuPendingFor` 一律為否，流程與常數不變 |
+| T0968 `menu_open` 決定 Esc（`notify-hold-menu-open-t0968.test.ts`、`inbox-menu-open-t0968.test.tsx`、`tower-inbox-menu-open-t0968.test.ts`） | 成立：`menuEscDecision` 未改；`menu_open` 部分無效 → `menu: null` → 不保留（新測試斷言） |
+| T0971 提示行（`notify-hold-menu-hint-t0971.test.ts`、`inbox-menu-hint-t0971.test.tsx`、`tower-inbox-menu-open-t0971.test.ts`） | 成立：有 prompt / 選單紀錄時 `menuEscPreview` 回傳不變；只在原本回 `via: null` 的情況多了選單將開 |
+| `tower-inbox:answer` 拒 helper、不進 `HELPER_CHANNEL_ROLES`（`tower-inbox-answer.test.ts`、`notify-hold-contract-handlers.test.ts`） | 成立：handler 未改 |
+
+以上全部在「相關既有測試」那一列執行且通過。
+
+### 互動紀錄
+
+- [09:13] Q-1（BAT 通道 `--ask --submit`）：修法要新增「選單將開」保留，採 A / B / C？ → A（塔台）：照 A 實作（新原因代碼 `menu-pending`、日誌一行；條件與放行照提案）；補充 1. 提示行沿用既有字串、待辦分頁要顯示「已排入待送」；2. `menuEscDecision`、`checkInboxAnswer`、`NOTIFY_HOLD_*`、Worker 通知與 `permission` / `elicitation` / `input` 規則不改，沒有 `menu` 資訊時逐字不變；3. 測試涵蓋本次時間線修正前後、回合結束送出、5 分鐘逾時送出；4. B 由塔台轉 CT 塔台；5. docs 與 CLAUDE.md 補一句、BUG-250 改 FIXED → Action：照答覆實作；對視窗的保留原因沿用 `question`（避免新增 i18n 字串），`menu-pending` 只出現在日誌（`reason=menu-pending` 與 `menu pending …` 行）。
+
+### 遭遇問題
+
+- 第一版在 Esc 關掉選單後，因回合仍在進行而把同一筆回答再判成「選單將開」、一直保留；新測試抓到，加 `menuSeen`（選單出現過就不再等選單）修正。
+- 第一次完整 `test:unit` 有 1 個與本單無關的逾時（見〈驗證〉），單檔重跑通過。
+- 工單 frontmatter 的 `affects_files` 沒有 `CLAUDE.md`；依塔台答覆補充 5 改了一句，並在此註明。
+- 本機 hook 擋下一個超過 7,500 字元的 Bash 指令（R-G005），改用 Edit 工具逐段修改，無影響。
+
+### 後續建議
+
+1. 隔離 BAT 實例 e2e：以 `e2e/t0913` 的假塔台＋`bat-hook.mjs` 驅動「寫 `menu_open` → `user-prompt-submit` → 待辦分頁回答 → `ask-user-question` → Esc → 回答送達」，納入 `t0913` 或新 spec（本單未做）。
+2. 實機驗證（發版後）：CT 寫 `menu_open` 後選單開啟前從待辦分頁回答，預期「已排入待送」、選單開了被代按 Esc、塔台收到文字回答；日誌應有 `menu pending` / `menu pending ended … (the menu opened)` / `menu esc`。通過後 BUG-250 → `CLOSED`。
+3. UX（不在本單範圍）：已送出後提示行仍說「在這裡回答會先關掉選單」，可考慮在該筆已送出時改寫提示（〈原因〉④）。
+4. CT 端：寫 `menu_open` 後下一步就是 AskUserQuestion（塔台已表示轉 CT 塔台）。
 
