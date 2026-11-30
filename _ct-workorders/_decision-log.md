@@ -650,6 +650,27 @@
 
 ---
 
+### D618 2026-11-30 09:05 — BUG-248（agy plugin 安裝後無聲消失）→ T1019；T1018 PARTIAL 收成 DONE；BUG-249（偶發 `ERR_STREAM_PUSH_AFTER_EOF`）→ T1020；斷點 E U-116
+
+- **BUG-248**：使用者回報 `v0.8.1-pre.9` agy 塔台分頁按 plugin「安裝」後提示行無聲消失、沒有「請重開塔台」，不知道已裝好 → 開 BUG-248（low，FIXING）→ T1019（P2、worktree、yolo）：先查原因（安裝後 hooks 狀態重算讓提示整個 return null／元件 state 遺失／action 變 null），結果一定看得到並留到 ⏻ 重開，塔台分頁文字寫明要重開塔台；不自動重開、不改 `hooks:` 契約。
+- **T1018**：Worker 回 PARTIAL，只有「第一次完整 `test:unit` 即綠」沒過（1 個 unhandled error `ERR_STREAM_PUSH_AFTER_EOF`，`headless-helper-capability.test.ts`，與 T1017 的 12 個檔無關；第二次完整全綠、單檔 3 / 3）。塔台接受為既有偶發 → 收尾補記改 DONE（R-G003）。merge commit `afc0b0e9`（parent1 `192e52b0` = base、parent2 `b2a5d5d4` = `ct/T1017`），對 `ct/T1017` 只差 `_ct-workorders/**`。
+- **BUG-249**：同一偶發已第三次出現（T0986、T1015、T1018），CI Test gate 遇到會擋發版 → 塔台決定現在開單（取代「日誌清查時觀察」）→ T1020（P3、worktree、yolo；不得吞錯 / 拉長 timeout / retry）。
+- **斷點 E**：範圍外檔案 2 個（只有型別）→ 模式 ② yolo 規則要暫停 → U-116 問使用者是否 ff。`main` 已在 `_ct-workorders/**` 前進，ff 前照五步第 5 步在 `ct-merge/T1017` 再 `--no-ff` 合併 `main` 一次。
+- **相關**：BUG-248 / BUG-249 / T1017 / T1018 / T1019 / T1020 / D617
+
+---
+
+### D617 2026-11-30 08:56 — T1017 收單 DONE（`ct/T1017` `b2a5d5d4`）→ 合併工單 T1018（模式 ②）
+
+- **收單核對**：狀態 DONE；`validated_sha` = `head` = `b2a5d5d4`；完整 unit 10016 passed / 563 檔、`vite build` 0、typecheck 0 / 0；隔離實例以假 `agy` 重播（不耗配額）：helper agy Worker 預覽 = 畫面 34 / 36（重播結束後 100%）、raw 對照 0 / 36；〈相關通過案例〉T1013 / T1003 / T0639 / T0698 / T0553 全過。session id `65417555` 已在 `session_ids`。
+- **做法**：主行程 `terminal:created-externally` 只對 PTY preset `antigravity-cli` 多帶 `ptyAgentPreset`；renderer 存 `TerminalInstance.previewAgentPreset`（不存檔），縮圖判斷 `screenPreviewPresetOf`。store `agentPreset` 不設（Worker 查證會改 ⏻ / 還原 / 存檔 / 標題）。
+- **已知限制**：BAT 重開後還原的、detached 視窗內的 helper agy 分頁照舊 `outputPreview`；遠端視窗未實機。
+- **合併判準**：`behind` 1（只有 `_ct-workorders/**`）、`conflicts: []`、`dirty: []`，但 `outOfScopeFiles` = `electron/preload.ts`、`src/types/electron.d.ts`（`onCreatedExternally` info 型別多選用欄位，只有型別）→ 第 3 條不成立 → 派 T1018 模式 ②；範圍外檔案非空 → T1018 回報後 ff 前斷點 E 問使用者。
+- **回收**：`--close-worker T1017 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：T1017 / T1018 / D616
+
+---
+
 ### D616 2026-11-30 08:41 — 使用者「開單：helper 派工的 agy Worker 縮圖」→ T1017
 
 - **背景**：T1013 的畫面預覽只看 renderer store `agentPreset`；helper 派工的 agy Worker 分頁在 store 沒有 preset，縮圖照舊 `outputPreview`（BUG-247 已知限制）。
