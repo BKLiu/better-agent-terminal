@@ -650,6 +650,16 @@
 
 ---
 
+### D674 2026-11-30 17:52 — T1040 收單 DONE（`ct-merge/T1040` `4be9f079`），斷點 E＋發版 U-125
+
+- **核對**：四個 merge commit 依序 T1036 → T1037 → T1039 → T1038（`565593e4`，parent2 `51c7bf81`）＋文件 commit；`terminal-command-handlers.ts` 1 個衝突區塊（面板派工 `[panel-dispatch]` 日誌行與 T1038 相鄰行），兩邊都保留、未改寫邏輯；範圍外只有已授權的 `src/types/ct-dispatch-prompt.ts`；完整 unit 第一次全綠 577 檔 / 10198 passed；五個指名測試檔 67 passed；typecheck 0 / 0、build 0、`verify:helpers` OK；e2e t0592 ×2＋t0621 ×1 passed。`main` 自 base 只多 `_ct-workorders/**`。
+- **發版判斷**：`v0.8.2-pre.2..ct-merge/T1040` 沒有改 installer / holder / Terminal Server / quit → W6 / NSIS 不需要。
+- **斷點 E＋發版**：合併一起問發 `0.8.2-pre.3`（CT 6.5.2 搭配，D672）→ U-125。
+- **回收**：`--close-worker T1040 --delay-ms 10000` exit 0。
+- **相關**：T1036～T1040 / BUG-248 / 256 / 257 / 258 / D672 / D673
+
+---
+
 ### D673 2026-11-30 17:45 — T1038 收單 DONE（`ct/T1038` `51c7bf81`），BUG-257 FIXED；合併工單 T1040（T1036～T1039）
 
 - **T1038**：`src/lib/codex-dispatch-trust.ts`（inline table＋TOML literal string，參數不含 `"` → 5.1 不拆；含 `'` 退回 basic string）；helper / 面板 / worktree 派工的 codex 非 resume 命令加信任 `-c`，自訂參數有 `projects` 或沒有 cwd 時不加；日誌 `codex trust … trusted=…`。新測試 16（含 bash / pwsh 7 / 5.1 / cmd 實跑 argv）；完整 unit 10158 passed；typecheck 0 / 0、build 0；e2e t0621（3a 未信任 repo → `started`、3b 自訂 `projects` → 不加、exit 8）與 t0592 通過。已知限制：手動 codex 分頁、Hooks need review、Open restricted 仍不送信號；舊 bat-server 面板 fallback 不加；5.1 下路徑含 `'` 可能被拆（同 agy H-6）。README 發版時補。
