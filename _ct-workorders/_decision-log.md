@@ -650,6 +650,17 @@
 
 ---
 
+### D640 2026-11-30 11:40 — T1025 收單 DONE（`ct/T1025` `2eebb0bf`），BUG-254 FIXED；合併等 T1026
+
+- **原因**（使用者日誌）：holder 接回在視窗建立前就還原 4 個塔台；`did-finish-load` 重送有送（`window loaded: sent 4`，.304），但 React 的 `terminal:role-changed` 監聽在 .327 才註冊，晚 23 ms → 沒人收。T0949 實機只驗 Recovery「保留」（使用者回答提示後才還原，renderer 早已在聽），holder 自動接回路徑只有主行程測試。
+- **修正**：renderer 工作區載入後（`profileReady`）呼叫本機 IPC `terminal:resend-tower-roles`，主行程只對該視窗重送所有塔台的 `role-changed`（冪等）；不是 helper channel、不 proxied；`--set-role` 契約、還原條件、hooks 狀態不變。
+- **核對**：重現測試修正前 4 failed、修正後通過；完整 unit 第一次 1 failed＝真問題（新 IPC 用常數，BUG-095 guard 只認字面值）→ `2eebb0bf` 修 → 第二次 10076 passed 全綠；typecheck 0 / 0、build 0。範圍外 `electron/preload.ts`、`src/types/electron.d.ts`（新 IPC 必要的一個方法）→ 合併工單；與 T1026 一起。
+- **後續**：W6 spec 加「升級後畫面有塔台宣告」斷言（下一批）；BUG-254 實機驗收併入下一版自動驗收（D637）。
+- **回收**：`--close-worker T1025 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：BUG-254 / T1025 / T0949 / T0861 / D635
+
+---
+
 ### D639 2026-11-30 11:36 — U-119：A → T1026（終端分頁跟到底＋回到最下面按鈕，所有分頁、只在一般畫面）
 
 - **使用者**：U-119：A（推薦）。
