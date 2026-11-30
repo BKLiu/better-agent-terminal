@@ -592,7 +592,7 @@ T0965 只知道「有選單」，不知道選單裡是哪幾題，所以任何�
 - **測試**：`src/lib/__tests__/tower-inbox-menu-open-t0968.test.ts`（CT 的四個範例 `src/types/__tests__/fixtures/ct-tower-state-v640/`，CT commit `7fee085` 的複本）、`electron/__tests__/notify-hold-menu-open-t0968.test.ts`、`src/components/__tests__/inbox-menu-open-t0968.test.tsx`。T0971：`electron/__tests__/notify-hold-menu-hint-t0971.test.ts`（`menuEscPreview` 與實際 Esc 逐案一致、handler、channel 清單）、`src/lib/__tests__/tower-inbox-menu-open-t0971.test.ts`（B-1 / B-2、`inboxMenuHintIdsFromHost`）、`src/components/__tests__/inbox-menu-hint-t0971.test.tsx`（殘留 `menu_open`＋別的選單不顯示、同一選單顯示、舊 host、只剩選單紀錄）。
 - **agy 塔台（PLAN-071 P4 / T0993，BAT ↔ CT H-4 (c)(d)）**：agy 的 OSC `kind=question` 就是 `question`＋選單紀錄（`openedAt` = BAT 收到時間，下一個 OSC 狀態關閉；`TerminalBlockedTracker.observeCodexState`），T0965 / T0968 / T0971 的程式不變、直接適用（P2 的 `questionFromOsc` 已移除）。Esc 之後 agy 收到 `A1: User Skipped`、OSC 變 `working` 才清 `question`，回答再照一般條件送出；同一則最多一個 Esc。能力行 `  agent-menu: ok` 告訴 CT 可以開 `ask_question`。細節見 [antigravity-cli.md](antigravity-cli.md)「P4」。
 
-### 選單將開：`menu_open` 已寫、選單還沒開（T1021 / BUG-250，U-117：A）
+### 選單將開：`menu_open` 已寫、選單還沒開（T1021 / BUG-250，T1021 Q-1：A）
 
 - **現象**（`0.8.1-pre.9`，2026-11-30）：CT 09:06:36 寫 `menu_open { ids: [U-116] }`，之後又跑兩個 tool batch，19 s 後才開 AskUserQuestion。使用者在這段時間從待辦分頁回答 `U-116：A`（09:06:55.381），回答 `sent`（`reason=none`），claude 收成排隊訊息（`user-prompt-submit` `unchanged` 09:06:55.745），選單在 566 ms 後才開（`ask-user-question` 09:06:55.947）；BAT 沒有代按 Esc，使用者只好在選單作答。
 - **原因**：T0965 / T0968 / T0971 都以選單紀錄（`question` / `hasOpenQuestionMenu`）為前提；`menu` 資訊只用來判斷 Esc。選單紀錄開始前，契約 2 塔台工作中、沒有 prompt / 草稿的回答直接寫入。不是回歸（`v0.8.1-pre.5` 之後沒改這條路徑）。CT 端在寫 `menu_open` 後又跑工具是寫法偏差（塔台轉 CT 塔台），但模型寫檔後產生 AskUserQuestion 呼叫本身就要數秒，空窗不會消失，所以 BAT 端也要處理。

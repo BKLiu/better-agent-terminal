@@ -90,7 +90,7 @@
  *   - a contract-2 Tower's Worker notifications are held by the menu record too (not only by `question`;
  *     never an Esc), whatever the CT version; sent by the T0788 rules once the record closes.
  *
- * T1021 / BUG-250 (U-117：A) — the menu is about to open: CT writes `menu_open` before the AskUserQuestion
+ * T1021 / BUG-250 (T1021 Q-1：A) — the menu is about to open: CT writes `menu_open` before the AskUserQuestion
  * call, and its turn may still run tools for a while (19 s in the report) before the menu shows. An answer
  * that came in that gap was written at once and claude queued it. Now a contract-2 Tower's answer whose
  * `U-n` is in `menu.ids`, with `opened_at` that would match a menu record starting now (`menuEscDecision`

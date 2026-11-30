@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * T1021 / BUG-250 (U-117：A): CT wrote `menu_open` (U-116, 09:06:36), its turn ran two more tool batches, and
+ * T1021 / BUG-250 (T1021 Q-1：A): CT wrote `menu_open` (U-116, 09:06:36), its turn ran two more tool batches, and
  * the AskUserQuestion menu opened 19 s later (the `ask-user-question` hook at 09:06:55.947). The inbox answer
  * `U-116：A` came 566 ms before that hook: no prompt, no menu record, no draft → written at once, and claude
  * took it as a queued message (`user-prompt-submit` 09:06:55.745) above the menu.
