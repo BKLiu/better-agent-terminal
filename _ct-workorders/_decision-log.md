@@ -650,6 +650,15 @@
 
 ---
 
+### D620 2026-11-30 09:09 — BUG-250（待辦分頁回答沒關掉塔台選單、回答排隊卡住）→ T1021
+
+- **現象**（使用者截圖）：U-116 從待辦分頁送出（09:06，提示行顯示「會先關掉選單」，也按過「重新送出」），選單沒被代按 Esc；`U-116：A` 成為 claude 排隊訊息，使用者在選單自己選 A。塔台端：`menu_open` 09:06:36 寫入 → 驗證指令 → 開選單 → 選單答完同回合收到排隊回答 → commit 09:07:48。
+- **判斷**：可能是 CT〈競態〉（選單開啟前送出、塔台 working 直接寫入），也可能是 BAT 判斷錯（提示行說會關、實際沒關；重新送出那次沒 Esc）。塔台不讀原始日誌 → 開 BUG-250（medium，FIXING）→ T1021（P2、M、worktree、yolo）：先以使用者安裝版日誌查證時間線，規則變更須先問塔台；若是 CT 端，證據轉 CT 塔台。
+- **並行**：T1019 / T1020 執行中；T1021 不改 `InboxHooksHint.tsx`（T1019）與 headless 測試（T1020）。`src/components/inbox/` 目錄重疊、檔案不同，接受。
+- **相關**：BUG-250 / BUG-236 / BUG-237 / T0964 / T0965 / T0968 / T0971 / U-116
+
+---
+
 ### D619 2026-11-30 09:08 — 斷點 E U-116：A → `ct/T1017` 進 `main` `5bbb98c3`
 
 - **五步**：① `base_main_sha` `192e52b0`；② `head_sha` `b2a5d5d4` = `validated_sha` = `ct/T1017`；③ `afc0b0e9` parent1 `192e52b0`、parent2 `b2a5d5d4`；⑤ `main` 期間前進到 `180fc000`，`192e52b0..main` 只有 `_ct-workorders/**` → 整合 worktree `merge --no-ff main` = `5bbb98c3`（parent1 `afc0b0e9`、parent2 `180fc000`，產品樹 = `ct/T1017`，不重跑驗收）；`git merge --ff-only ct-merge/T1017` → ④ `main` = `5bbb98c3`。
