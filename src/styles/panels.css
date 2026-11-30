@@ -849,6 +849,36 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
+/* "Scroll to bottom" of a normal-buffer terminal that is scrolled up (BUG-253 / T1026,
+   terminal-stick-to-bottom.ts). Looks like the Agent panel's .scroll-to-bottom-btn; kept clear of
+   the 10px .xterm-viewport scrollbar on the right and below the link tooltip (z-index 20). */
+.terminal-panel .terminal-scroll-to-bottom-btn {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+  opacity: 0.8;
+  transition: opacity 0.15s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.terminal-panel .terminal-scroll-to-bottom-btn:hover {
+  opacity: 1;
+  background: var(--bg-hover);
+}
+
 /* T0761 (D212): a detached workspace's row, only while its window has a tab waiting for the user */
 .detached-waiting-list {
   border-top: 1px dashed var(--border-color);

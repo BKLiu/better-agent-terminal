@@ -27,6 +27,7 @@ import { getTowerContract, useTowerContract } from '../stores/tower-contract-sto
 import { submitEnterWithoutFocus, towerSubmitEnterPath } from '../lib/tower-submit-enter'
 import { TowerReadingTracker, isModifierOnlyKey, wheelRows } from '../lib/tower-reading-state'
 import { registerTerminalScreen } from '../lib/terminal-screen-preview'
+import { attachTerminalStickToBottom, type TerminalStickToBottom } from '../lib/terminal-stick-to-bottom'
 import '@xterm/xterm/css/xterm.css'
 
 const dlog = (...args: unknown[]) => window.electronAPI?.debug?.log(...args)
@@ -152,6 +153,9 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
   const remoteKeypressTraceRef = useRef<RemoteKeypressTrace | null>(null)
   // PLAN-068 W2 / T0904: the「閱讀中」signal of a contract-2 Tower tab (T0902 §2.4 `reading`)
   const readingTrackerRef = useRef<TowerReadingTracker | null>(null)
+  // BUG-253 / T1026: follows the bottom across resizes / `CSI 3J`; `scrolledUp` shows the button
+  const stickToBottomRef = useRef<TerminalStickToBottom | null>(null)
+  const [scrolledUp, setScrolledUp] = useState(false)
   const towerContractEntry = useTowerContract(terminalId)
   const isContractTower = towerContractEntry?.status === 'match'
   const { t } = useTranslation()
@@ -412,6 +416,12 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
     setTimeout(() => terminalRef.current?.focus(), 0)
   }
 
+  // BUG-253 / T1026: the "scroll to bottom" button (normal buffer, scrolled up); focus back to xterm
+  const handleScrollToBottom = () => {
+    stickToBottomRef.current?.scrollToBottom()
+    terminalRef.current?.focus()
+  }
+
   // Close context menu when clicking outside
   useEffect(() => {
     const handleClickOutside = () => setContextMenu(null)
@@ -568,6 +578,14 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
       }
     }
     doResizeRef.current = doResize
+
+    // BUG-253 / T1026: a normal-buffer tab at the bottom stays there across a resize / `CSI 3J`
+    // (the browser's clamped DOM scroll is not the user's); only reads xterm, never writes the PTY.
+    const stickToBottom = attachTerminalStickToBottom(terminal, {
+      onScrolledUpChange: setScrolledUp,
+      log: message => dlog(`${message} terminal=${terminalId}`),
+    })
+    stickToBottomRef.current = stickToBottom
 
     // Fix IME textarea position - force it to bottom left
     const fixImePosition = () => {
@@ -1269,6 +1287,8 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
       const w = Math.round(entry.contentRect.width)
       const h = Math.round(entry.contentRect.height)
       dlog(`[render] ResizeObserver #${resizeObserverCount} terminal=${terminalId} active=${isActiveRef.current} ${w}x${h}`)
+      // BUG-253 / T1026: before the browser's clamped scroll and the debounced fit
+      stickToBottom.noteResizeObserved()
       if (resizeTimer) clearTimeout(resizeTimer)
       resizeTimer = setTimeout(() => {
         resizeTimer = null
@@ -1357,6 +1377,8 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
       unregisterLeftoverMouseTracking()
       exitAltScreenRef.current = null
       linkHover.dispose()
+      stickToBottom.dispose()
+      stickToBottomRef.current = null
       unregisterScreen()
       terminal.dispose()
     }
@@ -1440,6 +1462,19 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
             {t('terminal.cancelUploadShort')}
           </button>
         </div>
+      )}
+      {scrolledUp && (
+        <button
+          type="button"
+          className="terminal-scroll-to-bottom-btn"
+          // keeps the focus in xterm and the selection as it is; the click scrolls
+          onMouseDown={e => e.preventDefault()}
+          onClick={handleScrollToBottom}
+          aria-label={t('terminal.scrollToBottom')}
+          title={t('terminal.scrollToBottom')}
+        >
+          &#x2193;
+        </button>
       )}
       <CtToast messages={noticeToasts} onDismiss={dismissNoticeToast} />
     </div>
