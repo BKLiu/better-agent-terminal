@@ -7,7 +7,7 @@ status: FIXING
 severity: medium
 reproducibility: "外部測試者B 回報 1 次（2026-11-30 11:13），尚未確認是否只有他的環境會發生"
 created_at: "2026-11-30T11:15:06+08:00"
-updated_at: "2026-11-30T11:15:06+08:00"
+updated_at: "2026-11-30T11:34:42+08:00"
 impact:
   - antigravity-cli
   - terminal-scroll
@@ -35,6 +35,16 @@ links:
 
 - T1013 實錄：agy 1.5.20 在一般 buffer（`?1049l` 之後）以游標定位原地重畫主畫面，不是 alt screen；resize 時 xterm reflow 與 agy 的重畫（可能含 `CSI 2 J` / `CSI H` / `CSI 3 J`）都可能改變捲動位置。先前列為後續候選「agy 長對話捲動手感」。
 
+## 原因（T1024 查證，2026-11-30）
+
+- **可穩定重現，不是外部測試者B 環境特有**：隔離 BAT 實例、真 agy 1.5.20、一則 80 行的回答，6 種 resize（最大化、還原、拉窄、拉寬、變矮、變高）中 4 次停在 agy 標題列（`viewportY = 0`、`baseY = 65`）；假 agy 6 / 6。
+- **agy 端**：每次 resize 都送 `CSI 2J`＋`CSI 3J`＋`CSI H`，然後從頂端**重印整段對話**（標題＋全部回答＋輸入框）。`CSI 3J` 也會刪掉 agy 啟動前的 shell 輸出。
+- **BAT / xterm 端**：`CSI 3J` 讓 xterm 的 scroll 區縮成一屏，瀏覽器把 `.xterm-viewport` 的 scrollTop 夾成 0，這個 DOM `scroll` 事件是非同步的，常在 agy 已重印完才到；xterm 5.5 `Viewport._handleScroll` 把它當成使用者捲到第 0 列（`isUserScrolling = true`），之後的輸出就不再跟到底。另一條較輕的路：視窗變大、fit 之前（ResizeObserver 200 ms debounce）scrollTop 被夾小，所有 normal buffer 分頁（含 pwsh）會停在底部上方約 5 列。
+- **不受影響**：claude CLI 2.1.332（全螢幕 alt screen）、codex 預設（alt screen）。codex `--no-alt-screen` 送同樣序列，推論同型。
+- **「移到最下面」按鈕**：是 claude CLI 自己 TUI 的 `Jump to bottom (ctrl+End)`；BAT 的按鈕只在 Claude / Codex Agent 面板，終端分頁目前沒有任何回到底部的入口；agy 自己也沒有。
+- **修法方案**（T1024〈修法方案〉）：A. BAT 記住是否在最下方，resize 與 `CSI 3J` 後補捲到底（所有終端分頁、只 normal buffer）；B. 終端分頁「回到最下面」浮動按鈕；C. 升 xterm 6（未驗證、影響大）。Worker 建議 A＋B（待塔台裁示）。
+
 ## 處置
 
 - 第一百四十四 session 開單 → T1024（查證＋重現，D634）。
+- T1024 完成查證與重現（見〈原因〉），狀態留給塔台。
