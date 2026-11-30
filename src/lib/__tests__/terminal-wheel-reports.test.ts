@@ -1,11 +1,14 @@
 /**
  * BUG-165 / T0698: codex tabs on the alternate screen get one SGR wheel report per line scrolled
- * (at most 8 per event); everything else stays xterm's. The reports are compared with the ones a
+ * (at most 8 per event); T1029: agy tabs one per 2 lines (at most 6); everything else stays xterm's.
+ * The reports are compared with the ones a
  * real xterm 5.5.0 instance encodes (`CoreMouseService.triggerMouseEvent`).
  */
 import { describe, expect, test } from 'vitest'
 import { Terminal } from '@xterm/xterm'
 import {
+  AGY_MAX_WHEEL_REPORTS_PER_EVENT,
+  AGY_WHEEL_LINES_PER_REPORT,
   DOM_DELTA_LINE,
   DOM_DELTA_PAGE,
   DOM_DELTA_PIXEL,
@@ -18,6 +21,7 @@ import {
   wheelLines,
   WheelLineAccumulator,
   wheelReportCell,
+  wheelReportProfile,
   type ScreenGeometry,
   type WheelReportConditions,
 } from '../terminal-wheel-reports'
@@ -235,5 +239,90 @@ describe('SGR wheel report, byte for byte as xterm 5.5.0', () => {
     expect(up.reports).toEqual(Array(2).fill(xtermWheelReport(terminal, true, 0, 0)[0]))
     const small = planWheelReports(wheel({ deltaY: -5 }), GEOMETRY, {}, acc)!
     expect(small.reports).toEqual([])
+  })
+})
+
+describe('agy (T1029): the same four conditions, its own count', () => {
+  const AGY: WheelReportConditions = { ...ON, agentPreset: 'antigravity-cli' }
+  const agyAccumulator = () => {
+    const p = wheelReportProfile('antigravity-cli')!
+    return new WheelLineAccumulator(p.maxReportsPerEvent, p.linesPerReport)
+  }
+
+  test('profiles: codex as T0698 (1 line per report, at most 8), agy 2 lines per report, at most 6; nothing else', () => {
+    expect(wheelReportProfile('codex-cli')).toEqual({ linesPerReport: 1, maxReportsPerEvent: MAX_WHEEL_REPORTS_PER_EVENT })
+    expect(AGY_WHEEL_LINES_PER_REPORT).toBe(2)
+    expect(AGY_MAX_WHEEL_REPORTS_PER_EVENT).toBe(6)
+    expect(wheelReportProfile('antigravity-cli')).toEqual({ linesPerReport: 2, maxReportsPerEvent: 6 })
+    for (const agentPreset of [undefined, '', 'none', 'claude-cli', 'gemini-cli', 'agy', 'antigravity', 'Antigravity-CLI', 'codex-agent', 'toString', '__proto__', 'constructor']) {
+      expect(wheelReportProfile(agentPreset)).toBeNull()
+      expect(shouldSendWheelReports({ ...ON, agentPreset })).toBe(false)
+    }
+  })
+
+  test('agy tab: all four hold → BAT sends; each other condition still hands the event to xterm', () => {
+    for (const mode of ['vt200', 'drag', 'any']) expect(shouldSendWheelReports({ ...AGY, mouseTrackingMode: mode })).toBe(true)
+    expect(shouldSendWheelReports({ ...AGY, bufferType: 'normal' })).toBe(false)
+    for (const mode of ['none', 'x10', '']) expect(shouldSendWheelReports({ ...AGY, mouseTrackingMode: mode })).toBe(false)
+    for (const mouseEncoding of ['DEFAULT', 'SGR_PIXELS', undefined]) expect(shouldSendWheelReports({ ...AGY, mouseEncoding })).toBe(false)
+  })
+
+  test('agy 1.5.20 full-screen modes on a real xterm (T1028: ?1049 ?1000 ?1002 ?1003 ?1006) read as on', async () => {
+    const terminal = await realXterm('\x1b[?1049h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h')
+    expect(shouldSendWheelReports({
+      agentPreset: 'antigravity-cli',
+      bufferType: terminal.buffer.active.type,
+      mouseTrackingMode: terminal.modes.mouseTrackingMode,
+      mouseEncoding: mouseReportEncoding(terminal),
+    })).toBe(true)
+    // agy's native (inline) mode stays on the normal buffer: xterm's
+    const inline = await realXterm('\x1b[?1000h\x1b[?1006h')
+    expect(shouldSendWheelReports({
+      agentPreset: 'antigravity-cli',
+      bufferType: inline.buffer.active.type,
+      mouseTrackingMode: inline.modes.mouseTrackingMode,
+      mouseEncoding: mouseReportEncoding(inline),
+    })).toBe(false)
+  })
+
+  test('one report per 2 lines, the fraction carried: a mouse notch (100 px at 16 px rows = 6.25 lines) → 3', () => {
+    const acc = agyAccumulator()
+    expect([6.25, 6.25, 6.25, 6.25].map(l => acc.take(l))).toEqual([3, 3, 3, 3])
+    expect(acc.take(1)).toBe(1) // 4 × 0.125 carried + 0.5
+    expect(acc.take(-6.25)).toBe(-3) // direction change drops the carry
+    expect([1, 1, 1].map(l => acc.take(l))).toEqual([0, 1, 0])
+  })
+
+  test(`at most ${AGY_MAX_WHEEL_REPORTS_PER_EVENT} per event; the rest and the fraction are dropped`, () => {
+    const acc = agyAccumulator()
+    expect(acc.take(15.9)).toBe(6)
+    expect(acc.take(1)).toBe(0)
+    expect(acc.take(31.25)).toBe(6) // Alt + notch (xterm fastScroll × 5)
+    expect(acc.take(-200)).toBe(-6)
+    expect(acc.take(Number.NaN)).toBe(0)
+  })
+
+  test('T1028 inputs at 16 px rows: notch 3, three notches 9, trackpad 30 × 40 px 37 reports (xterm sent 1 / 3 / 30)', () => {
+    const geometry: ScreenGeometry = { ...GEOMETRY, height: 16 * 24 }
+    const count = (events: number, deltaY: number, altKey = false) => {
+      const acc = agyAccumulator()
+      let sent = 0
+      for (let i = 0; i < events; i++) sent += planWheelReports(wheel({ deltaY, altKey }), geometry, {}, acc)!.reports.length
+      return sent
+    }
+    expect(count(1, -100)).toBe(3)
+    expect(count(3, -100)).toBe(9)
+    expect(count(30, -40)).toBe(37)
+    expect(count(1, -100, true)).toBe(6)
+  })
+
+  test('agy reports are the bytes a real xterm writes (cell, direction, mods)', async () => {
+    const terminal = await realXterm('\x1b[?1049h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h')
+    const acc = agyAccumulator()
+    const down = planWheelReports(wheel({ deltaY: 102, clientX: 10 + 9 * 4 + 1, clientY: 20 + 17 * 2 + 1 }), GEOMETRY, {}, acc)!
+    expect(down.lines).toBe(6)
+    expect(down.reports).toEqual(Array(3).fill(xtermWheelReport(terminal, false, 4, 2)[0]))
+    const up = planWheelReports(wheel({ deltaY: -68, clientX: 10, clientY: 20, altKey: true }), GEOMETRY, {}, acc)!
+    expect(up.reports).toEqual(Array(6).fill(xtermWheelReport(terminal, true, 0, 0, { alt: true })[0]))
   })
 })

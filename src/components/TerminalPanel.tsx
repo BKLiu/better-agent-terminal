@@ -17,7 +17,7 @@ import { describePasteError, imagePasteKey, isMacCommandPaste, isTerminalClipboa
 import { attachmentDisplayNames, attachmentRefusalText, uploadFailureReason, type SendAttachment } from '../lib/client-paths'
 import { forcesTerminalSelection, isMouseTrackingDecset, isMouseTrackingOn, MouseReportSelectionKeeper, shouldCloseTerminalContextMenuOnKey, shouldShowTerminalContextMenu } from '../lib/terminal-context-menu'
 import { ALT_SCREEN_EXIT, CURSOR_SHOW, MOUSE_TRACKING_RESET, MouseReportEchoDetector, registerLeftoverMouseTrackingView, xtermCursorHidden } from '../lib/mouse-tracking-reset'
-import { mouseReportEncoding, planWheelReports, shouldSendWheelReports, WheelLineAccumulator } from '../lib/terminal-wheel-reports'
+import { mouseReportEncoding, planWheelReports, shouldSendWheelReports, WheelLineAccumulator, wheelReportProfile, type WheelReportProfile } from '../lib/terminal-wheel-reports'
 import { createLinkHoverTooltip, createOsc8LinkHandler, findFileLinks } from '../lib/terminal-file-links'
 import { canFitTerminalContainer } from '../lib/terminal-fit-guard'
 import { CtToast, useCtToast } from './CtToast'
@@ -939,20 +939,29 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
     containerRef.current?.addEventListener('paste', handleNativePaste, { capture: true })
 
     // BUG-165 / T0698: codex on the alternate screen gets one SGR wheel report per line scrolled
-    // (xterm sends at most one per event); every other case stays xterm's.
-    const wheelLineAccumulator = new WheelLineAccumulator()
+    // (xterm sends at most one per event); T1029: agy's full screen too, with its own profile;
+    // every other case stays xterm's.
+    let wheelLineAccumulator = new WheelLineAccumulator()
+    let wheelProfile: WheelReportProfile | null = null
     let wheelReportsOn = false
     terminal.attachCustomWheelEventHandler((event) => {
+      const agentPreset = workspaceStore.getState().terminals.find(t => t.id === terminalId)?.agentPreset
       const on = shouldSendWheelReports({
-        agentPreset: workspaceStore.getState().terminals.find(t => t.id === terminalId)?.agentPreset,
+        agentPreset,
         bufferType: terminal.buffer.active.type,
         mouseTrackingMode: terminal.modes.mouseTrackingMode,
         mouseEncoding: mouseReportEncoding(terminal),
       })
-      if (on !== wheelReportsOn) {
+      const profile = on ? wheelReportProfile(agentPreset) : null
+      if (on !== wheelReportsOn || (profile && profile !== wheelProfile)) {
         wheelReportsOn = on
-        wheelLineAccumulator.reset()
-        dlog(`[wheel-reports] ${on ? 'on' : 'off'} terminal=${terminalId} buffer=${terminal.buffer.active.type} mode=${terminal.modes.mouseTrackingMode} encoding=${mouseReportEncoding(terminal) ?? 'unknown'}`)
+        if (profile && profile !== wheelProfile) {
+          wheelProfile = profile
+          wheelLineAccumulator = new WheelLineAccumulator(profile.maxReportsPerEvent, profile.linesPerReport)
+        } else {
+          wheelLineAccumulator.reset()
+        }
+        dlog(`[wheel-reports] ${on ? 'on' : 'off'} terminal=${terminalId} preset=${agentPreset ?? 'none'} buffer=${terminal.buffer.active.type} mode=${terminal.modes.mouseTrackingMode} encoding=${mouseReportEncoding(terminal) ?? 'unknown'}`)
       }
       if (!on) return true
       const screen = terminal.element?.querySelector('.xterm-screen') as HTMLElement | null

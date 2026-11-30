@@ -235,6 +235,52 @@ agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--i
 - 行為比照 T0644 / T0944：開 `antigravity-cli` 分頁、記 `launchRole: 'tower'`（持久化，⏻ / 還原沿用）、標題經 `setAutoTitle`（`Antigravity CLI · Tower`）。新 session 的啟動命令最後加 `-i /control-tower`（`quoteArgForShell`：`/control-tower` 不需要引號，與 claude 相同），放在自訂參數之後；Windows Git Bash 前面加 T0946 的 `MSYS2_ARG_CONV_EXCL` 前綴。不帶的情況：PTY 仍在跑（還原時沒有啟動命令，T0403）、resume、自訂參數含 `--conversation` / `-r` / `--resume` / `-c` / `--continue`（`userArgsSetAgyResume`）。🔴 不做 `--set-role`（CT 自己宣告）、不注入 `--name`（agy 沒有）。
 - 唯一實作：`towerLaunchPrompt({ …, agent: 'antigravity' })` / `agyTowerLaunchCommand`（`src/lib/tower-launch-prompt.ts`，claude 不帶 `agent` 時逐字不變）；`WorkspaceView` 的 `withAgyTowerLaunchPrompt` 只在新分頁、⏻、還原（PTY 已不在）三處接線，新工作區的預設 agent 分頁不經它。找不到 agy 的提示（`isAgyLaunchCommand`）會跳過開頭的 `MSYS2_ARG_CONV_EXCL=…` 前綴。日誌 `[T0993] agy tower tab terminal=… launch prompt added|skipped (<reason>)`。
 
+## agy 的全螢幕模式（T1028）
+
+agy 有兩種畫面模式，BAT 都支援、不替使用者切換。T1028（研究，agy 1.5.20、Windows、隔離實例）與 T1029（滾輪）的實測如下。
+
+### 設定方式
+
+- agy 內 `/config` → 搜尋 `rendering` → `Rendering Mode`：`native terminal (inline)`（預設）或 `full screen (altscreen)`。切換即時生效。
+- 對應 `~/.gemini/antigravity-cli/settings.json` 的 `"altScreenMode": "always"`；切回 native 時 agy 刪掉這個鍵（不寫 `"never"`）。外部改檔後，已在跑的 agy 要重開才保證生效。
+- `~/.gemini/settings.json` agy 不讀。
+
+### 兩種模式的取捨
+
+| | 一般模式（native，預設）＋ T1026 | 全螢幕（`altScreenMode: "always"`） |
+|---|---|---|
+| 畫面 | normal buffer；每次 resize agy 以 `CSI 2J`＋`CSI 3J` 從頭重印整段對話（T1024） | alt buffer，agy 開 `?1000h ?1002h ?1003h ?1006h`（xterm `any`＋SGR）；resize 只有 `CSI 2J`、沒有 `CSI 3J` |
+| resize | T1026 拉回底部；scrollback 每次被 `CSI 3J` 清掉，啟動 agy 前的 shell 輸出也一起不見 | 永遠停在對話底部（T1028：12 / 12），不閃、不清 shell 輸出（離開 agy 後 normal buffer 還在） |
+| 往上看 | xterm 捲軸可以拖、滾輪一格約 6 行、捲離底部時有「捲動至底部」按鈕 | 沒有 xterm 捲軸；滾輪由 agy 自己捲：T1029 起一格約 5 行（見〈滾輪〉）；agy 在輸入框上方顯示 `↓ N lines · M turn` |
+| 選取 / 複製 | 直接拖曳 | Shift＋拖曳、Shift＋右鍵開 BAT 選單（T0568 / T0571；agy 的說明也寫「Shift/Option for native selection」） |
+| 連結 | 可點（T0713） | 點不開：見 BUG-255（另案處理） |
+| BAT 功能 | 都正常 | 都正常（下一節） |
+
+- 建議：長對話、常 resize、在意畫面穩定的人選全螢幕；常往上捲很遠、要點連結的人留在一般模式。
+
+### BAT 功能實測（全螢幕）
+
+- OSC 7501：`working` / `blocked;kind=question` / `done` 都照常（`[turn] started (osc working)`、`blockedReason: question`、回合訊息卡 `source=osc`）；`permission` 未觸發、未測。
+- `kind=question` 選單紀錄＋待辦回答的 Esc 交接（T0965）：機制照常；agy 把 Esc 當成「Skip」，所以回答以新訊息送達（既有設計，與全螢幕無關）。T0968 / T1021 未測。
+- `--set-role … --bat-contract 2`：`bat-contract: 2`、`agent-menu: ok`。
+- 縮圖（T1013 讀可見畫面）：啟動畫面、選單開著、回答後都是合理的最後 8 列。
+- 右鍵（追蹤中不開 BAT 選單、Shift＋右鍵開）、Shift＋拖曳選取、選單「貼上」：PASS。
+- 滾輪：agy 自己捲、xterm 的 alt viewport 不動；T0917 `reading` 正常切換。
+
+### 滾輪（T1029）
+
+- T1029 前：xterm 每個 wheel 事件只送 1 個回報，agy 每個回報捲 1 行 → 滑鼠一格 1 行。
+- T1029 起：agy 分頁（`agentPreset === 'antigravity-cli'`）在全螢幕時由 BAT 送多個回報（T0698 的機制），每 2 行 1 個、每事件上限 6（agy 對一起到達的回報會加速，3 個 → 5 行）。實測一格 5 行（一般模式約 6 行）、Alt＋一格 10 行、連續滑動比一般模式快約 1.2–1.5 倍。換算、校準數據、修改前 / 後對照：[terminal-wheel-reports.md](terminal-wheel-reports.md)〈agy 的全螢幕（T1029）〉。
+- helper 派工的 agy Worker 分頁沒有 `agentPreset`，照舊一格 1 行；一般模式（normal buffer）不接管。
+
+### 一般模式的 `clearScrollbackOnResize: false`
+
+- `/config` 找不到，只能手寫在 `settings.json`。設成 `false` 時 resize 不再 `CSI 3J`，shell 輸出會保留，但 agy 每次 resize 仍把整段對話重印進 scrollback，同一段對話在 scrollback 重複出現（T1028：6 次 resize 後 buffer 417 → 934 列）。BAT 不建議、也不替使用者設定。
+
+### plugin 與 `hooks:`
+
+- BAT agy plugin 的 `SessionStart` 在新對話的第一則訊息才跑，所以剛啟動（含 `agy -c` 接續的對話）在送出第一則訊息前 `hooks:` 行是 `none (agy-plugin-missing)`、縮圖 `🪝✕`；送出後變成 `ok (plugin, set 1)`。兩種模式相同（見下方〈已知限制〉第 3 點）。
+
 ## 已知限制
 
 - PowerShell 5.1（`powershell.exe`，只在沒有 pwsh 7 時是預設 shell）把含雙引號的參數交給原生程式時不跳脫雙引號，信任 JSON 會被拆壞（agy 讀不到 → 跳信任對話框；PowerShell 7.3 之前的已知行為，T0992 未實測 5.1）；pwsh 7 正常（T0992 實測）。派工 shell 請用 pwsh 7、Git Bash 或 cmd。

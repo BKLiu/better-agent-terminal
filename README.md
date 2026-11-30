@@ -229,6 +229,21 @@ plugin 只有一個小 launcher：在 BAT 分頁裡執行**該分頁所屬 BAT**
 - **移除**：`agy plugin uninstall bat-agy`。只解除安裝 BAT 時 plugin 會變成什麼都不做、不會報錯，建議一併移除。
 - agy 讀 `AGENTS.md` / `GEMINI.md`，不讀 `CLAUDE.md`；這是 agy 的行為，BAT 不替你加檔。
 
+### agy 的兩種畫面模式
+
+agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`（預設，下稱一般模式）或 `full screen (altscreen)`（全螢幕，等於在 `~/.gemini/antigravity-cli/settings.json` 寫 `"altScreenMode": "always"`）。BAT 兩種都支援，不會替你切換。
+
+| | 一般模式（預設） | 全螢幕 |
+|---|---|---|
+| 縮放視窗 | agy 會重印整段對話；BAT 會把畫面拉回底部。啟動 agy 前的終端輸出會被 agy 清掉 | 畫面停在對話底部、不閃，終端輸出保留 |
+| 往上看 | 可以拖右邊的捲軸；捲離底部時右下角有「捲動至底部」按鈕 | 沒有捲軸，用滑鼠滾輪讓 agy 自己捲（一格約 5 行，觸控板連續滑動會更快） |
+| 選取文字 | 直接拖曳 | 按住 Shift 拖曳；右鍵選單要 Shift＋右鍵 |
+| 點連結 | 可以 | 目前點不開，要手動複製（已知問題，另案處理） |
+
+- BAT 的狀態偵測、提問選單、縮圖、待辦分頁與 BAT agy plugin 在兩種模式下都能用。
+- 長對話、常縮放視窗、在意畫面穩定，選全螢幕；常往上捲很遠或要點連結，留在一般模式。
+- 改了設定檔後，已經開著的 agy 分頁要重開（⏻，或結束 agy 再執行一次）才保證生效；在 agy 裡用 `/config` 切換則立即生效。
+
 ### 版本對照
 
 <!-- #region compatibility -->
