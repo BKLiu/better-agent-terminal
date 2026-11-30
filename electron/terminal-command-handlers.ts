@@ -1,5 +1,5 @@
 import { resolvePersistedShellPathWithDiagnostics, type PersistedShellSettings } from './shell-path-resolver'
-import { detectShellFamily, quoteArgForShell, type ShellFamily } from '../src/utils/shell-quote'
+import { detectShellFamily, isWindowsPowerShell, quoteArgForShell, type ShellFamily } from '../src/utils/shell-quote'
 import {
   resolveEffectiveAgentArgs,
   resolveEffectiveDefaultAgent,
@@ -923,6 +923,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       workspaceId: landing.workspaceId,
       ...(landing.workspaceName ? { workspaceName: landing.workspaceName } : {}), // T0641
       shellFamily,
+      ...(isWindowsPowerShell(dispatchShell.quoting) ? { windowsPowerShell: true } : {}), // BUG-256 / T1037: agy trust arg
       terminalId: opts.id, // T0590
       ...(opts.customEnv ? { customEnv: opts.customEnv } : {}), // T0710: the tab's CODEX_HOME
       ...(typeof opts.cwd === 'string' ? { cwd: opts.cwd } : {}), // T0992: agy's trust arg
@@ -1036,6 +1037,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       ...(request.workspaceId ? { workspaceId: request.workspaceId } : {}),
       ...(request.workspaceName ? { workspaceName: request.workspaceName } : {}),
       shellFamily,
+      ...(isWindowsPowerShell(dispatchShell.quoting) ? { windowsPowerShell: true } : {}), // BUG-256 / T1037: agy trust arg
       terminalId: request.id,
       customEnv: applied.customEnv,
       cwd: request.cwd,
@@ -1104,6 +1106,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       prompt,
       quotedPrompt: quoteArgForShell(prompt, shellFamily),
       shellFamily,
+      ...(isWindowsPowerShell(dispatchShell.quoting) ? { windowsPowerShell: true as const } : {}), // BUG-256 / T1037
       ...(codexSkillName ? { skillName: codexSkillName } : {}),
     }
   })
@@ -1139,6 +1142,8 @@ export interface AgentPromptCommandOptions {
   workorder?: string
   workspaceId?: string
   shellFamily?: ShellFamily
+  /** BUG-256 / T1037: the dispatch shell is Windows PowerShell 5.1 (only the agy trust arg uses it). */
+  windowsPowerShell?: boolean
   /** T0590: the terminal being created (its `blockedDetection` is recorded by `batMcpLaunchArgs`). */
   terminalId?: string
   /**
@@ -1456,7 +1461,7 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
       // dispatch builds it again after `ctWorktree.prepare` with `agyCommandForCwd` (H-7).
       const shellFamily = opts.shellFamily ?? 'posix'
       const agyCommandForCwd = (cwd: string | null | undefined): AgyPromptCommand =>
-        buildAgyPromptCommand({ baseCommand, cwd, extraArgs, prompt: normalized.prompt, shellFamily })
+        buildAgyPromptCommand({ baseCommand, cwd, extraArgs, prompt: normalized.prompt, shellFamily, windowsPowerShell: opts.windowsPowerShell })
       const built = agyCommandForCwd(opts.cwd)
       return {
         command: built.command,

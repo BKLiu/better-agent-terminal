@@ -178,6 +178,25 @@ agy 讀 `AGENTS.md` 與 `GEMINI.md`（從 cwd 往上到 repo 根），**不讀 `
 - Git Bash：helper 派工的新分頁 env 有 `MSYS_NO_PATHCONV=1`（`scripts/bat-terminal.mjs`），`/ct-exec` 不會被改寫成路徑，不加 `MSYS2_ARG_CONV_EXCL`（T0992 實測）。
 - 唯一實作：`buildAgyPromptCommand` / `agyTrustArg` / `userArgsSetAgySettings`（`src/lib/agy-dispatch-command.ts`，main 與 renderer 共用）；helper 派工在 `createAgentPromptCommandBuilder` 的 `antigravity-cli` 分支（`electron/terminal-command-handlers.ts`）。claude / codex 的命令組字串不變。
 
+### Windows PowerShell 5.1 的信任參數（BUG-256 / T1037，D664）
+
+- 原因：`detectShellFamily` 把 `pwsh` 與 `powershell` 都當 `pwsh` family（引號規則相同），但兩者把參數交給原生程式的方式不同。Windows PowerShell 5.1 把參數值原樣放上命令列、不跳脫裡面的 `"`，只在它認為引號外有空白時自己包一層 `"`（它數引號時不管反斜線）；pwsh 7.3+（`$PSNativeCommandArgumentPassing = 'Windows'`）會正確跳脫。所以 T0992 的 `'{"trustedWorkspaces":["D:/x"]}'` 在 5.1 到 agy 時變成 `{trustedWorkspaces:[D:/x]}`，agy 回 `--settings must be a JSON object` 立即結束（T1035 G-2：`--wait-started` exit 8）。
+- 修法：呼叫端從 `resolveDispatchShell` 已解析的 shell 判斷 `isWindowsPowerShell`（`src/utils/shell-quote.ts`：執行檔名 `powershell.exe`，或 Windows 路徑下的 `powershell`；`pwsh`、cmd、POSIX shell、單獨的 `powershell`、Linux / macOS 的 `powershell`（= PowerShell 7）都不是），以選用欄位 `windowsPowerShell` 交給 builder。🔴 不在 consumer 另行推導（BUG-151 / T0598）。三處傳遞：helper 派工（`terminal:create-agent-command`）、面板派工（`terminal:panel-dispatch`）、面板 prompt（`terminal:control-tower-prompt` 回傳 `windowsPowerShell: true`，舊 host 的 fallback 路徑 `resolveControlTowerWorkOrderCommand` 轉給 builder）；不是 5.1 時這個鍵不出現。
+- 5.1 的信任 JSON（`agyTrustSettingsArgForWindowsPowerShell`，`src/lib/agy-dispatch-command.ts`）：① JSON 字串裡的空白字元（含 NBSP、全形空白、U+0085）改寫成 JSON 的反斜線 u 跳脫（`\u` 加 4 位十六進位，例：空白 → `\u` `0020`；JSON 值相同、整個參數沒有空白，5.1 就不會自己加 `"`）；② 每個 `"` 依 Windows 命令列規則改成 `\"`（`escapeQuotesForWindowsPowerShellNativeArg`，`src/utils/shell-quote.ts`）；③ 再照舊以 `quoteArgForShell(…, 'pwsh')` 加單引號。例：`agy --settings '{\"trustedWorkspaces\":[\"D:/work/repo\"]}' --mode accept-edits -i '/ct-exec T1037'`。
+- 🔴 不變：H-6 語意（信任只放命令列、只信任該次的 spawn cwd、不寫檔）、自訂參數已有 `--settings` 就不加、沒有 cwd 不加；pwsh 7 / cmd / Git Bash 的命令逐字不變（`windowsPowerShell` 只在 `pwsh` family 生效，其他 family 帶了也忽略）；`-i <prompt>` 與 claude / codex 的命令不變。🔴 這個寫法不得用在 pwsh 7.3+：反斜線會原樣到 agy。
+- 實測（T1037，2026-11-30，Windows 5.1.28000 / pwsh 7.6.10，node 程式印出收到的 argv 並 `JSON.parse`）：
+
+  | shell | 命令 | agy 收到的 `--settings` 值 | 解析 |
+  |---|---|---|---|
+  | 5.1 | T0992 寫法 | `{trustedWorkspaces:[D:/x/T1037]}` | ✕ |
+  | 5.1 | 只加 `\"`、路徑有空白 | 在空白處切成兩個參數 | ✕ |
+  | 5.1 | T1037 寫法（空白、`'`、中文路徑） | `{"trustedWorkspaces":["D:/專案 資料/O'Neil/T1037"]}` 等 | ✓ |
+  | pwsh 7 | T0992 寫法（同上三種路徑） | 完整 JSON | ✓ |
+  | pwsh 7 | T1037 寫法 | 反斜線原樣到達 | ✕（所以必須分流） |
+
+  另以 node-pty 開真的 `powershell.exe` / `pwsh.exe` 分頁、把 builder 產出的命令寫進 PTY（同 BAT 寫入），6 組（2 個 shell × 3 種路徑）都解析成正確 JSON。agy 的 `--version` 不讀 `--settings`，所以 agy 本身是否接受反斜線 u 跳脫沒有以 agy 實測（標準 JSON 語法）。
+- 已知限制：pwsh 7.0–7.2、或使用者把 `$PSNativeCommandArgumentPassing` 設成 `Legacy` 的 pwsh 7.3+ 也是舊行為，BAT 只看執行檔名，這兩種情況仍會壞（請用預設設定的 pwsh 7.3+、5.1、Git Bash 或 cmd）。
+
 ### worktree 隔離派工（H-7）
 
 agy 的信任比對是精確 cwd（父目錄、git 根都不算），所以 `--isolation worktree` 的信任參數一定要用 worktree 內的最終 cwd（`CtWorktreePrepareResult.cwd`，從子目錄派工時是 worktree 裡對應的子目錄）。派工流程是先組命令、後建 worktree：builder 回傳 `agyCommandForCwd`，`createWithCommand` 在 `ctWorktree.prepare` 之後用最終 cwd 重組命令並記信任日誌（非隔離派工在組命令時就用請求的 cwd）。沒有新 exit code：worktree 失敗照舊 `create: WORKTREE_FAILED` exit 7。worktree 每次都是新資料夾、信任不存檔，所以每次派工都帶。
@@ -285,7 +304,7 @@ agy 有兩種畫面模式，BAT 都支援、不替使用者切換。T1028（研�
 
 ## 已知限制
 
-- PowerShell 5.1（`powershell.exe`，只在沒有 pwsh 7 時是預設 shell）把含雙引號的參數交給原生程式時不跳脫雙引號，信任 JSON 會被拆壞（agy 讀不到 → 跳信任對話框；PowerShell 7.3 之前的已知行為，T0992 未實測 5.1）；pwsh 7 正常（T0992 實測）。派工 shell 請用 pwsh 7、Git Bash 或 cmd。
+- PowerShell 5.1（`powershell.exe`，只在沒有 pwsh 7 時是預設 shell）把含雙引號的參數交給原生程式時不跳脫雙引號：BUG-256 / T1037 起 BAT 對 5.1 分頁改寫信任 JSON（見〈Windows PowerShell 5.1 的信任參數〉）。仍會壞的是 pwsh 7.0–7.2 與 `$PSNativeCommandArgumentPassing = 'Legacy'` 的 pwsh 7.3+（BAT 只看執行檔名）。
 - ~~面板一鍵派工的分頁沒有 `MSYS_NO_PATHCONV`：預設 shell 是 Git Bash 時 `/ct-exec …` 可能被改寫~~ → BUG-240 / T0995 已修：面板派工分頁帶 `MSYS_NO_PATHCONV=1`（`controlTowerDispatchEnv`），claude 與 agy 一併，見 [ct-plugin-install.md](ct-plugin-install.md)〈面板一鍵派工〉。
 - agy 的 `SessionStart` 在新對話的第一則訊息才跑：啟動後、送出第一則訊息前 `agentSessionId` 是 null，`hooks:` 行是 `none (agy-plugin-missing)`（`--set-role` 在開工第一回合裡執行時已有回報）。
 - 沒有 preset 的分頁（在 shell 手打 `agy`）`agentKind` 是 null、plugin 回報不收（`ignored`）；OSC 狀態照常；沒有 `agent-menu: ok`、沒有回合訊息卡。面板一鍵派工的 agy 分頁 T1003 起有 preset（見〈P3〉(d)）；T1007 起由主機組命令（`terminal:panel-dispatch`，與 helper 派工同一個 builder），舊 bat-server 才走〈P3〉(d) 的 payload。
@@ -307,6 +326,7 @@ agy 有兩種畫面模式，BAT 都支援、不替使用者切換。T1028（研�
 
 - 單元測試：`electron/__tests__/antigravity-cli-preset.test.ts`（definition、launch options 只產生 agy 旗標、`gemini-cli` 不變、`--agent` 簡寫）、`src/lib/__tests__/agy-install-hint.test.ts`（renderer preset、外部分頁標題、安裝指令、錯誤訊息樣式含實機 zh-TW pwsh 字串、監看時間窗、觀察者不改變啟動、WorkspaceView 接線 source guard、三個語系字串）。
 - P2 單元測試（T0988）：`src/lib/__tests__/agy-p2-pure.test.ts`（agentKind、OSC 對應表含 codex / claude 不變、`agyOscEnv`、版本門檻、`agyResumeArgs`）、`electron/__tests__/agy-osc-version.test.ts`、`electron/__tests__/agy-tab-p2.test.ts`（PtyManager＋handler：env 只給 Windows agy 分頁、啟動時 osc / none、kind 對應與輸入不清除、plugin 回報只收 agy 分頁、`agentKind` / `agentSessionId` 三種 runtime＋towers 不給 id＋結束紀錄、`hooks:` 三種值、`claude-sessions.json` 的 kind 與舊檔、resume、通知保護不送 Esc、builder、接線 source guard）、`scripts/__tests__/bat-agy-plugin.test.mjs`（plugin 檔案、launcher 靜默、hook 不輸出、hook 組版號一致、不進安裝檔）。
+- BUG-256 單元測試（T1037）：`src/lib/__tests__/agy-dispatch-ps51-bug256.test.ts`（`isWindowsPowerShell`、`"` 跳脫規則、5.1 命令字串、以 5.1 傳參＋`CommandLineToArgvW` 模型還原 JSON（空白、`'`、中文、NBSP、全形空白、U+0085、UNC）、pwsh 7 / cmd / posix 與不帶欄位時不變、自訂 `--settings` / 沒有 cwd）、`electron/__tests__/agy-ps51-dispatch-bug256.test.ts`（helper 派工以解析出的 shell 判斷、寫進 PTY 的命令；pwsh 7 / cmd / sh 逐字為 T0992 命令；claude / codex 不受影響；面板派工與面板 prompt 只在 5.1 帶 `windowsPowerShell`、renderer 轉給 builder）。
 - P3 單元測試（T0992）：`electron/__tests__/agy-worker-dispatch-p3.test.ts`（命令順序與 pwsh / posix / cmd 引號、信任 JSON 只一項、自訂 `--settings` 跳過、不加 `--name` / MCP / 權限旗標、`--agent` 解析、`-i` 給 `--prompt`、worktree 用 prepare 後的 cwd 且只記一次日誌、prepare 失敗、claude / codex 不變、H-9 三處）。
 - 實機：上表；以隔離實例（`--runtime=e2e-…`，自己的 userData 與 Terminal Server）執行，不碰使用者正在用的 BAT。
 - P4 單元測試（T0993）：`electron/__tests__/agy-tower-p4.test.ts`（選單紀錄的開關與 codex / claude 不開、agy 塔台的 Esc 交接含 `menu_open` / 非契約 2 / 權限詢問不送、`agentMenuReady` 與 `--set-role` 回答、OSC `done` 訊息卡一回合一張與 🔴 其他分頁不解碼不記日誌、解碼與去重、啟動參數與 Git Bash 前綴、H-2 標題、H-3 提示鍵）、`electron/__tests__/bat-terminal-set-role.test.ts`〈agent-menu line〉（位置、沒有 `none`、舊呼叫不變）、`src/components/__tests__/agy-tower-entry-t0993.test.tsx`（選單順序兩條分支、停用、點擊、三語系、WorkspaceView 接線 source guard、待辦標頭的 agy 提示）；`electron/__tests__/agy-tab-p2.test.ts` 的通知保護測試改成 P4 的行為（送一次 Esc）。

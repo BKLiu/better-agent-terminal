@@ -64,6 +64,41 @@ export function quoteArgForShell(arg: string, shell: ShellFamily): string {
   }
 }
 
+/**
+ * BUG-256 / T1037: whether `shellPath` is Windows PowerShell 5.1 (`powershell.exe`), as opposed to
+ * PowerShell 7 (`pwsh`). Both are the `pwsh` family (`detectShellFamily`, same quoting); they differ
+ * in how they pass an argument to a native program: 5.1 does not escape the `"` inside it (and
+ * decides on its own whether to wrap it in `"`), pwsh 7.3+ does (`PSNativeCommandArgumentPassing`).
+ *
+ * Decided from the executable name alone: basename `powershell.exe`, or `powershell` in a Windows
+ * path (`C:\…`, `C:/…`, `\\server\…`). A bare `powershell` or a POSIX path (a Linux / macOS
+ * `powershell` is PowerShell 7, e.g. the snap) → false; `pwsh`, cmd and POSIX shells → false.
+ */
+export function isWindowsPowerShell(shellPath: string | null | undefined): boolean {
+  if (!shellPath) return false
+  const basename = shellBasename(shellPath)
+  if (basename === 'powershell.exe') return true
+  if (basename !== 'powershell') return false
+  const normalized = shellPath.trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/')
+  return /^(?:[A-Za-z]:\/|\/\/)/.test(normalized)
+}
+
+/**
+ * BUG-256 / T1037: `arg` with each `"` escaped by the Windows command-line rules
+ * (`CommandLineToArgvW`: a run of n backslashes right before a `"` becomes 2n + 1 backslashes,
+ * other backslashes stay as they are), for a value Windows PowerShell 5.1 hands to a native
+ * program — 5.1 puts the value on the command line as it is, so a bare `"` would be eaten by the
+ * program's argument parser.
+ *
+ * 🔴 Only for a value without whitespace: 5.1 wraps a value in `"` when it sees whitespace outside
+ * what it counts as quotes, and it counts an escaped `\"` as a quote, so a value with whitespace
+ * can be split. The caller removes whitespace first (e.g. JSON `\u0020`). Then quote the result
+ * for the shell with `quoteArgForShell(…, 'pwsh')`. Never for pwsh 7: it escapes `"` itself.
+ */
+export function escapeQuotesForWindowsPowerShellNativeArg(arg: string): string {
+  return arg.replace(/(\\*)"/g, (_match, backslashes: string) => `${backslashes}${backslashes}\\"`)
+}
+
 /** Shells that run on the MSYS / Cygwin runtime when they are a Windows executable (Git Bash). */
 const MSYS_SHELL_BASENAMES = new Set(['bash', 'sh', 'git-bash', 'zsh', 'dash', 'ash'])
 
