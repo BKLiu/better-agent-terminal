@@ -650,6 +650,14 @@
 
 ---
 
+### D675 2026-11-30 17:58 — U-125：A → `ct-merge/T1040` 進 `main` `f24edddf`；發 `0.8.2-pre.3`
+
+- **五步**：① base `c93287f4`；② 四分支 head = 各 `validated_sha`；③ merge 鏈正確（D674）；⑤ `main` 期間只多 `_ct-workorders/**` → 整合分支 `merge --no-ff main` = `f24edddf`（產品樹 = `4be9f079`）→ `--ff-only` → ④ `main` = `f24edddf`。清理：整合 worktree detach、`T1036`～`T1039` worktree 移除。
+- **發版**：去識別化 → push → `pre-release.yml -f version=0.8.2-pre.3`；W6 不需要（D674）；發佈後通知 CT 版號＋BUG-256 的 5.1 實測輸出（T1037 回報區）＋BUG-258，CT 準備小聯合驗收（D672）。
+- **相關**：T1040 / D672 / D674
+
+---
+
 ### D674 2026-11-30 17:52 — T1040 收單 DONE（`ct-merge/T1040` `4be9f079`），斷點 E＋發版 U-125
 
 - **核對**：四個 merge commit 依序 T1036 → T1037 → T1039 → T1038（`565593e4`，parent2 `51c7bf81`）＋文件 commit；`terminal-command-handlers.ts` 1 個衝突區塊（面板派工 `[panel-dispatch]` 日誌行與 T1038 相鄰行），兩邊都保留、未改寫邏輯；範圍外只有已授權的 `src/types/ct-dispatch-prompt.ts`；完整 unit 第一次全綠 577 檔 / 10198 passed；五個指名測試檔 67 passed；typecheck 0 / 0、build 0、`verify:helpers` OK；e2e t0592 ×2＋t0621 ×1 passed。`main` 自 base 只多 `_ct-workorders/**`。

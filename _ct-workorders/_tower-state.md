@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T17:52:29+08:00"
+updated_at: "2026-11-30T17:59:12+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
   workorder: "T1041"
-  decision: "D675"
+  decision: "D676"
   bug: "BUG-260"
   plan: "PLAN-072"
   user: "U-126"
@@ -22,7 +22,7 @@ todo:
   - "T1028 DONE（D648）：使用者 agy 已改全螢幕 `altScreenMode: always`（備份 `settings.json.bak-20261130-123130`）；全螢幕 resize 不跳頂、BAT 的 agy 功能都正常；滾輪一格 1 行、連結點不開（BUG-255 OPEN）；U-121：A、B、C → T1029 DONE（`ct/T1029` `64bbd522`，agy 全螢幕一格 1 → 5 行＋文件，D650）、T1030 DONE（`ct/T1030` `9150371d`，BUG-255 FIXED，D651）→ 合併工單 T1031 DONE（`ct-merge/T1031` `e1c00b65`，D652）→ U-122：A，`main` ff 到 `f7d24f2f`（D653）；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
   - "✅ `v0.8.2-pre.2` 發佈（2026-11-30 14:20，D659；W6 不需要）：BUG-253 / 254 / 255、T1029、BUG-251 / 252；CI Test gate 一次全綠 → BUG-249 / 251 / 252 CLOSED；Pages 綠、link-check 1730 成功、首頁版號 `0.8.2-pre.2`；CT 已通知。FIXED 待驗：BUG-248 / 250 / 253 / 255（聯合測試 T1035）、BUG-254（A-36）、BUG-241（e2e t0787）。觀察：`headless-blocked-state-e2e.test.ts` 高負載逾時兩次；產品候選：Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）"
   - "BUG-254（medium，升級接回後畫面沒有塔台宣告：React 監聽晚 23 ms 註冊）→ T1025 DONE（`ct/T1025` `2eebb0bf`，renderer 就緒後 `terminal:resend-tower-roles`，BUG-254 FIXED，D640）；經 T1027 進 `main` `cb860e66`（D644）；後續：W6 spec 加「升級後畫面有塔台宣告」斷言（下一批）"
-  - "聯合測試 T1035 DONE（D661）：BAT 端除 R-3 外全 PASS；BUG-250 / 253 / 255 CLOSED；BUG-248 退回 FIXING；開 BUG-256 / 257 / 258；結果 `ACC651/results-651/BAT-judgement.md`，已通知 CT 開判定單；R-1（BUG-254）A-36 完成 → CLOSED（D665）；U-123：A、B、C、D → T1036 DONE（`ct/T1036` `711ab4b8`，BUG-248 FIXED，D666）、T1037 DONE（`ct/T1037` `a995c88c`，BUG-256 FIXED，D667）、T1038（BUG-257，U-124：A 派工時信任該次資料夾）、T1039 DONE（`ct/T1039` `df23c8ff`，BUG-258 FIXED，D668）；T1038 DONE（`ct/T1038` `51c7bf81`，BUG-257 FIXED，D673）→ 合併工單 T1040 DONE（`ct-merge/T1040` `4be9f079`，D674）→ ff＋發 pre.3 等 U-125，完成後一張合併工單"
+  - "聯合測試 T1035 DONE（D661）：BAT 端除 R-3 外全 PASS；BUG-250 / 253 / 255 CLOSED；BUG-248 退回 FIXING；開 BUG-256 / 257 / 258；結果 `ACC651/results-651/BAT-judgement.md`，已通知 CT 開判定單；R-1（BUG-254）A-36 完成 → CLOSED（D665）；U-123：A、B、C、D → T1036 DONE（`ct/T1036` `711ab4b8`，BUG-248 FIXED，D666）、T1037 DONE（`ct/T1037` `a995c88c`，BUG-256 FIXED，D667）、T1038（BUG-257，U-124：A 派工時信任該次資料夾）、T1039 DONE（`ct/T1039` `df23c8ff`，BUG-258 FIXED，D668）；T1038 DONE（`ct/T1038` `51c7bf81`，BUG-257 FIXED，D673）→ 合併工單 T1040 DONE（`ct-merge/T1040` `4be9f079`，D674）→ U-125：A，`main` ff 到 `f24edddf`（D675）→ 發 `0.8.2-pre.3` 進行中，完成後一張合併工單"
   - "BUG-259（low，OPEN，待查，D666）：CT 回報升級接回後 CT 塔台分頁 `agent` / `agentKind` / `agentSessionId` 變空（BAT 塔台分頁正常）；合併工單另補 docs `new-pty-initial-size.md` / CLAUDE.md 一句（T1036 漏列）；合併工單另補 CLAUDE.md「Antigravity CLI」P3 一句（5.1 分流，T1037）；合併工單另改過時文件 `claude-session-name.md:171`、`helper-query-channels.md:24`（角色接回後已還原）；🔔 pre.3 發佈時通知 CT：版號＋BUG-256 的 5.1 實測輸出＋BUG-258（CT T0609 / D671）；CT D996：CT 6.5.2 搭 BAT 0.8.2-pre.3 一起出，pre.3 發佈後 CT 準備小聯合驗收（X-3b、G-2、Codex 塔台決策日誌），BAT 跑（D672）"
   - "✅ T1015 DONE（D612，`ct/T1015` `68708c7b`）：BAT agy plugin 一鍵安裝（U-112：B）；T1016 合併進 `main` `f0becfb7`（U-115：A，D613）；更版重點寫「agy 分頁的 BAT plugin 可在待辦分頁一鍵安裝」"
   - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
@@ -36,15 +36,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.2` 已發佈（D659）；下一版 `0.8.2-pre.3`"
-awaiting_user:
-  - id: "U-125"
-    workorder: "T1040"
-    kind: "decision"
-    source: "breakpoint-E"
-    summary: "BUG-248 / 256 / 257 / 258 四個修正（ct-merge/T1040 4be9f079，完整驗證一次全綠、e2e 3 passed）合併進 main，並發 0.8.2-pre.3（CT 6.5.2 搭配）"
-    options: ["A 合併並發 0.8.2-pre.3（推薦）", "B 只合併進 main，先不發版"]
-    recommended: "A"
-    created_at: "2026-11-30T17:52:29+08:00"
 user_actions: []
 reminders:
   - id: "weekly-log-review"
