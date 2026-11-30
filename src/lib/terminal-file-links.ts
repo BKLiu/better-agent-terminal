@@ -133,6 +133,11 @@ export interface Osc8LinkHandlerDeps {
   log: (message: string) => void
   showHover: (event: MouseEvent, target: string) => void
   hideHover: () => void
+  /**
+   * BUG-255 / T1030: false when another path already activated a link for this mouse event
+   * (`createLinkActivationGate`); absent = every activation counts, as before.
+   */
+  claim?: (event: MouseEvent) => boolean
 }
 
 /**
@@ -142,7 +147,8 @@ export interface Osc8LinkHandlerDeps {
 export function createOsc8LinkHandler(deps: Osc8LinkHandlerDeps): ILinkHandler {
   return {
     allowNonHttpProtocols: true,
-    activate(_event, uri) {
+    activate(event, uri) {
+      if (deps.claim && !deps.claim(event)) return
       if (!isAllowedOsc8Uri(uri)) {
         deps.log(`[terminal-links] refused OSC 8 link scheme=${uriScheme(uri) ?? '(unparseable)'} length=${uri.length}`)
         return

@@ -171,6 +171,7 @@
 - 🔴 行為不變：比對 regex（`FILE_URL_REGEX`）、點擊即開、`WebLinksAddon` 的 http(s) 都不改（T0713 實測 WebLinksAddon 的全形字 / 跨行本來就正確）。
 - 🔴 OSC 8 `linkHandler` 只開 `http:` / `https:` / `file:`（經 `shell.openExternal`），其他 scheme 不開、log 只記 scheme 與長度；滑過以 tooltip 顯示實際目標（顯示文字可和目標不同），不加確認對話框。
 - 唯一實作 `src/lib/terminal-file-links.ts`（`findFileLinks` / `createOsc8LinkHandler` / `createLinkHoverTooltip`），`TerminalPanel.tsx` 只接線；測試以真 xterm 實例（`src/lib/__tests__/terminal-file-links.test.ts`），升級 xterm 時必跑。
+- 滑鼠追蹤中 Shift＋點擊開連結（T1030 / BUG-255：重畫的程式讓 xterm Linkifier 丟掉連結）：放開時向 xterm 的 link provider 查該格連結、呼叫它自己的 `activate`（同一事件只開一次，`createLinkActivationGate`）；🔴 只觀察、不攔事件、不改送進 PTY 的回報（T0568），沒追蹤時不動作；唯一實作 `src/lib/terminal-tracking-links.ts`（讀 xterm 內部 provider 清單，升 xterm 必跑同名測試），見 docs「滑鼠追蹤中 Shift＋點擊開連結」。
 - 完整原因、規則、WebLinksAddon 檢查、已知限制（含遠端 `file://`）、驗證清單：[docs/agent-guide/terminal-links.md](docs/agent-guide/terminal-links.md)
 
 ## 終端縮圖預覽（T0667 / T0714，BUG-175）

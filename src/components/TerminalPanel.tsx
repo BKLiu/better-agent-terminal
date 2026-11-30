@@ -19,6 +19,7 @@ import { forcesTerminalSelection, isMouseTrackingDecset, isMouseTrackingOn, Mous
 import { ALT_SCREEN_EXIT, CURSOR_SHOW, MOUSE_TRACKING_RESET, MouseReportEchoDetector, registerLeftoverMouseTrackingView, xtermCursorHidden } from '../lib/mouse-tracking-reset'
 import { mouseReportEncoding, planWheelReports, shouldSendWheelReports, WheelLineAccumulator, wheelReportProfile, type WheelReportProfile } from '../lib/terminal-wheel-reports'
 import { createLinkHoverTooltip, createOsc8LinkHandler, findFileLinks } from '../lib/terminal-file-links'
+import { attachTrackingLinkClicks, createLinkActivationGate } from '../lib/terminal-tracking-links'
 import { canFitTerminalContainer } from '../lib/terminal-fit-guard'
 import { CtToast, useCtToast } from './CtToast'
 import { registerUsageLimitSender } from '../stores/usage-limit-store'
@@ -485,11 +486,15 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
 
     // OSC 8 hyperlinks (BUG-174 / T0713): http(s) / file only, real target shown on hover
     const linkHover = createLinkHoverTooltip(() => terminal.element)
+    // BUG-255 / T1030: one link opened per mouse event (xterm's Linkifier and the Shift + click under
+    // mouse tracking may both activate on the same mouseup)
+    const claimLinkActivation = createLinkActivationGate()
     const linkHandler = createOsc8LinkHandler({
       openExternal: uri => { window.electronAPI.shell.openExternal(uri) },
       log: message => dlog(message),
       showHover: linkHover.showHover,
       hideHover: linkHover.hideHover,
+      claim: claimLinkActivation,
     })
 
     // Create terminal instance with customizable colors
@@ -528,7 +533,8 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
 
     const fitAddon = new FitAddon()
     const unicode11Addon = new Unicode11Addon()
-    const webLinksAddon = new WebLinksAddon((_event, uri) => {
+    const webLinksAddon = new WebLinksAddon((event, uri) => {
+      if (!claimLinkActivation(event)) return
       // Open URL in default browser
       window.electronAPI.shell.openExternal(uri)
     })
@@ -548,13 +554,18 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
         const links = findFileLinks(terminal.buffer.active, bufferLineNumber).map(({ text, range }) => ({
           text,
           range,
-          activate() {
+          activate(event: MouseEvent) {
+            if (!claimLinkActivation(event)) return
             window.electronAPI.shell.openExternal(text)
           }
         }))
         callback(links.length > 0 ? links : undefined)
       }
     })
+
+    // BUG-255 / T1030: while the program tracks the mouse, Shift + click opens the link under the
+    // pointer through the providers above (only observes: mouse reports to the PTY are unchanged)
+    const trackingLinkClicks = attachTrackingLinkClicks(terminal, { log: message => dlog(`${message} terminal=${terminalId}`) })
 
     // Deduplicated resize helper — avoids redundant pty.resize IPC calls
     let lastSentCols = 0
@@ -1385,6 +1396,7 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
       resetMouseTrackingRef.current = null
       unregisterLeftoverMouseTracking()
       exitAltScreenRef.current = null
+      trackingLinkClicks.dispose()
       linkHover.dispose()
       stickToBottom.dispose()
       stickToBottomRef.current = null
