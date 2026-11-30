@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T13:35:30+08:00"
+updated_at: "2026-11-30T13:49:27+08:00"
 session: "2026-11-30 08:38 第一百四十四 session 開工（CT v6.5.0）；前 session T1012–T1016 DONE，v0.8.1-pre.9 發佈（D614）"
 next_ids:
-  workorder: "T1034"
-  decision: "D656"
+  workorder: "T1035"
+  decision: "D657"
   bug: "BUG-256"
   plan: "PLAN-072"
   user: "U-123"
@@ -20,7 +20,7 @@ todo:
   - "✅ `v0.8.2-pre.1` 發佈（2026-11-30 11:07，D633；W6 `46341427480` 九情境 PASS）：T1017（塔台派出的 agy Worker 縮圖）、BUG-248（T1019）、BUG-249（T1020）、BUG-250（T1021 / T1022，claude＋agy）→ 皆 FIXED，待驗收：A-34 / A-35 實機；BUG-249 看下次發版第一次 Test gate。CT 已通知版號與〈競態〉四個條件 → CT 6.5.1 已發佈、HANDOVER CLOSED（D641）。OPEN：BUG-251（`exited-pty-release.test.ts` 本機偶發逾時）、BUG-252（`pty-spawn-fd-guard-linux.test.ts` 暫時 fd，CI 偶發，pre.1 首跑因此失敗）→ 下一批。觀察：`docker-bundle-volume`、`headless-blocked-state-e2e` 負載下逾時。CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020。分支待刪（使用者同意後）：`ct/T1017`、`ct/T1019`–`T1022`、`ct-merge/T1017`、`ct-merge/T1023`"
   - "BUG-253（medium，agy 分頁 resize 後跑到最上方）→ T1024 研究（D638）→ U-119：A → T1026 DONE（`ct/T1026` `99f8796e`，所有終端分頁跟到底＋捲動至底部按鈕，BUG-253 FIXED，D642）；合併工單 T1027 DONE（`ct-merge/T1027` `6bf843cc`，D643）→ U-120：A，`main` ff 到 `cb860e66`（D644）"
   - "T1028 DONE（D648）：使用者 agy 已改全螢幕 `altScreenMode: always`（備份 `settings.json.bak-20261130-123130`）；全螢幕 resize 不跳頂、BAT 的 agy 功能都正常；滾輪一格 1 行、連結點不開（BUG-255 OPEN）；U-121：A、B、C → T1029 DONE（`ct/T1029` `64bbd522`，agy 全螢幕一格 1 → 5 行＋文件，D650）、T1030 DONE（`ct/T1030` `9150371d`，BUG-255 FIXED，D651）→ 合併工單 T1031 DONE（`ct-merge/T1031` `e1c00b65`，D652）→ U-122：A，`main` ff 到 `f7d24f2f`（D653）；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
-  - "發版前先修（D654）：BUG-251 → T1032 派工中、BUG-252 → T1033 DONE（`ct/T1033` `45df8748`，FIXED，D655）；完成後合併工單 → 發 `0.8.2-pre.2`（W6 預計不需要，發版前確認 diff）；觀察：`headless-blocked-state-e2e.test.ts` 高負載下兩次逾時（CI 未見），再出現就開 BUG"
+  - "發版前先修（D654）：BUG-251 → T1032 DONE（`ct/T1032` `86e6de72`，FIXED，D656）、BUG-252 → T1033 DONE（`ct/T1033` `45df8748`，FIXED，D655）；合併工單 T1034 派工中 → 發 `0.8.2-pre.2`（W6 預計不需要，發版前確認 diff）；觀察：`headless-blocked-state-e2e.test.ts` 高負載下兩次逾時（CI 未見），再出現就開 BUG；產品候選（未開單）：Windows 分頁 shell 結束後附著程序持續輸出時，分頁晚顯示已結束（node-pty 1 s flush 計時器）"
   - "BUG-254（medium，升級接回後畫面沒有塔台宣告：React 監聽晚 23 ms 註冊）→ T1025 DONE（`ct/T1025` `2eebb0bf`，renderer 就緒後 `terminal:resend-tower-roles`，BUG-254 FIXED，D640）；經 T1027 進 `main` `cb860e66`（D644）；後續：W6 spec 加「升級後畫面有塔台宣告」斷言（下一批）"
   - "🔔 下一版發佈後：開自動驗收工單（使用者裁示 D637，取代 A-34 / A-35）——安裝版、可用實際 agy：① BUG-248 agy 塔台按 plugin「安裝」→ 結果行留著並說明 ⏻ 重開塔台分頁；② BUG-250 claude 與 agy 塔台「`menu_open` 已寫、選單未開」時從待辦分頁回答 → 已排入待送 → 選單開了代按 Esc → 送達；③ 一併驗 BUG-254（升級接回後畫面有塔台宣告）與 BUG-253 修正（若已併入）；④ agy 全螢幕滾輪手感（T1029）、回覆含網址時 Shift＋點擊開連結（BUG-255）"
   - "✅ T1015 DONE（D612，`ct/T1015` `68708c7b`）：BAT agy plugin 一鍵安裝（U-112：B）；T1016 合併進 `main` `f0becfb7`（U-115：A，D613）；更版重點寫「agy 分頁的 BAT plugin 可在待辦分頁一鍵安裝」"

@@ -650,6 +650,18 @@
 
 ---
 
+### D656 2026-11-30 13:48 — T1032 收單 DONE（`ct/T1032` `86e6de72`），BUG-251 FIXED；合併工單 T1034（T1032＋T1033）
+
+- **原因**：不是 powershell 慢或測試競態——node-pty 1.1.0 Windows 在 shell 結束後排 1000 ms flush 計時器，conout 每有資料就重設；附著主控台的 ping 每約 990 ms 輸出一次 → 計時器一直被重設，`pty:exit` 晚 1–60 s 才發（診斷：shell 結束後 59669 / 11270 / 13262 / 59618 / 16251 / 1125 ms）。產品端 `releaseExitedPty` 沒問題。
+- **修正**（只改測試）：ping 輸出 `-RedirectStandardOutput` 到暫存檔、仍 `-NoNewWindow` 附著主控台（驗的仍是 T0983 F4 選項 D）；等 exit 移進 `try`，失敗時 `finally` 也結束 ping。斷言不變；不跳過、不 retry、不拉長逾時。
+- **驗證**：修正前單一測試 10 次 4 次失敗；修正後 10 / 10、整檔 12 / 12、完整 unit 3 / 3（10133 passed）；typecheck 0 / 0、build 0。
+- **產品觀察**（候選，未開單）：Windows 分頁 shell 自己結束後，若附著的背景程序持續在 1 s 內輸出，分頁要等它安靜才顯示已結束（node-pty 上游行為）；目前沒有使用者回報。
+- **合併**：T1032、T1033 各自判準成立、檔案不重疊，但一起合時第二條判準 1 不成立 → T1034（模式 ②）＋完整驗證；ff 前斷點 E。之後發 `0.8.2-pre.2`。
+- **回收**：`--close-worker T1032 --delay-ms 10000 --worktree keep` exit 0。
+- **相關**：BUG-251 / T1032 / T1033 / T1034 / T0983 / D654 / D655
+
+---
+
 ### D655 2026-11-30 13:35 — T1033 收單 DONE（`ct/T1033` `45df8748`），BUG-252 FIXED；合併等 T1032
 
 - **改法**（只改測試）：`readlink` 讀不到記 `null`；`persistentExtraFds` 只算兩次取樣（隔 200 ms）都在、目標讀得到且相同的 fd；`expect` 與錯誤訊息用同一組取樣；加純函式測試（所有平台）與 Linux 正式負向測試（不經 guard 繼承長存 fd → 抓到）。未提交對照：拿掉 guard → 抓到 `/dev/ptmx`。
