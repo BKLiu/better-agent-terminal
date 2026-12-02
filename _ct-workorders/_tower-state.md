@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.5.1"
+ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-11-30T22:47:07+08:00"
-session: "2026-11-30 22:47 第一百四十五 session 收工（CT v6.5.1）；T1041 小聯合驗收 PASS、BUG-256 / 257 / 258 CLOSED（D679）"
+updated_at: "2026-12-03T06:01:15+08:00"
+session: "2026-12-03 06:01 第一百四十七 session 開工（CT v6.5.2）"
 next_ids:
   workorder: "T1042"
   decision: "D680"
@@ -46,6 +46,10 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百四十七 session 開工**（2026-12-03 06:01 (UTC+8)，CT v6.5.2；塔台 session `b0f57b6f-ab54-42ca-982e-25b8623b08c5`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`；熱區無進行中工單；PLAN-067 週清查已 8 天未做。
+>
+> 🚀 **第一百四十六 session 開工**（2026-12-01 14:04 (UTC+8)，CT v6.5.2；塔台 session `9e32aced-c1a5-48e4-a92a-66e033d6d5b3`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；熱區無進行中工單；開工後無其他動作（開工紀錄未 commit，由第一百四十七 session 一併提交）。
+>
 > 🛏 **第一百四十五 session 收工**（2026-11-30 22:47 (UTC+8)，CT v6.5.1；塔台 session `4910c37b-251f-457e-9f7c-326c960bef2a`）。第一百四十二～一百四十四 session 開工紀錄與第一百四十 session 收工快照已搬到 [`_archive/state-snapshots/2026-Q4-d.md`](_archive/state-snapshots/2026-Q4-d.md)。
 
 > 最後更新:2026-11-30 22:47 (UTC+8) — **第一百四十五 session 收工**：CT 6.5.2 × BAT `0.8.2-pre.3` 小聯合驗收 T1041（BAT 端 0 FAIL）＋ CT T0612（0 FAIL）→ BUG-256 / 257 / 258 CLOSED（D677–D679）；CT 6.5.2 正式版發布；`main` push 到 `origin/main`。
