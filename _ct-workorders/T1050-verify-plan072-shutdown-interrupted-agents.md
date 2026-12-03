@@ -4,12 +4,16 @@ schema_kind: workorder
 id: T1050
 title: "驗收：PLAN-072 Windows 重新開機後列出被中斷的 agent 分頁（A-37，交付版 0.8.2-pre.4 實機）"
 type: verification
-status: PENDING
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-12-03T18:58:44+08:00"
-updated_at: "2026-12-03T18:58:44+08:00"
+started_at: "2026-12-03T19:17:46+08:00"
+updated_at: "2026-12-03T19:18:11+08:00"
+completed_at: "2026-12-03T19:18:11+08:00"
+session_ids:
+  - "d92501bc-e169-4f99-a9ba-c8586e248328"
 depends_on: []
 related:
   - "PLAN-072；T1046（`session-end` 結束紀錄＋開機時間判斷）、T1047（wsl-keepalive `0x40010004`）；`v0.8.2-pre.4`（D693）；A-37"
@@ -85,3 +89,62 @@ memory_overrides:
 ## 回報區
 
 > 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯（唯一例外：`### 待塔台決策` 的 `塔台答覆 Q-n` 行由塔台新增；〈使用者案例〉結果欄由塔台填寫）
+
+### 完成狀態
+
+- **狀態**：DONE（自動案例 S5、S6、S8 PASS；S7 不適用）
+- **session_id**：d92501bc-e169-4f99-a9ba-c8586e248328
+- **開始 / 完成**：2026-12-03T19:17:46+08:00 / 2026-12-03T19:18:11+08:00
+
+### 落點檢查
+
+- **結果**：PASS
+- C-0：frontmatter `repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal` → PASS
+- C-1：工單在 `REPO_ROOT/_ct-workorders/` 之下 → PASS
+- C-3：`affects_files` 只有本工單檔（排除 `_ct-workorders/`）→ 不適用
+- C-2：工單沒有 `branch` 欄位；目前分支 `main`
+- `CT_HOME` 未設定（非 worktree）；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）
+- 環境：`CT_MODE=yolo`、`CT_INTERACTIVE=0`；`BAT_REMOTE_TOKEN` 已設定
+
+### 讀取的檔案與環境事實（唯讀）
+
+| 項目 | 值 |
+|---|---|
+| 本次開機時間 | 2026-12-03 19:00:33（`Win32_OperatingSystem.LastBootUpTime`） |
+| 重開機前最後一個日誌 | `debug-20261203-185433.log`（最後寫入 19:00:03，與基準表相同） |
+| 重開機後第一個一般啟動日誌 | `debug-20261203-191546.log`（19:15:46 啟動，PID 7872；19:00–19:15 之間沒有其他日誌，也沒有 `.second-instance.log` / `.installer-quit.log`） |
+| `session-end-record.json` | 不存在（`Test-Path` = False） |
+| `bat-pty-server.pid` | 19:15:47 重寫（新 Terminal Server） |
+
+### 自動案例結果
+
+| # | 結果 | 證據（只摘 BAT 自己的行） |
+|---|---|---|
+| S5 | ✅ PASS | `debug-20261203-185433.log` 最後一行：`11:00:03.591Z [session-end] reasons=shutdown ptys=3 claude-sessions=3 result=written`；它是檔案最後一行，之後沒有任何 `[quit]` 行（全檔也沒有 `[quit]`） |
+| S6 | ✅ PASS | `debug-20261203-191546.log` 依序：L14 `11:15:46.651Z [session-end] record found: version=0.8.2-pre.4 reasons=shutdown ptys=3 claude-sessions=3` → L15 `[terminal-server] orphan PID 4608 detected — cleaning up stale files` → L18 `[terminal-server] Cleaned 3 orphan PTY process(es) from registry` → L31 `[terminal-server] started with pid 31576` → L33 `[shutdown-interruption] detected: evidence=session-end reasons=shutdown ended-ptys=3 agent-tabs=3 previous=0.8.2-pre.4 current=0.8.2-pre.4` → L34–36 `[interrupted-agents] interrupted: … agent=claude-cli launchedBy=tab session=047db73a` / `eb9b8d43` / `2188b5cf` → L37 `[interrupted-agents] shutdown interrupted 3 agent tab(s); listed 3` → L58 `[RENDERER] [shutdown-interruption] notice shown: … ended-ptys=3 agent-tabs=3`。全檔沒有 `[upgrade-interruption]` 行；`session-end-record.json` 已不存在（讀一次即刪） |
+| S7 | ➖ 不適用 | S5 有紀錄，S6 走 `evidence=session-end`。旁證：開機時間 19:00:33 晚於重開機前的 pid 檔時間 17:17:51，沒有紀錄時 `evidence=boot-time` 的條件也成立 |
+| S8 | ✅ PASS | 重開機前日誌 L213 `11:00:03.571Z [LOG] [wsl-keepalive] holder for Ubuntu-24.04 ended by session end (0x40010004)`（一般等級）；全檔 `[ERROR]` 0 行，沒有 `ended unexpectedly`。重開機後 L46 `[wsl-keepalive] holding Ubuntu-24.04` 正常重新持有 |
+
+數字核對：結束紀錄 `ptys=3 claude-sessions=3`，啟動時列出 `agent-tabs=3`、3 個 claude 分頁（其中 `047db73a` = 基準表的塔台分頁）。基準表記錄時本工作區只有 1 個 agent 分頁，多出的 2 個應是使用者照〈使用者操作〉步驟 1 另開的 claude 分頁；S2 清單預期 3 列（塔台核對使用者回報）。重開機前日誌 L37 的 `[upgrade-interruption] reattached` 是 18:54 升級接回（基準表已說明），不屬於本次重開機。
+
+### 觀察（不影響判定）
+
+- 重開機前日誌 L214：`[wsl-keepalive] restarting holder for Ubuntu-24.04 in 30000ms (attempt 1/5)` 出現在 `ended by session end` 之後、`[session-end]` 寫入之前 20 ms。關機中仍排了 30 s 後的重啟計時；行程隨即結束、實際沒有重啟，無害。是否要在 `0x40010004`（session end）時不排重啟，交塔台判斷（不屬本工單範圍，未改程式）。
+- 重開機後日誌到 19:17:52 為止沒有 resume 相關行（S4 屬使用者操作，塔台填寫）。
+
+### 修改的檔案
+
+- `_ct-workorders/T1050-verify-plan072-shutdown-interrupted-agents.md`（只有本工單）
+
+### Commit
+
+- 產品程式：無（唯讀驗收）
+- 工單：以 `git commit --only` 提交本工單檔（hash 見 git log；不 push）
+
+### 遭遇問題
+
+- 無
+
+### 互動紀錄
+
+- 無（未向塔台提問）
