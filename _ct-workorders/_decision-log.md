@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D685：U-127：A，開 T1046 / T1047）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D686：T1044 收單，合併工單 T1048）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D686 | 2026-12-03 | T1044 收單：BUG-260 FIXED（`ct/T1044` `faa12f8e`）；派合併工單 T1048（`ct/T1045`＋`ct/T1044`，模式 ②） | T1044 / BUG-260 / T1048 |
 | D685 | 2026-12-03 | U-127：A → PLAN-072 開 T1046（關機結束紀錄＋開機時間判斷）、T1047（wsl-keepalive 關機結束碼），並行派工 | PLAN-072 / T1046 / T1047 |
 | D684 | 2026-12-03 | T1043 研究收單（PLAN-072）：推薦關機結束紀錄＋開機時間判斷＋wsl-keepalive 結束碼，拆單交 U-127 | T1043 / PLAN-072 |
 | D683 | 2026-12-03 | T1045 收單：BUG-261 / 262 FIXED（`ct/T1045` `46f97361`）；等 T1044 完成後一起合併 | T1045 / BUG-261 / BUG-262 / T1044 |
@@ -654,6 +655,17 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D686 2026-12-03 17:32 — T1044 收單：BUG-260 FIXED（`ct/T1044` `faa12f8e`）；派合併工單 T1048（`ct/T1045`＋`ct/T1044`，模式 ②）
+
+- **T1044 DONE**（重派接手第一次 Worker 的改動）：新共用模組 `scripts/_bat-connect-retry.mjs`，只有 `ECONNREFUSED` 才重試（1 → 2 → 4 → 8 s，總約 90 s），連上後的失敗不重試、同一則不重送、用完後 stderr / exit code 與原本逐字相同；套用在 `bat-notify` 全部模式與 `bat-terminal --close-worker` / `--answer`，其他模式只試一次。新 helper 已列進 `build.extraResources` 與 `serverBundleHelperScripts`（`verify:helpers` OK）。驗證：unit 10220 passed、legacy 472、build、兩個 typecheck = 0、新測試 23 / 23。
+- **範圍外 1 檔**：`electron/__tests__/bat-terminal-close-worker.test.ts`（原「cannot connect」案例重試後要等 90 s，加縮短 preload 與一個斷言）→ 塔台接受，理由合理、未改其他案例。
+- **塔台核對**：tracker 移列後 `parseBugTracker` 讀真實檔 OPEN 1 / FIXED 5、無重複；session 快照已寫；`--close-worker … --worktree keep` exit 0。
+- **合併**：`--worktree-status` 兩支 `conflicts: []`、`dirty: []`；`git merge-tree ct/T1044 ct/T1045` 無衝突；`main` 自 base 只多 `_ct-workorders/**`。T1044 範圍外不空 → 直接合併判準第 3 條不成立，且兩支合併後沒有人驗證過 → 派 T1048（模式 ②，依序 `ct/T1045`、`ct/T1044`，跑完整驗證含 legacy 與 `verify:helpers`）。ff `main` 前照斷點 E 暫停問你。
+- **候選（未開單，low）**：`scripts/verify-server-bundle.js` 的 tarball helper 抽查清單沒有 `_bat-connect-retry.mjs`（也沒有 `bat-hook.mjs`）；建置前的 `verify-helper-bundle.js` 已擋漏打包，這只是第二道抽查。BUG-260 實機驗收等下次升級（holder 保留）看 `connect-retry-end result: connected`。
+- **相關**：T1044 / BUG-260 / T1045 / T1048
 
 ---
 

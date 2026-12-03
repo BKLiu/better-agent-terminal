@@ -4,19 +4,19 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T17:30:04+08:00"
+updated_at: "2026-12-03T17:32:21+08:00"
 session: "2026-12-03 17:18 第一百四十八 session 開工（CT v6.5.2，意外重開機後接手）"
 next_ids:
-  workorder: "T1048"
-  decision: "D686"
+  workorder: "T1049"
+  decision: "D687"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-128"
   action: "A-37"
 todo:
-  - "🔄 T1044 IN_PROGRESS：17:15 意外重開機（電源鍵觸發的有序關機）中斷，17:20 原地重派、沿用 worktree 現場（D682）"
+  - "🔄 T1046 / T1047 IN_PROGRESS（PLAN-072 #1 / #2，worktree，D685）；T1048 合併工單（`ct/T1045`＋`ct/T1044` → `ct-merge/T1048`，模式 ②，D686），ff `main` 前斷點 E 問使用者"
   - "✅ T1043 DONE（`c850ab35`，D684）：PLAN-072 推薦 (a) `session-end` 結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive `0x40010004`；U-127：A → T1046（(a)＋(b′)，worktree）、T1047（(c)，worktree）並行派工（D685）。候選（未開單）：塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）"
-  - "✅ T1045 DONE（`ct/T1045` `46f97361`，D683）：BUG-261 / 262 FIXED；等 T1044 收單後開一張合併工單兩支一起進 `main`（比照 T1040）"
+  - "✅ T1044 DONE（`ct/T1044` `faa12f8e`，D686）：BUG-260 FIXED（helper 連線被拒重試約 90 s）；✅ T1045 DONE（`ct/T1045` `46f97361`，D683）：BUG-261 / 262 FIXED。17:15 意外重開機（電源鍵觸發的有序關機）中斷後 17:20 原地重派（D682）。候選（low）：`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`；BUG-260 等下次升級實機看 `connect-retry-end`"
   - "✅ T1042 DONE（`d53c1654`）：每週日誌清查第 2 次，沒有新功能回歸、4 次升級全接回 holder；PLAN-067 `last_review_at` 已更新。U-126：A、B、C、D（D681）→ PLAN-072＋研究 T1043、BUG-260 → T1044、BUG-261 / 262 → T1045（三單並行派工，T1044 / T1045 worktree 隔離）；決策日誌已收斂（D680，D426～D620 封存，熱檔約 200 KB；索引表 D529～D679 缺列，收斂前就有）；給 CT 的提醒：塔台不能用 `bat-notify` 寫 Worker 分頁、Pages 的 release notes 避開 Vue 會當成標籤的文字"
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
