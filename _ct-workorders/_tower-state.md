@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T17:43:21+08:00"
+updated_at: "2026-12-03T17:58:32+08:00"
 session: "2026-12-03 17:18 第一百四十八 session 開工（CT v6.5.2，意外重開機後接手）"
 next_ids:
-  workorder: "T1049"
-  decision: "D689"
+  workorder: "T1050"
+  decision: "D691"
   bug: "BUG-263"
   plan: "PLAN-073"
-  user: "U-129"
+  user: "U-130"
   action: "A-37"
 todo:
-  - "🔄 T1046 IN_PROGRESS（PLAN-072 #1，worktree，D685）；✅ T1047 DONE（`ct/T1047` `f92db4e7`，D687），等 T1046 完成後一起開合併工單"
+  - "⏸ T1049 DONE（`ct-merge/T1049` `36d68b3c`＝`ct/T1047`＋`ct/T1046`，驗證全綠，D690）：斷點 E 待 U-129；ff 前先在整合分支 `merge --no-ff main`。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
   - "✅ T1048 DONE → U-128：A，`main` ff 到 `9daa5f57`（T1045＋T1044，BUG-260 / 261 / 262 待下一版，D688）；T1044 / T1045 worktree 已移除，分支 `ct/T1044`、`ct/T1045`、`ct-merge/T1048` 待使用者同意後刪"
   - "✅ T1043 DONE（`c850ab35`，D684）：PLAN-072 推薦 (a) `session-end` 結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive `0x40010004`；U-127：A → T1046（(a)＋(b′)，worktree）、T1047（(c)，worktree）並行派工（D685）。候選（未開單）：塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）"
   - "✅ T1044 DONE（`ct/T1044` `faa12f8e`，D686）：BUG-260 FIXED（helper 連線被拒重試約 90 s）；✅ T1045 DONE（`ct/T1045` `46f97361`，D683）：BUG-261 / 262 FIXED。17:15 意外重開機（電源鍵觸發的有序關機）中斷後 17:20 原地重派（D682）。候選（low）：`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`；BUG-260 等下次升級實機看 `connect-retry-end`"
