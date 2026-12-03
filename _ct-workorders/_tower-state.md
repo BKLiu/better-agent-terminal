@@ -41,15 +41,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.3` 已發佈（D676）；下一版 `0.8.2-pre.4`"
-awaiting_user:
-  - id: "U-129"
-    workorder: "T1049"
-    kind: "decision"
-    source: "breakpoint-E"
-    summary: "合併前確認：`ct-merge/T1049`（T1047＋T1046，PLAN-072 關機中斷）驗證全綠、無範圍外檔案，要 ff 進 `main` 嗎"
-    options: ["A 執行 git merge --ff-only（推薦）", "B 暫不合併（分支與整合 worktree 保留）", "C 退回 ask 模式，手動接手"]
-    recommended: "A"
-    created_at: "2026-12-03T17:58:32+08:00"
 user_actions: []
 reminders:
   - id: "weekly-log-review"
