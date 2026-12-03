@@ -50,6 +50,17 @@ const DEFAULT_BACKOFF_MS = [2_000, 5_000, 15_000, 30_000, 60_000] as const
 const DEFAULT_STABLE_MS = 60_000
 
 /**
+ * T1047 (PLAN-072 #2, D685): exit code 0x40010004 (`DBG_TERMINATE_PROCESS`) is what
+ * Windows gives a console program it ends at shutdown / sign-out. That is not a holder
+ * failure, so it is logged at the normal level and the restart waits
+ * SESSION_END_RESTART_DELAY_MS instead of the first backoff step: if BAT is still running
+ * 30 s later (e.g. the shutdown was cancelled), keep-alive resumes as before. The check
+ * looks only at the exit code; wsl.exe may see the session end before BAT does.
+ */
+export const SESSION_END_EXIT_CODE = 0x40010004
+export const SESSION_END_RESTART_DELAY_MS = 30_000
+
+/**
  * The single definition of the holder process. `detached` stays unset on purpose
  * (T0829): it keeps the holder inside libuv's kill-on-close Job Object, which is what
  * ends it when BAT is force-killed and its quit handlers never run.
@@ -229,16 +240,16 @@ export class WslKeepAlive {
 
     // 'error' (e.g. ENOENT) may fire with or without a following 'exit'.
     let settled = false
-    const onEnd = (reason: string) => {
+    const onEnd = (reason: string, exitCode: number | null = null) => {
       if (settled) return
       settled = true
-      this.handleEnd(distro, child, reason)
+      this.handleEnd(distro, child, reason, exitCode)
     }
     child.once('error', (err) => onEnd(`error: ${err.message}`))
-    child.once('exit', (code, signal) => onEnd(`exit code=${code} signal=${signal}`))
+    child.once('exit', (code, signal) => onEnd(`exit code=${code} signal=${signal}`, code))
   }
 
-  private handleEnd(distro: string, child: ChildProcess, reason: string): void {
+  private handleEnd(distro: string, child: ChildProcess, reason: string, exitCode: number | null): void {
     const holder = this.holders.get(distro)
     // Stopped on purpose (stop() already detached it) or superseded.
     if (!holder || holder.child !== child) return
@@ -247,18 +258,27 @@ export class WslKeepAlive {
       this.holders.delete(distro)
       return
     }
+    if (exitCode === SESSION_END_EXIT_CODE) {
+      this.log.log(`[wsl-keepalive] holder for ${distro} ended by session end (0x40010004)`)
+      this.scheduleRestart(distro, holder, SESSION_END_RESTART_DELAY_MS)
+      return
+    }
     this.log.error(`[wsl-keepalive] holder for ${distro} ended unexpectedly (${reason})`)
     this.scheduleRestart(distro, holder)
   }
 
-  private scheduleRestart(distro: string, holder: Holder): void {
+  /**
+   * `delayOverride` (T1047, session end only) replaces the backoff step's delay; the attempt
+   * counter, stable reset and give-up cap apply exactly as for any other restart.
+   */
+  private scheduleRestart(distro: string, holder: Holder, delayOverride?: number): void {
     if (Date.now() - holder.startedAt >= this.stableMs) holder.attempts = 0
     if (holder.attempts >= this.backoffMs.length) {
       holder.gaveUp = true
       this.log.error(`[wsl-keepalive] giving up on ${distro} after ${holder.attempts} restart attempts; will retry on next profile change or wizard run`)
       return
     }
-    const delay = this.backoffMs[holder.attempts]
+    const delay = delayOverride ?? this.backoffMs[holder.attempts]
     holder.attempts += 1
     this.log.log(`[wsl-keepalive] restarting holder for ${distro} in ${delay}ms (attempt ${holder.attempts}/${this.backoffMs.length})`)
     holder.restartTimer = setTimeout(() => {
