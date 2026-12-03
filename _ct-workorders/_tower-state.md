@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T18:02:02+08:00"
+updated_at: "2026-12-03T18:03:21+08:00"
 session: "2026-12-03 17:18 第一百四十八 session 開工（CT v6.5.2，意外重開機後接手）"
 next_ids:
   workorder: "T1050"
-  decision: "D692"
+  decision: "D693"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-130"
   action: "A-37"
 todo:
+  - "🚀 發版 `0.8.2-pre.4` 進行中（D692）：已 push `c4bfa4dc`；desktop-build A `47082177754`（`v0.8.2-pre.3`）/ B `47082184941`（`main`）→ W6 全情境 → 全 PASS 才 `pre-release.yml`；更版重點草稿在塔台 scratchpad"
   - "✅ T1049 DONE → U-129：A，`main` ff 到 `8c7f0961`（T1047＋T1046，D691）；worktree 已移除；18:02 使用者同意刪除已合併分支 → 本機 33 支 `ct/*`、`ct-merge/*`（T1013～T1049）以 `git branch -d` 刪除，只留未合併的 `ct/T0885`、`ct/T0886`（D307）；熱區無進行中工單。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
   - "✅ T1048 DONE → U-128：A，`main` ff 到 `9daa5f57`（T1045＋T1044，BUG-260 / 261 / 262 待下一版，D688）；T1044 / T1045 worktree 已移除，分支 `ct/T1044`、`ct/T1045`、`ct-merge/T1048` 待使用者同意後刪"
   - "✅ T1043 DONE（`c850ab35`，D684）：PLAN-072 推薦 (a) `session-end` 結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive `0x40010004`；U-127：A → T1046（(a)＋(b′)，worktree）、T1047（(c)，worktree）並行派工（D685）。候選（未開單）：塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）"

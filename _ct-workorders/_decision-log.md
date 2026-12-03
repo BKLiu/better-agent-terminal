@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D691：U-129：A，`main` ff 到 `8c7f0961`）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D692：push、W6 後發 `0.8.2-pre.4`）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D692 | 2026-12-03 | push 並發 `0.8.2-pre.4`：去識別化 0 筆、push、desktop-build ×2、W6 全 PASS 才發版（更正：本版需要 W6） | PLAN-072 / BUG-260～262 |
 | D691 | 2026-12-03 | U-129：A → `ct-merge/T1049` ff 進 `main` `8c7f0961`（PLAN-072 #1 / #2） | T1049 / T1046 / T1047 / PLAN-072 |
 | D690 | 2026-12-03 | T1049 合併收單（`ct-merge/T1049` `36d68b3c`，驗證全綠、無範圍外檔案）→ 斷點 E U-129 | T1049 / T1046 / T1047 |
 | D689 | 2026-12-03 | T1046 收單（`ct/T1046` `c4c2719f`，PLAN-072 #1）；派合併工單 T1049（`ct/T1047`＋`ct/T1046`，模式 ②） | T1046 / T1047 / T1049 / PLAN-072 |
@@ -660,6 +661,15 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D692 2026-12-03 18:03 — 使用者「push 並發 0.8.2-pre.4」→ 去識別化檢查、push、desktop-build ×2、W6 全情境，全 PASS 才發版
+
+- **使用者**：push 並發 `0.8.2-pre.4`；18:02 另同意刪已合併分支（33 支本機分支已以 `git branch -d` 刪除）。
+- **去識別化**（D176）：`.private/` 檢查樣式 9 條、push 範圍新增行的金鑰樣式、commit 訊息皆 0 筆 → push `main`（`19646436..c4bfa4dc`）。
+- **W6 需要跑**（更正塔台 17:59 回覆「NSIS 重裝驗收這版不需要」）：T1046 改 `electron/upgrade-interruption.ts`（`finish` 拆分）與 `main.ts` `startTerminalServer` 孤兒清理段，T1045 改 `main.ts` 安裝程式結束請求程序的日誌改名，都在 CLAUDE.md「Windows PTY holder」與 `_local-rules.md`〈NSIS 重裝驗收只在需要時做〉列的範圍內。照 D525 前例：desktop-build A `47082177754`（`-f ref=v0.8.2-pre.3 -f checks=false`）、B `47082184941`（`-f ref=main -f checks=false`）→ `windows-upgrade-acceptance.yml` 全情境 → 全 PASS 才 `pre-release.yml -f version=0.8.2-pre.4`；任一情境失敗就停下回報，不發版。
+- **相關**：PLAN-072 / BUG-260 / BUG-261 / BUG-262 / T1044～T1049
 
 ---
 
