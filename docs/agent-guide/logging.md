@@ -5,7 +5,15 @@
 - **Frontend (renderer)**: Use `window.electronAPI.debug.log(...)` instead of `console.log()`. This sends logs to the electron main process logger, which writes to disk.
 - **Backend (electron)**: Use `logger.log(...)` / `logger.error(...)` from `./logger`.
 - Do NOT use `console.log()` for debugging — use the logger so logs are persisted and visible in the log file.
-- **Log file location**: `<appData>/BetterAgentTerminal/Logs/debug-<YYYYMMDD-HHMMSS>.log`（每次啟動一檔，保留最近 10 個；`electron/logger.ts`）。`<appData>`：Windows `%APPDATA%`、macOS `~/Library/Application Support`、Linux `~/.config`。磁碟日誌**預設開啟**（Settings → Advanced → Debug Logging 可關 / 調等級），與 `BAT_DEBUG` 無關（`BAT_DEBUG` 只控制 `isDebugMode` 的 debug UI，`electron/preload.ts`）。userData 根部若有舊版留下的 `debug.log`，啟動時搬到 `Logs/debug-legacy-<stamp>.log`。
+- **Log file location**: `<appData>/BetterAgentTerminal/Logs/debug-<YYYYMMDD-HHMMSS>.log`（每次啟動一檔；保留規則見下一點；`electron/logger.ts`）。`<appData>`：Windows `%APPDATA%`、macOS `~/Library/Application Support`、Linux `~/.config`。磁碟日誌**預設開啟**（Settings → Advanced → Debug Logging 可關 / 調等級），與 `BAT_DEBUG` 無關（`BAT_DEBUG` 只控制 `isDebugMode` 的 debug UI，`electron/preload.ts`）。userData 根部若有舊版留下的 `debug.log`，啟動時搬到 `Logs/debug-legacy-<stamp>.log`。
+- **保留規則**（BUG-261 / T1045，取代「保留最近 10 個」）：`logger.init` 建檔後跑一次 `applyLogRetention`（純函式 `selectLogsToDelete`，常數 `LOG_RETENTION`，`electron/logger.ts`）：
+  - 修改時間在 14 天內的 `debug-*.log` 全部保留，另外不論新舊至少保留最近 10 個**一般啟動**的檔；目前這次的檔永遠不刪。
+  - 硬上限：總大小 100 MiB、200 個檔；超過時先刪輔助實例的檔，再刪最舊的一般檔（各自由舊到新）。
+  - 輔助實例：拿不到 single-instance lock 的第二實例（把 argv 交給執行中的 BAT 後結束）與安裝程式的 `--installer-quit-request` / `--uninstall-quit-request` 程序，在 `main.ts` 檢查 lock 之後立即 `logger.markAuxiliaryInstance(<role>)`，把已開的檔改名 `debug-<stamp>.second-instance.log` / `debug-<stamp>.installer-quit.log`（請求程序一律 `installer-quit`）。這些檔不算進 10 個、沒有最少保留數。日誌內容不變，只改檔名；改名失敗照舊名（視為一般檔）並記一行 warn。
+  - 🔴 不改啟動順序：檔仍由 `app-paths-bootstrap` 在 lock 檢查前建立（T0485 early crash capture 要從最早的時點記錄），所以輔助實例的判斷只能事後改名。
+  - 手動「Cleanup old logs」（`settings:cleanup-logs` → `cleanupOldLogs(10)`）不變：依修改時間只留最近 10 個。`bat-scripts.log` 的輪替（T0732）另見下方，不受影響。
+  - 原因（T1042 週檢）：升級頻繁時每次升級多一個第二實例 / 安裝請求的小檔（約 447 bytes），10 個名額不到一週就用完，週檢有 5 天看不到。
+  - 驗證：`electron/__tests__/logger-retention.test.ts`（14 天內全留、至少 10 個、輔助檔不佔名額、大小 / 檔數上限的刪除順序、目前檔不刪、`init` 實際套用、改名與續寫、main.ts 呼叫位置 source guard），全在 temp 目錄。
 - **啟動期日誌（T0485）**：磁碟日誌由 `electron/app-paths-bootstrap.ts` 在 `setPath('userData')` 之後立即 `logger.init`（設定以 `logger.readSettings` 同步讀 `settings.json`），早於所有其他模組主體；whenReady 的 `logger.init` 為冪等（已初始化只重套設定，不重開檔、不重複輪替），一次啟動只產生一個 `debug-*.log`。bootstrap 同時呼叫 `installEarlyCrashCapture()`（`electron/early-crash-log.ts`）：
   - `uncaughtExceptionMonitor` → `[CRASH] early <origin>: …`；main.ts 註冊自己的 `uncaughtException` / `unhandledRejection` 後呼叫 `handOffEarlyCrashCapture()` 移除，不重複記錄
   - `console.error` 鏡像（`logger.mirrorConsoleErrors`）→ `[console.error] …`，到 whenReady 的 `endEarlyCrashCapture()` 為止。Electron 41 對主 bundle **載入期同步丟錯**不發 `uncaughtException`，而是 `console.error('App threw an error during load')` + stack 後讓行程無視窗存活；Node 的 `UnhandledPromiseRejectionWarning` 也走 `console.error`。鏡像是這兩者進磁碟日誌的唯一管道

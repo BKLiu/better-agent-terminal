@@ -18,7 +18,7 @@ import { isTerminalAutoReply } from '../close-worker'
 import { logger } from '../logger'
 import type { NotifyHoldController } from '../notify-hold'
 import { hasMouseButtonPress } from '../terminal-blocked-state'
-import { describePanelWorkerRole, rebuiltWorkerCreateOptions, takeSavedWorkerFields } from '../panel-worker-role'
+import { describePanelWorkerRole, rebuiltWorkerCreateOptions, takeSavedWorkerFields, type SavedWorkerKind } from '../panel-worker-role'
 import { PtyLimitError, type PtyManager } from '../pty-manager'
 import { resolveShellPath } from '../shell-path-resolver'
 import type { HandlerContext, HandlerRegistrar } from './types'
@@ -76,6 +76,25 @@ export function shellPathRejection(
   return null
 }
 
+/**
+ * BUG-262 / T1045: the log line of a saved Worker tab's `pty:create` (BUG-245 / BUG-246), written after the create.
+ * Only a PTY that was spawned (`created: true`) got the decided role — that line is the one before T1045. A PTY
+ * still running (`created: false`, idempotent re-create) keeps its env and role, so the line says so and names
+ * the decision only as not applied. `result` null = the create threw. Ids and the reason only.
+ */
+export function rebuiltWorkerCreateLogLine(
+  id: string,
+  kind: SavedWorkerKind,
+  role: string,
+  result: PtyCreateResult | null,
+): string {
+  const head = `[panel-dispatch] pty:create id=${id} saved ${kind} Worker`
+  if (result?.ok && result.created) return `${head} → ${role}`
+  if (result?.ok) return `${head} → created=false (unchanged: PTY still running; not applied: ${role})`
+  const why = result?.code ? `code=${result.code}` : result ? 'ok=false' : 'error'
+  return `${head} → not created (${why}; not applied: ${role})`
+}
+
 export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandlerDeps): void {
   const rejectShell = (channel: string, shell: unknown): boolean => {
     if (!deps.validateShell) return false
@@ -118,20 +137,27 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
     }
     const create = (): PtyCreateResult => {
       // D594: decided now — after a Recovery hold is released, against the towers declared at this moment
+      // BUG-262 / T1045: logged after the create, with what happened (a PTY still running keeps its env and role)
+      let decided: { kind: SavedWorkerKind; role: string } | null = null
       if (saved) {
         const rebuilt = rebuiltWorkerCreateOptions(manager, opts, saved)
         opts = rebuilt.options
-        logger.log(`[panel-dispatch] pty:create id=${opts.id} saved ${saved.kind} Worker → ${describePanelWorkerRole(rebuilt.role)}`)
+        decided = { kind: saved.kind, role: describePanelWorkerRole(rebuilt.role) }
         saved = null
       }
+      let result: PtyCreateResult
       try {
-        const result = manager.createWithResult(opts)
+        result = manager.createWithResult(opts)
         if (holdInputUntilLaunch && result.ok && result.created) manager.holdInputForLaunch(opts.id)
-        return result
       } catch (err) {
-        if (err instanceof PtyLimitError) return { ok: false, created: false, code: err.code, limit: err.limit }
-        throw err
+        if (!(err instanceof PtyLimitError)) {
+          if (decided) logger.log(rebuiltWorkerCreateLogLine(opts.id, decided.kind, decided.role, null))
+          throw err
+        }
+        result = { ok: false, created: false, code: err.code, limit: err.limit }
       }
+      if (decided) logger.log(rebuiltWorkerCreateLogLine(opts.id, decided.kind, decided.role, result))
+      return result
     }
     // BUG-146 / T0578: Electron holds creates while the Recovery prompt is unanswered (headless never does)
     if (manager.isCreateHeld?.()) return manager.whenCreatesReleased(opts?.id).then(create)
