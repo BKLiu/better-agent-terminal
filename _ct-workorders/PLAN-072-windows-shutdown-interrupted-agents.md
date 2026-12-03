@@ -1,0 +1,51 @@
+---
+schema_version: 1
+schema_kind: plan
+id: PLAN-072
+title: "Windows 關機後被中斷的 agent 分頁可一鍵恢復（關機時寫結束紀錄或啟動時由孤兒清理列出），並讓 wsl-keepalive 不把關機當成錯誤"
+status: IN_PROGRESS
+priority: medium
+created_at: "2026-12-03T17:06:09+08:00"
+updated_at: "2026-12-03T17:06:09+08:00"
+links:
+  source: "T1042 每週日誌清查〈改善計畫〉1＋4；使用者 U-126：A（D681）"
+  related: [T1042, PLAN-067, PLAN-055, PLAN-063, PLAN-065, T0766, T0767, T0823, T0861]
+---
+
+# PLAN-072 — Windows 關機後被中斷的 agent 分頁可一鍵恢復
+
+## 元資料
+
+- **標題**：Windows 關機後被中斷的 agent 分頁可一鍵恢復
+- **狀態**：IN_PROGRESS（研究 T1043，之後拆實作單）
+- **優先級**：🟡 Medium
+- **類型**：功能／可靠度
+
+## 動機
+
+T1042（2026-12-03）發現：使用者每晚關機，BAT 沒有走 quit（沒有 flush-save、沒有 `[quit]` 紀錄），PTY holder 與所有 shell 跟著被系統結束。下次啟動同版本 → 只做孤兒清理，`[claude-session] dropped restored … (no surviving Terminal Server)`，claude session id 被丟掉；`detectUpgradeInterruption` 依設計把「同版只有孤兒」當成當機、不觸發，所以不顯示說明、也不列進「被中斷的 agent 分頁」（T0766 / T0767 的一鍵 resume 用不到）。11-25～12-02 每晚一次，是每天都走的路徑。原始碼沒有處理 Windows `session-end` / `WM_QUERYENDSESSION`（`git grep` 0 筆）。
+
+同一路徑上：`[wsl-keepalive] holder … ended unexpectedly (exit code=1073807364)`（`0x40010004`，關機 / 登出時系統結束主控台程序）被記成 ERROR 並排程重啟（`electron/wsl-keepalive.ts:250`），讓日誌清查誤判。
+
+## 方向（研究後擇一或組合）
+
+- (a) 處理 Windows `session-end`（或 `WM_QUERYENDSESSION`），比照 `--installer-quit-request`（T0823）先寫一份結束紀錄（結束的 PTY、claude session id），下次啟動經 `InterruptedAgentsStore` 列出（新 `cause`，例如 `shutdown`）；也可順便 flush-save。需實機確認 Electron 45 在 Windows 關機時有沒有足夠時間寫檔。
+- (b) 不處理關機訊息：啟動時孤兒清理若有上一個行程 `claude-sessions.json` 的項目，就列進被中斷清單（不再丟掉）。
+- (c) wsl-keepalive：結束碼 `0x40010004` 降為一般紀錄、寫明 session ending、不排程重啟。
+
+## 不變式（研究與實作都要守）
+
+- 🔴 不自動 resume、不通知塔台（T0766 / T0823 原則）；恢復一律走既有一鍵路徑。
+- 🔴 孤兒清理的順序（T0540 先殺樹）、Recovery（T0578）、server recovery（T0704）、升級接回（T0861）行為不變。
+- session id 只在 main 記憶體與 `claude-sessions.json`，日誌只記前 8 碼。
+
+## 拆單
+
+- 研究單：T1043（方向評估＋ Electron 45 Windows 關機事件實測，唯讀＋隔離實例）。
+- 實作單：研究後由塔台開。
+
+## 進度紀錄
+
+| 日期 | 事件 |
+|---|---|
+| 2026-12-03 | 開 PLAN（U-126：A，D681）；研究單 T1043 |

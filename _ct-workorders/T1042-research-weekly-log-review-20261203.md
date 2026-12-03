@@ -13,7 +13,6 @@ created_at: "2026-12-03T16:47:40+08:00"
 started_at: "2026-12-03T16:48:50+08:00"
 updated_at: "2026-12-03T16:56:07+08:00"
 completed_at: "2026-12-03T16:56:07+08:00"
-waiting_user: "U-126"
 session_ids:
   - "e971489d-8dc1-493a-87e0-54763d608919"
 depends_on: []
