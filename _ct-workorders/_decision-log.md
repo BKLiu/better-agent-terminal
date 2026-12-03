@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D690：T1049 合併收單，斷點 E U-129）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D691：U-129：A，`main` ff 到 `8c7f0961`）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D691 | 2026-12-03 | U-129：A → `ct-merge/T1049` ff 進 `main` `8c7f0961`（PLAN-072 #1 / #2） | T1049 / T1046 / T1047 / PLAN-072 |
 | D690 | 2026-12-03 | T1049 合併收單（`ct-merge/T1049` `36d68b3c`，驗證全綠、無範圍外檔案）→ 斷點 E U-129 | T1049 / T1046 / T1047 |
 | D689 | 2026-12-03 | T1046 收單（`ct/T1046` `c4c2719f`，PLAN-072 #1）；派合併工單 T1049（`ct/T1047`＋`ct/T1046`，模式 ②） | T1046 / T1047 / T1049 / PLAN-072 |
 | D688 | 2026-12-03 | U-128：A → `ct-merge/T1048` ff 進 `main` `9daa5f57`（BUG-260 / 261 / 262） | T1048 / T1044 / T1045 |
@@ -659,6 +660,16 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D691 2026-12-03 17:59 — U-129：A → `ct-merge/T1049` ff 進 `main` `8c7f0961`（PLAN-072 #1 / #2）
+
+- **U-129：A**（使用者從選單選推薦項）。
+- **執行**：⑤ `92526691..main` 只有 `_ct-workorders/**` → 整合分支 `merge --no-ff main`（產品檔相對 `36d68b3c` 無差異）→ `git merge --ff-only ct-merge/T1049` exit 0 → ④ `main` = `ct-merge/T1049` = `8c7f0961` ✓。
+- **清理**：整合 worktree `switch --detach`；`git worktree remove` T1046 / T1047（皆乾淨）。分支 `ct/T1044`、`ct/T1045`、`ct/T1046`、`ct/T1047`、`ct-merge/T1048`、`ct-merge/T1049` 保留到使用者同意再刪。不 push。
+- **PLAN-072**：實作全部進 `main`，維持 IN_PROGRESS 直到下一版實機關機驗收（T1046〈待實機驗收〉，發版後列 `user_actions`）。
+- **相關**：T1049 / T1046 / T1047 / PLAN-072
 
 ---
 
