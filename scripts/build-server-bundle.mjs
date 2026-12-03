@@ -43,6 +43,8 @@ const serverBundleHelperScripts = [
   'bat-hook.mjs',
   '_bat-cert.mjs',
   '_bat-logger.mjs',
+  // BUG-260 / T1044: the refused-connect retry of bat-notify.mjs / bat-terminal.mjs
+  '_bat-connect-retry.mjs',
 ]
 const VALID_TARGETS = ['linux-x64', 'linux-arm64', 'darwin-arm64']
 // T0546 (C2b): nativePackages carries the SDK js (`@anthropic-ai/claude-agent-sdk`, an esbuild

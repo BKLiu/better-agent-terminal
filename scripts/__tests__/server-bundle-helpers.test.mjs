@@ -70,10 +70,10 @@ function stageHelpers(names) {
 describe('server bundle helper copy (T0433)', () => {
   const listed = parseHelperList(readFileSync(buildScript, 'utf8'))
 
-  it('lists the six helpers and copies them in copyServerSources()', () => {
+  it('lists the seven helpers and copies them in copyServerSources()', () => {
     // T0584: bat-mcp.mjs (the `bat` MCP server of a remote claude / codex tab)
     // T0590: bat-hook.mjs (the claude hooks reporting `blocked`)
-    expect(listed).toEqual(['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs'])
+    expect(listed).toEqual(['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs'])
     const source = readFileSync(buildScript, 'utf8')
     // \r?\n: a core.autocrlf=true checkout has CRLF sources (T0454).
     expect(source).toMatch(/async function copyServerSources\(\) \{[\s\S]*?\r?\n {2}await copyHelperScripts\(\)\r?\n\}/)
@@ -110,15 +110,15 @@ describe('verify-helper-bundle.js server bundle check (T0433)', () => {
     const r = fixture(readFileSync(buildScript, 'utf8'))
     expect(r.stderr).toBe('')
     expect(r.status).toBe(0)
-    expect(r.stdout).toMatch(/the installer ships 6 runtime helper\(s\) listed by name, the same set as the server bundle, with a closed import set/)
+    expect(r.stdout).toMatch(/the installer ships 7 runtime helper\(s\) listed by name, the same set as the server bundle, with a closed import set/)
   })
 
-  const GOOD_LIST = "['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs']"
+  const GOOD_LIST = "['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs']"
   const buildSource = (list, { copies = true } = {}) =>
     `const serverBundleHelperScripts = ${list}\nasync function main() {\n  await copyServerSources()\n}\nasync function copyServerSources() {\n${copies ? '  await copyHelperScripts()\n' : ''}}\n`
 
   /** T0689: the installer whitelist (package.json build.extraResources scripts filter). */
-  const HELPERS = ['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs']
+  const HELPERS = ['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs']
   const scriptsEntry = (filter) => ({ from: 'scripts', to: 'scripts', filter })
 
   /** Fixture project: package.json (extraResources = the helper whitelist), the real helpers, a fake build script. */
@@ -142,31 +142,31 @@ describe('verify-helper-bundle.js server bundle check (T0433)', () => {
   })
 
   it('fails when a listed helper imports a file the list misses', () => {
-    const r = fixture(buildSource("['bat-terminal.mjs', 'bat-notify.mjs', '_bat-logger.mjs']"))
+    const r = fixture(buildSource("['bat-terminal.mjs', 'bat-notify.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs']"))
     expect(r.status).toBe(1)
     expect(r.stderr).toMatch(/scripts\/bat-terminal\.mjs imports '\.\/_bat-cert\.mjs', but serverBundleHelperScripts does not list it/)
   })
 
   it('fails when bat-notify.mjs is not shipped', () => {
-    const r = fixture(buildSource("['bat-terminal.mjs', '_bat-cert.mjs', '_bat-logger.mjs']"))
+    const r = fixture(buildSource("['bat-terminal.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs']"))
     expect(r.status).toBe(1)
     expect(r.stderr).toMatch(/serverBundleHelperScripts is missing bat-notify\.mjs/)
   })
 
   it('fails when bat-mcp.mjs is not shipped (T0584)', () => {
-    const r = fixture(buildSource("['bat-terminal.mjs', 'bat-notify.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs']"))
+    const r = fixture(buildSource("['bat-terminal.mjs', 'bat-notify.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs']"))
     expect(r.status).toBe(1)
     expect(r.stderr).toMatch(/serverBundleHelperScripts is missing bat-mcp\.mjs/)
   })
 
   it('fails when bat-hook.mjs is not shipped (T0590)', () => {
-    const r = fixture(buildSource("['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', '_bat-cert.mjs', '_bat-logger.mjs']"))
+    const r = fixture(buildSource("['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs']"))
     expect(r.status).toBe(1)
     expect(r.stderr).toMatch(/serverBundleHelperScripts is missing bat-hook\.mjs/)
   })
 
   it('fails when a listed helper does not exist', () => {
-    const r = fixture(buildSource(GOOD_LIST), { drop: ['_bat-logger.mjs'] })
+    const r = fixture(buildSource(GOOD_LIST), { drop: ['_bat-logger.mjs', '_bat-connect-retry.mjs'] })
     expect(r.status).toBe(1)
     expect(r.stderr).toMatch(/lists _bat-logger\.mjs, but scripts\/_bat-logger\.mjs does not exist/)
   })

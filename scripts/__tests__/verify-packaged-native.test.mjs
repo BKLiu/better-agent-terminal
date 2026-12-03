@@ -355,7 +355,7 @@ describe('shared rules', () => {
   })
 
   it('runtime helpers = serverBundleHelperScripts = the package.json extraResources whitelist (T0689)', () => {
-    const helpers = ['_bat-cert.mjs', '_bat-logger.mjs', 'bat-hook.mjs', 'bat-mcp.mjs', 'bat-notify.mjs', 'bat-terminal.mjs']
+    const helpers = ['_bat-cert.mjs', '_bat-connect-retry.mjs', '_bat-logger.mjs', 'bat-hook.mjs', 'bat-mcp.mjs', 'bat-notify.mjs', 'bat-terminal.mjs']
     expect(runtimeHelperScripts()).toEqual(helpers)
     const pkg = require('../../package.json')
     const entry = pkg.build.extraResources.find((e) => e.from === 'scripts')
@@ -596,7 +596,7 @@ describe('verifyPackagedLinux', () => {
     expect(result.archs[0].layout.helperScripts).toEqual(runtimeHelperScripts())
     const cli = runCli(['--platform', 'linux', '--out', out])
     expect(cli.code).toBe(0)
-    expect(cli.stdout).toContain('6 runtime helper(s) in resources/scripts')
+    expect(cli.stdout).toContain('7 runtime helper(s) in resources/scripts')
   })
 
   it('resources/scripts missing a helper or carrying a build script → fail (exit 1, T0689)', () => {
