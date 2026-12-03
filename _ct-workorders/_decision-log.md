@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:20 (UTC+8)（第一百四十八 session D682：意外重開機後重派 T1043 / T1044 / T1045）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D683：T1045 收單，BUG-261 / 262 FIXED）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D683 | 2026-12-03 | T1045 收單：BUG-261 / 262 FIXED（`ct/T1045` `46f97361`）；等 T1044 完成後一起合併 | T1045 / BUG-261 / BUG-262 / T1044 |
 | D682 | 2026-12-03 | 意外重開機中斷 T1043 / T1044 / T1045，三張原地重派續做 | T1043 / T1044 / T1045 |
 | D681 | 2026-12-03 | T1042 收單（PLAN-067 第 2 次清查）；U-126：A、B、C、D → 開 PLAN-072、BUG-260 / 261 / 262 | T1042 / PLAN-072 / BUG-260 / BUG-261 / BUG-262 |
 | D680 | 2026-12-03 | 決策日誌收斂：D426～D620 搬到 `_archive/decisions/_decision-log-D426-D620.md`（🔴 相關 10 筆留在熱檔） | — |
@@ -651,6 +652,18 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D683 2026-12-03 17:24 — T1045 收單：BUG-261 / 262 FIXED（`ct/T1045` `46f97361`）；等 T1044 完成後一起合併
+
+- **T1045 DONE**（重派後 4 分鐘完成，接手第一次 Worker 留下的未提交改動，修正 3 處）：
+  - BUG-261：保留規則改成 14 天內全留＋至少 10 個一般啟動檔＋100 MiB / 200 檔上限；第二實例與安裝程式請求程序在 lock 檢查後把已開的日誌改名 `.second-instance.log` / `.installer-quit.log`，不佔名額；不動啟動順序（T0485、`app-paths-bootstrap` 限制不受影響）。
+  - BUG-262：重建 Worker 的角色日誌改在建立後記，`created: false` 記 `created=false (unchanged…)`；角色、權杖、env 不變。
+  - 驗證：unit 579 檔 / 10214 passed、build、兩個 typecheck = 0；〈相關通過案例〉7 組 PASS。
+- **塔台核對**：`ct/T1045` 一個 commit、worktree 乾淨；tracker 移列後重複列檢查為空、`parseBugTracker` 讀真實檔 126 筆（OPEN 1 / FIXING 1 / FIXED 4）；session id 已在 `session_ids`；session 快照已寫（`2026-12.json`）；`--close-worker … --worktree keep` exit 0。
+- **合併**：T1044 與 T1045 都從 `ad334ef6` 分出，`main` 之後只有塔台記帳 commit；兩張改的檔不重疊。等 T1044 收單後開一張合併工單把兩支一起帶進 `main`（比照 T1040），不先單獨合併 T1045。
+- **相關**：T1045 / BUG-261 / BUG-262 / T1044
 
 ---
 
