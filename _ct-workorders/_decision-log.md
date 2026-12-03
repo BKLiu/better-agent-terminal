@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:06 (UTC+8)（第一百四十七 session D680 收斂、D681：U-126 開 PLAN-072 / BUG-260 / 261 / 262）
+> 最後更新：2026-12-03 17:20 (UTC+8)（第一百四十八 session D682：意外重開機後重派 T1043 / T1044 / T1045）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D682 | 2026-12-03 | 意外重開機中斷 T1043 / T1044 / T1045，三張原地重派續做 | T1043 / T1044 / T1045 |
 | D681 | 2026-12-03 | T1042 收單（PLAN-067 第 2 次清查）；U-126：A、B、C、D → 開 PLAN-072、BUG-260 / 261 / 262 | T1042 / PLAN-072 / BUG-260 / BUG-261 / BUG-262 |
 | D680 | 2026-12-03 | 決策日誌收斂：D426～D620 搬到 `_archive/decisions/_decision-log-D426-D620.md`（🔴 相關 10 筆留在熱檔） | — |
 | D528 | 2026-11-28 | T0984 收單：A-28 判完成（交付版 `v0.8.1-pre.6` 自動化驗收 S1–S5 PASS，pre.5 對照重現）；驅動合併 U-83 | T0984 / T0978 |
@@ -650,6 +651,16 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D682 2026-12-03 17:20 — 意外重開機中斷 T1043 / T1044 / T1045，三張原地重派續做
+
+- **事件**：約 17:15 意外重新開機（使用者告知）。BAT 17:17:50 重開，日誌 `orphan PID … detected`、`Cleaned 8 orphan PTY process(es)`；同版本、無中斷提示；三個 Worker 分頁還原成空 shell（`bat_get_state` 回 `NOT_OWNER`），塔台換成新 session `047db73a…`。
+- **檢查**：T1043 只有 `IN_PROGRESS` 標記、回報區空；`ct/T1044` 未提交 8 檔（+55 / −22）；`ct/T1045` 未提交 3 檔＋2 個新測試（+156 / −11）；三張皆無 commit。
+- **處置**（使用者「三張工單請檢查狀態並重派」）：三張工單各補〈塔台補充（執行中 #1）〉（中斷說明、worktree 現場；T1043 把這次非預期重開當成 PLAN-072 的樣本納入方向 (b)）；`--close-worker` 三張皆 exit 3（BAT 重開後找不到舊分頁）→ 照常重派 `--mode yolo --no-interactive`，T1044 / T1045 `--isolation worktree` 沿用原 worktree（`reused`），三張 `started:` 17:20:11 / 13 / 15。
+- **待使用者**：手動關三個舊的空 Worker 分頁（標題同為 `Claude CLI · Worker · T1043` / `T1044` / `T1045`，閒置、沒有 claude 的那三個）。
+- **相關**：T1043 / T1044 / T1045 / PLAN-072 / BUG-259
 
 ---
 

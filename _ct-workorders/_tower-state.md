@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T17:09:49+08:00"
-session: "2026-12-03 06:01 第一百四十七 session 開工（CT v6.5.2）"
+updated_at: "2026-12-03T17:20:20+08:00"
+session: "2026-12-03 17:18 第一百四十八 session 開工（CT v6.5.2，意外重開機後接手）"
 next_ids:
   workorder: "T1046"
-  decision: "D682"
+  decision: "D683"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-127"
   action: "A-37"
 todo:
+  - "🔄 T1043 / T1044 / T1045 IN_PROGRESS：17:15 意外重開機中斷，17:20 原地重派（T1044 / T1045 沿用 worktree 現場，D682）；三個舊的空 Worker 分頁 `--close-worker` 找不到（exit 3），待使用者手動關"
   - "✅ T1042 DONE（`d53c1654`）：每週日誌清查第 2 次，沒有新功能回歸、4 次升級全接回 holder；PLAN-067 `last_review_at` 已更新。U-126：A、B、C、D（D681）→ PLAN-072＋研究 T1043、BUG-260 → T1044、BUG-261 / 262 → T1045（三單並行派工，T1044 / T1045 worktree 隔離）；決策日誌已收斂（D680，D426～D620 封存，熱檔約 200 KB；索引表 D529～D679 缺列，收斂前就有）；給 CT 的提醒：塔台不能用 `bat-notify` 寫 Worker 分頁、Pages 的 release notes 避開 Vue 會當成標籤的文字"
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
@@ -47,6 +48,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百四十八 session 開工**（2026-12-03 17:18 (UTC+8)，CT v6.5.2；塔台 session `047db73a-e0cb-49ec-93ca-7b2f98819964`）：約 17:15 意外重新開機，BAT 17:17:50 重開走孤兒清理（8 個 PTY），第一百四十七 session 與三個 Worker 一起中斷。`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`。使用者「三張工單請檢查狀態並重派」→ 補〈塔台補充（執行中 #1）〉、重派 T1043 / T1044 / T1045（D682）。
+>
 > 🚀 **第一百四十七 session 開工**（2026-12-03 06:01 (UTC+8)，CT v6.5.2；塔台 session `b0f57b6f-ab54-42ca-982e-25b8623b08c5`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`；熱區無進行中工單；PLAN-067 週清查已 8 天未做。12:3x 使用者同意後替 agy 加上 chrome-live MCP（`~/.gemini/config/mcp_config.json`，agy 分頁實測 PASS）；走場 Worker 照設定用預設 agent。16:48 使用者同意開本週清查 → T1042 派工（`--agent default` 解析為 claude-cli）→ 16:56 DONE，改善計畫待 U-126 → 使用者 A、B、C、D；決策日誌收斂 D680、D681；派 T1043 / T1044 / T1045。
 >
 > 🚀 **第一百四十六 session 開工**（2026-12-01 14:04 (UTC+8)，CT v6.5.2；塔台 session `9e32aced-c1a5-48e4-a92a-66e033d6d5b3`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；熱區無進行中工單；開工後無其他動作（開工紀錄未 commit，由第一百四十七 session 一併提交）。
