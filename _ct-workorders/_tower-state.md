@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T18:49:47+08:00"
+updated_at: "2026-12-03T18:58:44+08:00"
 session: "2026-12-03 17:18 第一百四十八 session 開工（CT v6.5.2，意外重開機後接手）"
 next_ids:
-  workorder: "T1050"
-  decision: "D694"
+  workorder: "T1051"
+  decision: "D695"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-130"
   action: "A-38"
 todo:
+  - "🔁 重開機後第一件事（D694）：A-37 實機驗收 = T1050。使用者 18:5x 回報「沒有提示」時其實還沒重開機（上次開機 17:16:25，18:54 是安裝 0.8.2-pre.4 的升級重啟、holder 接回，本來就不該有提示）。使用者照 T1050〈使用者操作〉重新開機 → 新塔台：問使用者 S1–S4（＋S5′）結果填進 T1050 → 派 T1050 Worker 跑 S5–S8（讀日誌，唯讀）→ 依結果結 A-37 / PLAN-072，失敗開 BUG"
   - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼；三文件已 push `3aefb809`，Pages `47090113523` 綠、首頁版號 `0.8.2-pre.4`、link-check 1740 成功 0 錯。待驗收：A-37（關機實機，PLAN-072）、BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）"
   - "✅ T1049 DONE → U-129：A，`main` ff 到 `8c7f0961`（T1047＋T1046，D691）；worktree 已移除；18:02 使用者同意刪除已合併分支 → 本機 33 支 `ct/*`、`ct-merge/*`（T1013～T1049）以 `git branch -d` 刪除，只留未合併的 `ct/T0885`、`ct/T0886`（D307）；熱區無進行中工單。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
   - "✅ T1048 DONE → U-128：A，`main` ff 到 `9daa5f57`（T1045＋T1044，BUG-260 / 261 / 262 待下一版，D688）；T1044 / T1045 worktree 已移除，分支 `ct/T1044`、`ct/T1045`、`ct-merge/T1048` 待使用者同意後刪"
@@ -44,8 +45,8 @@ todo:
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.4` 已發佈（D693）；下一版 `0.8.2-pre.5`"
 user_actions:
   - id: "A-37"
-    title: "裝 0.8.2-pre.4 後，開著 claude 分頁關機（或重新開機）一次再開 BAT：確認關機提示、被中斷清單與一鍵 resume"
-    ref: "PLAN-072"
+    title: "照 T1050 重新開機（BAT 開著、不先關），開機後開 BAT 看 S1–S4 並回報給塔台"
+    ref: "T1050"
     kind: "verify"
     created_at: "2026-12-03T18:49:47+08:00"
 reminders:

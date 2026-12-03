@@ -1,0 +1,87 @@
+---
+schema_version: 1
+schema_kind: workorder
+id: T1050
+title: "驗收：PLAN-072 Windows 重新開機後列出被中斷的 agent 分頁（A-37，交付版 0.8.2-pre.4 實機）"
+type: verification
+status: PENDING
+repo: better-agent-terminal
+priority: P2
+sizing: S
+created_at: "2026-12-03T18:58:44+08:00"
+updated_at: "2026-12-03T18:58:44+08:00"
+depends_on: []
+related:
+  - "PLAN-072；T1046（`session-end` 結束紀錄＋開機時間判斷）、T1047（wsl-keepalive `0x40010004`）；`v0.8.2-pre.4`（D693）；A-37"
+  - "設計依據：T1046 回報區〈實作摘要〉〈待實機驗收〉、`docs/agent-guide/upgrade-interruption.md`〈Windows 關機：結束紀錄與開機時間判斷〉"
+affects_files:
+  - _ct-workorders/T1050-verify-plan072-shutdown-interrupted-agents.md
+renew_count: 0
+worker_question_timeout: 30
+interaction:
+  mode_hint: yolo
+  interactive: false
+  intervention_type: context-dependent
+memory_overrides:
+  - "🔴 唯讀驗收：只能寫本工單檔（`git commit --only <本工單檔>`）。不改產品程式、不改 BUG / PLAN / `_ct-workorders/_*` 檔；不切分支、不 push。"
+  - "🔴 只讀日誌與設定檔，不刪、不改、不搬：`%APPDATA%\\BetterAgentTerminal\\Logs\\`（重開機前最後一個 `debug-*.log` 與重開機後第一個）、`claude-sessions.json`、`session-end-record.json`（預期已不存在）。日誌在回報區只摘錄 BAT 自己的行（`[session-end]`、`[shutdown-interruption]`、`[upgrade-interruption]`、`[interrupted-agents]`、`[terminal-server]` orphan、`[wsl-keepalive]`、`[quit]`），session id 只寫前 8 碼，不貼 cwd、權杖、其他程式輸出。"
+  - "🔴 不操作 BAT 視窗、不按 toast / 對話框 / resume（那些是使用者的 S1–S4，塔台會填）。不重開機、不關 BAT。yolo：不得問使用者，問題依 ct-exec § Questions For Tower 問塔台。工單狀態寫 `DONE`（L177）；任一自動案例 FAIL 仍寫 `DONE` 並在〈結論〉標 FAIL。"
+---
+
+# T1050 — 驗收：PLAN-072 重新開機後列出被中斷的 agent 分頁
+
+## 背景
+
+`v0.8.2-pre.4`（D693）起，Windows 關機或重新開機時 BAT 會寫結束紀錄（`session-end`），下次啟動列出被中斷的 agent 分頁；沒有紀錄時改用開機時間判斷。A-37 是它的實機驗收。使用者 18:5x 第一次回報「沒有出現提示」時，電腦其實還沒重開機（那次是安裝 0.8.2-pre.4 的升級重啟，holder 接回，不該出現提示），所以由塔台寫本工單，使用者照下方步驟重新開機一次。
+
+## 重開機前基準（塔台記錄，2026-12-03 18:58:44 +08:00）
+
+| 項目 | 值 |
+|---|---|
+| BAT 安裝版 | `0.8.2-pre.4`（exe FileVersion 與 `bat-terminal.mjs --version` 一致） |
+| 上次開機 | 2026-12-03 17:16:25 |
+| Terminal Server pid 檔寫入時間 | 12-03 17:17:51（PTY holder；18:54 升級時接回，沒有重寫） |
+| 本工作區的 agent 分頁 | 1 個：`Claude CLI · Tower`（claude，session `047db73a`，契約 v2 塔台） |
+| `claude-sessions.json` 項目數 | 2 |
+| `wsl.exe` 程序 | 2 個（WSL keep-alive 有在持有） |
+| 重開機前最後一個 debug 日誌 | `debug-20261203-185433.log`（18:54:33 啟動的 0.8.2-pre.4） |
+
+> 使用者重開機前若另外開了 claude 分頁並聊過一兩句，請在〈使用者案例〉的 S2 寫上開了幾個，那些分頁也應該出現在清單裡。
+
+## 使用者操作
+
+1. （建議）再開 1 個 Claude CLI 分頁，隨便問一句讓它有對話，這樣清單裡至少有一個一般 claude 分頁可以試 resume。
+2. 從 Windows 開始功能表選「重新啟動」（或「關機」再開機）。**不要先關 BAT**，讓 BAT 開著收到關機訊息。
+3. 開機後打開 BAT，照下方 S1–S4 看畫面，在塔台回報結果（例「S1 有、S2 有 2 個、S3 有、S4 成功」）。
+4. 重新開塔台（`/control-tower`）。塔台會補記 S1–S4，並派 Worker 跑 S5–S8（讀日誌）。
+
+## 驗收案例
+
+### 使用者案例（畫面；塔台依使用者回報填寫）
+
+| # | 案例 | 預期 | 結果 |
+|---|---|---|---|
+| S1 | 開機後第一次打開 BAT 的提示 | 出現 toast「Windows 關機或重新開機時結束了 N 個終端，包括其中執行中的指令與 agent；分頁已用新的 shell 重新開啟。」N ≥ 重開機前的終端數（含其他工作區） | |
+| S2 | 被中斷的 agent 分頁清單 | toast 有「N 個 agent 分頁已中斷，按此查看」，點開的對話框標題是關機版文字，列出塔台分頁（與步驟 1 開的 claude 分頁），每列有 resume 按鈕 | |
+| S3 | 分頁縮圖 | 被中斷的 claude 分頁縮圖有 ⏸，滑過的說明是關機中斷（不是升級） | |
+| S4 | 一鍵 resume | 對一般 claude 分頁按 resume → 分頁以 `claude --resume=<原 session id>` 接回，看得到重開機前的對話。塔台分頁可先不按（重開塔台時再決定） | |
+| S5′ | 不該出現的 | 沒有「BAT 已升級…」的升級提示、沒有 Recovery 提示（保留 / 重新開始） | |
+
+### 自動案例（Worker 讀日誌，唯讀）
+
+| # | 案例 | 預期 | 結果 |
+|---|---|---|---|
+| S5 | 重開機前最後一個日誌（基準表的 `debug-20261203-185433.log`，或重開機前最後寫入的 `debug-*.log`）結尾 | 有 `[session-end] reasons=shutdown …`（或 `reasons=` 含 `shutdown` / `close-app`）`… result=written`，之後沒有 `[quit]` 相關行 | |
+| S6 | 重開機後第一個一般啟動日誌 | 依序有 `[terminal-server]` orphan 清理、`[shutdown-interruption] detected: evidence=session-end …`（`ended-ptys` / `agent-tabs` 數字合理），沒有 `[upgrade-interruption]` 的升級 notice；`session-end-record.json` 已不存在 | |
+| S7 | 若 S5 沒有紀錄（BAT 沒收到關機訊息） | 改看 S6 是否有 `evidence=boot-time`（開機時間 > pid 檔 17:17:51）；兩者都沒有 = FAIL，回報可能原因（不改程式） | |
+| S8 | WSL keep-alive | 重開機前日誌的 `[wsl-keepalive]` 行：關機時是一般等級 `ended by session end (0x40010004)`，沒有 `[ERROR] … ended unexpectedly` | |
+
+## 結論
+
+（塔台在使用者與 Worker 都回報後填寫：A-37 完成 / 失敗；PLAN-072 是否 DONE；失敗時開 BUG。）
+
+---
+
+## 回報區
+
+> 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯（唯一例外：`### 待塔台決策` 的 `塔台答覆 Q-n` 行由塔台新增；〈使用者案例〉結果欄由塔台填寫）

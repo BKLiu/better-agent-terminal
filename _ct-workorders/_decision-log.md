@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D693：`v0.8.2-pre.4` 發佈）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D694：A-37 改由 T1050 重開機驗收）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D694 | 2026-12-03 | A-37「沒有出現提示」時尚未重開機；開驗收工單 T1050，使用者重新開機驗收 | A-37 / T1050 / PLAN-072 |
 | D693 | 2026-12-03 | `v0.8.2-pre.4` 發佈（W6 `47085268124` 九情境 PASS）；A-37 關機實機驗收 | PLAN-072 / BUG-260～262 |
 | D692 | 2026-12-03 | push 並發 `0.8.2-pre.4`：去識別化 0 筆、push、desktop-build ×2、W6 全 PASS 才發版（更正：本版需要 W6） | PLAN-072 / BUG-260～262 |
 | D691 | 2026-12-03 | U-129：A → `ct-merge/T1049` ff 進 `main` `8c7f0961`（PLAN-072 #1 / #2） | T1049 / T1046 / T1047 / PLAN-072 |
@@ -662,6 +663,16 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D694 2026-12-03 18:58 — A-37「沒有出現提示」：當時尚未重開機；開驗收工單 T1050，使用者重新開機驗收
+
+- **使用者回報**：「A-37: 再打開 BAT，沒有出現提示」。
+- **塔台查證**（只看時間與版本，不讀日誌內容）：BAT 安裝版 `0.8.2-pre.4`；上次開機 2026-12-03 17:16:25，之後沒有 1074 / 6006 關機事件；18:54:07 安裝程式請求程序的小日誌、18:54:33 新版啟動 → 那次是升級重啟（holder 接回，終端沒被中斷），本來就不會有關機提示；`session-end-record.json` 不存在（沒關過機）。A-37 不算失敗，維持未完成。
+- **使用者**：「塔台產生驗收案例, 然後我重開機」→ 開 T1050（verification）：重開機前基準（版本、開機時間、pid 檔 17:17:51、本工作區 1 個 agent 分頁 = 塔台 `047db73a`、`claude-sessions.json` 2 筆、`wsl.exe` 2 個）、使用者案例 S1–S4＋S5′（toast、清單、縮圖 ⏸、一鍵 resume、不該出現的升級 / Recovery 提示）、自動案例 S5–S8（Worker 唯讀讀日誌：`[session-end] … result=written`、`[shutdown-interruption] detected: evidence=…`、boot-time 備援、wsl-keepalive 一般等級）。A-37 改指 T1050。
+- **重開機後**：新塔台依 `todo` 第一行接手（問 S1–S4 → 派 T1050 Worker → 結 A-37 / PLAN-072）。
+- **相關**：A-37 / T1050 / PLAN-072 / T1046 / T1047
 
 ---
 
