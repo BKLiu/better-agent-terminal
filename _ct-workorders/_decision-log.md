@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D692：push、W6 後發 `0.8.2-pre.4`）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D693：`v0.8.2-pre.4` 發佈）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D693 | 2026-12-03 | `v0.8.2-pre.4` 發佈（W6 `47085268124` 九情境 PASS）；A-37 關機實機驗收 | PLAN-072 / BUG-260～262 |
 | D692 | 2026-12-03 | push 並發 `0.8.2-pre.4`：去識別化 0 筆、push、desktop-build ×2、W6 全 PASS 才發版（更正：本版需要 W6） | PLAN-072 / BUG-260～262 |
 | D691 | 2026-12-03 | U-129：A → `ct-merge/T1049` ff 進 `main` `8c7f0961`（PLAN-072 #1 / #2） | T1049 / T1046 / T1047 / PLAN-072 |
 | D690 | 2026-12-03 | T1049 合併收單（`ct-merge/T1049` `36d68b3c`，驗證全綠、無範圍外檔案）→ 斷點 E U-129 | T1049 / T1046 / T1047 |
@@ -661,6 +662,16 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D693 2026-12-03 18:49 — `v0.8.2-pre.4` 發佈（W6 `47085268124` 九情境 PASS）
+
+- **驗收鏈**：desktop-build A `47082177754`（`v0.8.2-pre.3`）、B `47082184941`（`main` `c4bfa4dc`）皆 success → W6 `47085268124` 情境 1～9 全 success → Pre-Release `47086385419`（headSha `c4bfa4dc`，與 B 同一 commit）全 job success；Release `v0.8.2-pre.4` prerelease、2026-12-03 18:47（UTC+8）、4 個安裝檔；`server-bundle-v0.8.2-pre.4` 7 個附件。
+- **更版重點**：`gh release edit --notes-file` 已寫（新增 PLAN-072；修正 BUG-260 / 261 / 262、wsl-keepalive；已知事項含待驗收）。`CHANGELOG.md` / `release-note.md` / `README.md`（除錯日誌保留規則、CT 版本對照表加一列）同步；`package.json` / lock 版號同步 `0.8.2-pre.4`。
+- **待驗收**：A-37（裝 `0.8.2-pre.4` 後開著 claude 分頁關機一次，PLAN-072）；BUG-260 等下次升級看 `connect-retry-end result: connected`；BUG-261 / 262 由下次每週日誌清查（2026-12-10）確認。
+- **NSIS 重裝驗收**：W6 已在 GitHub Windows runner 以真的安裝程式涵蓋升級與接回，本機不另跑。
+- **相關**：PLAN-072 / BUG-260 / BUG-261 / BUG-262 / T1044～T1049
 
 ---
 

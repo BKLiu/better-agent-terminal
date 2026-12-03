@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T18:03:21+08:00"
+updated_at: "2026-12-03T18:49:47+08:00"
 session: "2026-12-03 17:18 第一百四十八 session 開工（CT v6.5.2，意外重開機後接手）"
 next_ids:
   workorder: "T1050"
-  decision: "D693"
+  decision: "D694"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-130"
-  action: "A-37"
+  action: "A-38"
 todo:
-  - "🚀 發版 `0.8.2-pre.4` 進行中（D692）：已 push `c4bfa4dc`；desktop-build A `47082177754`（`v0.8.2-pre.3`）/ B `47082184941`（`main`）→ W6 全情境 → 全 PASS 才 `pre-release.yml`；更版重點草稿在塔台 scratchpad"
+  - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼。待驗收：A-37（關機實機，PLAN-072）、BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）"
   - "✅ T1049 DONE → U-129：A，`main` ff 到 `8c7f0961`（T1047＋T1046，D691）；worktree 已移除；18:02 使用者同意刪除已合併分支 → 本機 33 支 `ct/*`、`ct-merge/*`（T1013～T1049）以 `git branch -d` 刪除，只留未合併的 `ct/T0885`、`ct/T0886`（D307）；熱區無進行中工單。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
   - "✅ T1048 DONE → U-128：A，`main` ff 到 `9daa5f57`（T1045＋T1044，BUG-260 / 261 / 262 待下一版，D688）；T1044 / T1045 worktree 已移除，分支 `ct/T1044`、`ct/T1045`、`ct-merge/T1048` 待使用者同意後刪"
   - "✅ T1043 DONE（`c850ab35`，D684）：PLAN-072 推薦 (a) `session-end` 結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive `0x40010004`；U-127：A → T1046（(a)＋(b′)，worktree）、T1047（(c)，worktree）並行派工（D685）。候選（未開單）：塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）"
@@ -41,8 +41,13 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板，需實機操作確認）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.3` 已發佈（D676）；下一版 `0.8.2-pre.4`"
-user_actions: []
+  - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.4` 已發佈（D693）；下一版 `0.8.2-pre.5`"
+user_actions:
+  - id: "A-37"
+    title: "裝 0.8.2-pre.4 後，開著 claude 分頁關機（或重新開機）一次再開 BAT：確認關機提示、被中斷清單與一鍵 resume"
+    ref: "PLAN-072"
+    kind: "verify"
+    created_at: "2026-12-03T18:49:47+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -153,9 +158,9 @@ reminders:
 |------|------|
 | **專案** | better-agent-terminal |
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
-| **目前版號** | `main` `package.json` **0.8.2-pre.3**；下一版 **`0.8.2-pre.4`**（從 `main` 發，D344） |
-| **最新 release** | `v0.8.2-pre.3`（2026-11-30 18:26 (UTC+8)，Pre-Release `46395705648`，D676；BUG-248 / 256 / 257 / 258）；前一 tag `v0.8.2-pre.2`；最新正式版 `v0.8.0`（D425） |
-| **目前主軸** | 無派工中工單；BUG-259 OPEN（low）、BUG-248 / 241 FIXED 待驗 |
+| **目前版號** | `main` `package.json` **0.8.2-pre.4**；下一版 **`0.8.2-pre.5`**（從 `main` 發，D344） |
+| **最新 release** | `v0.8.2-pre.4`（2026-12-03 18:47 (UTC+8)，Pre-Release `47086385419`，W6 `47085268124`，D693；PLAN-072、BUG-260 / 261 / 262）；前一 tag `v0.8.2-pre.3`；最新正式版 `v0.8.0`（D425） |
+| **目前主軸** | 無派工中工單；BUG-259 OPEN（low）；BUG-260 / 261 / 262 / 248 / 241 FIXED 待驗；A-37 關機實機驗收 |
 | **工單最大編號** | **T1041** DONE；熱區全部終態 |
 | **BUG 最大編號** | **BUG-259** OPEN；熱區 Open 1 / Fixing 0 / Fixed 2 / Closed 119 / WONTFIX 1 |
 | **PLAN 最大編號** | **PLAN-071** DONE；IN_PROGRESS 7（038 / 043 / 052 / 058 / 064 / 065 / 067）；IDEA 3 |
