@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T17:27:38+08:00"
+updated_at: "2026-12-03T17:30:04+08:00"
 session: "2026-12-03 17:18 第一百四十八 session 開工（CT v6.5.2，意外重開機後接手）"
 next_ids:
-  workorder: "T1046"
-  decision: "D685"
+  workorder: "T1048"
+  decision: "D686"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-128"
   action: "A-37"
 todo:
   - "🔄 T1044 IN_PROGRESS：17:15 意外重開機（電源鍵觸發的有序關機）中斷，17:20 原地重派、沿用 worktree 現場（D682）"
-  - "✅ T1043 DONE（`c850ab35`，D684）：PLAN-072 推薦 (a) `session-end` 結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive `0x40010004`；拆單待 U-127。候選（未開單）：塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）"
+  - "✅ T1043 DONE（`c850ab35`，D684）：PLAN-072 推薦 (a) `session-end` 結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive `0x40010004`；U-127：A → T1046（(a)＋(b′)，worktree）、T1047（(c)，worktree）並行派工（D685）。候選（未開單）：塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）"
   - "✅ T1045 DONE（`ct/T1045` `46f97361`，D683）：BUG-261 / 262 FIXED；等 T1044 收單後開一張合併工單兩支一起進 `main`（比照 T1040）"
   - "✅ T1042 DONE（`d53c1654`）：每週日誌清查第 2 次，沒有新功能回歸、4 次升級全接回 holder；PLAN-067 `last_review_at` 已更新。U-126：A、B、C、D（D681）→ PLAN-072＋研究 T1043、BUG-260 → T1044、BUG-261 / 262 → T1045（三單並行派工，T1044 / T1045 worktree 隔離）；決策日誌已收斂（D680，D426～D620 封存，熱檔約 200 KB；索引表 D529～D679 缺列，收斂前就有）；給 CT 的提醒：塔台不能用 `bat-notify` 寫 Worker 分頁、Pages 的 release notes 避開 Vue 會當成標籤的文字"
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
@@ -40,15 +40,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.3` 已發佈（D676）；下一版 `0.8.2-pre.4`"
-awaiting_user:
-  - id: "U-127"
-    workorder: "T1043"
-    kind: "decision"
-    source: "tower-question"
-    summary: "PLAN-072 實作怎麼拆：T1043 推薦 (a) 關機結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive 結束碼"
-    options: ["A 照推薦開兩張：#1 (a)＋(b′)（worktree）、#2 (c)，並行派工（推薦）", "B 只做 (a)＋(c)，(b′) 等有斷電樣本再說", "C 全部併成一張", "D 先不開單"]
-    recommended: "A"
-    created_at: "2026-12-03T17:27:38+08:00"
 user_actions: []
 reminders:
   - id: "weekly-log-review"

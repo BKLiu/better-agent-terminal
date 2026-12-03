@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D684：T1043 研究收單，PLAN-072 拆單交 U-127）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D685：U-127：A，開 T1046 / T1047）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D685 | 2026-12-03 | U-127：A → PLAN-072 開 T1046（關機結束紀錄＋開機時間判斷）、T1047（wsl-keepalive 關機結束碼），並行派工 | PLAN-072 / T1046 / T1047 |
 | D684 | 2026-12-03 | T1043 研究收單（PLAN-072）：推薦關機結束紀錄＋開機時間判斷＋wsl-keepalive 結束碼，拆單交 U-127 | T1043 / PLAN-072 |
 | D683 | 2026-12-03 | T1045 收單：BUG-261 / 262 FIXED（`ct/T1045` `46f97361`）；等 T1044 完成後一起合併 | T1045 / BUG-261 / BUG-262 / T1044 |
 | D682 | 2026-12-03 | 意外重開機中斷 T1043 / T1044 / T1045，三張原地重派續做 | T1043 / T1044 / T1045 |
@@ -653,6 +654,16 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D685 2026-12-03 17:30 — U-127：A → PLAN-072 開 T1046（關機結束紀錄＋開機時間判斷）、T1047（wsl-keepalive 關機結束碼），並行派工
+
+- **U-127：A**（使用者從選單選推薦項）：照 T1043 推薦開兩張。
+  - T1046（P2，M，worktree）：(a) `session-end` 同步寫結束紀錄、下次只在孤兒清理路徑讀一次即刪；(b′) 沒有紀錄時以開機時間晚於舊 pid 檔 mtime 判斷重開；notice 加 `kind`、`InterruptedAgent.cause` 加 `shutdown`、三語提示（D684 共用一句）。不改 NSIS / holder / quit 路徑 → 不需 W6；真實關機列待實機驗收。
+  - T1047（P3，S，worktree）：`0x40010004` → 一般 LOG＋延後 30 s 重啟。
+- **重疊檢查**：T1044（`scripts/*`、`package.json`）、T1046、T1047 三者 `affects_files` 不重疊；T1046 與已完成待合併的 `ct/T1045` 都改 `electron/main.ts` 與 CLAUDE.md，但位置不同（lock 檢查附近 /「Logging」vs 孤兒清理、視窗建立 /「升級結束終端的提示與說明」）→ 照派，合併工單處理。
+- **相關**：PLAN-072 / T1043 / T1046 / T1047 / T1045
 
 ---
 
