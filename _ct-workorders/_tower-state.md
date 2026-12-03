@@ -4,17 +4,27 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T18:58:44+08:00"
-session: "2026-12-03 17:18 第一百四十八 session 開工（CT v6.5.2，意外重開機後接手）"
+updated_at: "2026-12-03T19:17:31+08:00"
+session: "2026-12-03 19:16 第一百四十九 session 開工（CT v6.5.2，A-37 重開機後）"
 next_ids:
   workorder: "T1051"
   decision: "D695"
   bug: "BUG-263"
   plan: "PLAN-073"
-  user: "U-130"
+  user: "U-131"
   action: "A-38"
+awaiting_user:
+  - id: "U-130"
+    workorder: "T1050"
+    source: "tower-question"
+    summary: "T1050 使用者案例 S2–S5′：點 toast 的對話框（關機版標題、列出 3 個分頁、有 resume）、縮圖 ⏸、一般 claude 分頁 resume 接回對話、沒有升級 / Recovery 提示，是否都符合？"
+    options:
+      - "A 全部符合預期"
+      - "B 有不符（用自由回答寫哪一項、看到什麼）"
+    recommended: "A"
+    created_at: "2026-12-03T19:17:31+08:00"
 todo:
-  - "🔁 重開機後第一件事（D694）：A-37 實機驗收 = T1050。使用者 18:5x 回報「沒有提示」時其實還沒重開機（上次開機 17:16:25，18:54 是安裝 0.8.2-pre.4 的升級重啟、holder 接回，本來就不該有提示）。使用者照 T1050〈使用者操作〉重新開機 → 新塔台：問使用者 S1–S4（＋S5′）結果填進 T1050 → 派 T1050 Worker 跑 S5–S8（讀日誌，唯讀）→ 依結果結 A-37 / PLAN-072，失敗開 BUG"
+  - "🔁 A-37 實機驗收 = T1050（D694）：19:1x 重開機後 S1 PASS（使用者截圖：toast「Windows 關機或重新開機時結束了 3 個終端…3 個 agent 分頁已中斷，按此查看」）；T1050 Worker 19:17 派工（`started:`）跑 S5–S8；U-130 問 S2–S5′ → 塔台填〈使用者案例〉→ 結 A-37 / PLAN-072，失敗開 BUG"
   - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼；三文件已 push `3aefb809`，Pages `47090113523` 綠、首頁版號 `0.8.2-pre.4`、link-check 1740 成功 0 錯。待驗收：A-37（關機實機，PLAN-072）、BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）"
   - "✅ T1049 DONE → U-129：A，`main` ff 到 `8c7f0961`（T1047＋T1046，D691）；worktree 已移除；18:02 使用者同意刪除已合併分支 → 本機 33 支 `ct/*`、`ct-merge/*`（T1013～T1049）以 `git branch -d` 刪除，只留未合併的 `ct/T0885`、`ct/T0886`（D307）；熱區無進行中工單。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
   - "✅ T1048 DONE → U-128：A，`main` ff 到 `9daa5f57`（T1045＋T1044，BUG-260 / 261 / 262 待下一版，D688）；T1044 / T1045 worktree 已移除，分支 `ct/T1044`、`ct/T1045`、`ct-merge/T1048` 待使用者同意後刪"
@@ -58,6 +68,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百四十九 session 開工**（2026-12-03 19:16 (UTC+8)，CT v6.5.2；塔台 session `dfebd193-f417-466d-a34f-eb979ff46b56`）：使用者照 T1050 重開機；開工時傳來 toast 截圖（S1）。`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`。19:17 派 T1050 Worker（`started:`），U-130 問 S2–S5′。
+>
 > 🚀 **第一百四十八 session 開工**（2026-12-03 17:18 (UTC+8)，CT v6.5.2；塔台 session `047db73a-e0cb-49ec-93ca-7b2f98819964`）：約 17:15 意外重新開機，BAT 17:17:50 重開走孤兒清理（8 個 PTY），第一百四十七 session 與三個 Worker 一起中斷。`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`。使用者「三張工單請檢查狀態並重派」→ 補〈塔台補充（執行中 #1）〉、重派 T1043 / T1044 / T1045（D682）。
 >
 > 🚀 **第一百四十七 session 開工**（2026-12-03 06:01 (UTC+8)，CT v6.5.2；塔台 session `b0f57b6f-ab54-42ca-982e-25b8623b08c5`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`；熱區無進行中工單；PLAN-067 週清查已 8 天未做。12:3x 使用者同意後替 agy 加上 chrome-live MCP（`~/.gemini/config/mcp_config.json`，agy 分頁實測 PASS）；走場 Worker 照設定用預設 agent。16:48 使用者同意開本週清查 → T1042 派工（`--agent default` 解析為 claude-cli）→ 16:56 DONE，改善計畫待 U-126 → 使用者 A、B、C、D；決策日誌收斂 D680、D681；派 T1043 / T1044 / T1045。
