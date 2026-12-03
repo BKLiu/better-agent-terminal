@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1044
 title: "修 BUG-260：升級空檔 helper 連線被拒時短暫重試（bat-notify 全部模式、bat-terminal `--close-worker` / `--answer`），exit code 與輸出契約不變"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-12-03T17:08:03+08:00"
-updated_at: "2026-12-03T17:08:03+08:00"
+started_at: "2026-12-03T17:10:21+08:00"
+updated_at: "2026-12-03T17:10:21+08:00"
 depends_on: []
 related:
   - "BUG-260；T1042〈調查結論〉5、〈改善計畫〉2；U-126：B（D681）"
