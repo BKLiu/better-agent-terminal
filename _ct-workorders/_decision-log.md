@@ -666,6 +666,15 @@
 
 ---
 
+### D696 2026-12-03 19:19 — 使用者「T1050 完成」→ 收單 PASS：A-37 完成、PLAN-072 DONE
+
+- **Worker 回報**（`87cd5cc0`，唯讀）：S5 重開機前日誌最後一行 `[session-end] reasons=shutdown ptys=3 claude-sessions=3 result=written`、之後無 `[quit]`；S6 重開機後 `record found` → orphan 清理 3 個 PTY → `[shutdown-interruption] detected: evidence=session-end … ended-ptys=3 agent-tabs=3` → 3 個 claude 分頁列入 → notice shown，無 `[upgrade-interruption]`、`session-end-record.json` 已刪；S7 不適用；S8 wsl-keepalive 一般等級 `ended by session end (0x40010004)`、無 `[ERROR]`。
+- **塔台**：填 T1050〈使用者案例〉S1–S5′（D695）與〈結論〉PASS；A-37 自 `user_actions` 移除；PLAN-072 → DONE、`_backlog.md` 移到 Completed（IN_PROGRESS 7 / DONE 25）。
+- **不開單**：Worker 觀察 wsl-keepalive 在 session end 後仍排 30 s 重啟計時（行程隨即結束、無實際重啟）→ 低優先候選，記在 `todo`。
+- **相關**：A-37 / T1050 / PLAN-072 / T1046 / T1047 / D693 / D695
+
+---
+
 ### D695 2026-12-03 19:18 — U-130：A → T1050 使用者案例 S1–S5′ 全部符合預期
 
 - **S1**：使用者開工時傳 toast 截圖「Windows 關機或重新開機時結束了 3 個終端，包括其中執行中的指令與 agent；分頁已用新的 shell 重新開啟。3 個 agent 分頁已中斷，按此查看」→ 關機版文字（不是升級版），符合。

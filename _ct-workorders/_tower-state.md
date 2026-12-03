@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T19:18:20+08:00"
+updated_at: "2026-12-03T19:19:06+08:00"
 session: "2026-12-03 19:16 第一百四十九 session 開工（CT v6.5.2，A-37 重開機後）"
 next_ids:
   workorder: "T1051"
-  decision: "D696"
+  decision: "D697"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-131"
   action: "A-38"
 todo:
-  - "🔁 A-37 實機驗收 = T1050（D694 / D695）：使用者案例 S1–S5′ 全部符合（S1 截圖：結束 3 個終端、3 個 agent 分頁已中斷；U-130：A）；T1050 Worker 19:17 派工（`started:`）跑 S5–S8 → 回報後塔台填 T1050〈使用者案例〉結果欄與〈結論〉→ 結 A-37 / PLAN-072，失敗開 BUG"
-  - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼；三文件已 push `3aefb809`，Pages `47090113523` 綠、首頁版號 `0.8.2-pre.4`、link-check 1740 成功 0 錯。待驗收：A-37（關機實機，PLAN-072）、BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）"
+  - "✅ A-37 完成 = T1050 PASS（D694～D696）：使用者案例 S1–S5′（toast 結束 3 個終端、3 個 agent 分頁、resume 接回，U-130：A）＋日誌 S5 / S6 / S8 全 PASS → PLAN-072 DONE。候選（low，未開單）：wsl-keepalive 收到 `0x40010004`（session end）後仍排 30 s 重啟計時，行程隨即結束、無害（T1050 觀察）"
+  - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼；三文件已 push `3aefb809`，Pages `47090113523` 綠、首頁版號 `0.8.2-pre.4`、link-check 1740 成功 0 錯。待驗收：BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）；A-37 已 PASS（D696）"
   - "✅ T1049 DONE → U-129：A，`main` ff 到 `8c7f0961`（T1047＋T1046，D691）；worktree 已移除；18:02 使用者同意刪除已合併分支 → 本機 33 支 `ct/*`、`ct-merge/*`（T1013～T1049）以 `git branch -d` 刪除，只留未合併的 `ct/T0885`、`ct/T0886`（D307）；熱區無進行中工單。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
   - "✅ T1048 DONE → U-128：A，`main` ff 到 `9daa5f57`（T1045＋T1044，BUG-260 / 261 / 262 待下一版，D688）；T1044 / T1045 worktree 已移除，分支 `ct/T1044`、`ct/T1045`、`ct-merge/T1048` 待使用者同意後刪"
   - "✅ T1043 DONE（`c850ab35`，D684）：PLAN-072 推薦 (a) `session-end` 結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive `0x40010004`；U-127：A → T1046（(a)＋(b′)，worktree）、T1047（(c)，worktree）並行派工（D685）。候選（未開單）：塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）"
@@ -43,12 +43,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.4` 已發佈（D693）；下一版 `0.8.2-pre.5`"
-user_actions:
-  - id: "A-37"
-    title: "照 T1050 重新開機（BAT 開著、不先關），開機後開 BAT 看 S1–S4 並回報給塔台"
-    ref: "T1050"
-    kind: "verify"
-    created_at: "2026-12-03T18:49:47+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

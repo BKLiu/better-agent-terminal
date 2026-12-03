@@ -3,10 +3,11 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-072
 title: "Windows 關機後被中斷的 agent 分頁可一鍵恢復（關機時寫結束紀錄或啟動時由孤兒清理列出），並讓 wsl-keepalive 不把關機當成錯誤"
-status: IN_PROGRESS
+status: DONE
 priority: medium
 created_at: "2026-12-03T17:06:09+08:00"
-updated_at: "2026-12-03T17:59:53+08:00"
+updated_at: "2026-12-03T19:19:06+08:00"
+completed_at: "2026-12-03T19:19:06+08:00"
 links:
   source: "T1042 每週日誌清查〈改善計畫〉1＋4；使用者 U-126：A（D681）"
   related: [T1042, PLAN-067, PLAN-055, PLAN-063, PLAN-065, T0766, T0767, T0823, T0861]
@@ -17,7 +18,7 @@ links:
 ## 元資料
 
 - **標題**：Windows 關機後被中斷的 agent 分頁可一鍵恢復
-- **狀態**：IN_PROGRESS（研究 T1043，之後拆實作單）
+- **狀態**：DONE（`v0.8.2-pre.4` 實機重開機驗收 T1050 PASS，D696）
 - **優先級**：🟡 Medium
 - **類型**：功能／可靠度
 
@@ -54,3 +55,4 @@ T1042（2026-12-03）發現：使用者每晚關機，BAT 沒有走 quit（沒�
 | 2026-12-03 | T1047 DONE（`ct/T1047` `f92db4e7`，D687）：`0x40010004` → 一般 LOG＋30 s 後重啟；等 T1046 完成後一起合併 |
 | 2026-12-03 | T1046 DONE（`ct/T1046` `c4c2719f`，D689）：`session-end` 結束紀錄＋開機時間判斷，toast / 對話框 / 縮圖顯示關機中斷（`cause: 'shutdown'`）；e2e 隔離實例送 `WM_ENDSESSION` 通過。合併工單 T1049（`ct/T1047`＋`ct/T1046`）；真實關機待下一版實機驗收 |
 | 2026-12-03 | T1049 DONE → U-129：A，`main` ff 到 `8c7f0961`（D691）：#1 / #2 全部進 `main`；待下一版發佈後真實關機驗收，通過即 DONE |
+| 2026-12-03 | `v0.8.2-pre.4` 發佈（D693）；交付版真實重開機驗收 T1050（A-37）：使用者案例 S1–S5′ 全部符合（toast 結束 3 個終端、3 個 agent 分頁、resume 接回，D695），日誌案例 S5 / S6 / S8 PASS（`[session-end] reasons=shutdown … result=written` → `[shutdown-interruption] detected: evidence=session-end ended-ptys=3 agent-tabs=3`，wsl-keepalive 一般等級 `0x40010004`）→ **DONE**（D696） |

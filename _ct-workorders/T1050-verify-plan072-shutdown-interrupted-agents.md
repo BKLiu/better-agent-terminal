@@ -65,11 +65,11 @@ memory_overrides:
 
 | # | 案例 | 預期 | 結果 |
 |---|---|---|---|
-| S1 | 開機後第一次打開 BAT 的提示 | 出現 toast「Windows 關機或重新開機時結束了 N 個終端，包括其中執行中的指令與 agent；分頁已用新的 shell 重新開啟。」N ≥ 重開機前的終端數（含其他工作區） | |
-| S2 | 被中斷的 agent 分頁清單 | toast 有「N 個 agent 分頁已中斷，按此查看」，點開的對話框標題是關機版文字，列出塔台分頁（與步驟 1 開的 claude 分頁），每列有 resume 按鈕 | |
-| S3 | 分頁縮圖 | 被中斷的 claude 分頁縮圖有 ⏸，滑過的說明是關機中斷（不是升級） | |
-| S4 | 一鍵 resume | 對一般 claude 分頁按 resume → 分頁以 `claude --resume=<原 session id>` 接回，看得到重開機前的對話。塔台分頁可先不按（重開塔台時再決定） | |
-| S5′ | 不該出現的 | 沒有「BAT 已升級…」的升級提示、沒有 Recovery 提示（保留 / 重新開始） | |
+| S1 | 開機後第一次打開 BAT 的提示 | 出現 toast「Windows 關機或重新開機時結束了 N 個終端，包括其中執行中的指令與 agent；分頁已用新的 shell 重新開啟。」N ≥ 重開機前的終端數（含其他工作區） | ✅ PASS（使用者截圖：「Windows 關機或重新開機時結束了 3 個終端…」，N = 3 與日誌 `ptys=3` 一致） |
+| S2 | 被中斷的 agent 分頁清單 | toast 有「N 個 agent 分頁已中斷，按此查看」，點開的對話框標題是關機版文字，列出塔台分頁（與步驟 1 開的 claude 分頁），每列有 resume 按鈕 | ✅ PASS（截圖有「3 個 agent 分頁已中斷，按此查看」；對話框依 U-130：A） |
+| S3 | 分頁縮圖 | 被中斷的 claude 分頁縮圖有 ⏸，滑過的說明是關機中斷（不是升級） | ✅ PASS（U-130：A） |
+| S4 | 一鍵 resume | 對一般 claude 分頁按 resume → 分頁以 `claude --resume=<原 session id>` 接回，看得到重開機前的對話。塔台分頁可先不按（重開塔台時再決定） | ✅ PASS（U-130：A） |
+| S5′ | 不該出現的 | 沒有「BAT 已升級…」的升級提示、沒有 Recovery 提示（保留 / 重新開始） | ✅ PASS（U-130：A；日誌也沒有 `[upgrade-interruption]` 行） |
 
 ### 自動案例（Worker 讀日誌，唯讀）
 
@@ -82,7 +82,9 @@ memory_overrides:
 
 ## 結論
 
-（塔台在使用者與 Worker 都回報後填寫：A-37 完成 / 失敗；PLAN-072 是否 DONE；失敗時開 BUG。）
+**PASS**（塔台 2026-12-03 19:19，D696）：使用者案例 S1–S5′ 全部 PASS、自動案例 S5 / S6 / S8 PASS（S7 不適用）→ A-37 完成、PLAN-072 DONE，不開 BUG。
+
+- Worker 觀察（wsl-keepalive 收到 `0x40010004` 後仍排 30 s 重啟計時，行程隨即結束、沒有實際重啟）：無害，列為低優先候選、不開單。
 
 ---
 
