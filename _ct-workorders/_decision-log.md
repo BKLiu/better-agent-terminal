@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D687：T1048 合併收單、T1047 收單）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D688：U-128：A，`main` ff 到 `9daa5f57`）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D688 | 2026-12-03 | U-128：A → `ct-merge/T1048` ff 進 `main` `9daa5f57`（BUG-260 / 261 / 262） | T1048 / T1044 / T1045 |
 | D687 | 2026-12-03 | T1048 合併收單（`ct-merge/T1048` `3fef43ec`，驗證全綠）→ 斷點 E U-128；T1047 收單（`ct/T1047` `f92db4e7`），等 T1046 一起合併 | T1048 / T1047 / PLAN-072 |
 | D686 | 2026-12-03 | T1044 收單：BUG-260 FIXED（`ct/T1044` `faa12f8e`）；派合併工單 T1048（`ct/T1045`＋`ct/T1044`，模式 ②） | T1044 / BUG-260 / T1048 |
 | D685 | 2026-12-03 | U-127：A → PLAN-072 開 T1046（關機結束紀錄＋開機時間判斷）、T1047（wsl-keepalive 關機結束碼），並行派工 | PLAN-072 / T1046 / T1047 |
@@ -656,6 +657,16 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D688 2026-12-03 17:43 — U-128：A → `ct-merge/T1048` ff 進 `main` `9daa5f57`（BUG-260 / 261 / 262）
+
+- **U-128：A**（使用者從選單選推薦項）。
+- **執行**：⑤ `8a7881d2..main` 只有 `_ct-workorders/**` → 整合分支 `merge --no-ff main`（產品檔相對 `3fef43ec` 無差異，不重跑驗收）→ 主 checkout `git merge --ff-only ct-merge/T1048` exit 0 → ④ `main` = `ct-merge/T1048` = `9daa5f57` ✓。產品變更 22 檔進 `main`。
+- **清理**：整合 worktree `switch --detach`；`git worktree remove` T1044 / T1045（皆乾淨，exit 0）。分支 `ct/T1044`、`ct/T1045`、`ct-merge/T1048` 保留到使用者同意再刪。不 push。
+- **BUG-260 / 261 / 262**：維持 FIXED，待下一版（`0.8.2-pre.4`）；BUG-260 另待升級實機看 `connect-retry-end result: connected`。
+- **相關**：T1048 / T1044 / T1045 / BUG-260 / BUG-261 / BUG-262
 
 ---
 
