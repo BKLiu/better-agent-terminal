@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T06:01:15+08:00"
+updated_at: "2026-12-03T16:48:32+08:00"
 session: "2026-12-03 06:01 第一百四十七 session 開工（CT v6.5.2）"
 next_ids:
-  workorder: "T1042"
+  workorder: "T1043"
   decision: "D680"
   bug: "BUG-260"
   plan: "PLAN-072"
   user: "U-126"
   action: "A-37"
 todo:
+  - "⏳ T1042 每週日誌清查（PLAN-067 第 2 次，2026-11-25 之後的日誌、記憶體、CI 失敗；唯讀研究，yolo）派工中；收單後更新 PLAN-067 `last_review_at` 與〈清查紀錄〉、依〈改善計畫〉開 BUG / PLAN 交使用者裁示"
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
   - "✅ T1013 DONE（D608，`ct/T1013` `a256a031`）：BUG-247 FIXED，agy 分頁縮圖改讀 xterm 畫面（U-111：D）；T1014 合併進 `main` `58ba9e27`（U-113：A，D610）；交付版 `v0.8.1-pre.9` 實機 A-33 PASS → BUG-247 CLOSED（D615）。後續：helper 派工的 agy Worker 分頁縮圖 → T1017 DONE（`ct/T1017` `b2a5d5d4`，D617）→ 合併工單 T1018 DONE（PARTIAL 收尾，D618）→ U-116：A，`main` ff 到 `5bbb98c3`（D619）；下次發版更版重點寫「塔台派出的 agy Worker 分頁縮圖不再重複」。T1017 剩下限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁照舊"
@@ -46,7 +47,7 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
-> 🚀 **第一百四十七 session 開工**（2026-12-03 06:01 (UTC+8)，CT v6.5.2；塔台 session `b0f57b6f-ab54-42ca-982e-25b8623b08c5`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`；熱區無進行中工單；PLAN-067 週清查已 8 天未做。
+> 🚀 **第一百四十七 session 開工**（2026-12-03 06:01 (UTC+8)，CT v6.5.2；塔台 session `b0f57b6f-ab54-42ca-982e-25b8623b08c5`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`；熱區無進行中工單；PLAN-067 週清查已 8 天未做。12:3x 使用者同意後替 agy 加上 chrome-live MCP（`~/.gemini/config/mcp_config.json`，agy 分頁實測 PASS）；走場 Worker 照設定用預設 agent。16:48 使用者同意開本週清查 → T1042 派工。
 >
 > 🚀 **第一百四十六 session 開工**（2026-12-01 14:04 (UTC+8)，CT v6.5.2；塔台 session `9e32aced-c1a5-48e4-a92a-66e033d6d5b3`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；熱區無進行中工單；開工後無其他動作（開工紀錄未 commit，由第一百四十七 session 一併提交）。
 >
