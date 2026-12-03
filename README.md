@@ -288,6 +288,7 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | 選單將開時從待辦分頁回答：`menu_open` 已寫、選單還沒打開時的回答先保留，選單打開後代按 Esc 再送（BUG-250）；agy plugin 安裝結果留到 ⏻ 重開並說明要重開塔台分頁（BUG-248）；塔台派出的 agy Worker 分頁縮圖也讀分頁畫面 | `>= 0.8.2-pre.1` | `menu_open`：`>= v6.4.0`；CT 6.5.1 起建議寫完 `menu_open` 立刻開選單（空窗更短，不升級也可用） |
 | 升級自動重開後畫面重新取得塔台宣告（BUG-254）；終端分頁縮放後跟到底＋「捲動至底部」按鈕（BUG-253）；agy 全螢幕滾輪加速、全螢幕程式 Shift＋點擊開連結（BUG-255） | `>= 0.8.2-pre.2` | 任何版本 |
 | 面板「▶ 執行」派出的 Worker 依綁定塔台宣告的模式帶 `CT_MODE`（yolo 塔台收得到完成通知，BUG-258）；塔台派出的 Codex Worker 只信任該次工作資料夾、不再停在「Trust this folder?」（`-c projects={…}`，自訂參數已設 `projects` 時不加，BUG-257）；Windows PowerShell 5.1 分頁的 agy 派工信任 JSON 可正確傳遞（BUG-256） | `>= 0.8.2-pre.3` | 面板派工的 `CT_MODE` 說明與 PowerShell 5.1 的版號條件：`>= v6.5.2` |
+| 升級空檔裡 Worker 的完成通知（`bat-notify`）、塔台的 `--close-worker` / `--answer` 連線被拒時自動重試約 90 秒，連上後不重送（BUG-260）；Windows 關機或重新開機後列出被中斷的 agent 分頁（含塔台派工的 Worker），不自動 resume、不通知塔台（PLAN-072） | `>= 0.8.2-pre.4` | 不需要（命令、輸出與結束碼不變） |
 
 <!-- #endregion compatibility -->
 
@@ -477,7 +478,7 @@ BAT 的所有資料都在同一個目錄（打包版與 `npm run dev` 相同）�
 
 ### 除錯日誌
 
-除錯日誌**預設開啟**，不需要環境變數。日誌寫在資料目錄下的 `Logs/debug-<YYYYMMDD-HHMMSS>.log`，每次啟動一個檔案，保留最近 10 個。可在 BAT 的 **設定 > 進階 > 除錯日誌** 關閉、調整等級（預設 `debug`），或按「開啟日誌資料夾」直接開啟目錄；回報 bug 時請附上最新的日誌檔。
+除錯日誌**預設開啟**，不需要環境變數。日誌寫在資料目錄下的 `Logs/debug-<YYYYMMDD-HHMMSS>.log`，每次啟動一個檔案；14 天內的全部保留，另外至少保留最近 10 次正常啟動的日誌，總量超過 100 MiB 或 200 個檔時才從最舊的刪（重複開 BAT 或安裝程式請 BAT 結束時產生的小日誌另外標記，不佔這 10 個名額）。可在 BAT 的 **設定 > 進階 > 除錯日誌** 關閉、調整等級（預設 `debug`），或按「開啟日誌資料夾」直接開啟目錄；回報 bug 時請附上最新的日誌檔。
 
 `BAT_DEBUG=1` 與磁碟日誌無關，它只開啟僅供除錯的 UI（debug 用 Agent preset、worktree 選項等）。
 

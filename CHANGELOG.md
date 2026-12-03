@@ -4,6 +4,17 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2-pre.4] — 2026-12-03
+
+### Added
+- Windows 關機後列出被中斷的 agent 分頁（PLAN-072 #1，T1046）：win32 每個視窗掛 `session-end`，一個行程只同步寫一次 `<userData>/session-end-record.json`（不 `preventDefault`、不 flush-save），下次啟動只在孤兒清理路徑讀一次即刪；沒有紀錄時以開機時間晚於舊 pid 檔 mtime（寬限 `SHUTDOWN_BOOT_GRACE_MS` = 30 s）判斷重開。notice 選用 `kind: 'shutdown'`、`InterruptedAgent.cause` 加 `shutdown`，toast / 對話框 / 縮圖三語；升級 notice 逐字不變（同時成立以升級為準）。唯一實作 `electron/session-end-record.ts`、`detectShutdownInterruption`（`electron/upgrade-interruption.ts`）；e2e `t1046-shutdown-interrupted-agents`
+
+### Fixed
+- 升級空檔 helper 連線被拒，Worker 完成通知失敗（BUG-260，T1044）：新共用模組 `scripts/_bat-connect-retry.mjs`，只有 `ECONNREFUSED` 重試（1 → 2 → 4 → 8 s，總約 90 s），連上後的失敗不重試、不重送，用完後 stderr / exit code 逐字不變；套用 `bat-notify` 全部模式與 `bat-terminal --close-worker` / `--answer`；新 helper 列進 `build.extraResources` 與 `serverBundleHelperScripts`
+- debug 日誌保留不到一週（BUG-261，T1045）：`LOG_RETENTION`（14 天內全留＋至少 10 個一般啟動檔＋100 MiB / 200 檔上限），第二實例與安裝程式請求程序在 lock 檢查後 `logger.markAuxiliaryInstance` 改名 `.second-instance.log` / `.installer-quit.log`，不佔名額；不動啟動順序
+- 重建 Worker 的角色決定日誌在 PTY 仍存活時也記（BUG-262，T1045）：改在 `createWithResult` 之後記，`created: false` 記 `created=false (unchanged…)`；角色、權杖、env 不變
+- wsl-keepalive 遇 Windows 關機結束碼 `0x40010004` 記 ERROR（PLAN-072 #2，T1047）：改一般 LOG＋`SESSION_END_RESTART_DELAY_MS` = 30 s 後重啟；其他結束碼不變
+
 ## [0.8.2-pre.3] — 2026-11-30
 
 ### Fixed
