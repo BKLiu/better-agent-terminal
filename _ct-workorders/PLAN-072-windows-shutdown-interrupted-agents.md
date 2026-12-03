@@ -6,7 +6,7 @@ title: "Windows 關機後被中斷的 agent 分頁可一鍵恢復（關機時寫
 status: IN_PROGRESS
 priority: medium
 created_at: "2026-12-03T17:06:09+08:00"
-updated_at: "2026-12-03T17:30:04+08:00"
+updated_at: "2026-12-03T17:37:49+08:00"
 links:
   source: "T1042 每週日誌清查〈改善計畫〉1＋4；使用者 U-126：A（D681）"
   related: [T1042, PLAN-067, PLAN-055, PLAN-063, PLAN-065, T0766, T0767, T0823, T0861]
@@ -51,3 +51,4 @@ T1042（2026-12-03）發現：使用者每晚關機，BAT 沒有走 quit（沒�
 | 2026-12-03 | 開 PLAN（U-126：A，D681）；研究單 T1043 |
 | 2026-12-03 | T1043 DONE（`c850ab35`，D684）：Electron 45 的 `session-end` 會廣播給所有視窗、handler 內同步寫檔可完成、之後程序立刻結束（flush-save 做不到）；holder / Terminal Server 收不到任何關機通知。推薦 (a) 關機結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive 結束碼，兩張實作單；12-03 17:15 的「意外重開」查證為電源鍵觸發的有序關機。拆單待使用者決定（U-127） |
 | 2026-12-03 | U-127：A（D685）→ 實作單 T1046（(a) 關機結束紀錄＋(b′) 開機時間判斷，worktree）、T1047（(c) wsl-keepalive `0x40010004`，worktree），並行派工 |
+| 2026-12-03 | T1047 DONE（`ct/T1047` `f92db4e7`，D687）：`0x40010004` → 一般 LOG＋30 s 後重啟；等 T1046 完成後一起合併 |
