@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T17:51:24+08:00"
+updated_at: "2026-12-03T17:58:32+08:00"
 session: "2026-12-03 17:18 第一百四十八 session 開工（CT v6.5.2，意外重開機後接手）"
 next_ids:
   workorder: "T1050"
-  decision: "D690"
+  decision: "D691"
   bug: "BUG-263"
   plan: "PLAN-073"
-  user: "U-129"
+  user: "U-130"
   action: "A-37"
 todo:
-  - "🔄 T1049 合併工單（`ct/T1047`＋`ct/T1046` → `ct-merge/T1049`，模式 ②，D689），ff `main` 前斷點 E 問使用者。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
+  - "⏸ T1049 DONE（`ct-merge/T1049` `36d68b3c`＝`ct/T1047`＋`ct/T1046`，驗證全綠，D690）：斷點 E 待 U-129；ff 前先在整合分支 `merge --no-ff main`。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
   - "✅ T1048 DONE → U-128：A，`main` ff 到 `9daa5f57`（T1045＋T1044，BUG-260 / 261 / 262 待下一版，D688）；T1044 / T1045 worktree 已移除，分支 `ct/T1044`、`ct/T1045`、`ct-merge/T1048` 待使用者同意後刪"
   - "✅ T1043 DONE（`c850ab35`，D684）：PLAN-072 推薦 (a) `session-end` 結束紀錄＋(b′) 開機時間判斷＋(c) wsl-keepalive `0x40010004`；U-127：A → T1046（(a)＋(b′)，worktree）、T1047（(c)，worktree）並行派工（D685）。候選（未開單）：塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）"
   - "✅ T1044 DONE（`ct/T1044` `faa12f8e`，D686）：BUG-260 FIXED（helper 連線被拒重試約 90 s）；✅ T1045 DONE（`ct/T1045` `46f97361`，D683）：BUG-261 / 262 FIXED。17:15 意外重開機（電源鍵觸發的有序關機）中斷後 17:20 原地重派（D682）。候選（low）：`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`；BUG-260 等下次升級實機看 `connect-retry-end`"
@@ -41,6 +41,15 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.3` 已發佈（D676）；下一版 `0.8.2-pre.4`"
+awaiting_user:
+  - id: "U-129"
+    workorder: "T1049"
+    kind: "decision"
+    source: "breakpoint-E"
+    summary: "合併前確認：`ct-merge/T1049`（T1047＋T1046，PLAN-072 關機中斷）驗證全綠、無範圍外檔案，要 ff 進 `main` 嗎"
+    options: ["A 執行 git merge --ff-only（推薦）", "B 暫不合併（分支與整合 worktree 保留）", "C 退回 ask 模式，手動接手"]
+    recommended: "A"
+    created_at: "2026-12-03T17:58:32+08:00"
 user_actions: []
 reminders:
   - id: "weekly-log-review"

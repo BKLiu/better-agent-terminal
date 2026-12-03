@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D689：T1046 收單，合併工單 T1049）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D690：T1049 合併收單，斷點 E U-129）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D690 | 2026-12-03 | T1049 合併收單（`ct-merge/T1049` `36d68b3c`，驗證全綠、無範圍外檔案）→ 斷點 E U-129 | T1049 / T1046 / T1047 |
 | D689 | 2026-12-03 | T1046 收單（`ct/T1046` `c4c2719f`，PLAN-072 #1）；派合併工單 T1049（`ct/T1047`＋`ct/T1046`，模式 ②） | T1046 / T1047 / T1049 / PLAN-072 |
 | D688 | 2026-12-03 | U-128：A → `ct-merge/T1048` ff 進 `main` `9daa5f57`（BUG-260 / 261 / 262） | T1048 / T1044 / T1045 |
 | D687 | 2026-12-03 | T1048 合併收單（`ct-merge/T1048` `3fef43ec`，驗證全綠）→ 斷點 E U-128；T1047 收單（`ct/T1047` `f92db4e7`），等 T1046 一起合併 | T1048 / T1047 / PLAN-072 |
@@ -658,6 +659,16 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D690 2026-12-03 17:58 — T1049 合併收單（`ct-merge/T1049` `36d68b3c`，驗證全綠、無範圍外檔案）→ 斷點 E U-129
+
+- **T1049 DONE**（模式 ②，實際無衝突）：依序 `--no-ff` 合併 `ct/T1047`（`89cb1699`）、`ct/T1046`（`36d68b3c`）；22 個產品檔 = 兩支聯集；`electron/main.ts`、CLAUDE.md 確認 T1045 與 T1046 的改動都在；範圍外檔案無。驗證在 `36d68b3c`：unit 10303 passed（第一次全綠）、兩個 typecheck = 0、build；e2e `t0578` / `t0821` / `t1046` 5 passed。
+- **SHA 比對**：① `base_main_sha` = `92526691` ✓；② `ct/T1047` = `f92db4e7`、`ct/T1046` = `c4c2719f`，皆 = 原工單 `validated_sha` ✓；③ `89cb1699` parents = `92526691` / `f92db4e7`、`36d68b3c` parents = `89cb1699` / `c4c2719f` ✓；⑤ `main` 之後只多 `_ct-workorders/**` → ff 前在整合分支 `merge --no-ff main`。
+- **斷點 E**：auto-session `on`（非 yolo）→ 暫停，U-129（模式 ② 的 yolo 自動條件本來就成立）。
+- 塔台核對：session 快照已寫；`--close-worker` exit 0。
+- **相關**：T1049 / T1046 / T1047 / PLAN-072
 
 ---
 
