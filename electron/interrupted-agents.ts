@@ -82,8 +82,10 @@ export interface InterruptedAgent {
   /**
    * PLAN-063 / T0821: `upgrade` = ended by an upgrade (the first start after it found the PTY in the
    * orphan cleanup, electron/upgrade-interruption.ts); absent = a Terminal Server recovery (T0766).
+   * PLAN-072 #1 / T1046: `shutdown` = ended when Windows ended the session (shutdown / restart / log off; the
+   * next start's orphan cleanup with a `session-end` record or a later boot, electron/session-end-record.ts).
    */
-  cause?: 'upgrade'
+  cause?: 'upgrade' | 'shutdown'
 }
 
 /** `agentPreset` names an agent (anything but a plain shell). */
@@ -128,8 +130,8 @@ export interface InterruptedAgentSnapshotOptions {
   /** The `--name=` recorded for the terminal (claudeSessionNameRecords), or null. */
   nameOf(terminalId: string): string | null
   now: number
-  /** T0821: `upgrade` marks every entry (`InterruptedAgent.cause`); absent = a recovery. */
-  cause?: 'upgrade'
+  /** T0821: `upgrade` marks every entry (`InterruptedAgent.cause`); T1046: `shutdown` likewise; absent = a recovery. */
+  cause?: 'upgrade' | 'shutdown'
 }
 
 /** The interrupted agent tabs among the rebuilt PTYs; plain shells are left out. */
@@ -190,9 +192,10 @@ export class InterruptedAgentsStore {
    * A recovery's snapshot. An id already listed (a second recovery before the user acted) keeps the
    * session id it had when the new snapshot has none — the tracker was cleared by the first one.
    * T0821: `source: 'upgrade'` (the first start after an upgrade) logs so and emits `update`: the
-   * renderer opens the dialog from the upgrade notice, not on its own.
+   * renderer opens the dialog from the upgrade notice, not on its own. T1046: `source: 'shutdown'` (the first
+   * start after Windows ended the session) likewise.
    */
-  record(snapshot: readonly InterruptedAgent[], source: 'recovery' | 'upgrade' = 'recovery'): void {
+  record(snapshot: readonly InterruptedAgent[], source: 'recovery' | 'upgrade' | 'shutdown' = 'recovery'): void {
     for (const agent of snapshot) {
       const previous = this.entries.get(agent.terminalId)
       let merged: InterruptedAgent = previous && !agent.claudeSessionId && previous.claudeSessionId
@@ -204,8 +207,8 @@ export class InterruptedAgentsStore {
       this.entries.set(agent.terminalId, merged)
       this.logger?.log(`[interrupted-agents] interrupted: ${describeInterruptedAgent(merged)}`)
     }
-    this.logger?.log(`[interrupted-agents] ${source === 'upgrade' ? 'upgrade' : 'recovery'} interrupted ${snapshot.length} agent tab(s); listed ${this.entries.size}`)
-    this.emit(source === 'upgrade' ? 'update' : 'recovery')
+    this.logger?.log(`[interrupted-agents] ${source === 'upgrade' || source === 'shutdown' ? source : 'recovery'} interrupted ${snapshot.length} agent tab(s); listed ${this.entries.size}`)
+    this.emit(source === 'upgrade' || source === 'shutdown' ? 'update' : 'recovery')
   }
 
   list(): InterruptedAgent[] {
@@ -225,9 +228,11 @@ export class InterruptedAgentsStore {
    * True when it was listed. T0821: an upgrade entry ignores `session-start` — its restored
    * claude-cli tab launches a new claude on its own (WorkspaceView), whose `session-start` is not a
    * resume; the resume paths end the PTY first (`pty-ended`) or remove it (`resumed` / `dismissed`).
+   * T1046: a `shutdown` entry likewise (its tab was restored the same way).
    */
   remove(terminalId: string, cause: InterruptedAgentRemoval): boolean {
-    if (cause === 'session-start' && this.entries.get(terminalId)?.cause === 'upgrade') return false
+    const entryCause = this.entries.get(terminalId)?.cause
+    if (cause === 'session-start' && (entryCause === 'upgrade' || entryCause === 'shutdown')) return false
     if (!this.entries.delete(terminalId)) return false
     this.logger?.log(`[interrupted-agents] removed: terminal=${terminalId} (${cause})`)
     this.emit('update')

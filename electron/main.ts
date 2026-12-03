@@ -26,6 +26,8 @@ import { CLAUDE_SESSION_STORE_FILE, ClaudeSessionPersistence, claudeSessionNameR
 import { ROLE_CHANGED_CHANNEL, TOWER_ROLE_STORE_FILE, TowerRolePersistence, sendTowerRoleChanges } from './terminal-role'
 import { InterruptedAgentsStore, buildInterruptedAgentSnapshot, resumeInterruptedDispatchAgent } from './interrupted-agents'
 import { LAST_RUN_VERSION_FILE, UpgradeInterruptionCheck, decideHolderReattach, shouldReplaceIdleServer } from './upgrade-interruption'
+import { SESSION_END_RECORD_FILE, SessionEndRecorder, bootTimeFromUptime, readServerStartedAt, takeSessionEndRecord, writeSessionEndRecord } from './session-end-record'
+import * as os from 'os'
 import { INSTALLER_QUIT_RECORD_FILE, InstallerQuitController, defaultEndAgentProcessesDeps, endInstallDirAgentProcesses, isInstallerQuitRequest, isKeptHolderHello, isUninstallQuitRequest, ptyRootsOf, queryKeptHolder, runInstallerQuitWithoutApp, takeInstallerQuitRecord, writeInstallerQuitRecord, type InstallerQuitHolderRecord, type PtyRoot } from './installer-quit-request'
 import { detectShellFamily } from '../src/utils/shell-quote'
 import { checkDispatchCwd, findWorkspaceAgentSettings, resolveDispatchWorkspaceFromEntries, type DispatchWorkspaceRequest, type DispatchWorkspaceResolution } from './dispatch-workspace'
@@ -646,6 +648,13 @@ async function startTerminalServer(): Promise<void> {
     try {
       upgradeInterruptionCheck?.noteOrphanCleanup(registry?.ptys ?? [], claudeSessionPersistence.entries())
     } catch { /* never in the way of the cleanup */ }
+    // PLAN-072 #1 / T1046 (b′): when the previous Terminal Server started (the old pid file's mtime, read only,
+    // before it is removed below) and when this boot began — a restart in between = Windows ended the shells
+    if (process.platform === 'win32') {
+      try {
+        upgradeInterruptionCheck?.noteOrphanBootEvidence(readServerStartedAt(path.join(userDataPath, 'bat-pty-server.pid')), bootTimeFromUptime(Date.now(), os.uptime()))
+      } catch { /* never in the way of the cleanup */ }
+    }
     if (registry?.ptys.length) {
       await killOrphanPtyProcesses(registry.ptys.map(entry => entry.pid))
       logger.log(`[terminal-server] Cleaned ${registry.ptys.length} orphan PTY process(es) from registry`)
@@ -976,15 +985,18 @@ async function finishUpgradeInterruptionCheck(): Promise<void> {
   try {
     const windows = await windowRegistry.readAll()
     let snapshot: ReturnType<typeof buildInterruptedAgentSnapshot> = []
-    const sources = check.finish(windows, (list, nameOf) => {
+    // T1046: `kind` = `upgrade` (T0821) or `shutdown` (Windows ended the session)
+    let cause: 'upgrade' | 'shutdown' = 'upgrade'
+    const sources = check.finish(windows, (list, nameOf, kind) => {
+      cause = kind
       snapshot = buildInterruptedAgentSnapshot(list, {
         nameOf,
         now: Date.now(),
-        cause: 'upgrade',
+        cause: kind,
       })
       return snapshot.length
     })
-    if (sources && snapshot.length > 0) interruptedAgents.record(snapshot, 'upgrade')
+    if (sources && snapshot.length > 0) interruptedAgents.record(snapshot, cause)
   } catch (err) {
     logger.log(`[upgrade-interruption] check failed: ${err instanceof Error ? err.message : String(err)}`)
   }
@@ -2317,6 +2329,14 @@ app.whenReady().then(async () => {
       logger.log(`[tower-role] window loaded: sent ${changes.length} Tower declaration(s)`)
     })
   })
+  // PLAN-072 #1 / T1046 (D685): Windows ends the session → one synchronous record per process (Electron sends
+  // `session-end` to every window, the recorder writes once). Only `session-end`, never `query-session-end`;
+  // no `preventDefault`, no flush-save (nothing asynchronous runs before the process ends).
+  if (process.platform === 'win32') {
+    app.on('browser-window-created', (_event, win) => {
+      win.on('session-end', (event) => sessionEndRecorder.record(event.reasons))
+    })
+  }
   // T1025 / BUG-254: `did-finish-load` comes before React registers the renderer's listeners
   // (measured on the PTY holder reattach: sent at +261 ms from whenReady, App's first effect 23 ms
   // later), so those events are lost. The window asks again once it is ready (workspaces loaded).
@@ -2346,6 +2366,8 @@ app.whenReady().then(async () => {
   upgradeInterruptionCheck.begin()
   // T0823: the installer asked the previous BAT to quit normally → what it ended (read once, deleted)
   upgradeInterruptionCheck.noteInstallerQuit(takeInstallerQuitRecord(path.join(app.getPath('userData'), INSTALLER_QUIT_RECORD_FILE), logger))
+  // PLAN-072 #1 / T1046: Windows ended the previous BAT's session → what it recorded (read once, deleted)
+  upgradeInterruptionCheck.noteSessionEnd(takeSessionEndRecord(path.join(app.getPath('userData'), SESSION_END_RECORD_FILE), logger))
 
   // Start Terminal Server (PLAN-008 Phase 2) as independent background process
   await startTerminalServer()
@@ -2696,6 +2718,22 @@ function runCleanupOnce(): Promise<void> {
 // PLAN-012 / T0144: Quit confirmation dialog state.
 // Prevents recursion when user confirms quit and app.quit() re-triggers before-quit.
 let _quitConfirmed = false
+
+// PLAN-072 #1 / T1046: what this BAT writes when Windows ends the session (electron/session-end-record.ts) —
+// the same snapshot as the installer quit's `collect` below; never throws.
+const sessionEndRecorder = new SessionEndRecorder({
+  version: app.getVersion(),
+  collect: () => {
+    const ids = ptyManager?.listTerminalIds() ?? []
+    const running = new Set(ids)
+    return {
+      ptys: ids.map(id => ({ id, cwd: ptyManager?.getCwd(id) ?? undefined })),
+      claudeSessions: claudeSessionPersistence.entries().filter(session => running.has(session.terminalId)),
+    }
+  },
+  writeRecord: record => writeSessionEndRecord(path.join(app.getPath('userData'), SESSION_END_RECORD_FILE), record),
+  logger,
+})
 
 // PLAN-063 子項 3 / T0823: the NSIS installer asked this BAT to quit (`--installer-quit-request` of a
 // second instance). before-quit then skips the confirmation dialog and stops the Terminal Server.

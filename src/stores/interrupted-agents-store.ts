@@ -33,8 +33,11 @@ export interface InterruptedAgentInfo {
   cwd: string
   shell?: string
   at: number
-  /** PLAN-063 / T0821: `upgrade` = ended by an upgrade (first start after it); absent = a Terminal Server recovery. */
-  cause?: 'upgrade'
+  /**
+   * PLAN-063 / T0821: `upgrade` = ended by an upgrade (first start after it); PLAN-072 #1 / T1046: `shutdown` =
+   * ended when Windows ended the session (shutdown / restart / log off); absent = a Terminal Server recovery.
+   */
+  cause?: 'upgrade' | 'shutdown'
 }
 
 /** Mirror of electron/upgrade-interruption.ts `UpgradeInterruptionNotice`. */
@@ -50,6 +53,11 @@ export interface UpgradeInterruptionNotice {
    * terminals still running (≥ 1). The toast then says "reconnected N terminals" (`upgradeNoticeToastKey`).
    */
   reattachedPtyCount?: number
+  /**
+   * PLAN-072 #1 / T1046: `shutdown` = Windows ended the session (shutdown / restart / log off) and with it
+   * `ptyCount` terminals; the toast shows its own text (`upgradeNoticeToastKey`). Absent = an upgrade notice.
+   */
+  kind?: 'shutdown'
 }
 
 function positiveInt(value: unknown): number {
@@ -62,9 +70,14 @@ function positiveInt(value: unknown): number {
  */
 export function parseUpgradeInterruptionNotice(raw: unknown): UpgradeInterruptionNotice | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const { previousVersion, currentVersion, ptyCount, agentCount, reattachedPtyCount } = raw as Record<string, unknown>
+  const { previousVersion, currentVersion, ptyCount, agentCount, reattachedPtyCount, kind } = raw as Record<string, unknown>
   if (typeof previousVersion !== 'string' || typeof currentVersion !== 'string') return null
   const ended = positiveInt(ptyCount)
+  // T1046: a shutdown notice names ended terminals only (nothing is reconnected after a shutdown)
+  if (kind === 'shutdown') {
+    if (ended < 1) return null
+    return { previousVersion, currentVersion, ptyCount: ended, agentCount: positiveInt(agentCount), kind: 'shutdown' }
+  }
   const reattached = positiveInt(reattachedPtyCount)
   if (ended < 1 && reattached < 1) return null
   return { previousVersion, currentVersion, ptyCount: ended, agentCount: positiveInt(agentCount), ...(reattached > 0 ? { reattachedPtyCount: reattached } : {}) }
@@ -73,6 +86,11 @@ export function parseUpgradeInterruptionNotice(raw: unknown): UpgradeInterruptio
 /** Every listed entry was ended by an upgrade (InterruptedAgentsDialog's title / text). */
 export function allUpgradeInterrupted(list: readonly Pick<InterruptedAgentInfo, 'cause'>[]): boolean {
   return list.length > 0 && list.every(agent => agent.cause === 'upgrade')
+}
+
+/** T1046: every listed entry was ended when Windows ended the session (InterruptedAgentsDialog's title / text). */
+export function allShutdownInterrupted(list: readonly Pick<InterruptedAgentInfo, 'cause'>[]): boolean {
+  return list.length > 0 && list.every(agent => agent.cause === 'shutdown')
 }
 
 export interface InterruptedAgentsEvent {

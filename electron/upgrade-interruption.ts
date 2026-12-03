@@ -35,6 +35,13 @@
  * claude session record of the previous process (claude-sessions.json). The orphan cleanup itself,
  * the Recovery prompt and the Terminal Server recovery are unchanged.
  *
+ * PLAN-072 #1 / T1046 (D685): the same check also tells a Windows shutdown / restart apart (notice `kind:
+ * 'shutdown'`, agents `cause: 'shutdown'`; electron/session-end-record.ts). Only when the upgrade check found
+ * nothing (the upgrade notice wins, unchanged) and only on a start that ran the orphan cleanup: the previous
+ * BAT's `session-end` record (`noteSessionEnd`), or — without one — a boot later than the previous Terminal
+ * Server's start (`noteOrphanBootEvidence`, `detectShutdownInterruption`). A record on a start whose Terminal
+ * Server survived is dropped with one line. Logs `[shutdown-interruption] …` with counts and reasons only.
+ *
  * 🔴 No `electron` import; no path at import time (main passes the userData path). Never throws.
  * Logs `[upgrade-interruption] …` with versions and counts only — no session id, no command.
  */
@@ -42,6 +49,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import type { InterruptedAgentSource } from './interrupted-agents'
 import { CLAUDE_SESSION_ID_PATTERN } from './terminal-blocked-state'
+import { detectShutdownInterruption } from './session-end-record'
 
 export const LAST_RUN_VERSION_FILE = 'last-run-version.json'
 const LAST_RUN_VERSION_SCHEMA = 1
@@ -145,6 +153,23 @@ export interface UpgradeInterruptionNotice {
    * running (≥ 1). The renderer shows "reconnected N terminals" instead of "ended N terminals".
    */
   reattachedPtyCount?: number
+  /**
+   * PLAN-072 #1 / T1046: `shutdown` = Windows ended the session (shutdown / restart / log off) and with it
+   * `ptyCount` terminals — not an upgrade; the renderer shows its own text. Absent = an upgrade notice (as
+   * before T1046). `previousVersion` is then the previous run's version (or this one when unknown).
+   */
+  kind?: 'shutdown'
+}
+
+/** T1046: which kind of interruption a notice / an agent list entry is (`InterruptedAgent.cause`). */
+export type InterruptionKind = 'upgrade' | 'shutdown'
+
+/** T1046: what `noteSessionEnd` reads of a `session-end` record (electron/session-end-record.ts matches it). */
+export interface SessionEndNoteInput {
+  version?: string
+  reasons?: readonly string[]
+  ptys: readonly OrphanPtyEntry[]
+  claudeSessions: readonly PendingClaudeSession[]
 }
 
 /** T0861: why main does (or does not) reconnect to a Terminal Server without the Recovery prompt. */
@@ -327,6 +352,12 @@ export class UpgradeInterruptionCheck {
   private incompatible: { ptys: OrphanPtyEntry[]; claudeSessions: PendingClaudeSession[] } | null = null
   /** T0861: main reconnected to the kept holder without the Recovery prompt (live PTYs, the holder's BAT version). */
   private reattached: { ptyCount: number; holderVersion: string } | null = null
+  /** T1046: this start ran the orphan cleanup (the previous Terminal Server and its shells were gone). */
+  private orphanCleanupRan = false
+  /** T1046: the previous BAT's `session-end` record (read once at whenReady), or null. */
+  private sessionEnd: { version: string | null; reasons: string[]; ptys: OrphanPtyEntry[]; claudeSessions: PendingClaudeSession[] } | null = null
+  /** T1046 (b′): the old pid file's mtime and the boot time, taken by the orphan cleanup (null = unknown). */
+  private bootEvidence: { serverStartedAtMs: number | null; bootTimeMs: number | null } | null = null
   private notice: UpgradeInterruptionNotice | null = null
 
   constructor(private readonly opts: UpgradeInterruptionCheckOptions) {}
@@ -342,6 +373,7 @@ export class UpgradeInterruptionCheck {
 
   /** Only the first orphan cleanup of the process counts (a later fork is not an upgrade). */
   noteOrphanCleanup(orphans: readonly OrphanPtyEntry[], claudeSessions: readonly PendingClaudeSession[]): void {
+    if (!this.finished) this.orphanCleanupRan = true // T1046: the shutdown check uses only such a start
     if (this.finished || this.orphans.length > 0) return
     this.orphans = orphans.map(entry => ({ id: entry.id, ...(entry.cwd ? { cwd: entry.cwd } : {}) }))
     this.claudeSessions = claudeSessions.map(session => ({ ...session }))
@@ -387,6 +419,29 @@ export class UpgradeInterruptionCheck {
     }
   }
 
+  /**
+   * T1046: the previous BAT's `session-end` record (`takeSessionEndRecord`, read once at whenReady before the
+   * Terminal Server starts). Only the first one counts; ignored after `finish`.
+   */
+  noteSessionEnd(record: SessionEndNoteInput | null): void {
+    if (this.finished || this.sessionEnd || !record) return
+    this.sessionEnd = {
+      version: typeof record.version === 'string' && VERSION_PATTERN.test(record.version) ? record.version : null,
+      reasons: Array.isArray(record.reasons) ? record.reasons.filter(reason => typeof reason === 'string') : [],
+      ptys: (Array.isArray(record.ptys) ? record.ptys : []).map(entry => ({ id: entry.id, ...(entry.cwd ? { cwd: entry.cwd } : {}) })),
+      claudeSessions: (Array.isArray(record.claudeSessions) ? record.claudeSessions : []).map(session => ({ ...session })),
+    }
+  }
+
+  /**
+   * T1046 (b′): the orphan cleanup's evidence of a restart — when the previous Terminal Server started (its pid
+   * file's mtime, read before the cleanup deletes it) and when this boot began. First call only.
+   */
+  noteOrphanBootEvidence(serverStartedAtMs: number | null, bootTimeMs: number | null): void {
+    if (this.finished || this.bootEvidence) return
+    this.bootEvidence = { serverStartedAtMs, bootTimeMs }
+  }
+
   /** T0861 (D4): main reconnected to the kept holder without the Recovery prompt. Ignored after `finish`. */
   noteHolderReattached(ptyCount: number, holderVersion: string): void {
     if (this.finished || this.reattached || !atLeastOne(ptyCount)) return
@@ -418,9 +473,86 @@ export class UpgradeInterruptionCheck {
    * interruption, else null. `agentCountOf` turns the sources into the number listed; its `nameOf`
    * gives the `--name=` the previous process recorded for a terminal (claude-sessions.json).
    */
-  finish(windows: readonly SavedWindowEntry[], agentCountOf: (sources: InterruptedAgentSource[], nameOf: (terminalId: string) => string | null) => number): InterruptedAgentSource[] | null {
+  finish(windows: readonly SavedWindowEntry[], agentCountOf: (sources: InterruptedAgentSource[], nameOf: (terminalId: string) => string | null, kind: InterruptionKind) => number): InterruptedAgentSource[] | null {
     if (this.finished) return null
     this.finished = true
+    // T1046: a Windows shutdown is decided only where the upgrade check finds nothing (its notice wins)
+    const upgradeResult = this.finishUpgrade(windows, agentCountOf)
+    const shutdownResult = upgradeResult.noticed ? this.skipShutdown(upgradeResult.detected ? 'upgrade notice' : 'Terminal Server reattached') : this.finishShutdown(windows, agentCountOf)
+    return upgradeResult.noticed ? upgradeResult.sources : shutdownResult
+  }
+
+  /**
+   * T1046: a start whose upgrade check gave a notice — the `session-end` record (if any) is not used (the
+   * upgrade notice already names the ended terminals, or the Terminal Server survived).
+   */
+  private skipShutdown(why: string): null {
+    if (this.sessionEnd) {
+      this.opts.logger.log(`[shutdown-interruption] record not used: ${why} reasons=${this.sessionEnd.reasons.join(',') || 'none'} ptys=${this.sessionEnd.ptys.length}`)
+    }
+    this.sessionEnd = null
+    this.bootEvidence = null
+    return null
+  }
+
+  /**
+   * T1046: Windows ended the session and with it the terminals — only on a start that ran the orphan cleanup;
+   * evidence = the `session-end` record, else (b′) a boot later than the previous Terminal Server's start.
+   * N = the record's PTYs ∪ the orphan registry's, by id; claude sessions: the record's first.
+   */
+  private finishShutdown(windows: readonly SavedWindowEntry[], agentCountOf: (sources: InterruptedAgentSource[], nameOf: (terminalId: string) => string | null, kind: InterruptionKind) => number): InterruptedAgentSource[] | null {
+    const record = this.sessionEnd
+    const boot = this.bootEvidence
+    const orphans = this.orphans
+    const previousSessions = this.claudeSessions
+    this.sessionEnd = null
+    this.bootEvidence = null
+    this.claudeSessions = []
+    const reasons = record ? (record.reasons.join(',') || 'none') : ''
+    if (!this.orphanCleanupRan) {
+      if (record) this.opts.logger.log(`[shutdown-interruption] record discarded: no orphan cleanup (the Terminal Server survived or none ran) reasons=${reasons} ptys=${record.ptys.length}`)
+      return null
+    }
+    const evidence = record ? 'session-end' : boot && detectShutdownInterruption({ bootTimeMs: boot.bootTimeMs, serverStartedAtMs: boot.serverStartedAtMs }) ? 'boot-time' : null
+    const ptys: OrphanPtyEntry[] = []
+    const seen = new Set<string>()
+    for (const entry of [...(record?.ptys ?? []), ...orphans]) {
+      if (!entry?.id || seen.has(entry.id)) continue
+      seen.add(entry.id)
+      ptys.push(entry)
+    }
+    // no evidence (the same version's orphans without a restart: a crash, T0821) → silent, as before T1046
+    if (!evidence) return null
+    if (ptys.length === 0) {
+      if (record) this.opts.logger.log(`[shutdown-interruption] none: evidence=${evidence} reasons=${reasons} ended-ptys=0`)
+      return null
+    }
+    const sessions = new Map<string, PendingClaudeSession>()
+    for (const session of [...(record?.claudeSessions ?? []), ...previousSessions]) {
+      if (session?.terminalId && !sessions.has(session.terminalId)) sessions.set(session.terminalId, session)
+    }
+    const claudeSessions = [...sessions.values()]
+    let sources: InterruptedAgentSource[] = []
+    let agentCount = 0
+    try {
+      sources = buildUpgradeInterruptedSources(ptys, windows, claudeSessions)
+    } catch {
+      sources = []
+    }
+    try {
+      const names = new Map(claudeSessions.map(session => [session.terminalId, session.name]))
+      agentCount = agentCountOf(sources, id => names.get(id) ?? null, 'shutdown')
+    } catch {
+      agentCount = 0
+    }
+    const previousVersion = this.previousVersion ?? record?.version ?? this.opts.currentVersion
+    this.notice = { previousVersion, currentVersion: this.opts.currentVersion, ptyCount: ptys.length, agentCount, kind: 'shutdown' }
+    this.opts.logger.log(`[shutdown-interruption] detected: evidence=${evidence}${record ? ` reasons=${reasons}` : ''} ended-ptys=${ptys.length} agent-tabs=${agentCount} previous=${previousVersion} current=${this.opts.currentVersion}`)
+    return sources
+  }
+
+  /** The upgrade decision (T0821 … T0861, unchanged by T1046): `noticed` = it set a notice. */
+  private finishUpgrade(windows: readonly SavedWindowEntry[], agentCountOf: (sources: InterruptedAgentSource[], nameOf: (terminalId: string) => string | null, kind: InterruptionKind) => number): { noticed: boolean; detected: boolean; sources: InterruptedAgentSource[] | null } {
     const ended = this.endedPtys()
     const ptyCount = ended.ptys.length
     const installerQuitPtyCount = this.installerQuit?.ptys.length ?? 0
@@ -448,10 +580,10 @@ export class UpgradeInterruptionCheck {
       } else if (this.previousVersion !== this.opts.currentVersion) {
         this.opts.logger.log(`[upgrade-interruption] none: previous=${this.previousVersion ?? 'unknown'} current=${this.opts.currentVersion} ended-ptys=${ptyCount}`)
       }
-      this.claudeSessions = []
+      // (T1046: the previous process's claude sessions stay for the shutdown check, which clears them)
       this.installerQuit = null
       this.incompatible = null
-      return null
+      return { noticed: false, detected: false, sources: null }
     }
     const previousVersion = reattachPrevious!
     let sources: InterruptedAgentSource[] = []
@@ -464,7 +596,7 @@ export class UpgradeInterruptionCheck {
       }
       try {
         const names = new Map(ended.claudeSessions.map(session => [session.terminalId, session.name]))
-        agentCount = agentCountOf(sources, id => names.get(id) ?? null)
+        agentCount = agentCountOf(sources, id => names.get(id) ?? null, 'upgrade')
       } catch {
         agentCount = 0
       }
@@ -488,7 +620,7 @@ export class UpgradeInterruptionCheck {
     } else {
       this.opts.logger.log(`[upgrade-interruption] reattached: previous=${previousVersion} current=${this.opts.currentVersion}${sameVersion}${back}`)
     }
-    return detected ? sources : null
+    return { noticed: true, detected, sources: detected ? sources : null }
   }
 
   /** The notice for the first window that asks; null afterwards (shown once). */

@@ -33,20 +33,29 @@ export const UPGRADE_REINSTALLED_TOAST_KEY = 'app.upgradeReinstalled'
 export const UPGRADE_REATTACHED_TOAST_KEY = 'app.upgradeReattached'
 export const UPGRADE_REATTACHED_SAME_VERSION_TOAST_KEY = 'app.upgradeReattachedSameVersion'
 
-type UpgradeNoticeToastKey = typeof UPGRADE_INTERRUPTED_TOAST_KEY | typeof UPGRADE_REINSTALLED_TOAST_KEY | typeof UPGRADE_REATTACHED_TOAST_KEY | typeof UPGRADE_REATTACHED_SAME_VERSION_TOAST_KEY
+/**
+ * PLAN-072 #1 / T1046 (D684): the notice of the first start after Windows ended the session (shutdown, restart,
+ * log off; notice `kind: 'shutdown'`). Its own text — never the upgrade one. Value: `count` (the ended terminals).
+ */
+export const SHUTDOWN_INTERRUPTED_TOAST_KEY = 'app.shutdownInterrupted'
+
+type UpgradeNoticeToastKey = typeof UPGRADE_INTERRUPTED_TOAST_KEY | typeof UPGRADE_REINSTALLED_TOAST_KEY | typeof UPGRADE_REATTACHED_TOAST_KEY | typeof UPGRADE_REATTACHED_SAME_VERSION_TOAST_KEY | typeof SHUTDOWN_INTERRUPTED_TOAST_KEY
 
 interface UpgradeNoticeFields {
   previousVersion: string
   currentVersion: string
   ptyCount: number
   reattachedPtyCount?: number
+  kind?: 'shutdown'
 }
 
 /**
  * T0846: which text an upgrade notice shows — the reinstall one when the version did not change.
  * T0861: reconnected terminals (`reattachedPtyCount` ≥ 1) → the "reconnected" text (same split by version).
+ * T1046: a shutdown notice (`kind: 'shutdown'`) → its own text, whatever the versions.
  */
 export function upgradeNoticeToastKey(notice: Omit<UpgradeNoticeFields, 'ptyCount'> & { ptyCount?: number }): UpgradeNoticeToastKey {
+  if (notice.kind === 'shutdown') return SHUTDOWN_INTERRUPTED_TOAST_KEY
   const sameVersion = notice.previousVersion === notice.currentVersion
   if ((notice.reattachedPtyCount ?? 0) > 0) return sameVersion ? UPGRADE_REATTACHED_SAME_VERSION_TOAST_KEY : UPGRADE_REATTACHED_TOAST_KEY
   return sameVersion ? UPGRADE_REINSTALLED_TOAST_KEY : UPGRADE_INTERRUPTED_TOAST_KEY
@@ -58,7 +67,7 @@ export function upgradeNoticeToastValues(notice: UpgradeNoticeFields): Record<st
   return { count: reattached > 0 ? reattached : notice.ptyCount, from: notice.previousVersion, to: notice.currentVersion, version: notice.currentVersion }
 }
 
-const UPGRADE_NOTICE_TOAST_KEYS: readonly string[] = [UPGRADE_INTERRUPTED_TOAST_KEY, UPGRADE_REINSTALLED_TOAST_KEY, UPGRADE_REATTACHED_TOAST_KEY, UPGRADE_REATTACHED_SAME_VERSION_TOAST_KEY]
+const UPGRADE_NOTICE_TOAST_KEYS: readonly string[] = [UPGRADE_INTERRUPTED_TOAST_KEY, UPGRADE_REINSTALLED_TOAST_KEY, UPGRADE_REATTACHED_TOAST_KEY, UPGRADE_REATTACHED_SAME_VERSION_TOAST_KEY, SHUTDOWN_INTERRUPTED_TOAST_KEY]
 
 export type ServerStatusToastKey = typeof SERVER_STATUS_TOAST_KEYS[keyof typeof SERVER_STATUS_TOAST_KEYS] | UpgradeNoticeToastKey
 

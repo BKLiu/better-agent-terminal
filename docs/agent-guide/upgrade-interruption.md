@@ -2,6 +2,7 @@
 
 > 對應 CLAUDE.md「升級結束終端的提示與說明（PLAN-063 / T0821）」節。改這個功能時兩邊一起更新。
 > holder 版（Terminal Server 從安裝目錄外的 PTY holder 執行，T0858 / T0859）的安裝前結束、解除安裝與紀錄 schema 2 見〈holder 版：升級保留 holder、解除安裝停 holder（T0860）〉；下次啟動的自動接回、不相容與換新見〈holder 版：升級後自動接回…（T0861）〉。
+> Windows 關機 / 重新開機（不是升級）結束終端時的紀錄與說明（`kind: 'shutdown'`）見〈Windows 關機：結束紀錄與開機時間判斷（PLAN-072 #1 / T1046，D685）〉。
 
 ## 背景（T0820 實測摘要）
 
@@ -285,6 +286,65 @@ PLAN-065 W5（D286 D4 / D5 / D6）。全部在 `startTerminalServer`（`electron
 - 單元：`electron/__tests__/holder-reattach.test.ts`（條件表逐列、`shouldReplaceIdleServer` 逐列、notice：接回 / 接回＋被結束的 agent / 同版 / 版本檔缺少時用紀錄版本 / finish 之後忽略、不相容來源（版本不同、同版＋紀錄、同版無紀錄）、hold 在清單前不放行、恢復被接回分頁 = 一個 `pty:kill` 再一個 `pty:create`、main.ts source guard（決策在 Recovery 提示前、hold → 共用保留 → 記下 → return、失敗 finally 放行、D5 先讀 registry、D6 分支、第一次載入不 re-probe））；`src/components/__tests__/upgrade-reattached-toast.test.tsx`（三語、parse、key / 值、toast 逐字、agent 列）。`recovery-create-hold.test.ts` 的 recover source guard 改為檢查共用函式（順序不變）。
 - e2e：`e2e/t0861-holder-reattach.spec.ts`（Windows、打包版 `BAT_E2E_EXECUTABLE`，同 T0860 的暫存 holder）：cmd 分頁 → 升級請求 → 重開：沒有 Recovery 提示、`reattachedSameVersion` toast、同一個 holder pid 與 shell pid、輸入到達同一個 shell 且輸出回來；對照：紀錄的 holder pid 改錯 → 重開跳 Recovery 提示、「保留」後同一個 shell。
 - 〈待 W6 驗收〉真實 N → N+1 升級後的接回與 toast 文字（版本不同）、不相容（降級到協定不同的版本）、per-machine 範圍（UAC 強制結束 → 沒有紀錄 → Recovery 提示）、0 個 PTY 的舊版 holder 換新。
+
+## Windows 關機：結束紀錄與開機時間判斷（PLAN-072 #1 / T1046，D685）
+
+### 背景
+
+T1042 / T1043：Windows 關機、重新開機、登出（每晚關機、電源鍵、Windows Update）時 BAT 沒有走 quit：PTY holder（`DETACHED_PROCESS`、沒有視窗）收不到任何關機通知，被系統結束，shell 跟著結束；BAT 主行程只收得到視窗的 `query-session-end` / `session-end`，最後一個 `session-end` handler 回傳後 Electron 立刻結束（`before-quit` / `will-quit` 都不觸發，非同步工作不會執行）。下次同版本啟動只做孤兒清理，claude session id 被丟掉，也不列進「被中斷的 agent 分頁」。
+
+### (a) 結束紀錄 `session-end-record.json`
+
+- win32：`app.on('browser-window-created')` 為每個視窗掛 `session-end`（`electron/main.ts`），交給 `SessionEndRecorder`（`electron/session-end-record.ts`）。Electron 把一次 `WM_ENDSESSION` 送給所有視窗，recorder 一個行程只寫一次（guard）。
+- 內容（schema 1）：`version`、`at`、`reasons`（只收 `shutdown` / `close-app` / `critical` / `logoff`）、`ptys`（id / cwd）、`claudeSessions`（同 `InstallerQuitController.collect`：執行中 PTY 的 claude session）。id / cwd / session 的清理沿用 `buildInstallerQuitRecord`。
+- 🔴 只在 `session-end` 寫，不在 `query-session-end` 寫（之後可能 `WM_ENDSESSION(FALSE)` 取消關機，會留下錯的紀錄）；🔴 不呼叫 `preventDefault`（會擋使用者關機）、不做 flush-save（非同步不會執行）。同步 temp＋rename（POSIX 0600），任何例外都吞掉。
+- 讀取：whenReady 在 `noteInstallerQuit` 之後、`startTerminalServer()` 之前 `takeSessionEndRecord`（讀一次即刪），交給 `UpgradeInterruptionCheck.noteSessionEnd`。
+- 🔴 只在**孤兒清理**路徑採用：這次啟動沒有跑孤兒清理（Terminal Server 存活：Recovery 提示、接回、靜默重連；或根本沒有 pid 檔）→ 紀錄丟棄並記一行。例：Restart Manager（`close-app`）只關了 BAT、holder 還活著，shell 沒有中斷，不該列。
+
+### (b′) 沒有紀錄時：開機時間 vs 舊 pid 檔
+
+- 孤兒清理在刪 pid 檔前取舊 `bat-pty-server.pid` 的 mtime（`readServerStartedAt`，只讀；Terminal Server 只在啟動時寫一次），開機時間 = `Date.now() - os.uptime() * 1000`（`bootTimeFromUptime`），交給 `noteOrphanBootEvidence`（只有 win32）。
+- `detectShutdownInterruption`：開機時間 > mtime ＋ `SHUTDOWN_BOOT_GRACE_MS`（30 s）⇒ 上一個 Terminal Server 啟動之後電腦重開過。寬限是為了開機後立即啟動的 BAT（例如放在啟動資料夾）：開機時間由牆鐘推回，開機後校時可能差幾秒到數十秒。真的重開遠超過 30 s（server 先跑了一段、再加上關機與開機）。
+- 涵蓋斷電、藍屏、長按電源鍵（(a) 寫不到）。快速啟動（混合關機，核心休眠、uptime 不歸零）抓不到，那種情況靠 (a)。
+
+### 判定順序（`UpgradeInterruptionCheck.finish`）
+
+1. 升級判斷（T0821 … T0861）照舊、逐字不變（`detectUpgradeInterruption` 不改）。有升級 notice（偵測到升級，或接回 holder）→ 🔴 **以升級為準**，紀錄不使用（記一行 `record not used`）。理由：升級 notice 已經說明結束了哪些終端；同一次同時符合的情況（例：關機後、BAT 沒開之前先裝新版）由升級文字說明，不另跳第二則，也不改升級 notice 的內容。
+2. 沒有升級 notice → 關機判斷：這次有孤兒清理，且（有紀錄，或 (b′) 成立）→ notice `kind: 'shutdown'`。N = 紀錄的 PTY ∪ 孤兒 registry 的 PTY（依 id）；claude session 以紀錄的為先、再補上一個行程的 `claude-sessions.json`。N = 0 不顯示。
+3. 都不成立 → 不顯示。🔴 同版本只有孤兒、沒有重開的證據（當機）照舊不顯示、不記日誌（T0821 的當機定義不變）。
+
+### 使用者看到的
+
+- notice 沿用 `terminal-server:query-upgrade-interruption`（第一個問的視窗拿到），多一個選用欄位 `kind: 'shutdown'`；不帶 = 升級 notice（T1046 前的形狀逐字不變，舊 main 也一樣）。
+- toast key `app.shutdownInterrupted`（`SHUTDOWN_INTERRUPTED_TOAST_KEY`，`upgradeNoticeToastKey` 看 `kind`），🔴 不共用升級文字。塔台裁量（D684）：有序關機與 (b′) 共用一句：「Windows 關機或重新開機時結束了 N 個終端，包括其中執行中的指令與 agent；分頁已用新的 shell 重新開啟。」有 agent 分頁時 toast 多一行、點了開「被中斷的 agent 分頁」。
+- agent 分頁：`cause: 'shutdown'`（`InterruptedAgentsStore.record(…, 'shutdown')` 送 `update`，不自己開對話框）；`remove` 對 `session-start` 的忽略比照 `upgrade`（還原的 claude-cli 分頁會自己開新 claude）。對話框（全部是 `shutdown` 時）標題 `interruptedAgents.shutdownTitle`、說明 `shutdownDesc`，縮圖 ⏸ tooltip `badgeShutdownTooltip`；混合時照舊用 recovery 文字。恢復路徑沿用 T0766 / T0767 / T0988；🔴 不自動 resume、不通知塔台。
+
+### 日誌（只記數量、`reasons`、結果；不記 cwd、session id、權杖）
+
+| 行 | 時機 |
+|---|---|
+| `[session-end] reasons=<…> ptys=<n> claude-sessions=<n> result=written\|write-failed\|failed` | 關機時寫紀錄 |
+| `[session-end] record found: version=<v> reasons=<…> ptys=<n> claude-sessions=<n>` / `… unreadable — ignored` | 下次啟動讀紀錄 |
+| `[shutdown-interruption] detected: evidence=session-end\|boot-time [reasons=<…>] ended-ptys=<n> agent-tabs=<n> previous=<v> current=<v>` | 判定為關機中斷 |
+| `[shutdown-interruption] record discarded: no orphan cleanup …` | 有紀錄但 Terminal Server 存活 |
+| `[shutdown-interruption] record not used: upgrade notice\|Terminal Server reattached …` | 有紀錄但升級 notice 優先 |
+| `[shutdown-interruption] none: evidence=session-end reasons=<…> ended-ptys=0` | 有紀錄、孤兒清理，但沒有任何 PTY |
+| `[shutdown-interruption] notice shown: …`（renderer） | 視窗顯示 toast |
+
+### 已知限制（關機）
+
+- 只有 Windows（`session-end` 是 win32 事件；(b′) 也只在 win32 取證據，因為文字寫的是 Windows）。
+- BAT 沒有任何 BrowserWindow 時（全部關掉、只剩系統匣）收不到 `session-end`，只剩 (b′)。
+- direct 模式（沒有 Terminal Server）不走孤兒清理，不列。
+- 登出（`logoff`）與 Restart Manager 連 holder 一起結束的情況，文字仍是「關機或重新開機」。
+- (b′) 的誤判：holder 在開機後 30 s 內啟動、之後單獨當掉、而開機時間的牆鐘誤差又超過 30 s 時，會被說成關機（agent 確實被中斷，只是原因說錯）；快速啟動加上非有序結束時抓不到。
+- 真實關機時 Windows 是否對 BAT 的隱藏視窗送 `WM_ENDSESSION` 只在實驗（自己對自己的視窗送訊息）驗證過；真實關機列為待實機驗收。
+
+### 驗證
+
+- 單元：`electron/__tests__/session-end-record.test.ts`（`reasons` 對應、寫 / 讀 / 刪、無效紀錄、清理規則、recorder 只寫一次、例外與寫入失敗都吞掉、日誌不含 cwd / session id、(b′) 邊界（剛好寬限 = 否、多 1 ms = 是）、未知值、pid 檔 mtime 只讀、main.ts source guard：只 win32、每個視窗、只 `session-end`、讀紀錄在 installer 紀錄之後與 Terminal Server 之前、開機證據在孤兒清理的 note 之後與刪 pid 檔之前）；`electron/__tests__/shutdown-interruption.test.ts`（紀錄＋孤兒 → `kind: 'shutdown'`、N 的聯集、紀錄的 session 優先；server 存活 → 丟棄；接回 → 不使用；升級同時成立 → 升級 notice 逐字不變；N = 0；沒有版本檔；只收第一份；(b′) 成立 / 寬限內不記日誌 / 未知值 / 版本變仍是升級；store 的 `shutdown` 來源與 `session-start` 規則）；`src/components/__tests__/shutdown-interruption.test.tsx`（三語字串、notice 解析、toast key 與文字、agent 行與點擊、對話框標題 / 說明、縮圖 tooltip 與 App.tsx 日誌 source guard）。
+- e2e：`e2e/t1046-shutdown-interrupted-agents.spec.ts`（Windows、隔離 runtime、需先 `npx vite build`）：一個 shell 分頁 → 只對隔離實例自己的視窗送 `WM_QUERYENDSESSION`＋`WM_ENDSESSION(TRUE)`（送前以 `GetWindowThreadProcessId` 確認 HWND 屬於該實例的 pid）→ Electron 自己結束、紀錄 `reasons=shutdown ptys=1`、日誌沒有 `[quit]` → 結束該實例的 Terminal Server 樹（命令列比對本 repo）→ 同 runtime 重開：孤兒清理、toast `app.shutdownInterrupted` N=1、`detected: evidence=session-end`、紀錄已刪。
+- 〈待實機驗收〉使用者真的關機一次（有 claude 分頁）後重開：toast 與清單、claude 一鍵 resume 成功；日誌有 `[session-end] … result=written` 與 `[shutdown-interruption] detected`。
 
 ## 已知限制
 
