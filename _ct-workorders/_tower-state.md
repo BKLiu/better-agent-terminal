@@ -14,7 +14,7 @@ next_ids:
   user: "U-127"
   action: "A-37"
 todo:
-  - "🔄 T1043 / T1044 / T1045 IN_PROGRESS：17:15 意外重開機中斷，17:20 原地重派（T1044 / T1045 沿用 worktree 現場，D682）；三個舊的空 Worker 分頁 `--close-worker` 找不到（exit 3），待使用者手動關"
+  - "🔄 T1043 / T1044 / T1045 IN_PROGRESS：17:15 意外重開機中斷，17:20 原地重派（T1044 / T1045 沿用 worktree 現場，D682）；三個舊的空 Worker 分頁 `--close-worker` 找不到（exit 3），使用者已手動關閉"
   - "✅ T1042 DONE（`d53c1654`）：每週日誌清查第 2 次，沒有新功能回歸、4 次升級全接回 holder；PLAN-067 `last_review_at` 已更新。U-126：A、B、C、D（D681）→ PLAN-072＋研究 T1043、BUG-260 → T1044、BUG-261 / 262 → T1045（三單並行派工，T1044 / T1045 worktree 隔離）；決策日誌已收斂（D680，D426～D620 封存，熱檔約 200 KB；索引表 D529～D679 缺列，收斂前就有）；給 CT 的提醒：塔台不能用 `bat-notify` 寫 Worker 分頁、Pages 的 release notes 避開 Vue 會當成標籤的文字"
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
