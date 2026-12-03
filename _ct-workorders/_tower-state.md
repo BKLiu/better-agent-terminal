@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T16:48:32+08:00"
+updated_at: "2026-12-03T16:56:53+08:00"
 session: "2026-12-03 06:01 第一百四十七 session 開工（CT v6.5.2）"
 next_ids:
   workorder: "T1043"
   decision: "D680"
   bug: "BUG-260"
   plan: "PLAN-072"
-  user: "U-126"
+  user: "U-127"
   action: "A-37"
 todo:
-  - "⏳ T1042 每週日誌清查（PLAN-067 第 2 次，2026-11-25 之後的日誌、記憶體、CI 失敗；唯讀研究，yolo）派工中；收單後更新 PLAN-067 `last_review_at` 與〈清查紀錄〉、依〈改善計畫〉開 BUG / PLAN 交使用者裁示"
+  - "✅ T1042 DONE（`d53c1654`）：每週日誌清查第 2 次，沒有新功能回歸、4 次升級全接回 holder；PLAN-067 `last_review_at` 已更新。改善計畫 5 項待 U-126 裁示（要開哪些 BUG / PLAN）；給 CT 的提醒：塔台不能用 `bat-notify` 寫 Worker 分頁、Pages 的 release notes 避開 Vue 會當成標籤的文字"
   - "✅ PLAN-071 支援 agy DONE（D603）：BAT `0.8.1-pre.7`（P1～P4）＋`0.8.1-pre.8`（BUG-242 / 244 / 245 / 246、「▶ 執行」對齊 helper 派工）；聯合驗收 T1002、重跑 T1011 兩端 PASS；CT 6.5.0 正式版 2026-11-30 05:46 發佈搭 BAT `0.8.1-pre.8`（CT D978）；README 對照表 CT 欄改 `>= v6.5.0`"
   - "BUG-239 / 240 CLOSED（T1002 PASS，D583）；BUG-241 FIXED（下次跑 e2e t0787 時確認）；BUG-242 CLOSED（D600）；BUG-243 CLOSED（NOT_A_DEFECT，D584）；BUG-244 CLOSED（D599）；BUG-245 CLOSED（D600）；BUG-246 CLOSED（D599）"
   - "✅ T1013 DONE（D608，`ct/T1013` `a256a031`）：BUG-247 FIXED，agy 分頁縮圖改讀 xterm 畫面（U-111：D）；T1014 合併進 `main` `58ba9e27`（U-113：A，D610）；交付版 `v0.8.1-pre.9` 實機 A-33 PASS → BUG-247 CLOSED（D615）。後續：helper 派工的 agy Worker 分頁縮圖 → T1017 DONE（`ct/T1017` `b2a5d5d4`，D617）→ 合併工單 T1018 DONE（PARTIAL 收尾，D618）→ U-116：A，`main` ff 到 `5bbb98c3`（D619）；下次發版更版重點寫「塔台派出的 agy Worker 分頁縮圖不再重複」。T1017 剩下限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁照舊"
@@ -37,17 +37,31 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.3` 已發佈（D676）；下一版 `0.8.2-pre.4`"
+awaiting_user:
+  - id: "U-126"
+    workorder: "T1042"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1042 日誌清查的改善計畫要開哪些單？（可複選；都不開就回「放棄」）"
+    options:
+      - "A 開 PLAN：Windows 關機後被中斷的 agent 分頁可一鍵恢復，併入 wsl-keepalive 關機不記 ERROR（改善 1＋4）（推薦）"
+      - "B 開 BUG：升級空檔 bat-notify 等 helper 連線被拒時短暫重試，exit code 契約不變（改善 2）（推薦）"
+      - "C 開 BUG：debug 日誌保留不到一週，第二實例不開新檔或改依天數保留（改善 3）（推薦）"
+      - "D 開 BUG：重建 Worker 的 `restricted (tower-gone)` 日誌在 PTY 仍存活時也記，看起來像降級（改善 5）"
+    recommended: "A、B、C"
+    multi: true
+    created_at: "2026-12-03T16:56:53+08:00"
 user_actions: []
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
     ref: "PLAN-067"
-    last_at: "2026-11-25"
-    due_at: "2026-12-02"
+    last_at: "2026-12-03"
+    due_at: "2026-12-10"
 ---
 # Tower State — better-agent-terminal
 
-> 🚀 **第一百四十七 session 開工**（2026-12-03 06:01 (UTC+8)，CT v6.5.2；塔台 session `b0f57b6f-ab54-42ca-982e-25b8623b08c5`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`；熱區無進行中工單；PLAN-067 週清查已 8 天未做。12:3x 使用者同意後替 agy 加上 chrome-live MCP（`~/.gemini/config/mcp_config.json`，agy 分頁實測 PASS）；走場 Worker 照設定用預設 agent。16:48 使用者同意開本週清查 → T1042 派工。
+> 🚀 **第一百四十七 session 開工**（2026-12-03 06:01 (UTC+8)，CT v6.5.2；塔台 session `b0f57b6f-ab54-42ca-982e-25b8623b08c5`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`；熱區無進行中工單；PLAN-067 週清查已 8 天未做。12:3x 使用者同意後替 agy 加上 chrome-live MCP（`~/.gemini/config/mcp_config.json`，agy 分頁實測 PASS）；走場 Worker 照設定用預設 agent。16:48 使用者同意開本週清查 → T1042 派工（`--agent default` 解析為 claude-cli）→ 16:56 DONE，改善計畫待 U-126。
 >
 > 🚀 **第一百四十六 session 開工**（2026-12-01 14:04 (UTC+8)，CT v6.5.2；塔台 session `9e32aced-c1a5-48e4-a92a-66e033d6d5b3`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；熱區無進行中工單；開工後無其他動作（開工紀錄未 commit，由第一百四十七 session 一併提交）。
 >

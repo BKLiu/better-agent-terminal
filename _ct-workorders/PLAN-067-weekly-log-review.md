@@ -6,10 +6,10 @@ title: "每週日誌清查：每週檢查一次 BAT 日誌、程序記憶體與�
 status: IN_PROGRESS
 priority: medium
 created_at: "2026-11-25T01:11:21+08:00"
-updated_at: "2026-11-25T01:11:21+08:00"
+updated_at: "2026-12-03T16:56:53+08:00"
 review_interval_days: 7
-last_review_at: "2026-11-25T00:37:30+08:00"
-last_review_workorder: T0892
+last_review_at: "2026-12-03T16:56:07+08:00"
+last_review_workorder: T1042
 links:
   source: "使用者 2026-11-25 第一百三十 session `*plan`；D323"
   related: [T0892, BUG-216, BUG-217, BUG-218]
@@ -60,3 +60,4 @@ T0892（2026-11-25）第一次檢查 `v0.8.0-pre.1` 的日誌，就找到 BUG-21
 | 日期 | 工單 | 範圍 | 結論摘要 | 後續 |
 |---|---|---|---|---|
 | 2026-11-25 | T0892 | `v0.8.0-pre.1` 安裝後（2026-11-24 03:35 起）的日誌與記憶體 | 沒有 `v0.8.x` 回歸；兩個既有問題 | BUG-216（T0893 / T0895）、BUG-217（T0894）、CT HANDOVER（CT T0549） |
+| 2026-12-03 | T1042 | 2026-11-25 之後（debug 日誌只覆蓋 11-30 06:53 起）的日誌、記憶體、CI 失敗 | 沒有新功能回歸；4 次升級全部接回 holder；BUG-216 / 217 確認已修；記憶體與 T0892 同量級。既有行為：Windows 關機後 agent 分頁無法一鍵恢復、升級空檔 helper 連線失敗、debug 日誌保留不到一週，另 2 項小修 | U-126（要開哪些 BUG / PLAN，使用者裁示） |
