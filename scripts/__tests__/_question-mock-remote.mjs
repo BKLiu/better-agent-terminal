@@ -14,6 +14,12 @@ import selfsigned from 'selfsigned'
 import { cleanupHelperLogDir, helperLogEnv } from './_helper-test-env.mjs'
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+/**
+ * BUG-260 / T1044: node options that shorten the helpers' refused-connect retry (about 90 s) to
+ * 3 s, for runs against a closed port (_fast-connect-retry-preload.mjs; the helpers are unchanged).
+ */
+export const FAST_CONNECT_RETRY_NODE_ARGS = ['--import', new URL('./_fast-connect-retry-preload.mjs', import.meta.url).href]
 const tempDirs = []
 
 export function cleanupTempDirs() {
@@ -64,6 +70,9 @@ function parseClientFrame(buffer) {
  * `replies[channel]`: the reply fields (`{ result }` or `{ error }`), or `(invoke, n) => fields`
  * (n = how many invokes of that channel came before). A channel without an entry answers
  * `{ result: { ok: true } }`. `decoy: true` sends a reply with another id before each real one.
+ * `port` (T1044): listen on that port instead of a free one (a helper that was refused there
+ * reconnects); `authError` (T1044): answer the auth with that error. `connections` counts the
+ * TCP connections accepted.
  */
 // One certificate per test process: RSA key generation is CPU-heavy, and a new one per mock server
 // slowed the parallel real-git tests past their 5 s timeout (T0608 full-suite runs).
@@ -76,7 +85,7 @@ function certificate() {
   return pemsPromise
 }
 
-export async function startMockRemote(replies = {}, { decoy = false } = {}) {
+export async function startMockRemote(replies = {}, { decoy = false, port: listenPort = 0, authError = null } = {}) {
   const pems = await certificate()
   const dir = join(tmpdir(), `bat-t0608-helper-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`)
   mkdirSync(dir, { recursive: true })
@@ -85,8 +94,10 @@ export async function startMockRemote(replies = {}, { decoy = false } = {}) {
   writeFileSync(certPath, JSON.stringify({ fingerprint: new X509Certificate(pems.cert).fingerprint256 }), 'utf8')
   const invokes = []
   const counts = new Map()
+  const stats = { connections: 0 }
 
   const server = tls.createServer({ key: pems.private, cert: pems.cert }, (socket) => {
+    stats.connections++
     let buffer = Buffer.alloc(0)
     let upgraded = false
     let n = 0
@@ -111,6 +122,7 @@ export async function startMockRemote(replies = {}, { decoy = false } = {}) {
         if (frame.opcode === 0x08) { stop(); socket.end(); return }
         const msg = JSON.parse(frame.message)
         if (msg.type === 'auth') {
+          if (authError) { socket.write(wsFrame({ type: 'auth-result', id: msg.id, error: authError })); continue }
           socket.write(wsFrame({ type: 'auth-result', id: msg.id, result: { platform: 'test' } }))
           ticker = setInterval(() => {
             if (socket.destroyed) return stop()
@@ -135,11 +147,12 @@ export async function startMockRemote(replies = {}, { decoy = false } = {}) {
     socket.on('error', stop)
     socket.on('close', stop)
   })
-  await new Promise((res, rej) => { server.once('error', rej); server.listen(0, '127.0.0.1', () => res()) })
+  await new Promise((res, rej) => { server.once('error', rej); server.listen(listenPort, '127.0.0.1', () => res()) })
   const port = server.address().port
   return {
     dir,
     invokes,
+    get connections() { return stats.connections },
     env: {
       BAT_REMOTE_PORT: String(port),
       BAT_REMOTE_TOKEN: 'test-token',
@@ -158,13 +171,14 @@ export async function startMockRemote(replies = {}, { decoy = false } = {}) {
  * undefined for no stdin at all ('ignore'). BAT_* / CT_* of this process are not inherited.
  * The log goes to helperLogEnv() unless `env` names its own dir (T0808 / BUG-208: an empty
  * `env`, e.g. for `--help`, used to land in the user's real bat-scripts.log).
+ * `nodeArgs` (T1044): node options before the script, e.g. FAST_CONNECT_RETRY_NODE_ARGS.
  */
-export function runHelper(script, args, env, stdin) {
+export function runHelper(script, args, env, stdin, { nodeArgs = [] } = {}) {
   return new Promise((res) => {
     const started = Date.now()
     const childEnv = {}
     for (const [k, v] of Object.entries(process.env)) if (!k.startsWith('BAT_') && !k.startsWith('CT_')) childEnv[k] = v
-    const child = spawn(process.execPath, [join(repoRoot, 'scripts', script), ...args], {
+    const child = spawn(process.execPath, [...nodeArgs, join(repoRoot, 'scripts', script), ...args], {
       cwd: repoRoot,
       env: { ...childEnv, ...helperLogEnv(), ...env },
       stdio: [stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],

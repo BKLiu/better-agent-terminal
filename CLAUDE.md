@@ -390,6 +390,7 @@
 - 本機權杖跨 BAT 重開保留（T0576）：`<userData>/helper-capabilities.json` 只存 SHA-256 digest，不含 token；token 不寫檔、不記日誌。
 - 遠端呼叫 helper 用 `"${BAT_HELPER_NODE:-node}"`（遠端 PATH 不一定有 `node`）。
 - **helper 回應必須以 frame id 比對**（BUG-114）：等待 `auth-result` / `invoke-result` 時只接受 `frame.id === 送出的 id`；新增 helper 腳本時沿用此規則。helper 測試須設 `BAT_HELPER_LOG_DIR` / `BAT_USER_DATA` 到 temp。
+- 連線被拒時短暫重試（BUG-260 / T1044）：`bat-notify.mjs` 全部模式與 `bat-terminal.mjs` `--close-worker` / `--answer` 遇 `ECONNREFUSED` 以 1 → 8 s 退避重試、總計約 90 s（升級時 BAT 主行程重開的空檔），之後照原樣失敗；🔴 只重試 `ECONNREFUSED`（連上後的失敗不重試，不重送）、輸出 / exit code 不變，派工 / `--set-role` / 查詢 / hook / MCP 不重試。唯一實作 `connectWithRetry`（`scripts/_bat-connect-retry.mjs`，執行期 helper），對關閉埠的測試用 `FAST_CONNECT_RETRY_NODE_ARGS`，見 [docs](docs/agent-guide/remote-tower-notify.md)「連線被拒時短暫重試」。
 - 完整 env、權杖範圍表、生命週期、限制、驗證清單：[docs/agent-guide/remote-tower-notify.md](docs/agent-guide/remote-tower-notify.md)
 
 ## helper 唯讀查詢 channel（PLAN-047 M1 / T0582）

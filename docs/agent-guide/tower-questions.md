@@ -106,7 +106,7 @@
 
 ## helper（T0608，契約 T0606 C-5）
 
-共通：問題與答案只從 stdin 讀（UTF-8，上限 65 536 bytes；UTF-8 BOM 去掉；不是 UTF-8 → 拒絕，不轉成 U+FFFD）。stdin 是終端機（沒有重導）視為空；stdin 10 s 內沒有結束 → 錯誤（避免掛住）。理由：`bat-notify.mjs` / `bat-terminal.mjs` 啟動時把 argv 原樣寫進 `bat-scripts.log`（T0192），命令列也會出現在程序列表與 agent 的工具紀錄。Windows PowerShell 5.1 的管線預設不是 UTF-8，請用 pwsh 7 或 Git Bash heredoc。回應一律以 frame id 比對（BUG-114）。舊 host（`No handler for channel` / `Forbidden: channel-not-allowed`）→ `UNSUPPORTED`；其他 `Forbidden: …` → `FORBIDDEN`。每個非 0 結束在 stderr 印一行 `<mode>: <CODE>`（`ask` / `wait-answer` / `cancel-question` / `answer`）。
+共通：問題與答案只從 stdin 讀（UTF-8，上限 65 536 bytes；UTF-8 BOM 去掉；不是 UTF-8 → 拒絕，不轉成 U+FFFD）。stdin 是終端機（沒有重導）視為空；stdin 10 s 內沒有結束 → 錯誤（避免掛住）。理由：`bat-notify.mjs` / `bat-terminal.mjs` 啟動時把 argv 原樣寫進 `bat-scripts.log`（T0192），命令列也會出現在程序列表與 agent 的工具紀錄。Windows PowerShell 5.1 的管線預設不是 UTF-8，請用 pwsh 7 或 Git Bash heredoc。回應一律以 frame id 比對（BUG-114）。舊 host（`No handler for channel` / `Forbidden: channel-not-allowed`）→ `UNSUPPORTED`；其他 `Forbidden: …` → `FORBIDDEN`。每個非 0 結束在 stderr 印一行 `<mode>: <CODE>`（`ask` / `wait-answer` / `cancel-question` / `answer`）。連線被拒（`ECONNREFUSED`，例如升級時 BAT 主行程停止、PTY holder 讓 Worker 繼續跑）時四個模式都先重試約 90 s 再照原樣以 `<mode>: CONNECT_FAILED` exit 1；連上之後的失敗不重試，問題 / 答案不會送兩次（BUG-260 / T1044，規則見 [remote-tower-notify.md](remote-tower-notify.md)「連線被拒時短暫重試」）。BAT 主行程重開後問題 store 已清空，重試成功後的 `--wait-answer` / `--cancel-question` 照常回 `lost`。
 
 ### Worker 提問 `bat-notify.mjs --ask`
 

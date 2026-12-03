@@ -55,6 +55,7 @@ import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import { logEvent, snapshotBatEnv } from './_bat-logger.mjs'
 import { loadTrustedFingerprint } from './_bat-cert.mjs'
+import { connectWithRetry } from './_bat-connect-retry.mjs'
 
 // T0192: Log the entry point before any parsing, so even fast-path help/version
 // invocations show up in diagnostics. argv is recorded verbatim (contains no
@@ -1216,10 +1217,21 @@ async function main() {
   // PLAN-048 / T0608: the answer comes on stdin — read and check it before connecting
   const answerInput = answer ? await readAnswerInput() : null
 
-  const ws = new MinimalWS()
-
+  // BUG-260 / T1044: --close-worker / --answer retry a refused connect for about 90 s (BAT main
+  // process restarting during an upgrade). Nothing has been sent when a connect is refused, and
+  // nothing after the TCP connection is made is retried. Dispatch (Recovery hold /
+  // RECOVERY_PENDING), --set-role, --worktree-status and the rest fail at once, as before.
+  const retryConnect = Boolean(closeWorker || answer)
+  let ws
   try {
-    await ws.connect('127.0.0.1', Number(PORT), 3000)
+    ws = await connectWithRetry(async () => {
+      const socket = new MinimalWS()
+      await socket.connect('127.0.0.1', Number(PORT), 3000)
+      return socket
+    }, retryConnect ? {
+      onRetry: (r) => logEvent('bat-terminal', 'connect-retry', { mode: modeTag, ...r }),
+      onDone: (r) => logEvent('bat-terminal', 'connect-retry-end', { mode: modeTag, ...r }),
+    } : { delays: [] })
   } catch (err) {
     const msg = err?.message || String(err)
     // T0202a/BUG-046: distinguish "TCP up but upgrade rejected" from generic

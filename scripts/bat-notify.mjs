@@ -42,6 +42,7 @@ import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import { logEvent, snapshotBatEnv } from './_bat-logger.mjs'
 import { loadTrustedFingerprint } from './_bat-cert.mjs'
+import { connectWithRetry } from './_bat-connect-retry.mjs'
 
 const SUBMIT_KEYPRESS_DELAY_MS = 250
 
@@ -890,10 +891,20 @@ async function main() {
   // PLAN-048 / T0608: the question comes on stdin — read and check it before connecting
   const askRequest = ask ? await readAskRequest() : null
 
-  const ws = new MinimalWS()
-
+  // BUG-260 / T1044: a refused connect (BAT main process restarting during an upgrade, the PTY
+  // holder kept this Worker running) is retried for about 90 s, every mode. Nothing has been sent
+  // when a connect is refused, so a notify / question / answer is never sent twice; any failure
+  // after the TCP connection is made is not retried. The final failure prints exactly as before.
+  let ws
   try {
-    await ws.connect('127.0.0.1', Number(PORT), 3000)
+    ws = await connectWithRetry(async () => {
+      const socket = new MinimalWS()
+      await socket.connect('127.0.0.1', Number(PORT), 3000)
+      return socket
+    }, {
+      onRetry: (r) => logEvent('bat-notify', 'connect-retry', { mode: modeTag ?? 'notify', ...r }),
+      onDone: (r) => logEvent('bat-notify', 'connect-retry-end', { mode: modeTag ?? 'notify', ...r }),
+    })
   } catch (err) {
     const msg = err?.message || String(err)
     // T0202a/BUG-046: distinguish "TCP up but upgrade rejected" from generic

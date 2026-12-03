@@ -198,7 +198,8 @@
           "bat-mcp.mjs",
           "bat-hook.mjs",
           "_bat-cert.mjs",
-          "_bat-logger.mjs"
+          "_bat-logger.mjs",
+          "_bat-connect-retry.mjs"
         ]
       },
       {

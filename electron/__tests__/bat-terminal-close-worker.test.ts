@@ -9,6 +9,8 @@
  *   - NOT_FOUND 3 / NOT_OWNER 4 / AMBIGUOUS 5 / BUSY 6 / INVALID_ARGS 1, `close-worker: <CODE>` on stderr
  *     (T0545 / D145: a BAT ≥ 0.6.1-pre.4 no longer answers BUSY; exit 6 stays for older ones)
  *   - a BAT without the handler → exit 1 UNSUPPORTED; no reply → exit 1 TIMEOUT
+ *   - no server → exit 1 CONNECT_FAILED after the refused-connect retry (BUG-260 / T1044; shortened
+ *     to 3 s by scripts/__tests__/_fast-connect-retry-preload.mjs, the helper is unchanged)
  *   - usage errors (no server contacted) and --help
  * The helper's NDJSON log goes to a temp dir (BAT_HELPER_LOG_DIR / BAT_USER_DATA), never the real one.
  */
@@ -17,12 +19,15 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import tls from 'node:tls'
 import selfsigned from 'selfsigned'
 import { afterAll, describe, expect, it } from 'vitest'
 
 const repoRoot = resolve(__dirname, '..', '..')
 const helper = join(repoRoot, 'scripts', 'bat-terminal.mjs')
+// BUG-260 / T1044: --close-worker retries a refused connect for about 90 s; this preload cuts it to 3 s
+const FAST_CONNECT_RETRY = ['--import', pathToFileURL(join(repoRoot, 'scripts', '__tests__', '_fast-connect-retry-preload.mjs')).href]
 const tempDirs: string[] = []
 
 afterAll(() => {
@@ -143,11 +148,11 @@ async function startMockRemote(reply: Record<string, unknown> | null): Promise<M
 
 interface Run { code: number | null; stdout: string; stderr: string }
 
-function run(args: string[], env: Record<string, string>): Promise<Run> {
+function run(args: string[], env: Record<string, string>, nodeArgs: string[] = []): Promise<Run> {
   return new Promise((res) => {
     const childEnv: NodeJS.ProcessEnv = {}
     for (const [k, v] of Object.entries(process.env)) if (!k.startsWith('BAT_') && !k.startsWith('CT_')) childEnv[k] = v
-    const child = spawn(process.execPath, [helper, ...args], { cwd: repoRoot, env: { ...childEnv, ...env }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+    const child = spawn(process.execPath, [...nodeArgs, helper, ...args], { cwd: repoRoot, env: { ...childEnv, ...env }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
     let stdout = ''
     let stderr = ''
     child.stdout.on('data', (c: Buffer) => { stdout += c.toString('utf8') })
@@ -237,9 +242,10 @@ describe('bat-terminal --close-worker (T0535)', () => {
   it('cannot connect → exit 1 CONNECT_FAILED', async () => {
     const remote = await startMockRemote(null)
     await remote.close()
-    const r = await run(CLOSE, remote.env)
+    const r = await run(CLOSE, remote.env, FAST_CONNECT_RETRY)
     expect(r.code).toBe(1)
     expect(r.stderr).toContain('close-worker: CONNECT_FAILED')
+    expect(helperEvents(remote.dir, 'connect-retry-end').at(-1)).toMatchObject({ mode: 'close-worker', result: 'gave-up' })
   }, 20000)
 })
 
