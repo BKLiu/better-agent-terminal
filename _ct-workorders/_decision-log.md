@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D688：U-128：A，`main` ff 到 `9daa5f57`）
+> 最後更新：2026-12-03 17:24 (UTC+8)（第一百四十八 session D689：T1046 收單，合併工單 T1049）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D689 | 2026-12-03 | T1046 收單（`ct/T1046` `c4c2719f`，PLAN-072 #1）；派合併工單 T1049（`ct/T1047`＋`ct/T1046`，模式 ②） | T1046 / T1047 / T1049 / PLAN-072 |
 | D688 | 2026-12-03 | U-128：A → `ct-merge/T1048` ff 進 `main` `9daa5f57`（BUG-260 / 261 / 262） | T1048 / T1044 / T1045 |
 | D687 | 2026-12-03 | T1048 合併收單（`ct-merge/T1048` `3fef43ec`，驗證全綠）→ 斷點 E U-128；T1047 收單（`ct/T1047` `f92db4e7`），等 T1046 一起合併 | T1048 / T1047 / PLAN-072 |
 | D686 | 2026-12-03 | T1044 收單：BUG-260 FIXED（`ct/T1044` `faa12f8e`）；派合併工單 T1048（`ct/T1045`＋`ct/T1044`，模式 ②） | T1044 / BUG-260 / T1048 |
@@ -657,6 +658,18 @@
   4. PLAN-001 保持延後（🟢 Low，等 plugin 1.0 穩定）
 - **Success criteria**（EXP→CONCLUDED）：npm install 無錯 / 所有 native modules rebuild 成功 / dev+build:dir 可跑 / 手動 smoke test 8 項通過
 - **最大風險**：`whisper-node-addon@1.0.2` 對 Electron 41（Node 24）的 NODE_MODULE_VERSION 相容性未知，允許 Worker 遇此決策點主動問塔台
+
+---
+
+### D689 2026-12-03 17:51 — T1046 收單（`ct/T1046` `c4c2719f`，PLAN-072 #1）；派合併工單 T1049（`ct/T1047`＋`ct/T1046`，模式 ②）
+
+- **T1046 DONE**：(a) win32 每個視窗掛 `session-end`，一個行程只同步寫一次 `session-end-record.json`（0600，例外吞掉、不 `preventDefault`、不 flush-save），下次啟動在 `startTerminalServer()` 前讀一次即刪；(b′) 孤兒清理時以 `bootTimeFromUptime` 對舊 pid 檔 mtime，寬限 `SHUTDOWN_BOOT_GRACE_MS` = 30 s。只在孤兒清理路徑採用；有升級 notice 時以升級為準、紀錄不用（升級 notice 逐字不變）。notice 選用 `kind: 'shutdown'`（不帶 = 升級，舊 notice 相容）；`InterruptedAgent.cause` 加 `shutdown`；toast / 對話框 / 縮圖三語，文字用 D684 的單一句子。驗證：unit 10250 passed、兩個 typecheck = 0、build；新測試 53 個；e2e `t1046`（隔離實例對自己的視窗送 `WM_ENDSESSION` → 重開看到 toast）＋`t0821` / `t0578` 不回歸，5 passed。既有測試期望值一個都沒改。
+- **塔台接受的偏離**：`kind` 只有 `'shutdown'`、升級不帶 `kind`（工單寫 `upgrade` / `shutdown`）—— 帶 `kind: 'upgrade'` 會改 4 處升級 notice 的 `toEqual` 期望值，違反不回歸；寬限取 30 s（工單寫「數秒」）理由成立。
+- **已知限制**（照收）：只有 Windows；沒有任何視窗（只剩系統匣）時只剩 (b′)；direct 模式不列；登出也顯示「關機或重新開機」。CLAUDE.md 約 107.9k 字元（T0595 目標 100k，本單前已超過）。
+- **待實機驗收**（下一版發佈後列為 `user_actions`）：有 claude 分頁時真的關機一次後開 BAT，看到 toast＋清單、一鍵 resume 成功、日誌 `[session-end] … result=written` 與 `[shutdown-interruption] detected: evidence=session-end`。
+- **塔台核對**：session id 已在 `session_ids`；session 快照已寫；`--close-worker … --worktree keep` exit 0。
+- **合併**：`git merge-tree` main × T1046、main × T1047、T1046 × T1047 皆無衝突；但 T1046 與 `main` 上的 T1045 都改 `electron/main.ts`、CLAUDE.md，合併結果沒人驗證過 → 派 T1049（模式 ②，依序 `ct/T1047`、`ct/T1046`，完整驗證＋e2e `t1046` / `t0821` / `t0578`）。ff 前照斷點 E 問使用者。
+- **相關**：T1046 / T1047 / T1049 / PLAN-072
 
 ---
 
