@@ -282,7 +282,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
   // PLAN-044 / T0566: the tab's usage-limit state (main's `terminal:usage-limit-status`, memory only)
   const usageLimit = useUsageLimitStatus(terminal.id)
   // PLAN-055 B1 / T0766: its agent was interrupted by a Terminal Server recovery (memory only);
-  // T0822: an upgrade-caused entry (`cause: 'upgrade'`, T0821) gets its own tooltip
+  // T0822: an upgrade-caused entry (`cause: 'upgrade'`, T0821) gets its own tooltip; T1046: so does `shutdown`
   const interrupted = useInterruptedAgent(terminal.id)
   const workerTooltip = isWorker
     ? [
@@ -391,7 +391,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
           {interrupted && (
             <span
               className="interrupted-agent-badge"
-              title={t(interrupted.cause === 'upgrade' ? 'interruptedAgents.badgeUpgradeTooltip' : 'interruptedAgents.badgeTooltip')}
+              title={t(interrupted.cause === 'upgrade' ? 'interruptedAgents.badgeUpgradeTooltip' : interrupted.cause === 'shutdown' ? 'interruptedAgents.badgeShutdownTooltip' : 'interruptedAgents.badgeTooltip')}
               data-interrupted-agent={interrupted.agent}
               style={{ cursor: 'pointer', flexShrink: 0 }}
               onClick={(e) => {

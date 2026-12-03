@@ -725,7 +725,12 @@ export default function App() {
     window.electronAPI.terminalServer.queryUpgradeInterruption?.().then((raw) => {
       const notice = parseUpgradeInterruptionNotice(raw)
       if (!notice) return
-      window.electronAPI?.debug?.log(`[upgrade-interruption] notice shown: previous=${notice.previousVersion} current=${notice.currentVersion} ended-ptys=${notice.ptyCount} agent-tabs=${notice.agentCount}${notice.reattachedPtyCount ? ` reattached-ptys=${notice.reattachedPtyCount}` : ''}`)
+      if (notice.kind === 'shutdown') {
+        // PLAN-072 #1 / T1046: Windows ended the session — its own tag, counts only
+        window.electronAPI?.debug?.log(`[shutdown-interruption] notice shown: previous=${notice.previousVersion} current=${notice.currentVersion} ended-ptys=${notice.ptyCount} agent-tabs=${notice.agentCount}`)
+      } else {
+        window.electronAPI?.debug?.log(`[upgrade-interruption] notice shown: previous=${notice.previousVersion} current=${notice.currentVersion} ended-ptys=${notice.ptyCount} agent-tabs=${notice.agentCount}${notice.reattachedPtyCount ? ` reattached-ptys=${notice.reattachedPtyCount}` : ''}`)
+      }
       setUpgradeNotice(notice)
     }).catch(() => { /* older main */ })
 

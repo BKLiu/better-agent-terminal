@@ -23,6 +23,7 @@ T0704 修正兩件事：
   - 舊 server 只要還活著，就會在 PTY 被殺時刪掉共用 registry 裡同 id 的項目，並送出 `pty:exit`。
 - 🔴 結束舊 server 不得用 graceful stop（`server:shutdown`、Unix 的 SIGTERM）。那些路徑會刪掉 pid / port / registry 檔，而那時這些檔已經屬於新 server。
 - 🔴 孤兒 PTY 清理一律先殺程序樹、再殺 shell（T0540 順序）。程序樹殺掉後不再送 SIGTERM：pid 可能已被重用。
+- 啟動時的孤兒清理（`startTerminalServer`，PLAN-072 #1 / T1046）另外交出 Windows 關機的證據：win32 在刪 pid 檔**前**取舊 `bat-pty-server.pid` 的 mtime（`readServerStartedAt`，只讀）與開機時間（`bootTimeFromUptime(Date.now(), os.uptime())`），交給 `UpgradeInterruptionCheck.noteOrphanBootEvidence`；上一個 BAT 在 `session-end` 寫的 `session-end-record.json` 也只在有跑孤兒清理的啟動採用（Terminal Server 存活 → 丟棄）。🔴 清理本身不變：note → 殺樹（T0540）→ 記一行 → 清 registry → 刪 pid / port（`upgrade-interruption.test.ts` source guard）。判斷與說明見 [upgrade-interruption.md](upgrade-interruption.md)〈Windows 關機：結束紀錄與開機時間判斷〉。
 - 新的監聽一律經 `setServerProcess` / `setupTcpListener` 掛上，並帶 generation；不要另外掛 `'message'` 監聽。
 
 ## 唯一實作位置
