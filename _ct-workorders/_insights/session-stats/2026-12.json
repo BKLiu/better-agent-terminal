@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-03T17:25:15+08:00",
+ "generated_at": "2026-12-03T17:27:38+08:00",
  "generator": {
   "script": "ct-session-stats.py",
   "version": "0.2.0"
@@ -12,8 +12,116 @@
   ],
   "pricing_as_of": "2026-10-06"
  },
- "tower_daily": {},
+ "tower_daily": {
+  "2026-12-02": {
+   "api_requests": 11,
+   "cache_read": 1616683,
+   "cache_write": 192831,
+   "cache_write_1h": 192831,
+   "cache_write_5m": 0,
+   "input": 20,
+   "output": 4766
+  },
+  "2026-12-03": {
+   "api_requests": 125,
+   "cache_read": 26957258,
+   "cache_write": 813227,
+   "cache_write_1h": 813227,
+   "cache_write_5m": 0,
+   "input": 264,
+   "output": 89341
+  }
+ },
  "workorders": [
+  {
+   "agents_invoked": {},
+   "attribution": {
+    "conflict": false,
+    "source": "ct-exec",
+    "sources": {
+     "ct-exec": 1,
+     "frontmatter": 1
+    }
+   },
+   "by_mcp_server": {},
+   "by_tool": {
+    "Bash": 51,
+    "Edit": 11,
+    "PowerShell": 4,
+    "Read": 9,
+    "Write": 7
+   },
+   "counts": {
+    "api_requests": 70,
+    "failures": 2,
+    "same_file_read_ge3": 1,
+    "subagent_files": 0,
+    "tool_calls": 82
+   },
+   "end": "2026-12-03T09:27:22Z",
+   "est_usd": 8.0633,
+   "failures_by_tool": {
+    "Bash": 1,
+    "PowerShell": 1
+   },
+   "renews": 1,
+   "sessions": 2,
+   "skills_invoked": {
+    "ct-exec": 2
+   },
+   "start": "2026-12-03T09:10:07Z",
+   "stuck": {
+    "max_consecutive_failures": 1,
+    "max_failures_in_10_calls": 1,
+    "near_repeat_fail_pairs_j50": 0,
+    "repeat_fail_groups_norm": 0
+   },
+   "stuck_signal": false,
+   "subagent_tokens": {
+    "cache_read": 0,
+    "cache_write": 0,
+    "cache_write_1h": 0,
+    "cache_write_5m": 0,
+    "input": 0,
+    "output": 0
+   },
+   "tokens": {
+    "cache_read": 14790269,
+    "cache_write": 459213,
+    "cache_write_1h": 459213,
+    "cache_write_5m": 0,
+    "input": 140,
+    "output": 71551
+   },
+   "top_tools": [
+    [
+     "Bash",
+     51
+    ],
+    [
+     "Edit",
+     11
+    ],
+    [
+     "Read",
+     9
+    ],
+    [
+     "Write",
+     7
+    ],
+    [
+     "PowerShell",
+     4
+    ]
+   ],
+   "type": "research",
+   "unpriced_tokens": 0,
+   "versions": [
+    "2.1.332"
+   ],
+   "workorder": "T1043"
+  },
   {
    "agents_invoked": {},
    "attribution": {
