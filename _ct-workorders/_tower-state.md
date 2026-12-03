@@ -4,27 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T19:17:31+08:00"
+updated_at: "2026-12-03T19:18:20+08:00"
 session: "2026-12-03 19:16 第一百四十九 session 開工（CT v6.5.2，A-37 重開機後）"
 next_ids:
   workorder: "T1051"
-  decision: "D695"
+  decision: "D696"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-131"
   action: "A-38"
-awaiting_user:
-  - id: "U-130"
-    workorder: "T1050"
-    source: "tower-question"
-    summary: "T1050 使用者案例 S2–S5′：點 toast 的對話框（關機版標題、列出 3 個分頁、有 resume）、縮圖 ⏸、一般 claude 分頁 resume 接回對話、沒有升級 / Recovery 提示，是否都符合？"
-    options:
-      - "A 全部符合預期"
-      - "B 有不符（用自由回答寫哪一項、看到什麼）"
-    recommended: "A"
-    created_at: "2026-12-03T19:17:31+08:00"
 todo:
-  - "🔁 A-37 實機驗收 = T1050（D694）：19:1x 重開機後 S1 PASS（使用者截圖：toast「Windows 關機或重新開機時結束了 3 個終端…3 個 agent 分頁已中斷，按此查看」）；T1050 Worker 19:17 派工（`started:`）跑 S5–S8；U-130 問 S2–S5′ → 塔台填〈使用者案例〉→ 結 A-37 / PLAN-072，失敗開 BUG"
+  - "🔁 A-37 實機驗收 = T1050（D694 / D695）：使用者案例 S1–S5′ 全部符合（S1 截圖：結束 3 個終端、3 個 agent 分頁已中斷；U-130：A）；T1050 Worker 19:17 派工（`started:`）跑 S5–S8 → 回報後塔台填 T1050〈使用者案例〉結果欄與〈結論〉→ 結 A-37 / PLAN-072，失敗開 BUG"
   - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼；三文件已 push `3aefb809`，Pages `47090113523` 綠、首頁版號 `0.8.2-pre.4`、link-check 1740 成功 0 錯。待驗收：A-37（關機實機，PLAN-072）、BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）"
   - "✅ T1049 DONE → U-129：A，`main` ff 到 `8c7f0961`（T1047＋T1046，D691）；worktree 已移除；18:02 使用者同意刪除已合併分支 → 本機 33 支 `ct/*`、`ct-merge/*`（T1013～T1049）以 `git branch -d` 刪除，只留未合併的 `ct/T0885`、`ct/T0886`（D307）；熱區無進行中工單。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
   - "✅ T1048 DONE → U-128：A，`main` ff 到 `9daa5f57`（T1045＋T1044，BUG-260 / 261 / 262 待下一版，D688）；T1044 / T1045 worktree 已移除，分支 `ct/T1044`、`ct/T1045`、`ct-merge/T1048` 待使用者同意後刪"
