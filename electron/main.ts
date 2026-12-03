@@ -259,6 +259,10 @@ if (!gotTheLock) {
  * (whenReady returns at once, see `installerQuitWithoutApp`). electron/installer-quit-request.ts.
  */
 const installerQuitRequestProcess = isInstallerQuitRequest(process.argv) || isUninstallQuitRequest(process.argv)
+// BUG-261 / T1045: neither is a normal startup. Its debug log (opened by app-paths-bootstrap before the lock was
+// known, T0485) is renamed `debug-<stamp>.<role>.log`, so the startup retention does not count it among the normal
+// startups' logs (electron/logger.ts LOG_RETENTION). Only the file name changes; what it logs is unchanged.
+if (!gotTheLock || installerQuitRequestProcess) logger.markAuxiliaryInstance(installerQuitRequestProcess ? 'installer-quit' : 'second-instance')
 // T0823 measured: a second instance's app.quit() (above) still lets whenReady run; once the running BAT has
 // quit (released the lock and stopped its Terminal Server) that startup would take the record and fork a new
 // server. So every request process returns from whenReady, with or without the lock.

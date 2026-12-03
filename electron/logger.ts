@@ -25,9 +25,34 @@ const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
 
 const LOG_PREFIX = 'debug'
 const LOGS_DIR_NAME = 'Logs'
+/** The manual "Cleanup old logs" (`settings:cleanup-logs`) keeps this many, by count (unchanged by T1045). */
 const MAX_LOG_FILES = 10
 
+/**
+ * BUG-261 / T1045: the startup retention (`applyLogRetention`, run by `init`). Every log written in the last
+ * `days` days is kept, and at least the newest `minStartupLogs` normal-startup logs whatever their
+ * age; auxiliary-instance logs (`markAuxiliaryInstance`) get no such minimum. Two hard caps then bound the folder —
+ * total bytes and file count — deleting auxiliary logs first, then the oldest normal ones. The current file is
+ * never deleted.
+ */
+export const LOG_RETENTION = {
+  days: 14,
+  minStartupLogs: 10,
+  maxTotalBytes: 100 * 1024 * 1024,
+  maxFiles: 200,
+} as const
+
+/**
+ * BUG-261 / T1045: a process that is not a normal startup — a second instance that handed its argv to the running
+ * BAT, or the installer's `--installer-quit-request` / `--uninstall-quit-request` process — names its log
+ * `debug-<stamp>.<role>.log`, so the retention does not count it among the startups' logs.
+ */
+export type AuxiliaryLogRole = 'second-instance' | 'installer-quit'
+const AUXILIARY_LOG_PATTERN = /\.(second-instance|installer-quit)(-\d+)?\.log$/
+const DAY_MS = 24 * 60 * 60 * 1000
+
 let initialized = false
+let auxiliaryRole: AuxiliaryLogRole | null = null
 let initializedUserDataPath: string | null = null
 let logsDirPath: string | null = null
 let logFilePath: string | null = null
@@ -81,11 +106,19 @@ function makeUniquePath(basePath: string): string {
   }
 }
 
+function logFileName(stamp: string, role: AuxiliaryLogRole | null): string {
+  return role ? `${LOG_PREFIX}-${stamp}.${role}.log` : `${LOG_PREFIX}-${stamp}.log`
+}
+
 function ensureLogFilePath(): void {
   if (!logsDirPath || logFilePath) return
-  const fileName = `${LOG_PREFIX}-${toFileStamp(new Date())}.log`
-  const candidate = path.join(logsDirPath, fileName)
+  const candidate = path.join(logsDirPath, logFileName(toFileStamp(new Date()), auxiliaryRole))
   logFilePath = makeUniquePath(candidate)
+}
+
+/** BUG-261 / T1045: whether a managed log file name is an auxiliary instance's (`debug-<stamp>.<role>.log`). */
+export function isAuxiliaryLogName(name: string): boolean {
+  return AUXILIARY_LOG_PATTERN.test(name)
 }
 
 function moveLegacyDebugLog(userDataPath: string): void {
@@ -101,7 +134,15 @@ function moveLegacyDebugLog(userDataPath: string): void {
   }
 }
 
-function listManagedLogs(): { fullPath: string; mtimeMs: number }[] {
+interface ManagedLog {
+  fullPath: string
+  mtimeMs: number
+  size: number
+  auxiliary: boolean
+}
+
+/** Managed logs (`debug-*.log` directly in Logs/), oldest first by modification time. */
+function listManagedLogs(): ManagedLog[] {
   if (!logsDirPath) return []
   try {
     return fs.readdirSync(logsDirPath)
@@ -109,12 +150,83 @@ function listManagedLogs(): { fullPath: string; mtimeMs: number }[] {
       .map(name => {
         const fullPath = path.join(logsDirPath!, name)
         const stat = fs.statSync(fullPath)
-        return { fullPath, mtimeMs: stat.mtimeMs }
+        return { fullPath, mtimeMs: stat.mtimeMs, size: stat.size, auxiliary: isAuxiliaryLogName(name) }
       })
       .sort((a, b) => a.mtimeMs - b.mtimeMs)
   } catch (error) {
     console.error('[logger] Failed to enumerate log files:', error)
     return []
+  }
+}
+
+/**
+ * BUG-261 / T1045: which managed logs the startup retention deletes (pure; `logs` oldest first). See LOG_RETENTION.
+ */
+export function selectLogsToDelete<T extends { fullPath: string; mtimeMs: number; size: number; auxiliary: boolean }>(
+  logs: readonly T[],
+  options: { now: number; currentPath: string | null; rules?: Partial<Record<keyof typeof LOG_RETENTION, number>> },
+): T[] {
+  const rules = { ...LOG_RETENTION, ...(options.rules ?? {}) }
+  const cutoff = options.now - rules.days * DAY_MS
+  const isCurrent = (entry: T) => entry.fullPath === options.currentPath
+  const minimum = new Set(logs.filter(entry => !entry.auxiliary).slice(-rules.minStartupLogs))
+  const deleted = new Set<T>()
+  for (const entry of logs) {
+    if (isCurrent(entry) || minimum.has(entry) || entry.mtimeMs >= cutoff) continue
+    deleted.add(entry)
+  }
+  // Hard caps: auxiliary logs go first, then normal ones; oldest first within each; never the current file.
+  const capOrder = [...logs.filter(entry => entry.auxiliary), ...logs.filter(entry => !entry.auxiliary)]
+    .filter(entry => !isCurrent(entry))
+  const kept = logs.filter(entry => !deleted.has(entry))
+  let keptCount = kept.length
+  let totalBytes = kept.reduce((sum, entry) => sum + entry.size, 0)
+  for (const entry of capOrder) {
+    if (keptCount <= rules.maxFiles && totalBytes <= rules.maxTotalBytes) break
+    if (deleted.has(entry)) continue
+    deleted.add(entry)
+    keptCount -= 1
+    totalBytes -= entry.size
+  }
+  return logs.filter(entry => deleted.has(entry))
+}
+
+/** BUG-261 / T1045: the startup retention, run once by `init`. Returns how many files it deleted. */
+function applyLogRetention(now: number = Date.now()): number {
+  const doomed = selectLogsToDelete(listManagedLogs(), { now, currentPath: logFilePath })
+  let removed = 0
+  for (const entry of doomed) {
+    try {
+      fs.unlinkSync(entry.fullPath)
+      removed += 1
+    } catch (error) {
+      console.error('[logger] Failed to delete old log file:', error)
+    }
+  }
+  return removed
+}
+
+/**
+ * BUG-261 / T1045: this process is not a normal startup (see AuxiliaryLogRole). Its log file — already opened by
+ * `init` in app-paths-bootstrap (T0485: before the single-instance lock is known) — is renamed
+ * `debug-<stamp>.<role>.log`; later lines go there. Called once, right after main.ts checks the lock. A failed
+ * rename keeps the old name (the file then counts as a normal startup's) and logs one line. Idempotent.
+ */
+function markAuxiliaryInstance(role: AuxiliaryLogRole): void {
+  if (auxiliaryRole) return
+  auxiliaryRole = role
+  if (!logFilePath) return
+  const base = path.basename(logFilePath, '.log')
+  const target = makeUniquePath(path.join(path.dirname(logFilePath), `${base}.${role}.log`))
+  if (!fs.existsSync(logFilePath)) {
+    logFilePath = target
+    return
+  }
+  try {
+    fs.renameSync(logFilePath, target)
+    logFilePath = target
+  } catch (error) {
+    writeToFile('warn', [`[logger] could not mark this log as ${role}: ${error instanceof Error ? error.message : String(error)}`])
   }
 }
 
@@ -205,7 +317,8 @@ function init(userDataPath: string, options: LoggerOptions = {}): void {
 
   moveLegacyDebugLog(userDataPath)
   if (loggingEnabled) ensureLogFilePath()
-  cleanupOldLogs(MAX_LOG_FILES)
+  // BUG-261 / T1045: by age (and caps), no longer "the newest 10" — see LOG_RETENTION
+  applyLogRetention()
   writeToFile('info', [`[startup] Debug logging started. PID=${process.pid} argv=${process.argv.join(' ')}`])
 }
 
@@ -299,6 +412,8 @@ export const logger = {
   mirrorConsoleErrors,
   setConfig,
   cleanupOldLogs,
+  applyLogRetention,
+  markAuxiliaryInstance,
   writeRenderer,
   getLogsDir,
   getInfo,
