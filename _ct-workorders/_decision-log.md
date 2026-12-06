@@ -666,6 +666,15 @@
 
 ---
 
+### D707 2026-12-06 21:12 — T1054 DONE：縮圖中鍵 = ✕（`ct/T1054` `4e4076d4`）
+
+- **結果**：縮圖中鍵放開 → `handleCloseTerminal`（確認規則不變、不切焦點）；中鍵 `preventDefault` 只在有關閉 callback 時。比 PR #28 多修一點：右鍵選單與「📨 待送」是 portal，React 事件會沿元件樹冒泡，PR 的寫法在選單項目上按中鍵也會關分頁 → 以 `isMiddleButtonOnTab`（事件目標在縮圖 DOM 內）限制，有測試與突變檢查。docs `worker-tab-recycle.md`、CLAUDE.md「Worker 分頁回收」各補一行。
+- **驗證**（Worker 回報）：新測試 6 / 6；`test:unit` 585 檔 / 10304 項通過；兩個 typecheck = 0；`vite build` exit 0。〈待實機驗收〉4 項（Windows 中鍵不自動捲動、agent / alt buffer 跳確認、選單項目上中鍵不關、detached 視窗）。
+- **塔台核對**：`--worktree-status T1054` `dirty` 空、`outOfScope` 空、`conflicts` 空；`--close-worker … --worktree keep` exit 0。和 T1058 一起等 T1055 後開合併工單。
+- **相關**：D705 / D706 / T1054
+
+---
+
 ### D706 2026-12-06 21:12 — T1058 DONE：關掉焦點分頁後焦點優先回同工作區 Agent 分頁（`ct/T1058` `379856fb`）
 
 - **結果**：`removeTerminal` 只在關的是焦點分頁時換焦點，候選改成同工作區第一個 Agent 分頁（沿用 `agentKindOfPreset`：claude / codex / agy 的 CLI 與面板），沒有就照舊第一個分頁；不跨工作區。✕、`--close-worker`、批次關閉都套用（U-135：B 的行為改變）。helper 派工的 Worker 分頁沒有 `agentPreset`，不算 Agent。
