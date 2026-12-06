@@ -666,6 +666,21 @@
 
 ---
 
+### D740 2026-12-07 03:18 — U-143：A，T1068 合併回 `main`
+
+- **回答**：U-143：A（使用者以原生選單回答）。
+- **處置**：在 T1068 worktree 把 `main` 併進 `ct/T1068`（只帶 `_ct-workorders/**`）後 `git merge --ff-only`，移除 worktree 與分支 `ct/T1068`。BUG-259 / 263 隨 `0.8.2-pre.6` 發佈後通知 CT（兩者都影響 CT 讀到的 Worker 資訊）。
+
+---
+
+### D739 2026-12-07 03:15 — T1068 DONE（`ct/T1068` `377d5403`），BUG-263 FIXED；U-143 合併
+
+- **收單**：DONE、`validated_sha` = `head_sha` = `377d5403`（提交後重跑閘門）；unit 606 檔 / 10623 passed、build、兩個 typecheck 0；相關通過案例 11 組期望值未改。worktree 乾淨；`--close-worker T1068 --worktree keep` exit 0。和 `main` 只差 `_ct-workorders/**`。
+- **方向調整（塔台接受）**：Worker 沒照工單建議在分頁存檔另存欄位，改成主行程自己的 `<userData>/worker-launches.json`、綁 pid（同 T0949 塔台宣告還原）：值不經 renderer、pid 不同（空 shell / ⏻ / recovery）不採用、在 `onSurvivingPtys` 同步寫回、不受 registry 快取時機影響。在工單「可調整並說明理由」授權內；多一個新檔 `electron/worker-launch-persistence.ts`（不在 `affects_files`，已說明）。`customEnv` / `workorder` 未動，`--close-worker` 歸屬路徑不變。
+- **限制**：升級前由舊版 BAT 派出的 Worker 沒有紀錄，照 T1067 查詢 fallback。隔離實例接回實測未做 → 下一版實機確認 `bat_whoami` `yolo: true` / `agent` 與 log `[worker-launch] restored: …`。
+
+---
+
 ### D738 2026-12-07 02:59 — U-142：B，開 BUG-263 並馬上修
 
 - **回答**：U-142：B（使用者以原生選單回答）。
