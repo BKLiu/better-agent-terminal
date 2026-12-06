@@ -666,6 +666,14 @@
 
 ---
 
+### D700 2026-12-06 20:37 — A-38 完成：使用者已請外部分支作者開 PR（候選 #1，每個功能一個 PR）
+
+- **使用者回答**：「A-38：完成」。
+- **處置**：A-38 移出 `user_actions`。作者的 PR（#1～#6 各一個，#7 不合併）進來後，每個 PR 開一張審查工單，合併與否由使用者逐一決定；#1 依回覆稿 §3、異議 2、3 與 D699 的承諾（`contextThresholdPct` 語意、名稱、5～95 範圍）審查。
+- **相關**：D698 / D699 / A-38
+
+---
+
 ### D699 2026-12-06 18:34 — CT 補充（CT D1042）：CT 讀 status line 的檔取得用量；BAT 確認 `contextThresholdPct` 語意與名稱
 
 - **CT 補充**：CT 塔台改讀使用者 status line 寫的 `%TEMP%/claude-ctx-<session_id>.json`（`used_percentage` 以生效 auto-compact 視窗計算），BAT 不需做事；CT 6.6.0-pre.2 的門檻提醒只建議、不自動換新。
