@@ -666,6 +666,14 @@
 
 ---
 
+### D717 2026-12-06 22:04 — U-137：A → `ct-merge/T1063` ff 進 `main`
+
+- **使用者回答**：U-137「A」。
+- **處置**：本筆 commit 後在整合 worktree 再 `merge --no-ff main`（只有工單紀錄）→ `main` `--ff-only ct-merge/T1063` → 整合 worktree `switch --detach` → 移除 T1053 / T1060 的 worktree（分支保留）。之後通知 BMad-Guide 塔台介面定稿、開 #25 B、派 T1057 / T1061。
+- **相關**：D716 / T1063 / U-137
+
+---
+
 ### D716 2026-12-06 22:03 — T1063 DONE：`ct-merge/T1063` 合併 T1060 / T1053 無衝突，斷點 E → U-137
 
 - **回報**：merge commit `ed0f5ac2`（`22e91a13` + `99f9e5c8`）、`73a8e8e2`（`ed0f5ac2` + `bbe0fbb1`）；樹比對 47 檔 = 兩支聯集，四個共同檔兩邊的 hunk 都在（`git apply -R --check`），範圍外無；`test:unit` 第一次即全綠 595 檔 / 10470 項；`test:legacy` 472 項；兩個 typecheck = 0；`vite build` exit 0。
