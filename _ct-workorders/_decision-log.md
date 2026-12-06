@@ -666,6 +666,33 @@
 
 ---
 
+### D725 2026-12-06 22:30 — U-138：A → `ct-merge/T1065` ff 進 `main`
+
+- **使用者回答**：U-138「A」。
+- **處置**：本筆 commit 後在整合 worktree 再 `merge --no-ff main`（只有工單紀錄）→ `main` `--ff-only ct-merge/T1065` → 整合 worktree `switch --detach` → 移除 T1056 / T1057 / T1061 / T1064 的 worktree（分支保留）。
+- **相關**：D724 / T1065 / U-138
+
+---
+
+### D724 2026-12-06 22:29 — T1065 DONE：`ct-merge/T1065` 合併 T1061 / T1064 / T1056 / T1057，斷點 E → U-138
+
+- **回報**：merge commit `081d334c`（`1bbdd08e` + `fceb9371`）、`f4981448`（+ `835e9f2b`）、`e1fffd1b`（+ `b3976030`）、`2b52d315`（+ `eb2c8623`）；真正有衝突標記的只有 `src/stores/settings-store.ts`（T1056、T1057 兩次，import 與 setter 插入點），兩邊保留、方法還原成完整函式；其他預估衝突檔 ort 自動合併。樹比對 42 檔 = 四支聯集，零 context 逐 hunk 反向套用 105 個 hunk 全 OK；範圍外無；locale 三檔合法 JSON、無重複 key、新增 50 鍵三語一致；`App.tsx` 3 個 `onRoleChanged` 都在 T1025 resync 之前。
+- **驗證**：`test:unit` 第一次即全綠 604 檔 / 10596 項；`test:legacy` 472 項；兩個 typecheck = 0；`vite build` exit 0；e2e `v072-pre6-terminal-links` 通過；`t1055-link-click-redraw` 和 v072 一起跑的首跑失敗一次（`static settled #2` 沒開），單檔重跑 2 / 2 通過 → 判定偶發時序，未排除和 T1056 有關；再發生才開 BUG（比照 D218）。
+- **塔台核對**：收單五步第 1～3 步符合。CLAUDE.md 實際 114,321 字元（Worker 回報的 166k 是 bytes），在 150k 上限內、超過 100k 目標（T0595 瘦身候選）。斷點 E：非 yolo → U-138。
+- **相關**：D719 / D721 / D722 / D723 / T1065 / U-138
+
+---
+
+### D723 2026-12-06 22:21 — T1057 DONE：Worker／塔台事件音效與系統通知（`ct/T1057` `eb2c8623`）→ 合併工單 T1065
+
+- **結果**：Settings → 通知「Worker／塔台提示」三種（Worker 提問、工單完成 ask / yolo、塔台回覆），各自音效 / 音量 / 試聽 / 系統通知，全部預設關（關閉時零 IPC、零日誌）。yolo 由 renderer 從 `terminal:role-changed` 的 `mode` 判斷；`terminal:notify` handler、payload、T0716 守門零 diff。主行程 4 個 `worker-alert:*` 只在本機（不 proxied、不進 `HELPER_CHANNEL_ROLES`）；讀音檔白名單 `path.resolve` 後全等、副檔名、≤ 5 MB 讀前讀後各檢；只由持有分頁的視窗提示。
+- **驗證**（Worker 回報）：`test:unit` 599 檔 / 10515 項 0 失敗；`test:legacy` 472 項；兩個 typecheck = 0；`vite build` exit 0；新測試 85 項。
+- **偏差（塔台接受）**：① T1025 source guard（`tower-role-restore.test.ts`）`onRoleChanged` 數量 2 → 3：新監聽放在 T1025 effect 之前，排序斷言不變，保護意圖不變。② yolo 只看塔台宣告；塔台沒宣告 mode、Worker 以 yolo 派出時視為 ask（回報時就提示），列已知限制，要涵蓋需改派工 payload（候選，未開單）。③ 路徑比對改成全等（比 PR 嚴）。
+- **合併**：四支（T1061 / T1064 / T1056 / T1057）都完成；`main` × T1056 與 T1056 / T1064 / T1057 之間有 Settings 四件組、`App.tsx`、`TerminalPanel.tsx`、CLAUDE.md 插入點衝突 → 開合併工單 T1065（模式 ②，順序 T1061 → T1064 → T1056 → T1057，衝突兩邊都保留、locale 驗 JSON 與三語 key）並派工；ff 前問使用者。
+- **相關**：D705 / D718 / D719 / D721 / D722 / T1057 / T1065
+
+---
+
 ### D722 2026-12-06 22:18 — T1061 DONE：Codex 面板採用預設模型（`ct/T1061` `fceb9371`）
 
 - **結果**：`codexPanelModel`（存的 `model` → 設定（只限新 session）→ `BAT_DEFAULT_CODEX_MODEL`）；`gpt-5.5` 預設值收斂成一個常數，主行程 `DEFAULT_CODEX_MODEL` 引用它；續接不套設定；新 session 在模型清單到時，模型不支援目前 effort 才校正一次（Q-1 A，`setEffort` 等 `startSession` 完成後才送）；Settings 提示三語改成也涵蓋面板；docs / CLAUDE.md 更新。
