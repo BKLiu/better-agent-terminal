@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1054
 title: "縮圖中鍵關分頁（參考外部 PR #28，自行實作）：中鍵 = ✕，走既有 `handleCloseTerminal`"
 type: implementation
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-12-06T21:05:41+08:00"
-updated_at: "2026-12-06T21:05:41+08:00"
+started_at: "2026-12-06T21:08:07+08:00"
+updated_at: "2026-12-06T21:08:07+08:00"
 depends_on: []
 related:
   - "研究 T1052〈PR #28〉；D701 / D705（U-134：A、B、C、D）"
