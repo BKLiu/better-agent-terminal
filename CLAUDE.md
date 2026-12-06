@@ -478,6 +478,7 @@
 - 🔴 Worker 通知從 `/clear` 起由 swap hold 保留（`new-conversation`，`holdReason` / `headHold` 都排在提示原因之後），只有**同一 PTY 新的 `--set-role tower`**（`getTowerDeclarationCount`）放行；`waiting-declare` 120 s 或 `/clear` 後 `failed` → 停滯，只有「立即送出」能結束；不設自動送出（D228）；`clear-timeout` 放 hold、不補送。
 - 🔴 `main.ts` 的 `NotifyHoldController` `emitKeypress` 不改（送 Enter 前的視窗檢查用控制器的 `canDeliver`）；`notify-hold.test.ts` 不改；`/clear`、`/control-tower` 由 `sendSystemLine` 寫、Enter 走 `{ auto: true }`，都不算使用者輸入。
 - 唯一實作：`TowerNewConversationController` / `registerTowerNewConversationHandlers`（`electron/tower-new-conversation.ts`，不 import electron，本機與 headless 共用）、`setSwapHold` / `sendSystemLine`（`electron/notify-hold.ts`）、型別與設定讀取 `src/types/tower-new-conversation.ts`、`runNewConversation`（`scripts/bat-terminal.mjs`）。日誌 `[tower-new-conv]` / `[notify-hold] swap-hold` 只記 id、階段、原因、秒數。
+- 畫面（T1064）：store `src/stores/tower-new-conversation-store.ts`（🔴 倒數 = 事件 `remainingMs`＋本視窗 `performance.now()`，不比主機時間；系統通知只在持有分頁的視窗發一次，`deliverTowerNewConversationAlert`）、橫幅 `TowerNewConversationBanner.tsx`（不搶焦點、不攔 xterm 鍵盤）、縮圖 `TowerNewConversationThumbnailOverlay.tsx`（`pointer-events: none`）、Settings `TowerNewConversationSettingsSection.tsx`（範圍外不存）；「📨 待送」的「立即送出」只在 `stalled` 時出現。見 docs「畫面」。
 - 完整契約、狀態機、停滯出口、給 B 單的事件形狀、已知限制、驗證：[docs/agent-guide/tower-new-conversation.md](docs/agent-guide/tower-new-conversation.md)
 
 ## 塔台回合訊息卡（PLAN-068 W3 / T0905）

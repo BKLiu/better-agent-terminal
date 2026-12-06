@@ -23,6 +23,7 @@ import { attachTrackingLinkClicks, createLinkActivationGate } from '../lib/termi
 import { createRedrawnLinkClicks } from '../lib/terminal-link-click'
 import { canFitTerminalContainer } from '../lib/terminal-fit-guard'
 import { CtToast, useCtToast } from './CtToast'
+import { TowerNewConversationBanner } from './TowerNewConversationBanner'
 import { registerUsageLimitSender } from '../stores/usage-limit-store'
 import { USAGE_LIMIT_ENTER_DELAY_MS, USAGE_LIMIT_SCREEN_LINES, usageLimitRecheckFailure } from '../lib/usage-limit'
 import { getTowerContract, useTowerContract } from '../stores/tower-contract-store'
@@ -1507,6 +1508,8 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
           &#x2193;
         </button>
       )}
+      {/* T1064 (T1053): the Tower's auto new conversation (nothing when there is none) */}
+      <TowerNewConversationBanner terminalId={terminalId} />
       <CtToast messages={noticeToasts} onDismiss={dismissNoticeToast} />
     </div>
   )
