@@ -666,6 +666,16 @@
 
 ---
 
+### D697 2026-12-06 18:06 — CT HANDOVER「塔台換新對話」（外部分支候選 #1 `--new-conversation`）→ 回覆 Q-1～Q-8，Q-1 交使用者裁示（U-131）
+
+- **來源**：BMad-Guide 塔台跨 session 訊息＋`_handover-2026-12-06-bat-tower-auto-new-conversation.md`（BMad-Guide `556ebde`）；使用者提供的外部分支候選文件（`localTuning_AGY` `128d133d`，原始碼拿不到）。
+- **回覆**：`_ct-workorders/_reply-2026-12-06-bat-tower-auto-new-conversation.md`。Q-2 接受（`bat_whoami` 有沒有 `towerAutoNewConversation` 鍵）；Q-3 提案 exit `0` / `13` ALREADY_SCHEDULED / `11` DISABLED / `12` NOT_ELIGIBLE / `1`；Q-4 目前不能提供用量（hook 不讀 `transcript_path`、生效視窗只在使用者的 status line，BAT 不注入 `statusLine`）；Q-5 以同分頁的新 `--set-role tower` 解除 `swapHold`；Q-6 只送 `/control-tower`，補全清單要實機驗收；Q-7 理解正確、取消不必通知；Q-8 不升契約。
+- **異議**：兩邊都還沒有用量來源；「打字可取消」未證實；BAT 送 `/clear` 前再擋 `blocked`。
+- **待裁示**：U-131 是否採納、走作者 PR 還是自行實作（塔台推薦請作者開 PR）。候選 #2～#7 不在本 HANDOVER 範圍，另議。
+- **相關**：CT issue `gowerlin/Control-Tower#2`、T0788 / D228（通知保護）、T0590 / T0905（hook 規則）
+
+---
+
 ### D696 2026-12-03 19:19 — 使用者「T1050 完成」→ 收單 PASS：A-37 完成、PLAN-072 DONE
 
 - **Worker 回報**（`87cd5cc0`，唯讀）：S5 重開機前日誌最後一行 `[session-end] reasons=shutdown ptys=3 claude-sessions=3 result=written`、之後無 `[quit]`；S6 重開機後 `record found` → orphan 清理 3 個 PTY → `[shutdown-interruption] detected: evidence=session-end … ended-ptys=3 agent-tabs=3` → 3 個 claude 分頁列入 → notice shown，無 `[upgrade-interruption]`、`session-end-record.json` 已刪；S7 不適用；S8 wsl-keepalive 一般等級 `ended by session end (0x40010004)`、無 `[ERROR]`。

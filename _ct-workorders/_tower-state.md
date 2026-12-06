@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-06T18:00:40+08:00"
+updated_at: "2026-12-06T18:06:15+08:00"
 session: "2026-12-06 18:00 第一百五十 session 開工（CT v6.5.2）"
 next_ids:
   workorder: "T1051"
-  decision: "D697"
+  decision: "D698"
   bug: "BUG-263"
   plan: "PLAN-073"
-  user: "U-131"
+  user: "U-132"
   action: "A-38"
 todo:
+  - "CT HANDOVER 塔台換新對話（外部分支候選 #1 `--new-conversation`）：回覆 `_reply-2026-12-06-bat-tower-auto-new-conversation.md` 已寫、已通知 BMad-Guide 塔台（D697）；Q-1 採納待 U-131；候選 #2～#7 另議"
   - "✅ A-37 完成 = T1050 PASS（D694～D696）：使用者案例 S1–S5′（toast 結束 3 個終端、3 個 agent 分頁、resume 接回，U-130：A）＋日誌 S5 / S6 / S8 全 PASS → PLAN-072 DONE。候選（low，未開單）：wsl-keepalive 收到 `0x40010004`（session end）後仍排 30 s 重啟計時，行程隨即結束、無害（T1050 觀察）"
   - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼；三文件已 push `3aefb809`，Pages `47090113523` 綠、首頁版號 `0.8.2-pre.4`、link-check 1740 成功 0 錯。待驗收：BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）；A-37 已 PASS（D696）"
   - "✅ T1049 DONE → U-129：A，`main` ff 到 `8c7f0961`（T1047＋T1046，D691）；worktree 已移除；18:02 使用者同意刪除已合併分支 → 本機 33 支 `ct/*`、`ct-merge/*`（T1013～T1049）以 `git branch -d` 刪除，只留未合併的 `ct/T0885`、`ct/T0886`（D307）；熱區無進行中工單。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
@@ -43,6 +44,15 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.4` 已發佈（D693）；下一版 `0.8.2-pre.5`"
+awaiting_user:
+  - id: "U-131"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "外部分支候選 #1「塔台自動換新對話」要不要採納、怎麼採納（CT HANDOVER Q-1）"
+    options: ["A 請作者開 PR，BAT 審查後合併（推薦）", "B BAT 自行依候選文件實作", "C 暫不採納，CT 只走手動兩行退路"]
+    recommended: "A"
+    created_at: "2026-12-06T18:06:15+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

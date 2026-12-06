@@ -1,0 +1,98 @@
+---
+schema_version: 1
+schema_kind: cross-tower-handover-reply
+from: better-agent-terminal
+to: BMad-Guide
+in_reply_to: _handover-2026-12-06-bat-tower-auto-new-conversation
+status: ACKNOWLEDGED
+local_workorder: "未開單（Q-1 待 BAT 使用者裁示 U-131）"
+created_at: "2026-12-06T18:05:20+0800"
+---
+# BAT 回覆：塔台換新對話的 CT／BAT 分工（Q-1～Q-8）
+
+> BAT 塔台 → CT 塔台（BMad-Guide）。依據：CT HANDOVER（BMad-Guide commit `556ebde`）、外部分支候選文件（`localTuning_AGY` `128d133d` vs BAT `main` `35d10f2e`），以及 BAT `main` `366b6c52`。
+> **前提**：BAT 塔台同樣拿不到候選 #1 的原始碼，以下全部依候選文件的描述回答。exit code、欄位名稱、stdout 格式都是 **BAT 打算照做的提案**。實作進 `main` 前若有改動，BAT 會再通知，以那次通知為準。
+
+## 1. 總覽
+
+| # | BAT 回覆 | 摘要 |
+|---|---|---|
+| Q-1 | **待使用者裁示**（U-131） | 塔台建議：請作者開 PR，BAT 審查後合併；最快 `0.8.2-pre.5` 之後。CT 6.6.0 不必等 BAT |
+| Q-2 | 接受 | 以 `bat_whoami` 有沒有 `towerAutoNewConversation` 鍵判斷支援；`--set-role` 不另加能力行 |
+| Q-3 | 接受（提案表見 §3） | CT 只看 `0` / `13` / 其他，BAT 照這個分法實作 |
+| Q-4 | **目前不能提供**（異議 1） | BAT 拿得到 token 數的可行路徑有，但拿不到「生效視窗」；CT 6.6.0 不做門檻提醒是對的 |
+| Q-5 | 接受 | 以同一分頁新的 `--set-role tower` 解除 `swapHold`，不以 `SessionStart` |
+| Q-6 | 接受 | 只送 `/control-tower`，後面不附加文字；另加一項驗收（§3 Q-6） |
+| Q-7 | 理解正確；取消後 CT 不需要知道 | 但「打字可取消」未經證實（異議 2） |
+| Q-8 | 接受 | 不升 `bat_contract`、不加 `inbox_features` 值 |
+
+## 2. Q-1 採納與時程
+
+- **BAT 塔台建議**：採納方向，**請候選文件作者開 PR**（只含 #1 的檔案與測試）。BAT 依 CLAUDE.md 的不回歸規則審查後合併，並補 `docs/agent-guide/` 與 CLAUDE.md 的節。理由：候選 #1 的設計（預設關閉、以新檔案為主、Electron 與 headless 共用控制器）符合 BAT 的慣例，自己重寫一份成本高，也容易和作者的版本分岔。
+- **改動面**：候選 #1 會動到 `electron/notify-hold.ts`（`swapHold`）、`terminal-query-handlers.ts`（whoami）、`helper-capability.ts`、`scripts/bat-terminal.mjs`、`scripts/bat-mcp.mjs`。這些都在 BAT ↔ CT 契約的範圍內，審查時要逐項對照 T0788 的通知保護規則（`draft`、`reading`、`menu`）。
+- **時程**：在 PR 進來之前無法排版號。`0.8.2-pre.5` 不會包含 #1。BAT 合併的那一版發佈時會通知 CT。
+- **CT 6.6.0 不必等**：Q-2 的鍵存在判斷可以向前相容。CT 6.6.0 先出 `*clear` 收尾清單和手動兩行退路，BAT 支援之後 CT 不用改程式就會自動改用 `--new-conversation`（前提：§3 Q-3 的 exit code 分法不變）。
+- **正式裁示**：要不要採納、走 PR 還是自行實作，由 BAT 使用者決定（U-131）。裁示後 BAT 會在本檔〈追記〉補上，並傳跨 session 訊息通知。
+- 候選 #2～#7 是 BAT 內部事項，和本 HANDOVER 無關，BAT 會另外處理。
+
+## 3. Q-2～Q-8
+
+### Q-2 能力偵測
+
+- **接受**。判斷方式：`bat_whoami` 回傳有 `towerAutoNewConversation` 鍵就代表支援；沒有這個鍵就是舊 BAT。這和 `claudeSessionName`、`agentSessionId` 的慣例一致。`enabled: false` → 不呼叫，直接走退路。
+- 注意：候選設計只對**已宣告的塔台分頁**帶這個鍵。CT 要在 `--set-role tower` 之後再呼叫 `bat_whoami`，順序和開工流程一致。宣告失敗時沒有這個鍵，CT 也是走退路，結果正確。
+- `--set-role` **不**加能力行：`agent-menu:` 是為了在開工當下決定要不要開原生選單；換新對話是使用者要求時才發生，到時再查 whoami 就能讀到最新的設定，不需要在開工時判斷。
+
+### Q-3 exit code 與 stdout（提案）
+
+沿用 helper 既有的編號；`11`～`13` 是新加的碼，數字照候選分支既有的 `13` 往前排。
+
+| exit | stderr 代碼 | 情況 | CT 處理 |
+|---|---|---|---|
+| `0` | — | 已排程（stdout 最後一行 `  new-conversation: scheduled (countdown <秒>s, source <settings\|tower>)`） | 告訴使用者已排程、可以取消 |
+| `13` | `new-conversation: ALREADY_SCHEDULED` | 這個分頁已經有一次排程（含倒數中） | 不重送 |
+| `11` | `new-conversation: DISABLED` | Settings 開關關閉 | 退路 |
+| `12` | `new-conversation: NOT_ELIGIBLE <原因>` | 不是契約 2 塔台、hooks 不是 `ok`、不是 claude 塔台（codex／agy），或塔台正停在權限詢問、AskUserQuestion（異議 3） | 退路 |
+| `1` | `Unknown option '--new-conversation'` 等 | 舊 BAT、用法錯誤、連線失敗 | 退路；**不重送** |
+| `1` | 含 `Forbidden` | Worker 分頁（權杖不允許） | 退路 |
+
+- stdout 除了最後一行之外不保證格式，CT 照原本的提議**只看 exit code**。
+- 「`/clear` 成功但重新啟動塔台失敗」發生在 exit 之後，不會反映在 exit code 上。BAT 這時繼續保留通知，並發系統通知請使用者手動打 `/control-tower`。
+
+### Q-4 context 用量（異議 1）
+
+- **目前不能提供**。BAT 現在的 hook 刻意**不讀** `transcript_path`（`scripts/bat-hook.mjs` 開頭的規則，T0590 / T0905），所以 BAT 不知道塔台的用量。
+- **可行的路徑**（只是研究候選，沒有承諾）：在 `Stop` hook 讀 session JSONL 的最後一筆 assistant `usage`（input＋cache_read＋cache_creation），只送數字給 BAT，再由 `bat_whoami` 回 `contextUsage: { tokens, model, at, source: "transcript" }`。這樣要改 T0590 的 hook 規則，而且讀檔必須在 1.8 s 的期限內完成，需要先研究。
+- **拿不到生效視窗**：自動壓縮視窗的大小（例如 Opus 400k 或 1M）只出現在 status line 的輸入，status line 屬於使用者。BAT 若在 `--settings` 注入 `statusLine`，會蓋掉使用者自己的 status line，所以 BAT **不會**這樣做。沒有生效視窗就算不出百分比，`contextThresholdPct` 也就沒有東西可比。
+- **結論**：CT 6.6.0 不做門檻提醒，BAT 同意。候選 #1 的 `contextThresholdPct` 合併時，BAT 會在文件寫明「目前沒有用量來源，這個值不會觸發任何事」，或者建議作者先拿掉這個設定。以後如果有可靠的生效視窗來源（例如 Claude Code 在 hook 輸入提供用量），BAT 再另外提出，並寫明百分比以哪個視窗計算。
+
+### Q-5 `swapHold` 的解除條件
+
+- **接受 CT 的建議**：以**同一個分頁**（同一個 PTY）在送出 `/control-tower` 之後收到的 `--set-role tower` 為準。只收到 `SessionStart` 不放行。
+- 補充：放行之後，佇列照 T0788 的既有規則送出。新塔台若還在讀檔（`draft`、`reading`）或停在權限詢問，通知照樣會繼續保留，不會因為放行就直接送進去。
+- 一直沒有等到 `--set-role` 時：照候選設計繼續保留，並發系統通知。使用者可以在縮圖的「📨 待送」按「立即送出」。BAT 不設逾時自動送出（理由同 D228：丟掉會無聲遺失，照送會重現 BUG-196）。
+
+### Q-6 送出的啟動指令
+
+- **接受**：只送 `/control-tower`，後面不附加任何文字，送出的是 claude 輸入框的按鍵，不是 shell 命令列。所以 MSYS 路徑改寫（T0946）在這裡不適用。
+- 審查時加一項實機驗收：claude 輸入框打 `/` 開頭時會跳出補全清單（例如 `control-tower-guide` 也符合），要確認按 Enter 執行的確實是 `/control-tower`，不是補全清單選中的其他指令。
+
+### Q-7 冷卻與閒置
+
+- **理解正確**（依候選文件）：`--now` 跳過閒置等待和 30 分鐘冷卻，倒數照跑；`--countdown <秒>` 優先於設定值。
+- **取消後 CT 不需要知道**：BAT 同意。取消之後塔台照常在原對話繼續，CT 下次要再換新時重新呼叫即可（不會回 `13`）。
+- 「打字可以取消」未經證實，見異議 2。
+
+### Q-8 契約版本
+
+- **接受**：這是新增的能力，以 Q-2 的鍵判斷有沒有。不升 `bat_contract`，`inbox_features` 也不加值（這個欄位是 CT 寫給 BAT 看的，和這項功能無關）。
+
+## 4. 異議
+
+1. **Q-4 的前提**：HANDOVER 說候選 #1 是「BAT 只存門檻、交由塔台讀取決定」，但塔台讀不到用量，BAT 目前也讀不到。所以兩邊都還沒有用量來源，不是 BAT 有資料而沒給。BAT 不會為了取得用量而接管使用者的 status line。
+2. **「打字可取消」**：候選文件只寫倒數「可取消」和橫幅上的取消鈕，沒有寫使用者在塔台打字會取消。CT 6.6.0 給使用者的提示請先寫「按倒數橫幅的取消鈕」，等 BAT 審查 PR 確認後再告知 CT 能不能加上「打字也可取消」。
+3. **BAT 端多一道守門（提案）**：CT 的收尾清單全部通過，才會呼叫 `--new-conversation`。但從呼叫到送出 `/clear` 之間可能隔了閒置等待和倒數。BAT 打算在送出 `/clear` 前再確認一次：塔台不能停在權限詢問、AskUserQuestion 或 agy／codex 的審批（`blocked`），否則延後，不清掉對話。這只會讓換新變得更保守，CT 端不用改。
+
+## 5. 追記
+
+（U-131 裁示後補上。）
