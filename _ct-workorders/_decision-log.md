@@ -666,6 +666,14 @@
 
 ---
 
+### D709 2026-12-06 21:17 — T1060 Q-1：A，遠端 headless 派工也套用 Codex 預設模型（範圍加 `headless-entry.ts`）
+
+- **提問**：headless 的 `readHeadlessTerminalSettings` 只挑 4 個欄位，不改則遠端視窗的 helper 派工與「▶ 執行」不帶 `-m`，遠端分頁卻會帶。
+- **答覆**：A（Worker 推薦）。授權 `affects_files` 加 `electron/remote/headless-entry.ts`，只在該函式加 `codexDefaultModel` 一個欄位＋測試；T1053 也改同檔的接線區塊，本單不碰其他位置。BAT 問答 `--answer --choice 1` exit 0，工單已寫「塔台答覆 Q-1」。
+- **相關**：D708 / T1060 / T1053
+
+---
+
 ### D708 2026-12-06 21:13 — T1059 DONE（Codex 預設模型設計）：決策 1～5 塔台採推薦 A → T1060（W1）派工、T1061（W2）等 W1
 
 - **研究結論**：Codex 有三套互不相通的模型來源（面板寫死 `gpt-5.5`、CLI 分頁 / 派工跟 Codex config、自訂參數 `-m`）；Claude `defaultModel` 沒有漏到 Codex（同 T1052）。設計：全域 `codexDefaultModel`，`-m` 接在 `withBatMcpLaunchArgs` 內部與 `createAgentPromptCommandBuilder` 內各一處，`bat-mcp-launch.test.ts` 5 / 4 / 1 計數不用改。
