@@ -666,6 +666,15 @@
 
 ---
 
+### D706 2026-12-06 21:12 — T1058 DONE：關掉焦點分頁後焦點優先回同工作區 Agent 分頁（`ct/T1058` `379856fb`）
+
+- **結果**：`removeTerminal` 只在關的是焦點分頁時換焦點，候選改成同工作區第一個 Agent 分頁（沿用 `agentKindOfPreset`：claude / codex / agy 的 CLI 與面板），沒有就照舊第一個分頁；不跨工作區。✕、`--close-worker`、批次關閉都套用（U-135：B 的行為改變）。helper 派工的 Worker 分頁沒有 `agentPreset`，不算 Agent。
+- **驗證**（Worker 回報）：`test:unit` 585 檔 / 10315 項通過；兩個 typecheck = 0；`vite build` exit 0；e2e t0531 / t0532 通過；既有 `workspace-store.*` 斷言未改。
+- **塔台核對**：`--worktree-status T1058` `dirty` 空、`outOfScope` 空、`conflicts` 空、`ahead 1`；`--close-worker … --worktree keep` exit 0。合併等 T1054 / T1055 完成後一起開合併工單。
+- **相關**：D705 / T1058
+
+---
+
 ### D705 2026-12-06 21:05 — U-134：A、B、C、D；U-135：B、C → 開 T1054～T1059，第一批四張並行
 
 - **使用者回答**：U-134「A、B、C、D」（#28 中鍵關分頁、#27 點擊補救、#27 OSC 8 底線設定（預設不改外觀）、#26 音效與系統通知）；U-135「B、C」（關分頁後焦點優先回 Agent、Codex 獨立預設模型設計單）。
