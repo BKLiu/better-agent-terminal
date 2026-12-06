@@ -172,6 +172,7 @@
 - 🔴 OSC 8 `linkHandler` 只開 `http:` / `https:` / `file:`（經 `shell.openExternal`），其他 scheme 不開、log 只記 scheme 與長度；滑過以 tooltip 顯示實際目標（顯示文字可和目標不同），不加確認對話框。
 - 唯一實作 `src/lib/terminal-file-links.ts`（`findFileLinks` / `createOsc8LinkHandler` / `createLinkHoverTooltip`），`TerminalPanel.tsx` 只接線；測試以真 xterm 實例（`src/lib/__tests__/terminal-file-links.test.ts`），升級 xterm 時必跑。
 - 滑鼠追蹤中 Shift＋點擊開連結（T1030 / BUG-255：重畫的程式讓 xterm Linkifier 丟掉連結）：放開時向 xterm 的 link provider 查該格連結、呼叫它自己的 `activate`（同一事件只開一次，`createLinkActivationGate`）；🔴 只觀察、不攔事件、不改送進 PTY 的回報（T0568），沒追蹤時不動作；唯一實作 `src/lib/terminal-tracking-links.ts`（讀 xterm 內部 provider 清單，升 xterm 必跑同名測試），見 docs「滑鼠追蹤中 Shift＋點擊開連結」。
+- 連結列在按下與放開之間被重畫（T1055：xterm Linkifier 因連結物件換了而不開，例 Claude Code 的 hover 底線）：以三種連結的公開 hover / leave 追蹤滑鼠下的連結，放開時 gate 還沒被這個事件用過（`LinkActivationGate.seen`）才呼叫該連結原本的 activate 一次；🔴 條件對齊 T1030：左鍵、`detail ≤ 1`、同一格、沒有拖曳選取、同一目標，任一不符不開；只觀察、不攔事件、不寫 PTY。唯一實作 `createRedrawnLinkClicks`（`src/lib/terminal-link-click.ts`），🔴 升 xterm 必跑 `src/lib/__tests__/terminal-link-click.test.ts`（真 xterm），見 docs「連結列在按下與放開之間被重畫時的點擊（T1055）」。
 - 完整原因、規則、WebLinksAddon 檢查、已知限制（含遠端 `file://`）、驗證清單：[docs/agent-guide/terminal-links.md](docs/agent-guide/terminal-links.md)
 
 ## 終端縮圖預覽（T0667 / T0714，BUG-175）
