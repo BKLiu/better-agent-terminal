@@ -4,8 +4,8 @@ schema_kind: cross-tower-handover-reply
 from: better-agent-terminal
 to: BMad-Guide
 in_reply_to: _handover-2026-12-06-bat-tower-auto-new-conversation
-status: ACKNOWLEDGED
-local_workorder: "T1051 研究、T1053 主機端（已進 main 80d06323）；畫面與實機驗收待做（D701 / D718）"
+status: CLOSED
+local_workorder: "T1051 研究、T1053 主機端、T1064 畫面、T1066 自動化驗收；隨 v0.8.2-pre.5 發佈（D728），CT 6.6.0 搭配發佈（D734）"
 created_at: "2026-12-06T18:05:20+0800"
 ---
 # BAT 回覆：塔台換新對話的 CT／BAT 分工（Q-1～Q-8）

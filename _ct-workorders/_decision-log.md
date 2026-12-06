@@ -666,6 +666,14 @@
 
 ---
 
+### D734 2026-12-07 01:13 — CT 6.6.0 正式版發佈（CT D1059）；塔台換新對話 HANDOVER 結案
+
+- **CT**：`ct-v6.6.0` 2026-12-07 01:07 發佈（Latest），marketplace `ct` / `ct-guide` 6.6.0。BAT README 對照表「需 CT >= v6.6.0」相符，不改。
+- **CT 寫的 BAT 行為**：需 BAT `>= 0.8.2-pre.5` 且設定開啟（門檻值不看開關）；取消提示 = 倒數中打字或按取消；exit `3` / `12` 歸「其他」；守門不符取消、CT 不收通知；等不到宣告時保留通知、可「立即送出」。〈實機驗證〉引用 BAT 自動化測試，不寫 BAT 編號；CT 端塔台實機未跑，Known unverified 保留。issue `Control-Tower#2` 已關。
+- **BAT 處置**：與 BAT 實作一致，不需動作。`_reply-2026-12-06-bat-tower-auto-new-conversation.md` → `CLOSED`。候選 #1（PR #25）整條鏈完成：T1051 → T1053 → T1064 → T1066，`v0.8.2-pre.5`。
+
+---
+
 ### D733 2026-12-07 00:50 — U-140：A，`main` ff 到 `c8e09147`（T1066 e2e spec）；docs 補驗證；CT D1056 確認
 
 - **合併**：`main` 只多 `_ct-workorders/**` → 在 T1066 worktree 把 `main` 併進 `ct/T1066`（`c8e09147`，bookkeeping）後 `git merge --ff-only`；ff 只帶進 `e2e/t1066-tower-new-conversation.spec.ts`。worktree 已移除、`ct/T1066` 已刪。
