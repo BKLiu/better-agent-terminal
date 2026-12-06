@@ -666,6 +666,16 @@
 
 ---
 
+### D723 2026-12-06 22:21 — T1057 DONE：Worker／塔台事件音效與系統通知（`ct/T1057` `eb2c8623`）→ 合併工單 T1065
+
+- **結果**：Settings → 通知「Worker／塔台提示」三種（Worker 提問、工單完成 ask / yolo、塔台回覆），各自音效 / 音量 / 試聽 / 系統通知，全部預設關（關閉時零 IPC、零日誌）。yolo 由 renderer 從 `terminal:role-changed` 的 `mode` 判斷；`terminal:notify` handler、payload、T0716 守門零 diff。主行程 4 個 `worker-alert:*` 只在本機（不 proxied、不進 `HELPER_CHANNEL_ROLES`）；讀音檔白名單 `path.resolve` 後全等、副檔名、≤ 5 MB 讀前讀後各檢；只由持有分頁的視窗提示。
+- **驗證**（Worker 回報）：`test:unit` 599 檔 / 10515 項 0 失敗；`test:legacy` 472 項；兩個 typecheck = 0；`vite build` exit 0；新測試 85 項。
+- **偏差（塔台接受）**：① T1025 source guard（`tower-role-restore.test.ts`）`onRoleChanged` 數量 2 → 3：新監聽放在 T1025 effect 之前，排序斷言不變，保護意圖不變。② yolo 只看塔台宣告；塔台沒宣告 mode、Worker 以 yolo 派出時視為 ask（回報時就提示），列已知限制，要涵蓋需改派工 payload（候選，未開單）。③ 路徑比對改成全等（比 PR 嚴）。
+- **合併**：四支（T1061 / T1064 / T1056 / T1057）都完成；`main` × T1056 與 T1056 / T1064 / T1057 之間有 Settings 四件組、`App.tsx`、`TerminalPanel.tsx`、CLAUDE.md 插入點衝突 → 開合併工單 T1065（模式 ②，順序 T1061 → T1064 → T1056 → T1057，衝突兩邊都保留、locale 驗 JSON 與三語 key）並派工；ff 前問使用者。
+- **相關**：D705 / D718 / D719 / D721 / D722 / T1057 / T1065
+
+---
+
 ### D722 2026-12-06 22:18 — T1061 DONE：Codex 面板採用預設模型（`ct/T1061` `fceb9371`）
 
 - **結果**：`codexPanelModel`（存的 `model` → 設定（只限新 session）→ `BAT_DEFAULT_CODEX_MODEL`）；`gpt-5.5` 預設值收斂成一個常數，主行程 `DEFAULT_CODEX_MODEL` 引用它；續接不套設定；新 session 在模型清單到時，模型不支援目前 effort 才校正一次（Q-1 A，`setEffort` 等 `startSession` 完成後才送）；Settings 提示三語改成也涵蓋面板；docs / CLAUDE.md 更新。
