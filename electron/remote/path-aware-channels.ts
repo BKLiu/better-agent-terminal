@@ -182,6 +182,8 @@ export const PATH_FREE_CHANNELS: ReadonlyMap<string, string> = new Map([
   ['terminal:notify-hold-list', 'T0908: no args; result is ids / counts / times / reason enum (no path)'],
   ['terminal:notify-hold-cancel', 'T0908: terminal id + hold id'],
   ['terminal:notify-hold-send-now', 'T0908: terminal id + hold id'],
+  ['terminal:new-conversation-list', 'T1053: no args; result is terminal ids / phase enums / remainingMs / flags (no path)'],
+  ['terminal:new-conversation-cancel', 'T1053: terminal id only'],
   ['remote:resolve-client-paths', 'ALWAYS_LOCAL (never proxied); client paths are the input, the handler applies the window translator itself'],
   // PLAN-038 U1 / T0832 (electron/handlers/uploads.ts)
   ['upload:begin', 'T0832: session key + file name (a basename, cleaned by the host) + size; no client path'],
@@ -378,6 +380,7 @@ export const PATH_FREE_EVENTS: ReadonlyMap<string, string> = new Map([
   ['terminal:notify-hold-changed', '{ terminalId, items, reason? } (terminal / hold ids, work order ids, times, flags; never a text; T0788 / T0904 / T0908)'],
   ['terminal:notify-hold-reminder', '{ terminalId, count, heldSince, reason } (terminal id + counts / time; T0904 / T0908)'],
   ['terminal:hooks-status', '{ id, hooksStatus: { state, reason?, origin?, set? } | null } (terminal id + state / reason code enums / set number, never a path or content; T0910)'],
+  ['terminal:new-conversation-status', '{ terminalId, phase, remainingMs?, countdownSeconds?, countdownSource?, now?, failReason?, notifyHeld?, stalled?, endReason? } (terminal id + enums / numbers / flags, never a path or text; T1053)'],
 ])
 
 export function translateRemoteEventArgs(

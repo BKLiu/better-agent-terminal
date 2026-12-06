@@ -52,6 +52,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto'
 import * as fs from 'fs'
 import * as path from 'path'
+import { isTowerNewConvInt, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MAX, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MIN } from '../../src/types/tower-new-conversation'
 
 export type HelperCapabilityRole = 'tower' | 'worker' | 'restricted'
 
@@ -410,6 +411,10 @@ export const HELPER_CHANNEL_ROLES: Readonly<Record<string, readonly HelperCapabi
   'terminal:close-worker': ['tower'],
   // T0562 / D147: `bat-terminal.mjs --set-role tower` — a tower titles its own tab
   'terminal:set-role': ['tower'],
+  // T1053 (T1051〈六〉): `bat-terminal.mjs --new-conversation [--now] [--countdown <s>]` — a contract-2 Claude
+  // Tower asks BAT to swap its own tab to a new conversation (electron/tower-new-conversation.ts). Its
+  // `-list` / `-cancel` are the windows' (proxied), never a helper's.
+  'terminal:new-conversation': ['tower'],
   'terminal:notify': ['worker'],
   'pty:write': ['worker'],
   'terminal:keypress': ['worker'],
@@ -650,6 +655,22 @@ export function authorizeHelperInvoke(
       const opts = asRecord(args[0])
       if (!opts) return deny('invalid-payload')
       if (opts.terminalId !== capability.terminalId) return deny('target-not-bound')
+      return { ok: true }
+    }
+    case 'terminal:new-conversation': {
+      // T1053: `{ now?: boolean, countdownSeconds?: integer 5–600 }` or nothing. No target (the handler
+      // takes the caller's own id) and no text (BAT types fixed lines only).
+      if (args.length > 1) return deny('invalid-payload')
+      const opts = args.length === 0 || args[0] === undefined ? {} : asRecord(args[0])
+      if (!opts) return deny('invalid-payload')
+      for (const key of Object.keys(opts)) {
+        if (key !== 'now' && key !== 'countdownSeconds') return deny('invalid-payload')
+      }
+      if (opts.now !== undefined && typeof opts.now !== 'boolean') return deny('invalid-payload')
+      if (opts.countdownSeconds !== undefined
+        && !isTowerNewConvInt(opts.countdownSeconds, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MIN, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MAX)) {
+        return deny('invalid-payload')
+      }
       return { ok: true }
     }
     case 'terminal:whoami':

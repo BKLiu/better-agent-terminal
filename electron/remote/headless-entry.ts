@@ -26,6 +26,8 @@ import { WorkerCloseScheduler } from '../close-worker'
 import { CtWorktreeService } from '../ct-worktree'
 import { UsageLimitContinueScheduler } from '../usage-limit-continue'
 import { NOTIFY_HOLD_CHANGED_CHANNEL, NOTIFY_HOLD_REMINDER_CHANNEL, NotifyHoldController, registerNotifyHoldHandlers, registerTowerInboxAnswerHandler, registerTowerInboxMenuHintHandler } from '../notify-hold'
+import { registerTowerNewConversationHandlers, TowerNewConversationController } from '../tower-new-conversation'
+import { normalizeTowerAutoNewConversationConfig } from '../../src/types/tower-new-conversation'
 import { registerTerminalQueryHandlers } from '../terminal-query-handlers'
 import { registerTowerQuestionHandlers } from '../tower-questions'
 import { registerAttentionSnapshotHandler, TerminalAttentionNotifier } from '../terminal-attention'
@@ -406,6 +408,17 @@ export function createHeadlessPtyModule(opts: {
       emitReminder: (event) => { host.emit(NOTIFY_HOLD_REMINDER_CHANNEL, event) },
       logger: defaultLogger,
     })
+    // T1053: Tower auto new conversation — the same controller as Electron main; the client windows get its
+    // status (proxied event); a client to send the Enter = `keypressReceivers` (as the held notifications)
+    const towerNewConv = new TowerNewConversationController({
+      getPtyManager: () => manager,
+      getNotifyHold: () => notifyHold,
+      readConfig: () => normalizeTowerAutoNewConversationConfig(host.getSettings()),
+      emit: (channel, payload) => { host.emit(channel, payload) },
+      ...(keypressReceivers ? { canDeliver: () => keypressReceivers() > 0 } : {}),
+      logger: defaultLogger,
+      mirrorToBatScripts,
+    })
     manager = new PtyManager({
       emit: host.emit,
       agyWritesOsc: headlessAgyOscCheck, // T0988 (H-5): an agy tab >= 1.4.0 is `osc` from its launch
@@ -425,6 +438,7 @@ export function createHeadlessPtyModule(opts: {
         : undefined,
       onPtyExit: id => {
         usageLimit.onExit(id)
+        towerNewConv.onPtyExit(id) // T1053 (before the held notifications are dropped)
         notifyHold.onPtyExit(id) // T0788
         if (capabilities && capabilities.revokeTerminal(id) > 0) defaultLogger.log(`[headless] helper capability revoked: terminal=${id}`)
         opts.onPtyExit?.(id) // T0607
@@ -433,13 +447,20 @@ export function createHeadlessPtyModule(opts: {
         usageLimit.onOutput(id, data)
         notifyHold.onPtyOutput(id, data) // T0940: claude's single-key survey (read only)
       },
-      onUserPromptSubmit: id => { notifyHold.onPromptSubmitted(id) }, // T0964 / BUG-235
+      onUserPromptSubmit: id => {
+        notifyHold.onPromptSubmitted(id) // T0964 / BUG-235
+        towerNewConv.onUserPromptSubmit(id) // T1053
+      },
+      // T1053: the new session id after `/clear`, and the new Tower's `--set-role tower` (Q-5)
+      onClaudeSessionChange: id => { towerNewConv.onClaudeSessionChange(id) },
+      onTowerRoleChange: id => { towerNewConv.onTowerRoleChange(id) },
       // PLAN-071 P4 / T0993 (U-87): a contract-2 agy Tower's turn message → the query module's turn cards
       ...(opts.onAgyTurnMessage ? { onAgyTurnMessage: opts.onAgyTurnMessage } : {}),
 
       onBlockedChange: id => {
         opts.onBlockedChange?.(id) // T0609
         notifyHold.onBlockedChange(id) // T0788
+        towerNewConv.onBlockedChange(id) // T1053
       },
     })
     const ptys = manager
@@ -447,9 +468,13 @@ export function createHeadlessPtyModule(opts: {
       getPtyManager: () => ptys,
       validateShell: true,
       ...(opts.isUserInput ? { isUserInput: opts.isUserInput } : {}),
-      onUserInput: id => usageLimit.onUserInput(id),
+      onUserInput: id => {
+        usageLimit.onUserInput(id)
+        towerNewConv.onUserInput(id) // T1053: cancels a swap before `/clear`
+      },
       notifyHold, // T0788
     })
+    registerTowerNewConversationHandlers({ registerHandler: register, getController: () => towerNewConv, logger: defaultLogger }) // T1053
     // PLAN-068 W5 / T0908: list / cancel /「立即送出」and the Inbox answers of the client windows
     registerNotifyHoldHandlers({ registerHandler: register, getNotifyHold: () => notifyHold, logger: defaultLogger })
     registerTowerInboxAnswerHandler({ registerHandler: register, getNotifyHold: () => notifyHold, logger: defaultLogger })
@@ -457,6 +482,7 @@ export function createHeadlessPtyModule(opts: {
     opts.onManager?.(ptys)
     opts.onNotifyHold?.(notifyHold)
     return () => {
+      towerNewConv.dispose()
       notifyHold.dispose()
       usageLimit.dispose()
       ptys.dispose()
@@ -772,6 +798,7 @@ export function createHeadlessTerminalQueryModule(opts: {
       getQuestionSummary: terminalId => towerQuestions.summaryFor(terminalId), // T0607
       // T0642: kept in memory only (headless does not persist, C-8)
       getClaudeSessionName: terminalId => claudeSessionNameRecords.get(terminalId)?.name ?? null,
+      getTowerAutoNewConversationConfig: () => normalizeTowerAutoNewConversationConfig(host.getSettings()), // T1053
       logger: defaultLogger,
       mirrorToBatScripts,
     })

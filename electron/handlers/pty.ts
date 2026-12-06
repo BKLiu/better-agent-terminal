@@ -191,8 +191,9 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
       // `noteUserInput`, which clears the hook reason.
       const duringPrompt = deps.notifyHold?.isPromptShown?.(id) ?? false
       manager.noteUserInput(id, data) // T0965: a lone Esc / Ctrl+C closes the AskUserQuestion menu record
-      deps.onUserInput?.(id)
       deps.notifyHold?.onUserInput(id, data, { duringPrompt })
+      // T1053: after the draft state took this input (the Tower auto new conversation reads it)
+      deps.onUserInput?.(id)
     } else if (fromUser && hasMouseButtonPress(data)) {
       // T0757 / BUG-188 (D209): a click answers a prompt like a key does — clears the hook `blocked`
       // only; still not user input for `--close-worker` / the usage-limit wait (T0551 unchanged)

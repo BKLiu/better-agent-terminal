@@ -131,6 +131,13 @@ interface PtyInstance {
    */
   towerDeclaredPid?: number
   towerAgent?: string
+  /**
+   * T1053: how many `--set-role tower` this PTY instance received (`noteTowerDeclaration`, called by
+   * `terminal:set-role` only) — the Tower auto new conversation releases its hold on a new one (Q-5).
+   */
+  towerDeclarations?: number
+  /** T1053: ms epoch (wall clock) this PTY instance was registered — the idle anchor when nobody typed in it. */
+  createdAt?: number
 }
 
 /**
@@ -1280,7 +1287,21 @@ export class PtyManager implements CloseWorkerPtyManager {
     else delete instance.towerDeclaredPid
     if (agent) instance.towerAgent = agent
     else delete instance.towerAgent
+    instance.towerDeclarations = (instance.towerDeclarations ?? 0) + 1 // T1053
     this.notifyTowerRoleChange(id)
+  }
+
+  /**
+   * T1053: how many `--set-role tower` PTY `id` received (0 = none / no such PTY). Only `terminal:set-role`
+   * counts (`noteTowerDeclaration`) — not a restore, a ⏻ restart's re-applied role or a new pid.
+   */
+  getTowerDeclarationCount(id: string): number {
+    return this.instances.get(id)?.towerDeclarations ?? 0
+  }
+
+  /** T1053: when PTY `id` was registered in this process (ms epoch), or null. */
+  getCreatedAt(id: string): number | null {
+    return this.instances.get(id)?.createdAt ?? null
   }
 
   /**
@@ -2014,7 +2035,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       })
       // T0112: Store shell/args so handleServerDeath() can rebuild after crash.
       // T0525: + what the env was built from, so the rebuild can build it again.
-      this.instances.set(id, { process: null, type, cwd, usePty: true, shell, shellArgs: args, awaitingCreated: true, customEnv, workspaceId, agentPreset, workorder, worktree, ...(helperRole ? { helperRole } : {}) })
+      this.instances.set(id, { process: null, type, cwd, usePty: true, shell, shellArgs: args, awaitingCreated: true, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}) })
       logger.log(`[PtyManager] pty:create ${id} → Terminal Server`)
       return true
     }
@@ -2067,7 +2088,7 @@ export class PtyManager implements CloseWorkerPtyManager {
           this.handleDirectExit(id, ptyProcess, exitCode)
         })
 
-        this.instances.set(id, { process: ptyProcess, type, cwd, usePty: true, customEnv, workspaceId, agentPreset, workorder, worktree, ...(helperRole ? { helperRole } : {}), ...(isValidPid(ptyProcess.pid) ? { pid: ptyProcess.pid } : {}) })
+        this.instances.set(id, { process: ptyProcess, type, cwd, usePty: true, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}), ...(isValidPid(ptyProcess.pid) ? { pid: ptyProcess.pid } : {}) })
         usedPty = true
         logger.log('Created terminal using node-pty')
       } catch (e) {
@@ -2126,7 +2147,7 @@ export class PtyManager implements CloseWorkerPtyManager {
         // Send initial message
         this.broadcast('pty:output', id, `[Terminal - child_process mode]\r\n`)
 
-        this.instances.set(id, { process: childProcess, type, cwd, usePty: false, customEnv, workspaceId, agentPreset, workorder, worktree, ...(helperRole ? { helperRole } : {}), ...(isValidPid(childProcess.pid) ? { pid: childProcess.pid } : {}) })
+        this.instances.set(id, { process: childProcess, type, cwd, usePty: false, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}), ...(isValidPid(childProcess.pid) ? { pid: childProcess.pid } : {}) })
         logger.log('Created terminal using child_process fallback')
       } catch (error) {
         logger.error('Failed to create terminal:', error)

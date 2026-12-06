@@ -470,3 +470,20 @@ describe('PLAN-068 W9 / T0910: hooksStatus', () => {
     expect(towers.content[0].text).toBe('3 terminals (scope=towers): t1 (self, bat-contract=2, hooks=ok (plugin, set 1, plugin-outdated), idle); t2 (bat-contract=2, hooks=n/a (codex), working); t3 (idle)')
   })
 })
+
+describe('T1053: towerAutoNewConversation (bat_whoami, still read-only)', () => {
+  it('described with the D699 semantics; structuredContent carries it; the summary names it; no new tool', async () => {
+    const whoami = TOOLS.find(t => t.name === 'bat_whoami')
+    expect(whoami.description).toContain('towerAutoNewConversation (declared tower tabs only')
+    expect(whoami.description).toContain('effective auto-compact window')
+    expect(whoami.description).toContain('BAT only stores it and never acts on it')
+    expect(TOOLS.map(t => t.name)).not.toContain('bat_new_conversation')
+    const swap = { enabled: false, contextThresholdPct: 25, idleMinutes: 30, countdownSeconds: 60 }
+    const { call } = setup({
+      'terminal:whoami': { ok: true, result: { ok: true, terminalId: 't1', role: 'tower', yolo: true, towerContract: 2, towerAutoNewConversation: swap } },
+    })
+    const who = (await call('bat_whoami')).result
+    expect(who.structuredContent.towerAutoNewConversation).toEqual(swap)
+    expect(who.content[0].text).toBe('terminal t1 role=tower yolo bat-contract=2 new-conversation=off(threshold 25%, idle 30m, countdown 60s)')
+  })
+})

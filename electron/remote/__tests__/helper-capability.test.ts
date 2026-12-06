@@ -145,12 +145,13 @@ describe('safeTokenEqual (T0432)', () => {
 })
 
 describe('authorizeHelperInvoke — whitelist (T0432)', () => {
-  it('the whitelist is exactly the 19 helper channels (T0536: + terminal:close-worker, T0562: + terminal:set-role, T0579: + terminal:create-with-command for towers, T0582: + 5 read-only queries for both roles, T0585: + worktree:terminal-status, T0590: + terminal:report-hook, T0607: + 5 question channels; BUG-245 / T1007: + `restricted` on the 6 self-only reads and report-hook)', () => {
+  it('the whitelist is exactly the 20 helper channels (T0536: + terminal:close-worker, T0562: + terminal:set-role, T0579: + terminal:create-with-command for towers, T0582: + 5 read-only queries for both roles, T0585: + worktree:terminal-status, T0590: + terminal:report-hook, T0607: + 5 question channels; BUG-245 / T1007: + `restricted` on the 6 self-only reads and report-hook; T1053: + terminal:new-conversation for towers)', () => {
     expect(HELPER_CHANNEL_ROLES).toEqual({
       'terminal:create-agent-command': ['tower'],
       'terminal:create-with-command': ['tower'],
       'terminal:close-worker': ['tower'],
       'terminal:set-role': ['tower'],
+      'terminal:new-conversation': ['tower'], // T1053
       'terminal:notify': ['worker'],
       'pty:write': ['worker'],
       'terminal:keypress': ['worker'],
@@ -188,6 +189,34 @@ describe('authorizeHelperInvoke — whitelist (T0432)', () => {
   it('T0536: worker: close-worker is denied (a worker closes no tab), even naming its own tower', () => {
     expect(reason(authorizeHelperInvoke(WORKER, 'terminal:close-worker', [{ towerId: 'tower-1', workorder: 'T0001' }], ctx))).toBe('role-not-allowed')
     expect(reason(authorizeHelperInvoke(WORKER, 'terminal:close-worker', [{ towerId: 'worker-1', workorder: 'T0001' }], ctx))).toBe('role-not-allowed')
+  })
+})
+
+describe('authorizeHelperInvoke — terminal:new-conversation (T1053)', () => {
+  it('tower: nothing / {} / { now } / { countdownSeconds: integer 5–600 } (PR #25 refused countdownSeconds)', () => {
+    for (const args of [[], [undefined], [{}], [{ now: true }], [{ now: false }], [{ countdownSeconds: 5 }], [{ countdownSeconds: 600 }], [{ now: true, countdownSeconds: 15 }]]) {
+      expect(authorizeHelperInvoke(TOWER, 'terminal:new-conversation', args, ctx)).toEqual({ ok: true })
+    }
+  })
+
+  it('tower: a target, a text, any other key, a bad value or a second argument → invalid-payload', () => {
+    for (const args of [
+      [{ terminalId: 'worker-1' }], [{ text: '/clear' }], [{ now: 'yes' }], [{ countdownSeconds: 4 }], [{ countdownSeconds: 601 }],
+      [{ countdownSeconds: 1.5 }], [{ countdownSeconds: '15' }], [{}, 'extra'], ['x'], [[{ now: true }]], [null],
+    ]) {
+      expect(reason(authorizeHelperInvoke(TOWER, 'terminal:new-conversation', args, ctx))).toBe('invalid-payload')
+    }
+  })
+
+  it('worker / restricted → role-not-allowed', () => {
+    expect(reason(authorizeHelperInvoke(WORKER, 'terminal:new-conversation', [{}], ctx))).toBe('role-not-allowed')
+    expect(reason(authorizeHelperInvoke({ terminalId: 'panel-1', role: 'restricted' }, 'terminal:new-conversation', [{}], ctx))).toBe('role-not-allowed')
+  })
+
+  it('-list / -cancel are not helper channels', () => {
+    for (const channel of ['terminal:new-conversation-list', 'terminal:new-conversation-cancel']) {
+      expect(reason(authorizeHelperInvoke(TOWER, channel, [], ctx))).toBe('channel-not-allowed')
+    }
   })
 })
 

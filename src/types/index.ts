@@ -422,6 +422,11 @@ export interface AppSettings {
   usageLimitAutoContinue?: boolean;          // 預設 false
   usageLimitContinueText?: string;           // Codex 分頁輸入的文字（預設「繼續」）
   usageLimitContinueDelayMinutes?: number;   // 重置後延遲分鐘（0–60，預設 2）
+  // T1053：塔台自動換新對話（src/types/tower-new-conversation.ts normalizeTowerAutoNewConversationConfig；主機每次要求與送 /clear 前重讀）
+  towerAutoNewConversation?: boolean;                    // 預設 false
+  towerAutoNewConversationContextThresholdPct?: number;  // 預設 25，整數 5–95：以生效 auto-compact 視窗為 100%（同 status line used_percentage），BAT 只存、由塔台讀取判斷（D699）
+  towerAutoNewConversationIdleMinutes?: number;          // 預設 30，整數 1–240
+  towerAutoNewConversationCountdownSeconds?: number;     // 預設 60，整數 5–600
   // PLAN-047 M1 / T0584：BAT 啟動 claude / codex 分頁時掛上 `bat` MCP server（electron/bat-mcp-launch.ts 讀取）
   batMcpEnabled?: boolean;                   // 預設 true（只有 false 才關閉）
   // PLAN-057 / T0755（D206）：headless bat-server 啟動時以登入 shell 取得 PATH（electron/remote/headless-login-path.ts 讀 <dataDir>/settings.json，啟動時讀一次）
