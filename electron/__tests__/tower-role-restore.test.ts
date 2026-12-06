@@ -366,7 +366,8 @@ describe('main.ts wiring (T0949 source guard)', () => {
   })
 
   it('persists on a declaration / pid change, a PTY exit and the recovery', () => {
-    expect(main).toContain('onTowerRoleChange: () => towerRolePersistence.persist()')
+    // T1053: + a new `--set-role tower` ends a Tower's conversation swap (still the exact block)
+    expect(main).toContain('onTowerRoleChange: (id) => {\n      towerRolePersistence.persist()\n      towerNewConversation?.onTowerRoleChange(id) // T1053\n    },')
     expect(main.match(/towerRolePersistence\.persist\(\)/g)?.length).toBeGreaterThanOrEqual(3)
   })
 
@@ -460,5 +461,31 @@ describe('window resync wiring (T1025 source guard)', () => {
     const listeners = [...app.matchAll(/window\.electronAPI\.pty\.onRoleChanged\(/g)].map(m => m.index ?? -1)
     expect(listeners.length).toBe(2)
     for (const at of listeners) expect(at).toBeLessThan(resync)
+  })
+})
+
+/**
+ * T1053 (Q-5): the Tower auto new conversation releases its hold on the same PTY's next `--set-role tower`
+ * (`getTowerDeclarationCount`). Only `terminal:set-role` counts — a pid change, a restore, a ⏻ restart's
+ * re-applied role are role changes (`onTowerRoleChange` fires) but no new declaration.
+ */
+describe('declaration count (T1053)', () => {
+  it('counts terminal:set-role only; a pid change and a restore do not', async () => {
+    const first = await declaredBefore()
+    const m = first.manager
+    expect(m.getTowerDeclarationCount(TOWER_ID)).toBe(1)
+    expect(m.getTowerDeclarationCount('plain')).toBe(0)
+    expect(m.getTowerDeclarationCount('missing')).toBe(0)
+    internals(m).handlePtyCreated(TOWER_ID, 4343) // another pid (role change notified, not a declaration)
+    expect(m.getTowerDeclarationCount(TOWER_ID)).toBe(1)
+    const { deps } = roleDeps(m)
+    await terminalRole.setTerminalRole({ terminalId: TOWER_ID, role: 'tower', mode: 'yolo', batContract: 2 }, deps)
+    expect(m.getTowerDeclarationCount(TOWER_ID)).toBe(2)
+    expect(m.getCreatedAt(TOWER_ID)).toEqual(expect.any(Number))
+
+    const second = bat()
+    internals(second.manager).handleReplayList([{ id: TOWER_ID, pid: 4343, cwd: CWD }])
+    expect(second.manager.getTerminalRole(TOWER_ID)).toBe('tower') // restored …
+    expect(second.manager.getTowerDeclarationCount(TOWER_ID)).toBe(0) // … but not declared in this process
   })
 })

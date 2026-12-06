@@ -361,6 +361,14 @@ export type NotifyHoldAnswerResult =
   | { ok: true; held: boolean; holdId: string }
   | { ok: false; reason: 'invalid' | 'pty-not-found' | 'not-contract-tower' | 'held-full' }
 
+/**
+ * T1053: `sendSystemLine`'s answer. `textWritten` = the line was typed into the tab (only its Enter
+ * failed); false = nothing reached the PTY.
+ */
+export type NotifyHoldSystemLineResult =
+  | { ok: true }
+  | { ok: false; reason: 'invalid' | 'pty-not-found' | 'not-contract-tower' | 'prompt' | 'draft' | 'write-failed' | 'no-receiver'; textWritten: boolean }
+
 /** One line of `[notify-hold]` (no text: its length only). */
 function describe(item: HeldItem): string {
   return `terminal=${item.targetId} source=${item.kind === 'answer' ? 'answer' : item.sourceTerminalId ?? 'n/a'}${item.workorder ? ` workorder=${item.workorder}` : ''}`
@@ -386,6 +394,13 @@ export class NotifyHoldController {
   private readonly lastEnterAt = new Map<string, number>()
   /** T0965: per tab, when the user last typed or pressed a mouse button in it (`monotonicNow`). */
   private readonly lastTouchAt = new Map<string, number>()
+  /**
+   * T1053: tabs BAT swaps to a new Tower conversation (electron/tower-new-conversation.ts) — every helper
+   * notification and inbox answer is held (`new-conversation`). `releasable` = the swap is stuck and
+   *「立即送出」(`sendNow`) may end the hold; otherwise nothing skips it.
+   */
+  private readonly swapHolds = new Map<string, { releasable: boolean }>()
+  private swapReleaseListener: ((id: string) => void) | null = null
   private seq = 0
   private disposed = false
   private readonly now: () => number
@@ -527,6 +542,103 @@ export class NotifyHoldController {
       void this.send(targetId, queue)
     }
     return { ok: true, held: !!hold, holdId: item.holdId }
+  }
+
+  // ── T1053: Tower auto new conversation (electron/tower-new-conversation.ts) ──
+
+  /**
+   * T1053: holds (`active`) or lets go every helper notification and inbox answer of tab `targetId` while
+   * BAT swaps it to a new conversation (`new-conversation`, after a prompt reason in `holdReason` and
+   * `headHold` alike). `releasable` = stuck: then「立即送出」(`sendNow`) ends it. Off → the queue goes
+   * on in order under the usual rules (a prompt, `draft`, `reading` still hold it).
+   */
+  setSwapHold(targetId: string, active: boolean, opts: { releasable?: boolean } = {}): void {
+    if (this.disposed || typeof targetId !== 'string' || !targetId) return
+    const current = this.swapHolds.get(targetId)
+    if (!active) {
+      if (!current) return
+      this.swapHolds.delete(targetId)
+      this.deps.logger.log(`[notify-hold] swap-hold off terminal=${targetId} queued=${this.count(targetId)}`)
+      if (this.queues.has(targetId)) this.schedule(targetId)
+      return
+    }
+    const releasable = opts.releasable === true
+    if (current) {
+      if (current.releasable === releasable) return
+      current.releasable = releasable
+      this.deps.logger.log(`[notify-hold] swap-hold ${releasable ? 'stalled' : 'resumed'} terminal=${targetId} queued=${this.count(targetId)}`)
+      return
+    }
+    this.swapHolds.set(targetId, { releasable })
+    this.deps.logger.log(`[notify-hold] swap-hold on terminal=${targetId} queued=${this.count(targetId)}`)
+    if (this.queues.has(targetId)) this.schedule(targetId)
+  }
+
+  /** T1053: tab `targetId` is held by a conversation swap. */
+  isSwapHeld(targetId: string): boolean {
+    return this.swapHolds.has(targetId)
+  }
+
+  /** T1053: called when「立即送出」ended a stuck swap hold (the controller drops the swap). One listener. */
+  onSwapHoldReleased(listener: ((id: string) => void) | null): void {
+    this.swapReleaseListener = listener
+  }
+
+  /**
+   * T1053: types one fixed line of the host's (`/clear`, `/control-tower`) into contract-2 Tower `targetId`
+   * and sends its Enter as a held notification's (`emitKeypress`; the window writes it `{ auto: true }`, so
+   * neither is the user's input). Refused while a prompt / the menu shows or the user has a draft; waits for
+   * an open atomic window; the user's keys meanwhile wait in its own atomic window. Not held by `swapHolds`.
+   */
+  async sendSystemLine(targetId: string, text: string, opts: { reason?: string } = {}): Promise<NotifyHoldSystemLineResult> {
+    const why = opts.reason ?? 'system-line'
+    if (typeof targetId !== 'string' || typeof text !== 'string' || text.length === 0
+      || text.length > NOTIFY_HOLD_ANSWER_MAX_CHARS || /[\r\n]/.test(text)) {
+      return { ok: false, reason: 'invalid', textWritten: false }
+    }
+    const notReady = (): NotifyHoldSystemLineResult | null => {
+      const pm = this.deps.getPtyManager()
+      if (this.disposed || !pm || !pm.isAlive(targetId)) return { ok: false, reason: 'pty-not-found', textWritten: false }
+      if (!this.isContractTower(targetId)) return { ok: false, reason: 'not-contract-tower', textWritten: false }
+      if (this.promptReason(targetId) !== null || this.questionMenuOpen(targetId)) return { ok: false, reason: 'prompt', textWritten: false }
+      if (this.hasDraft(targetId)) return { ok: false, reason: 'draft', textWritten: false }
+      return null
+    }
+    const before = notReady()
+    if (before) return before
+    if (this.atomics.has(targetId)) {
+      await this.whenAtomicClosed(targetId)
+      const after = notReady()
+      if (after) return after
+    }
+    const pm = this.deps.getPtyManager()
+    if (!pm) return { ok: false, reason: 'pty-not-found', textWritten: false }
+    this.singleKey.drop(targetId) // T0940
+    const written = pm.writeWithResult(targetId, text)
+    if (!written.ok) {
+      this.deps.logger.log(`[notify-hold] system-line write-failed terminal=${targetId} reason=${why} len=${text.length} (${written.reason ?? 'unknown'})`)
+      return { ok: false, reason: 'write-failed', textWritten: false }
+    }
+    this.openAtomic(targetId, null)
+    this.deps.logger.log(`[notify-hold] system-line sent terminal=${targetId} reason=${why} part=text len=${text.length}`)
+    await this.wait(NOTIFY_HOLD_ENTER_DELAY_MS)
+    if (this.disposed || !this.deps.getPtyManager()?.isAlive(targetId)) {
+      this.closeAtomic(targetId, 'replaced')
+      return { ok: false, reason: 'pty-not-found', textWritten: true }
+    }
+    if (this.promptReason(targetId) !== null) {
+      this.closeAtomic(targetId, 'replaced')
+      return { ok: false, reason: 'prompt', textWritten: true }
+    }
+    const delivered = this.deps.emitKeypress({ targetId, key: 'Enter', code: 'Enter', keyCode: 13, source: 'new-conversation', reason: why })
+    if (!delivered) {
+      this.closeAtomic(targetId, 'replaced')
+      this.deps.logger.log(`[notify-hold] system-line no-receiver terminal=${targetId} reason=${why}`)
+      return { ok: false, reason: 'no-receiver', textWritten: true }
+    }
+    this.deps.logger.log(`[notify-hold] system-line sent terminal=${targetId} reason=${why} part=enter len=0`)
+    if (this.atomics.has(targetId)) await this.whenAtomicClosed(targetId)
+    return { ok: true }
   }
 
   // ── events (PtyManager deps, pty:write's user input) ──
@@ -765,6 +877,16 @@ export class NotifyHoldController {
     const last = holdId === undefined ? queue.items.length - 1 : queue.items.findIndex(item => item.holdId === holdId)
     if (last < 0) return 0
     for (let i = 0; i <= last; i++) queue.items[i].forced = true
+    // T1053: a stuck conversation swap (no `--set-role tower`) ends here — the only way past its hold
+    if (this.swapHolds.get(id)?.releasable) {
+      this.swapHolds.delete(id)
+      this.deps.logger.log(`[notify-hold] swap-hold released terminal=${id} (send-now) queued=${queue.items.length}`)
+      try {
+        this.swapReleaseListener?.(id)
+      } catch (e) {
+        this.deps.logger.log(`[notify-hold] swap-hold release listener failed terminal=${id}: ${e instanceof Error ? e.message : String(e)}`)
+      }
+    }
     this.deps.logger.log(`[notify-hold] send-now terminal=${id} count=${last + 1}${this.promptReason(id) ? ` (still held: ${this.promptReason(id)})` : ''}`)
     if (queue.quietTimer !== null) {
       this.clearTimer(queue.quietTimer)
@@ -804,6 +926,8 @@ export class NotifyHoldController {
     this.lastTouchAt.clear() // T0965
     this.readers.clear()
     this.singleKey.clear()
+    this.swapHolds.clear() // T1053
+    this.swapReleaseListener = null
   }
 
   // ── internals ──
@@ -839,6 +963,7 @@ export class NotifyHoldController {
     if (!pm || !pm.isAlive(targetId)) return null
     const prompt = this.promptReason(targetId)
     if (prompt) return prompt
+    if (this.swapHolds.has(targetId)) return 'new-conversation' // T1053 (after a prompt, as in headHold)
     if (this.isContractTower(targetId)) {
       if (this.atomics.has(targetId)) return 'queued'
       // T0965 / BUG-236: the menu may still be open though `question` was cleared — never typed into it
@@ -863,6 +988,8 @@ export class NotifyHoldController {
     if (prompt) return prompt
     const queue = this.queues.get(id)
     const head = queue?.items[0]
+    // T1053 (after a prompt, as in holdReason): an item whose text already went out still gets its Enter
+    if (this.swapHolds.has(id) && !head?.textSent) return 'new-conversation'
     if (!queue || !head || head.textSent || !this.isContractTower(id)) return null
     if (this.atomics.has(id)) return 'queued'
     // T0965 / BUG-236: an answer waits for the menu to close (「立即送出」releases it: the record may be stale)
@@ -1328,6 +1455,7 @@ export class NotifyHoldController {
     this.lastTouchAt.delete(id) // T0965
     this.readers.delete(id)
     this.singleKey.forget(id)
+    this.swapHolds.delete(id) // T1053
     const atomic = this.atomics.get(id)
     if (atomic) {
       this.atomics.delete(id)

@@ -34,6 +34,7 @@ const CALLS: Array<[string, unknown[]]> = [
   ['terminal:create-with-command', [{ id: 'new-1', command: 'claude' }]],
   ['terminal:close-worker', [{ towerId: 'panel-1', workorder: 'T0001' }]],
   ['terminal:set-role', [{ terminalId: 'panel-1', role: 'tower' }]],
+  ['terminal:new-conversation', [{ now: true, countdownSeconds: 15 }]], // T1053
   ['terminal:notify', [{ targetId: 'tower-1', message: 'T0001 完成' }]],
   ['pty:write', ['tower-1', 'x']],
   ['terminal:keypress', [{ targetId: 'tower-1', key: 'Enter' }]],

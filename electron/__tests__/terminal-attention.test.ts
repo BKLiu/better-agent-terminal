@@ -492,7 +492,8 @@ describe('wiring (source guard)', () => {
 
   it('Electron main: blocked + questions → the notifier → every window and broadcastHub (terminalEmit)', () => {
     // T0788: + the held notifications (electron/notify-hold.ts) hear the same change
-    expect(main).toContain('onBlockedChange: (id) => {\n      terminalAttention?.refresh(id)\n      notifyHold?.onBlockedChange(id)\n    },')
+    // T1053: + the Tower auto new conversation hears the same change (its turn / prompt checks)
+    expect(main).toContain('onBlockedChange: (id) => {\n      terminalAttention?.refresh(id)\n      notifyHold?.onBlockedChange(id)\n      towerNewConversation?.onBlockedChange(id) // T1053\n    },')
     expect(main).toContain('onChange: (workerId) => terminalAttention?.refresh(workerId)')
     expect(main).toMatch(/terminalAttention = new TerminalAttentionNotifier\(\{[^}]*emit: terminalEmit,/)
     expect(main).toContain('terminalAttention?.dispose()')

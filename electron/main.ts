@@ -44,6 +44,8 @@ import { rotateBatScriptsLog } from './bat-scripts-log-rotation'
 import { CtWorktreeService } from './ct-worktree'
 import { UsageLimitContinueScheduler } from './usage-limit-continue'
 import { NOTIFY_HOLD_CHANGED_CHANNEL, NOTIFY_HOLD_REMINDER_CHANNEL, NotifyHoldController, registerNotifyHoldHandlers, registerTowerInboxAnswerHandler, registerTowerInboxMenuHintHandler } from './notify-hold'
+import { registerTowerNewConversationHandlers, TowerNewConversationController } from './tower-new-conversation'
+import { normalizeTowerAutoNewConversationConfig } from '../src/types/tower-new-conversation'
 import { normalizeUsageLimitConfig } from '../src/lib/usage-limit'
 import { bringWindowToFront, planDeletedProfileWindows } from '../src/lib/profile-window-front'
 import { DETACHED_WAITING_MAX_ID, sanitizeDetachedWaitingReport } from '../src/lib/terminal-attention'
@@ -850,6 +852,8 @@ const ctWorktreeService = new CtWorktreeService()
 let usageLimitScheduler: UsageLimitContinueScheduler | null = null
 // T0788 / BUG-196: helper notifications held while a tab waits for the user (registerProxiedHandlers builds it).
 let notifyHold: NotifyHoldController | null = null
+// T1053: Tower auto new conversation (`bat-terminal.mjs --new-conversation`; electron/tower-new-conversation.ts)
+let towerNewConversation: TowerNewConversationController | null = null
 let claudeManager: ClaudeAgentManager | null = null
 let codexManager: CodexAgentManager | null = null
 const sessionManagerMap = new Map<string, 'claude' | 'codex'>()
@@ -1090,6 +1094,11 @@ interface PersistedSettings {
   usageLimitAutoContinue?: boolean
   usageLimitContinueText?: string
   usageLimitContinueDelayMinutes?: number
+  // T1053 (src/types/tower-new-conversation.ts normalizeTowerAutoNewConversationConfig)
+  towerAutoNewConversation?: boolean
+  towerAutoNewConversationContextThresholdPct?: number
+  towerAutoNewConversationIdleMinutes?: number
+  towerAutoNewConversationCountdownSeconds?: number
 }
 
 const REMOTE_PORT_MIN = 1024
@@ -1443,7 +1452,10 @@ function createElectronPtyDeps(): PtyManagerDeps {
       usageLimitScheduler?.onOutput(id, data)
       notifyHold?.onPtyOutput(id, data) // T0940: claude's single-key survey (read only)
     },
-    onUserPromptSubmit: (id) => { notifyHold?.onPromptSubmitted(id) }, // T0964 / BUG-235: claude took the input box
+    onUserPromptSubmit: (id) => {
+      notifyHold?.onPromptSubmitted(id) // T0964 / BUG-235: claude took the input box
+      towerNewConversation?.onUserPromptSubmit(id) // T1053
+    },
     // PLAN-071 P4 / T0993 (U-87): a contract-2 agy Tower's turn message (its OSC `done` msg) → a turn card
     onAgyTurnMessage: (id, text) => { towerCards?.offerAgyTurnMessage(id, text) },
     // T0576: the T0108 replay list (or [] when the server died) settles the restored capabilities
@@ -1458,6 +1470,7 @@ function createElectronPtyDeps(): PtyManagerDeps {
     onPtyExit: (id) => {
       if (localHelperCapabilities.revokeTerminal(id) > 0) logger.log(`[helper-cap] revoked: terminal=${id}`)
       usageLimitScheduler?.onExit(id)
+      towerNewConversation?.onPtyExit(id) // T1053 (before the held notifications are dropped)
       notifyHold?.onPtyExit(id) // T0788: the notifications held for it are dropped
       towerQuestionHandlers?.terminalEnded(id) // T0607: questions it asked / was asked → cancelled
       interruptedAgents.remove(id, 'pty-ended') // T0766: closed / restarted / resumed tab
@@ -1485,22 +1498,29 @@ function createElectronPtyDeps(): PtyManagerDeps {
       towerQuestionHandlers?.serverRecovered()
       claudeSessionPersistence.persist()
       towerRolePersistence.persist() // T0949: the rebuilt shells are other processes
+      towerNewConversation?.onServerRecovery() // T1053: every swap ends
       notifyHold?.onServerRecovery() // T0788: every held notification is dropped
       towerCards?.serverRecovered() // T0905: every PTY tab's turn cards
     },
     // T0642: a SessionStart hook sent a (new) session id
     // T0766: a listed interrupted tab whose claude started again (resumed) leaves the list
     // T0949 / BUG-230: a Tower's declaration / pid changed → tower-roles.json
-    onTowerRoleChange: () => towerRolePersistence.persist(),
+    // T1053: a new `--set-role tower` ends a Tower's conversation swap (Q-5)
+    onTowerRoleChange: (id) => {
+      towerRolePersistence.persist()
+      towerNewConversation?.onTowerRoleChange(id) // T1053
+    },
     onClaudeSessionChange: (id) => {
       interruptedAgents.remove(id, 'session-start')
       claudeSessionPersistence.persist()
+      towerNewConversation?.onClaudeSessionChange(id) // T1053
     },
     // T0609: a hook `blocked` entered / cleared → the windows' Worker badges
     // T0788: a held notification is sent once the tab no longer waits for the user
     onBlockedChange: (id) => {
       terminalAttention?.refresh(id)
       notifyHold?.onBlockedChange(id)
+      towerNewConversation?.onBlockedChange(id) // T1053
     },
     // T0129 / T0575: BAT_REMOTE_PORT + the PTY's own capability as BAT_REMOTE_TOKEN (tower, or a
     // worker of its customEnv.BAT_TOWER_TERMINAL_ID) — no longer the server token
@@ -1983,6 +2003,7 @@ async function cleanupAllProcesses(): Promise<void> {
   try { towerQuestionHandlers?.dispose() } catch { /* ignore */ }
   try { terminalAttention?.dispose() } catch { /* ignore */ }
   try { usageLimitScheduler?.dispose() } catch { /* ignore */ }
+  try { towerNewConversation?.dispose() } catch { /* ignore */ }
   try { notifyHold?.dispose() } catch { /* ignore */ }
   try { ptyManager?.dispose() } catch { /* ignore */ }
   claudeManager = null
@@ -3213,6 +3234,20 @@ function registerProxiedHandlers() {
     logger,
     mirrorToBatScripts,
   })
+  // T1053: Tower auto new conversation — `/clear` → `/control-tower` in a contract-2 Claude Tower tab, Worker
+  // notifications held (`setSwapHold`) until its new `--set-role tower`. Same controller as headless; the
+  // settings are read fresh per request and before `/clear`. `emitKeypress` above is unchanged: a window to
+  // send the Enter is checked by `canDeliver` (this BAT's windows or a remote client of it).
+  towerNewConversation = new TowerNewConversationController({
+    getPtyManager: () => ptyManager,
+    getNotifyHold: () => notifyHold,
+    readConfig: () => normalizeTowerAutoNewConversationConfig(readPersistedSettingsSync()),
+    emit: (channel, payload) => terminalEmit(channel, payload),
+    canDeliver: () => BrowserWindow.getAllWindows().some(win => !win.isDestroyed()) || remoteServer.countBroadcastReceivers(undefined) > 0,
+    logger,
+    mirrorToBatScripts,
+  })
+  registerTowerNewConversationHandlers({ registerHandler, getController: () => towerNewConversation, logger })
   // PLAN-068 W5 / T0908: the windows' "📨 待送" list / cancel /「立即送出」and the Inbox answers —
   // same handlers as headless, proxied (a remote window's call goes to its bat-server). Never helper channels.
   registerNotifyHoldHandlers({ registerHandler, getNotifyHold: () => notifyHold, logger })
@@ -3223,7 +3258,10 @@ function registerProxiedHandlers() {
   // PTY + settings:get-shell-path — shared with headless bat-server (PLAN-036 T0390)
   registerPtyHandlers(registerHandler, {
     getPtyManager: () => ptyManager,
-    onUserInput: (id) => usageLimitScheduler?.onUserInput(id),
+    onUserInput: (id) => {
+      usageLimitScheduler?.onUserInput(id)
+      towerNewConversation?.onUserInput(id) // T1053: cancels a swap before `/clear`
+    },
     notifyHold,
   })
   // PLAN-041 / T0535: terminal:close-worker — `terminal:close-requested` goes to every window
@@ -3314,6 +3352,7 @@ function registerProxiedHandlers() {
     getQuestionSummary: terminalId => towerQuestions.summaryFor(terminalId),
     getClaudeSessionName: terminalId => claudeSessionNameRecords.get(terminalId)?.name ?? null, // T0642
     getWorkspaceName: workspaceId => workspaceNameFromRegistry(windowRegistry.getCachedEntries(), workspaceId), // T0643
+    getTowerAutoNewConversationConfig: () => normalizeTowerAutoNewConversationConfig(readPersistedSettingsSync()), // T1053
     logger,
     mirrorToBatScripts,
   })

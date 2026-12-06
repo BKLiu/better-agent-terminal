@@ -75,6 +75,7 @@ describe('helper runs in tests log to a temp dir (T0808 / BUG-208)', () => {
   const PTY_ENV_RUNS = new Set([
     'electron/remote/__tests__/headless-blocked-state-e2e.test.ts',
     'electron/remote/__tests__/headless-close-worker-e2e.test.ts',
+    'electron/remote/__tests__/headless-new-conversation-e2e.test.ts', // T1053
     'electron/remote/__tests__/headless-set-role-e2e.test.ts',
   ])
 

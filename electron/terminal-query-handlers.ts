@@ -71,6 +71,7 @@ import { plainTextFromOutput } from '../src/lib/usage-limit'
 import { redactTerminalSecrets } from '../src/lib/terminal-output-redaction'
 import { agentKindOfPreset, agentSessionIdOf, type AgentKind } from '../src/lib/agent-kind'
 import type { PtyReplayBuffer } from '../src/types'
+import type { TowerAutoNewConversationConfig } from '../src/types/tower-new-conversation'
 import { CLOSE_WORKER_IDLE_MS } from './close-worker'
 import type { CtMode } from './ct-mode'
 import type { ExitedPtyRecord, PtyTerminalInfo } from './pty-manager'
@@ -202,6 +203,12 @@ export interface TerminalQueryDeps {
   getClaudeSessionName?(terminalId: string): string | null
   /** T0643: a workspace's `alias || name` (`workspaceNameFromRegistry`). Absent (headless) ⇒ null. */
   getWorkspaceName?(workspaceId: string): string | null
+  /**
+   * T1053: the Tower auto new conversation settings, read fresh (`normalizeTowerAutoNewConversationConfig`) —
+   * `terminal:whoami`'s `towerAutoNewConversation` of a declared Tower (`enabled: false` still has the
+   * numbers). Absent ⇒ the key is never returned (an older host).
+   */
+  getTowerAutoNewConversationConfig?(): TowerAutoNewConversationConfig
   /** Tests. Default `Date.now` / `setTimeout` / `clearTimeout`. */
   now?(): number
   setTimer?(fn: () => void, ms: number): unknown
@@ -590,6 +597,10 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
       ...agentSessionOf(pm, target), // T0988
       towerContract: towerContractOf(pm, target), // T0903
       hooksStatus: hooksStatusOf(pm, target), // T0910
+      // T1053 (T1051〈六〉, Q-2): only a declared Tower; CT reads whether the key exists (D699 semantics)
+      ...(info.role === 'tower' && deps.getTowerAutoNewConversationConfig
+        ? { towerAutoNewConversation: deps.getTowerAutoNewConversationConfig() }
+        : {}),
     }
   })
 
