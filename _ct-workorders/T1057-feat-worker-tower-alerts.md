@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1057
 title: "Worker／塔台事件的音效與系統通知（參考外部 PR #26，改寫：yolo 判斷在 renderer、T0716 守門不改；預設關）"
 type: implementation
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: L
 created_at: "2026-12-06T21:05:41+08:00"
-updated_at: "2026-12-06T21:05:41+08:00"
+updated_at: "2026-12-06T22:05:54+08:00"
+started_at: "2026-12-06T22:05:54+08:00"
 depends_on:
   - T1053
 related:
