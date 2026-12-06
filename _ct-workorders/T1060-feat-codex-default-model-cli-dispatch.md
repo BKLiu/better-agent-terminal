@@ -4,13 +4,16 @@ schema_kind: workorder
 id: T1060
 title: "Codex 預設模型 W1：Settings「Codex 預設模型」＋codex-cli 分頁與派工套用 `-m`（留空 = 現況逐字不變）"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P3
 sizing: M
 created_at: "2026-12-06T21:13:10+08:00"
 started_at: "2026-12-06T21:14:24+08:00"
-updated_at: "2026-12-06T21:14:24+08:00"
+updated_at: "2026-12-06T21:27:25+08:00"
+completed_at: "2026-12-06T21:27:25+08:00"
+session_ids:
+  - "28b39780-05d7-46c5-a3ab-cdebf99eedb2"
 depends_on: []
 related:
   - "研究 T1059〈2. 設計〉〈3. 不變式與守門〉〈4. 推薦與拆單〉W1；D708（決策 1～5 全採推薦 A）；U-135：C（D705）；外部 PR #30 只當參考（D701）"
@@ -20,6 +23,7 @@ affects_files:
   - src/lib/bat-mcp-launch.ts
   - src/components/WorkspaceView.tsx
   - electron/terminal-command-handlers.ts
+  - electron/remote/headless-entry.ts
   - src/types/index.ts
   - src/stores/settings-store.ts
   - src/components/SettingsPanel.tsx
@@ -32,7 +36,6 @@ affects_files:
   - CLAUDE.md
   - _ct-workorders/T1060-feat-codex-default-model-cli-dispatch.md
 renew_count: 0
-tower_question: open
 isolation: worktree
 worker_question_timeout: 30
 interaction:
@@ -58,11 +61,11 @@ U-135：C → T1059 設計 Codex 獨立預設模型。現況：Codex 面板寫�
 
 ## 驗收
 
-- [ ] Settings「Codex 預設模型」＋三語；無效 id 提示且不存
-- [ ] 有值時 codex-cli 分頁（新開 / 還原 / ⏻）與派工帶 `-m`，順序照 T1059〈2-4〉；resume 不帶；自訂參數已指定時不帶
-- [ ] 留空時命令逐字不變；既有 source guard 計數不改、新 guard
-- [ ] 單元測試、`test:unit`、`vite build`、兩個 typecheck = 0、〈相關通過案例〉
-- [ ] docs＋CLAUDE.md；〈待實機驗收〉
+- [x] Settings「Codex 預設模型」＋三語；無效 id 提示且不存
+- [x] 有值時 codex-cli 分頁（新開 / 還原 / ⏻）與派工帶 `-m`，順序照 T1059〈2-4〉；resume 不帶；自訂參數已指定時不帶
+- [x] 留空時命令逐字不變；既有 source guard 計數不改、新 guard
+- [x] 單元測試、`test:unit`、`vite build`、兩個 typecheck = 0、〈相關通過案例〉
+- [x] docs＋CLAUDE.md；〈待實機驗收〉
 
 ---
 
@@ -82,3 +85,91 @@ U-135：C → T1059 設計 Codex 獨立預設模型。現況：Codex 面板寫�
 - **推薦**：A。改動一行、與本機行為一致（遠端視窗的分頁有 `-m`、派工卻沒有，會讓人誤以為設定失效）；該函式目前沒有並行單在改。
 - **影響**：只影響遠端 headless 派工；留空時兩案都逐字不變。
 - **是否阻塞**：不阻塞其他步驟；只決定這一處接線與 docs〈已知限制〉的寫法，收單前需要答覆。
+- **塔台答覆 Q-1**（2026-12-06 21:17）：A。授權把 `electron/remote/headless-entry.ts` 加進 `affects_files`，只在 `readHeadlessTerminalSettings` 加 `codexDefaultModel` 這一個欄位（值的檢查照舊交給 `codexModelLaunchArg`），補一條測試。注意 T1053（並行中）也改同檔的接線區塊，本單只動這個函式，不碰其他位置，合併衝突由塔台處理。
+
+### 完成狀態
+
+- **狀態**：DONE
+- **落點檢查**：PASS。C-0 `repo: better-agent-terminal` = `basename "$CT_HOME"` `better-agent-terminal`；C-1 工單在 `$CT_HOME/_ct-workorders/` 下；C-3 PASS（`src/lib/bat-mcp-launch.ts` 等皆存在，`src/lib/codex-model-args.ts` 的上層 `src/lib/` 存在）；C-2 無 `branch` 欄位。`CT_HOME` = 主 checkout，`CT_WORKTREE_BRANCH` = `ct/T1060`。`BAT_WORKSPACE_ID` 有設定（只記錄）。
+- **模式**：`CT_MODE=yolo`、`CT_INTERACTIVE=0`
+- **session_id**：28b39780-05d7-46c5-a3ab-cdebf99eedb2
+- **branch**：`ct/T1060`
+- **base_sha**：`7788adc256aa5ad353738d230742dfe4b8020f2c`
+- **validated_sha**：`99f9e5c8b775a6c995c58d19bec5b679ad1c2821`（四個關卡跑在提交前的工作樹，內容與此 commit 完全相同；提交後未再改產品檔）
+- **head_sha**：`99f9e5c8b775a6c995c58d19bec5b679ad1c2821`
+
+### 結論摘要
+
+照 T1059 W1 與 D708 實作：新增全域 Settings「Codex 預設模型」（`codexDefaultModel`）。填值後 codex-cli 分頁（新開 / 還原 / 新增預設分頁 / ⏻）與 codex 派工（helper、面板「▶ 執行」、worktree 派工以最終 cwd 重組）帶 `-m <model>`；留空或值無效時所有命令逐字不變；resume 與自訂參數已指定模型時不帶。依 Q-1 答覆 A，headless 派工也套用。
+
+### 改動檔案
+
+| 檔案 | 內容 |
+|---|---|
+| `src/lib/codex-model-args.ts`（新） | `normalizeCodexModelSetting`、`userArgsCodexModelReason` / `userArgsSetCodexModel`、`codexModelLaunchArg`、`codexModelLogLine`；不 import electron / DOM |
+| `src/lib/bat-mcp-launch.ts` | `withBatMcpLaunchArgs` 加第 7 參數 `opts?: { resume?: boolean }`；codex-cli 時在 MCP 參數之後接 `-m`（MCP 參數為空 / 取得失敗時仍接）；送 host 的請求不變 |
+| `src/components/WorkspaceView.tsx` | 只改 `resumeCodexCliTab` 那一行：`…, terminalId, undefined, { resume: true })` |
+| `electron/terminal-command-handlers.ts` | `AgentCommandSettings.codexDefaultModel?: unknown`、`logger.log?`；`createAgentPromptCommandBuilder` 在 MCP 參數之後、`check_for_update_on_startup` 之前接一次（resume 傳 `{ resume: true }` → 不接） |
+| `electron/remote/headless-entry.ts` | `readHeadlessTerminalSettings` 多帶 `codexDefaultModel`（Q-1：A，只動這個函式） |
+| `src/types/index.ts`、`src/stores/settings-store.ts` | `codexDefaultModel?: string`；`setCodexDefaultModel(model): boolean`（空 → `undefined`、無效 → `false` 不存） |
+| `src/components/SettingsPanel.tsx`、`src/locales/{en,zh-TW,zh-CN}.json` | `CodexDefaultModelField`（「預設 effort」之後）：無效時保留文字、顯示提示、不存；4 個字串 × 三語 |
+| 測試（新） | `src/lib/__tests__/codex-model-args.test.ts`、`src/lib/__tests__/bat-mcp-launch-codex-model.test.ts`、`electron/__tests__/codex-default-model.test.ts`、`src/components/__tests__/settings-codex-default-model.test.tsx` |
+| 測試（既有，放寬斷言，見〈偏差〉） | `electron/__tests__/blocked-hooks-launch.test.ts`、`src/components/__tests__/interrupted-agents-codex.test.tsx` |
+| 文件 | `docs/agent-guide/codex-default-model.md`（新）、`docs/agent-guide/README.md` 索引一列、`CLAUDE.md` 新小節「Codex 預設模型（T1060，D708）」4 行（既有 `##` 標題不動） |
+
+### 驗證
+
+| 關卡 | 結果 |
+|---|---|
+| worktree `npm ci` | exit 0（結尾 `electron-winstaller` install script 被擋，屬 CLAUDE.md 記載的預期） |
+| `npm run typecheck` | 0 |
+| `npm run typecheck:electron` | 0（第一次為新測試的 mock 型別錯 1 個，已修） |
+| `npx vite build` | exit 0 |
+| `npm run test:unit` | 第 2 次（build 之後）：**588 files passed / 2 skipped；10334 tests passed / 43 skipped，exit 0**。第 1 次 6 項失敗：2 項是既有 source guard 逐字比對 `resumeCodexCliTab` 那一行（已放寬，見〈偏差〉）；4 項是 `electron/remote/__tests__/headless-blocked-state-e2e.test.ts`（claude hooks PTY 時序，`terminal:wait` 5 s 逾時），單獨重跑 8 / 8 通過、第 2 次全套也通過，判定為全套並行負載下的時序抖動，與本單無關 |
+| 新單元測試 | 派工 13、純函式 9、renderer 包裝 5、Settings 欄位 5，全過 |
+
+覆蓋到的驗收細項：空 / 無效 / 非字串設定 × 8 種 build（含 resume、claude、agy、gemini）× 有無 MCP → 派工命令逐字不變；renderer 空設定在 MCP 有 / 空 / 例外三種情況逐字不變（新開 / 還原 / 預設分頁 / ⏻ 四條路徑都經 `withBatMcpLaunchArgs`，同一函式）；有值 → `codex <MCP> -m <m> -c check_for_update_on_startup=false <信任> <自訂> <prompt>`；`-m` / `--model` / `--model=` / `-mx` / `-c model=` / `--config=model=` / `-p` / `--profile` / `--oss` 不加，`model_reasoning_effort=` / `model_provider=` 不誤中；resume 不加；posix / pwsh / cmd / `powershell.exe`（5.1）引號；大小寫保留；`:` 可用。
+
+### 相關通過案例判定
+
+工單沒有 `### 相關通過案例` 段（客戶 UAT 不適用）；依工單〈驗證〉列的既有測試逐檔重跑：`bat-mcp-launch`（electron，5 / 4 / 1 計數不改）、`codex-dispatch-trust`、`codex-resume-args`、`codex-no-daemon-launch`、`agent-prompt-command`、`panel-dispatch-t1007`、`interrupted-agents-codex`（electron 與 src）、`blocked-hooks-launch` → **9 files / 136 tests 全過**；既有 codex 派工 / 信任 / resume / daemon 測試的期望值一個都沒改。
+
+### 偏差
+
+- 既有 source guard 兩條原本逐字釘住 `resumeCodexCliTab` 那一行（T1059 設計沒列到）：`blocked-hooks-launch.test.ts`（「每個 renderer 啟動都傳分頁 id」的 regex）與 `interrupted-agents-codex.test.tsx`（T0767 `toContain` 整行）。只放寬成接受 `, undefined, { resume: true })` 結尾，仍要求傳分頁 id、呼叫數 6 不變；`bat-mcp-launch.test.ts` 的 5 / 4 / 1 完全沒動。
+- Q-1：T1059〈3〉說 headless 讀整份 `settings.json` 不正確，經塔台答覆 A 擴大到 `electron/remote/headless-entry.ts`（frontmatter `affects_files` 已補上）。
+- 新 source guard 放在新檔 `electron/__tests__/codex-default-model.test.ts`，不加進 `bat-mcp-launch.test.ts`（避免動既有檔；內容即工單要求的三條）。
+- Settings 提示文字只寫 CLI 分頁與派工（面板是 T1061 才吃這個設定），沒有寫「面板新對話也用這個模型」；T1061 完成時要一起改提示文字（三語）與 docs〈已知限制〉。
+
+### daemon 查證（寫進 docs）
+
+openai/codex `codex-rs/tui/src/daemon_startup.rs`（main 最後修改 `c3bef1e9…`，2026-12-03，`gh api` 唯讀）：`exclusion` / `config_exclusion` 只看 `--no-daemon`、`--oss`＋env、workload identity、`CODEX_EXEC_SERVER_URL`、`--profile`、`-c` override、自訂 loader、`--strict-config`、`--dangerously-bypass-hook-trust`；**`-m` 不會讓 codex 改走 embedded**。連到共用 daemon 的分頁（codex 太舊且沒有 MCP 參數）上 `-m` 是否生效未實測，列已知限制。
+
+### 待實機驗收
+
+1. Settings 設 `gpt-5.5` 以外的模型（例 `gpt-5.4`）→ 開 codex-cli 分頁，codex 狀態列顯示該模型；debug log 有 `[agent-command] codex model tab decision=setting model=…`。
+2. 同分頁 ⏻ 重啟 → 仍是該模型。
+3. 塔台派一張 codex Worker（`--wait-started`）→ 仍 `started`，Worker 用該模型；log 有 `codex model dispatch decision=setting`。
+4. 自訂參數寫 `-m o3` → 分頁用 `o3`（log `skipped(user-model-arg)`）。
+5. 清空設定 → 新開分頁回到 `config.toml` 的模型、命令沒有 `-m`。
+6. Settings 輸入 `gpt 5`（有空白）→ 紅字提示、重開 Settings 後值未被存。
+
+### 遭遇問題
+
+- 工單初始 `status: TODO`（不是 `PENDING`），照 Phase 1 改為 `IN_PROGRESS`。
+- 第 1 次全套 `test:unit` 的 headless e2e 時序抖動（見〈驗證〉）。
+
+### 互動紀錄
+
+- [21:14] 開工：yolo、worktree（`CT_HOME` 已設）、無塔台補充段落。
+- [21:17] Q-1（headless 設定欄位）經 BAT 通道 `--ask --submit` 送出 → `bat_wait_question` 第 1 次即 `answered`（choice 1）→ A（塔台）：擴大到 `readHeadlessTerminalSettings` 一個欄位＋測試 → Action：frontmatter `affects_files` 補 `electron/remote/headless-entry.ts`、刪 `tower_question`、實作並加測試。
+
+### 後續建議
+
+- T1061（W2，面板）完成時一併更新 Settings 提示文字三語與 `docs/agent-guide/codex-default-model.md`〈已知限制〉第 1 點。
+- 合併注意：`WorkspaceView.tsx`（T1054）、`src/types/index.ts`（T1053）、`electron/remote/headless-entry.ts`（T1053 的接線區塊）、Settings 四件組（T1056 / T1057）有並行改動；本單只在各自區塊插入。
+
+### Commit
+
+- 產品：`99f9e5c8` `feat: Codex default model for codex-cli tabs and dispatch (T1060)`（`ct/T1060`，未 push）。
+- 工單（主 checkout）：開工 `9cbc15c7`、提問 `03b5bd71`；結案 commit 見本檔下一個 `chore: T1060 done` commit。
