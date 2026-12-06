@@ -4,6 +4,12 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2-pre.6] — 2026-12-07
+
+### Fixed
+- BAT 重開 / 升級接回存活的 PTY 後，查詢結果的 `agent` / `agentKind` / `agentSessionId` 與 helper Worker 的 `workorder` 消失（BUG-259，T1067）：`PtyManager.isReattached` ＋查詢時以已存分頁的 preset / workorder、已還原的 agy id / BAT 注入的 claude session 名稱補空值，不寫進 `PtyInstance`、不覆寫現值（`electron/terminal-query-handlers.ts`）；docs `helper-query-channels.md`
+- 接回後 Worker 的 agent preset 與 CT 模式沒有回到主行程（BUG-263，T1068）：helper / 面板派出的 Worker（`markDispatchedWorker`）由主行程記進 `<userData>/worker-launches.json`（preset、`CT_MODE` / `CT_INTERACTIVE`、pid，無權杖），接回同一 pid 時只補空值寫回（`WorkerLaunchPersistence` / `decideWorkerLaunchRestore`，`electron/worker-launch-persistence.ts`）→ `isYoloTerminal`、用量限制自動繼續、codex / agy `agentKind`、agy OSC 7501 / plugin 回報、recovery / ⏻ 重啟 env 恢復；`customEnv` / `workorder` 與 `--close-worker` 歸屬不變；舊版 BAT 派出的 Worker 照 T1067 fallback
+
 ## [0.8.2-pre.5] — 2026-12-06
 
 參考外部貢獻者的 PR #25～#30，依 BAT 規則重寫（D701；PR 未直接合併）。

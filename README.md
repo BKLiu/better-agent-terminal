@@ -290,6 +290,7 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | 面板「▶ 執行」派出的 Worker 依綁定塔台宣告的模式帶 `CT_MODE`（yolo 塔台收得到完成通知，BUG-258）；塔台派出的 Codex Worker 只信任該次工作資料夾、不再停在「Trust this folder?」（`-c projects={…}`，自訂參數已設 `projects` 時不加，BUG-257）；Windows PowerShell 5.1 分頁的 agy 派工信任 JSON 可正確傳遞（BUG-256） | `>= 0.8.2-pre.3` | 面板派工的 `CT_MODE` 說明與 PowerShell 5.1 的版號條件：`>= v6.5.2` |
 | 升級空檔裡 Worker 的完成通知（`bat-notify`）、塔台的 `--close-worker` / `--answer` 連線被拒時自動重試約 90 秒，連上後不重送（BUG-260）；Windows 關機或重新開機後列出被中斷的 agent 分頁（含塔台派工的 Worker），不自動 resume、不通知塔台（PLAN-072） | `>= 0.8.2-pre.4` | 不需要（命令、輸出與結束碼不變） |
 | 塔台自動換新對話：`bat-terminal.mjs --new-conversation [--now] [--countdown <秒>]`（Settings → 進階，預設關；送 `/clear` → `/control-tower`，換新期間保留 Worker 通知到新塔台 `--set-role tower`），`bat_whoami` 多 `towerAutoNewConversation`（含 `contextThresholdPct`）；Worker／塔台事件音效與系統通知、Codex 預設模型（codex-cli 分頁與派工帶 `-m`） | `>= 0.8.2-pre.5` | 自動換新對話與門檻提醒：`>= v6.6.0`（舊 CT 照舊手動換新）；其他不需要 |
+| BAT 重開 / 升級接回仍在執行的分頁後，`bat_whoami` / `bat_list_terminals` / `bat_get_state` 的 `agent` / `agentKind` / `agentSessionId` 與 Worker 的 `workorder` 和接回前一致（BUG-259）；本版起派出的 Worker 接回後還原 agent 與 CT 模式（yolo 判定、用量限制自動繼續、agy 狀態信號，BUG-263） | `>= 0.8.2-pre.6` | 不需要（欄位與命令不變） |
 
 <!-- #endregion compatibility -->
 

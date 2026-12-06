@@ -2,6 +2,38 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.2-pre.6（2026-12-07）
+
+版號 0.8.2-pre.6，接續 `v0.8.2-pre.5`。
+
+本版重點：BAT 重開或升級後接回還在執行的終端時，分頁的 agent 資訊與 Worker 的工作模式會完整保留。
+
+### 修正
+
+- **升級或重開後，部分分頁的 agent 資訊變空**（BUG-259）：BAT 重開（含升級後自動接回）時，還在執行的分頁之中，不在目前工作區的分頁、以及塔台派出的 Worker 分頁，查詢結果會少了 agent 類型（`agent` / `agentKind` / `agentSessionId`），Worker 分頁還少了工單編號（`workorder`），Control Tower 收單時因此跳過這些分頁。現在接回後查詢結果和接回前一致。
+- **升級或重開後，Worker 分頁的工作模式與 agent 功能沒有接回**（BUG-263）：接回的 yolo Worker 不再被當成 yolo（用量限制自動繼續不會作用），Antigravity CLI Worker 的狀態信號與 plugin 回報不會處理，Codex Worker 查不到 agent 類型。現在 BAT 會記下自己派出的 Worker 是哪種 agent、什麼模式，接回同一個程序時還原。
+
+### 已知事項
+
+- 待你驗收：
+  - 下次升級（或在 Recovery 提示選「保留」）時，塔台派出、仍在執行的 Worker：`bat_whoami` / `bat_list_terminals` 有 `agent` 與 `workorder`，yolo Worker 的 `yolo` 是 `true`（BUG-259、BUG-263）。
+  - 上一版列的待驗收項目（塔台自動換新對話、全螢幕畫面的連結點擊、升級空檔內的 Worker 通知 BUG-260）照舊。
+- 從 0.8.2-pre.5 或更早的版本升級時，升級前就在跑的 Worker 沒有派工紀錄，接回後只能從存檔補回查詢結果，yolo 模式不會還原；從本版起派出的 Worker 才完整還原。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+### 歡迎協助測試
+
+本版改了 Codex Worker 在 BAT 重開後的查詢結果，歡迎 Codex 使用者幫忙跑一次：
+
+1. 由塔台派一張小工單給 Codex Worker（Worker 跑的期間不要關掉它）。
+2. 關掉 BAT 再重開，在 Recovery 提示選「保留」。
+3. 在塔台分頁呼叫 MCP tool `bat_list_terminals`，確認那個 Codex Worker 有 `agent: codex-cli` 與 `workorder`；Worker 完成後通知回到塔台、分頁被回收。
+4. 把結果（BAT 版號、`codex --version`、有沒有問題）回報到 GitHub issue：https://github.com/gowerlin/better-agent-terminal/issues
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.2-pre.5...v0.8.2-pre.6
+
 ## v0.8.2-pre.5（2026-12-06）
 
 版號 0.8.2-pre.5，接續 `v0.8.2-pre.4`。
