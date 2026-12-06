@@ -666,6 +666,16 @@
 
 ---
 
+### D703 2026-12-06 21:00 — U-132：C（#25 等 T1052 一起排）；T1052 DONE（PR #26～#30 只當參考）→ U-133～U-135
+
+- **使用者回答**：U-132「C 暫緩，等 T1052 結果一起排」。T1052 已完成，#25 改在 U-133 和其他 PR 一起決定。
+- **T1052 結論**（回報區）：#28 縮圖中鍵關分頁：做（S，走既有 `handleCloseTerminal`）；#27：問題存在（T1030 只修了追蹤中＋Shift），部分做：一般點擊補救要對齊 T1030 的條件（同格、`detail ≤ 1`、沒有選取），底線設定是改 xterm 共用原型、預設應為 `default`（不改外觀）；#26：需求合理，改寫：yolo 判斷改由 renderer 從 `terminal:role-changed` 取得，不動 `terminal:notify` handler 與 T0716 守門、不搬 T1025 effect；#29：主體已由 T0531 / T0532 完成，PR 照收會出現兩個空狀態並重新引入 BUG-135、locale 重複 key → 不做（只剩「關 shell 後焦點優先回 Agent」可選）；#30：Codex 面板本來就沒有沿用 Claude 預設模型，PR 照收會讓 `bat-mcp-launch.test.ts` source guard 失敗、合法 Claude 模型 id（`sonnet[1m]`、Bedrock、Vertex）被靜默丟掉 → 不做（Codex 獨立預設模型可另開設計單）。Settings 四件組（`SettingsPanel.tsx`、`settings-store.ts`、`types/index.ts`、locales）多張單共用，依序做。
+- **塔台補記**：T1052 收單時，塔台修正 D702 時間戳的 `git commit -am`（`28e2861f`）把 Worker 剛寫完、還沒 commit 的 T1052 回報一起提交；內容完整、未改動，不另修。之後塔台 commit 一律逐檔 `git add`，不用 `-a`。
+- **待裁示**：U-133（#25）、U-134（#26～#28 要做哪些）、U-135（#29 / #30 要不要另開單）。是否回覆外部作者由使用者決定，塔台不對外動作。
+- **相關**：D701 / D702 / T1051 / T1052 / U-132～U-135
+
+---
+
 ### D702 2026-12-06 20:59 — T1051 DONE（PR #25 只當參考）：推薦自行實作 A／B／C 三單；塔台採用研究的介面判定，U-132 交使用者
 
 - **研究結論**（T1051 回報區，`d24f4744`）：PR #25 架構可大量參考（控制器不 import electron、本機與 headless 共用、預設關閉、只送固定兩行、送 `/clear` 前完整守門、`swapHold` 掛在 `NotifyHoldController`）。不能直接合併：🔴 `--countdown` 被 `authorizeHelperInvoke` 擋成 `invalid-payload`（PR 測試沒經過權限層）；🔴 `main.ts` 改了 `emitKeypress` 回傳值，影響所有 T0788 保留通知的 Enter；🟡 `tower-role-restore.test.ts` source guard 被放寬。
