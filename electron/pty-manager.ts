@@ -16,6 +16,7 @@ import { isTerminalAutoReply, normalizeWorkorderId, type CloseWorkerPtyManager }
 import type { CtMode } from './ct-mode'
 import type { TowerDeclaration } from './terminal-role'
 import type { CtWorktreeRecord } from './ct-worktree'
+import { workerLaunchCtEnv, workerLaunchPreset, type WorkerLaunch, type WorkerLaunchCtEnv, type WorkerLaunchRestoreResult } from './worker-launch-persistence'
 import { LaunchSuspectWatcher, TerminalBlockedTracker, type BlockedDetection, type BlockedState, type HookOrigin, type HookReportEvent, type HookReportResult } from './terminal-blocked-state'
 import { agyOscEnv, CodexStateScanner, hasAgyProgramStatus, lastProgramStatus, PROGRAM_STATUS_PROBE_REPLY, type AgyOscRecord } from '../src/lib/codex-terminal-state'
 import { AgyTurnMessageGate, decodeAgyTurnMessage } from '../src/lib/agy-turn-message'
@@ -126,6 +127,22 @@ interface PtyInstance {
    * shell) drop it.
    */
   reattached?: true
+  /**
+   * BUG-263 / T1068: `createWithCommand` created this PTY for a helper or panel dispatch
+   * (`markDispatchedWorker`; never from a `pty:create` payload). Electron keeps such a PTY's launch
+   * (`getWorkerLaunch`: preset + CT dispatch flags + pid) in `worker-launches.json`
+   * (electron/worker-launch-persistence.ts) and puts it back after BAT reopens (`restoreWorkerLaunch`).
+   * Kept by `restart` and the Terminal Server recovery, like `workorder`.
+   */
+  dispatchedWorker?: true
+  /**
+   * BUG-263 / T1068: the CT dispatch flags (`CT_MODE` / `CT_INTERACTIVE`) put back from BAT's own record of
+   * this process (`restoreWorkerLaunch`) onto a reattached Worker whose env this process does not know.
+   * `isYoloTerminal` reads it before `customEnv`: the running process was spawned with these, a later
+   * idempotent re-create's `customEnv` (workspace env vars) never reached it. `restart` and the recovery
+   * rebuild spawn the new shell with them, as they did before BAT reopened (T0525).
+   */
+  launchCtEnv?: WorkerLaunchCtEnv
   /**
    * T0949 / BUG-230: the PTY process's pid — Terminal Server `pty:created` / `pty:list`, or the
    * direct process's. Undefined until known (a rebuild awaits its `pty:created`).
@@ -374,6 +391,12 @@ export interface PtyManagerDeps {
    * logged and ignored. Undefined = no hook (headless).
    */
   onTowerRoleChange?: (id: string) => void
+  /**
+   * BUG-263 / T1068: a dispatched Worker PTY's launch record changed (`markDispatchedWorker`, a new
+   * `pty:created` pid). Electron persists the launches here (electron/worker-launch-persistence.ts).
+   * A throwing listener is logged and ignored. Undefined = no hook (headless).
+   */
+  onWorkerLaunchChange?: (id: string) => void
   /**
    * PLAN-050 / T0642: a `session-start` report changed running PTY `id`'s claude session id
    * (`getClaudeSessionId`). Not called when the PTY ends (`onPtyExit`) or for the Terminal Server
@@ -974,6 +997,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     if (instance && isValidPid(pid) && instance.pid !== pid) {
       instance.pid = pid
       if (instance.role) this.notifyTowerRoleChange(id)
+      if (instance.dispatchedWorker) this.notifyWorkerLaunchChange(id) // BUG-263 / T1068
     }
     // T0806 / BUG-205: only a Linux server reports `fdGuard`; other platforms log what they logged before
     logger.log(`[PtyManager] server spawned PTY ${id} (pid ${pid})${fdGuard ? ` fd-guard=${fdGuard}` : ''}`)
@@ -1275,6 +1299,81 @@ export class PtyManager implements CloseWorkerPtyManager {
   }
 
   /**
+   * BUG-263 / T1068: PTY `id` was just created by `createWithCommand` for a helper or panel dispatch (main
+   * calls it; no request can). Its launch is then persisted (`onWorkerLaunchChange`). false = no such PTY.
+   */
+  markDispatchedWorker(id: string): boolean {
+    const instance = this.instances.get(id)
+    if (!instance) return false
+    instance.dispatchedWorker = true
+    this.notifyWorkerLaunchChange(id)
+    return true
+  }
+
+  /**
+   * BUG-263 / T1068: what running dispatched Worker PTY `id` was launched with — its preset and CT dispatch
+   * flags (the restored ones first, else its `customEnv`'s) — with its pid; null when it is not a dispatched
+   * Worker, its pid is not known yet, or there is nothing to keep.
+   */
+  getWorkerLaunch(id: string): WorkerLaunch | null {
+    const instance = this.instances.get(id)
+    if (!instance?.dispatchedWorker || instance.pid === undefined) return null
+    const agentPreset = workerLaunchPreset(instance.agentPreset)
+    const ct = instance.launchCtEnv ?? workerLaunchCtEnv(instance.customEnv)
+    if (!agentPreset && !ct) return null
+    return {
+      pid: instance.pid,
+      ...(agentPreset ? { agentPreset } : {}),
+      ...(ct ? { ctMode: ct.CT_MODE } : {}),
+      ...(ct?.CT_INTERACTIVE ? { ctInteractive: ct.CT_INTERACTIVE } : {}),
+    }
+  }
+
+  /**
+   * BUG-263 / T1068: puts BAT's own record of a dispatched Worker back onto reattached PTY `id`
+   * (electron/worker-launch-persistence.ts decided it is the same process). Only empty fields are filled:
+   * the preset when the PTY recorded none, the CT dispatch flags when neither a restored set nor its
+   * `customEnv` has `CT_MODE`. false = no such PTY, or not one registered from the Terminal Server's list.
+   */
+  restoreWorkerLaunch(id: string, launch: Omit<WorkerLaunch, 'pid'>): WorkerLaunchRestoreResult {
+    const instance = this.instances.get(id)
+    if (!instance?.reattached) return false
+    const preset = workerLaunchPreset(launch.agentPreset)
+    const restoredPreset = !!preset && !instance.agentPreset
+    if (restoredPreset) instance.agentPreset = preset
+    const ct = launch.ctMode
+      ? workerLaunchCtEnv({ CT_MODE: launch.ctMode, ...(launch.ctInteractive ? { CT_INTERACTIVE: launch.ctInteractive } : {}) })
+      : null
+    const restoredMode = !!ct && !instance.launchCtEnv && instance.customEnv?.CT_MODE === undefined
+    if (restoredMode) instance.launchCtEnv = ct!
+    instance.dispatchedWorker = true
+    return { agentPreset: restoredPreset, ctMode: restoredMode }
+  }
+
+  /** BUG-263 / T1068: `deps.onWorkerLaunchChange`; a throwing listener must not break the caller. */
+  private notifyWorkerLaunchChange(id: string): void {
+    if (!this.deps.onWorkerLaunchChange) return
+    try {
+      this.deps.onWorkerLaunchChange(id)
+    } catch (e) {
+      logger.warn('[PtyManager] onWorkerLaunchChange listener failed:', e)
+    }
+  }
+
+  /**
+   * BUG-263 / T1068: the env a new shell of PTY `instance` is spawned with (⏻ restart, recovery rebuild) — its
+   * `customEnv` with the CT dispatch flags restored onto it (`launchCtEnv`), as before BAT reopened. No restored
+   * flags → `customEnv` as is (the same object; undefined stays undefined).
+   */
+  private respawnCustomEnv(instance: PtyInstance): Record<string, string> | undefined {
+    if (!instance.launchCtEnv) return instance.customEnv
+    const env: Record<string, string> = { ...(instance.customEnv ?? {}) }
+    delete env.CT_MODE
+    delete env.CT_INTERACTIVE
+    return { ...env, ...instance.launchCtEnv }
+  }
+
+  /**
    * T0565 / D148: record the role PTY `id` declared (`terminal:set-role`). `mode` undefined keeps
    * the recorded mode (CT passes it every time, so there is no "clear"). false = no such PTY.
    * PLAN-068 W0 / T0903: `towerContract` is the `--bat-contract` of this call — unlike `mode` it is
@@ -1402,12 +1501,14 @@ export class PtyManager implements CloseWorkerPtyManager {
    * (T0566) asks; Electron and headless alike. T0566 (Tower ruling on T0565): a Tower's declared
    * mode wins — a Tower that declared `--mode` is yolo only when it declared `yolo`, whatever
    * `CT_MODE` its env carries; otherwise a Worker dispatched with `--mode yolo`
-   * (`customEnv.CT_MODE`).
+   * (`customEnv.CT_MODE`). BUG-263 / T1068: a reattached Worker's mode restored from BAT's own record
+   * (`launchCtEnv`) comes first — that is the env its process runs with.
    */
   isYoloTerminal(id: string): boolean {
     const instance = this.instances.get(id)
     if (!instance) return false
     if (instance.role === 'tower' && instance.towerMode) return instance.towerMode === 'yolo'
+    if (instance.launchCtEnv) return instance.launchCtEnv.CT_MODE === 'yolo'
     return instance.customEnv?.CT_MODE === 'yolo'
   }
 
@@ -2468,8 +2569,10 @@ export class PtyManager implements CloseWorkerPtyManager {
     const instance = this.instances.get(id)
     if (instance) {
       const type = instance.type
-      const customEnv = instance.customEnv ? { ...instance.customEnv } : undefined
-      const { workspaceId, agentPreset, workorder, worktree, helperRole, role, towerMode, towerContract, towerAgent } = instance
+      // BUG-263 / T1068: + the CT dispatch flags restored onto a reattached Worker (none → as before)
+      const respawnEnv = this.respawnCustomEnv(instance)
+      const customEnv = respawnEnv ? { ...respawnEnv } : undefined
+      const { workspaceId, agentPreset, workorder, worktree, helperRole, role, towerMode, towerContract, towerAgent, dispatchedWorker } = instance
       this.kill(id)
       const ok = this.create({
         id, cwd, type, shell,
@@ -2480,6 +2583,8 @@ export class PtyManager implements CloseWorkerPtyManager {
         ...(worktree ? { worktree } : {}),
         ...(helperRole ? { helperRole } : {}), // BUG-245 / T1007
       })
+      // BUG-263 / T1068: still the dispatched Worker (its new pid is recorded with `pty:created`)
+      if (ok && dispatchedWorker) this.markDispatchedWorker(id)
       if (ok && role) {
         this.setTerminalRole(id, role, towerMode, towerContract)
         // T0949: the display hint stays with the role; the new process made no declaration (not saved)
@@ -2701,7 +2806,8 @@ export class PtyManager implements CloseWorkerPtyManager {
         }
         const shell = inst.shell || this.getDefaultShell()
         const args = inst.shellArgs || []
-        const customEnv = inst.customEnv ?? {}
+        // BUG-263 / T1068: + the CT dispatch flags restored onto a reattached Worker (none → as before)
+        const customEnv = this.respawnCustomEnv(inst) ?? {}
         const env = this.buildPtyEnv(
           id,
           { customEnv, workspaceId: inst.workspaceId, agentPreset: inst.agentPreset, ...(inst.helperRole ? { helperRole: inst.helperRole } : {}) },

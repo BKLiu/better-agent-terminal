@@ -24,6 +24,7 @@ import { createCodexSkillNameResolver } from './ct-install-detect'
 import { createClaudeNameSupportCheck } from './claude-version-check'
 import { CLAUDE_SESSION_STORE_FILE, ClaudeSessionPersistence, claudeSessionNameRecords, readClaudeSessionStore } from './claude-session-name-record'
 import { ROLE_CHANGED_CHANNEL, TOWER_ROLE_STORE_FILE, TowerRolePersistence, sendTowerRoleChanges } from './terminal-role'
+import { WORKER_LAUNCH_STORE_FILE, WorkerLaunchPersistence } from './worker-launch-persistence'
 import { InterruptedAgentsStore, buildInterruptedAgentSnapshot, resumeInterruptedDispatchAgent } from './interrupted-agents'
 import { LAST_RUN_VERSION_FILE, UpgradeInterruptionCheck, decideHolderReattach, shouldReplaceIdleServer } from './upgrade-interruption'
 import { SESSION_END_RECORD_FILE, SessionEndRecorder, bootTimeFromUptime, readServerStartedAt, takeSessionEndRecord, writeSessionEndRecord } from './session-end-record'
@@ -764,6 +765,7 @@ async function startTerminalServer(): Promise<void> {
   settleRestoredHelperCapabilities(() => false, 'no surviving Terminal Server')
   claudeSessionPersistence.settle(() => false, 'no surviving Terminal Server') // T0642
   towerRolePersistence.settle(() => false, 'no surviving Terminal Server') // T0949
+  workerLaunchPersistence.settle(() => false, 'no surviving Terminal Server') // BUG-263 / T1068
 
   const serverScript = path.join(__dirname, 'terminal-server.js')
 
@@ -971,6 +973,14 @@ const towerRolePersistence = new TowerRolePersistence({
   log: logger,
 })
 
+// BUG-263 / T1068: what main launched each dispatched Worker PTY with (preset + CT dispatch flags + pid) in
+// `<userData>/worker-launches.json` (no token), put back onto that same process when BAT reopens and the
+// Terminal Server kept it — loaded and settled next to the T0949 Tower declarations.
+const workerLaunchPersistence = new WorkerLaunchPersistence({
+  getPtyManager: () => ptyManager,
+  log: logger,
+})
+
 // T0766: every change of the list → claude-sessions.json + this BAT's windows (each window keeps the
 // ids of its own tabs; not broadcastHub: the recovery is of this machine's Terminal Server)
 interruptedAgents.onChange((reason) => {
@@ -1020,6 +1030,11 @@ function loadClaudeSessions(): void {
 /** T0949: loads the previous BAT process's Tower declarations as pending (whenReady, before any PTY). */
 function loadTowerRoles(): void {
   towerRolePersistence.load(path.join(app.getPath('userData'), TOWER_ROLE_STORE_FILE))
+}
+
+/** BUG-263 / T1068: loads the previous BAT process's dispatched Worker launches as pending (whenReady, before any PTY). */
+function loadWorkerLaunches(): void {
+  workerLaunchPersistence.load(path.join(app.getPath('userData'), WORKER_LAUNCH_STORE_FILE))
 }
 
 /**
@@ -1467,6 +1482,8 @@ function createElectronPtyDeps(): PtyManagerDeps {
       claudeSessionPersistence.settle(id => alive.has(id), 'Terminal Server PTY list') // T0642
       // T0949: a Tower's declaration goes back onto the same process (pid on the list) + role-changed
       towerRolePersistence.settle(id => alive.has(id), 'Terminal Server PTY list')
+      // BUG-263 / T1068: a dispatched Worker's preset / CT mode go back onto the same process (pid on the list)
+      workerLaunchPersistence.settle(id => alive.has(id), 'Terminal Server PTY list')
     },
     // T0575: the PTY's capability goes with it (kill / exit / failed spawn; may come twice)
     onPtyExit: (id) => {
@@ -1478,6 +1495,7 @@ function createElectronPtyDeps(): PtyManagerDeps {
       interruptedAgents.remove(id, 'pty-ended') // T0766: closed / restarted / resumed tab
       claudeSessionPersistence.persist() // T0642: its claude session is no longer stored
       towerRolePersistence.persist() // T0949: nor its Tower declaration
+      workerLaunchPersistence.persist() // BUG-263 / T1068: nor its Worker launch
       ptyUploadDisposer.onPtyExit(id) // T0835: its staged uploads (after the restart grace)
       towerCards?.terminalEnded(id) // T0905: its turn cards (exit / kill, so ⏻ restart too)
     },
@@ -1500,6 +1518,7 @@ function createElectronPtyDeps(): PtyManagerDeps {
       towerQuestionHandlers?.serverRecovered()
       claudeSessionPersistence.persist()
       towerRolePersistence.persist() // T0949: the rebuilt shells are other processes
+      workerLaunchPersistence.persist() // BUG-263 / T1068: same (their new pids come with `pty:created`)
       towerNewConversation?.onServerRecovery() // T1053: every swap ends
       notifyHold?.onServerRecovery() // T0788: every held notification is dropped
       towerCards?.serverRecovered() // T0905: every PTY tab's turn cards
@@ -1511,6 +1530,10 @@ function createElectronPtyDeps(): PtyManagerDeps {
     onTowerRoleChange: (id) => {
       towerRolePersistence.persist()
       towerNewConversation?.onTowerRoleChange(id) // T1053
+    },
+    // BUG-263 / T1068: a dispatched Worker PTY was created / got its pid → worker-launches.json
+    onWorkerLaunchChange: () => {
+      workerLaunchPersistence.persist()
     },
     onClaudeSessionChange: (id) => {
       interruptedAgents.remove(id, 'session-start')
@@ -2340,6 +2363,7 @@ app.whenReady().then(async () => {
   loadLocalHelperCapabilities()
   loadClaudeSessions() // T0642: same moment, same reason
   loadTowerRoles() // T0949: same moment, same reason
+  loadWorkerLaunches() // BUG-263 / T1068: same moment, same reason
 
   // T0949 / BUG-230: a window that finished loading (startup, View→Reload) gets `terminal:role-changed`
   // of every Tower main knows — a reattach can restore them before any window exists (PTY holder

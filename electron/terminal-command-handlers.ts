@@ -79,6 +79,11 @@ interface TerminalPtyManager {
     /** BUG-245 / T1007: a restricted panel Worker (`terminal:panel-dispatch` only). */
     helperRole?: 'restricted'
   }): boolean
+  /**
+   * BUG-263 / T1068: PTY `id` was just created for a helper / panel dispatch — Electron keeps its launch
+   * (preset + CT dispatch flags) for after BAT reopens (electron/worker-launch-persistence.ts).
+   */
+  markDispatchedWorker?(id: string): boolean
   /** BUG-245 / T1007: the workspace's running declared towers (`terminal:panel-dispatch` binds to the only one). */
   listDeclaredTowers?(workspaceId: string): string[]
   /** BUG-258 / T1039: the mode a declared Tower gave with `--set-role --mode` (the bound panel Worker's `CT_MODE`). */
@@ -657,7 +662,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
    * `commandForCwd` (PLAN-071 P3 / T0992, H-7): an isolated agy dispatch — its command is built again
    * for the prepared worktree cwd (agy trusts the exact cwd only), and the trust decision logged.
    */
-  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: DispatchIsolation, dispatchShell?: DispatchShell, agentPreset?: string, helperRole?: 'restricted') => {
+  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: DispatchIsolation, dispatchShell?: DispatchShell, agentPreset?: string, helperRole?: 'restricted', panelDispatch?: boolean) => {
     const ptyManager = deps.getPtyManager()
     let reusedExisting = ptyManager ? ptyManager.isAlive(opts.id) : false
     const customEnv = deps.pickWhitelistedEnv(opts.customEnv)
@@ -801,6 +806,10 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       // BUG-245 / T1007: a restricted panel Worker (`terminal:panel-dispatch` only)
       ...(helperRole ? { helperRole } : {}),
     })
+    // BUG-263 / T1068: a Worker BAT dispatched — a helper's (`--mode` → `CT_MODE`) or the panel's (`CT_MODE` =
+    // the bound Tower's declared mode). Not a window's create-with-command (its env is the request's), not a
+    // reused running id. Electron keeps the launch for after BAT reopens; headless keeps nothing.
+    if (created && !reusedExisting && (_ctx.helper || panelDispatch)) ptyManager.markDispatchedWorker?.(opts.id)
     if (created && command) {
       // BUG-151 / T0598: the new tab may have the keyboard focus already (a helper's does not
       // since BUG-152 / T0599) — what is typed into it before the command follows the command
@@ -1109,7 +1118,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       workorder: request.workorder, // T0535: `--close-worker`, the tower's `scope=mine` row
       agent: resolved.agentId,
       ...(agentName ? { agentName } : {}),
-    }, undefined, undefined, dispatchShell, resolved.agentId, applied.helperRole)
+    }, undefined, undefined, dispatchShell, resolved.agentId, applied.helperRole, true)
     if (result !== true) return result as DispatchRefusal | WorktreeFailedResult | boolean
     return {
       ok: true,
