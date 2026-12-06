@@ -154,6 +154,16 @@
     "backgroundColor": "背景顏色",
     "textColor": "文字顏色",
     "cursorColor": "游標顏色",
+    "linkUnderline": "連結底線",
+    "linkUnderlineStyle": {
+      "default": "預設（xterm：虛線、文字色）",
+      "dotted": "點線",
+      "dashed": "虛線",
+      "solid": "實線",
+      "none": "不顯示"
+    },
+    "linkUnderlineStrength": "底線深淺：{{strength}}%",
+    "linkUnderlineHint": "套用在程式以 OSC 8 超連結輸出的連結（例如 Claude Code 的檔案連結）。深淺是底線顏色在終端背景色（淺）與文字色（深）之間的位置。程式自己加底線的文字不受影響；滑過連結時仍顯示實線底線。立即套用到所有終端。",
     "statusline": "狀態列",
     "statuslineHint": "拖曳以重新排序，切換顯示狀態。將滑鼠移至項目上方查看說明。使用 L/C/R 設定對齊方式，使用 > 作為分隔符號。",
     "statuslineToggleSeparator": "切換此項目後方的分隔符號",

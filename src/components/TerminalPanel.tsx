@@ -21,6 +21,7 @@ import { mouseReportEncoding, planWheelReports, shouldSendWheelReports, WheelLin
 import { createLinkHoverTooltip, createOsc8LinkHandler, findFileLinks } from '../lib/terminal-file-links'
 import { attachTrackingLinkClicks, createLinkActivationGate } from '../lib/terminal-tracking-links'
 import { createRedrawnLinkClicks } from '../lib/terminal-link-click'
+import { applyLinkUnderline, linkUnderlineKey } from '../lib/terminal-link-underline'
 import { canFitTerminalContainer } from '../lib/terminal-fit-guard'
 import { CtToast, useCtToast } from './CtToast'
 import { registerUsageLimitSender } from '../stores/usage-limit-store'
@@ -554,6 +555,16 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
 
     // Use canvas renderer for better rendering performance
     terminal.loadAddon(new CanvasAddon())
+
+    // T1056: OSC 8 link underline style (terminal-link-underline). `default` patches nothing; the
+    // style lives on xterm's shared ExtendedAttrs prototype, so this terminal only refreshes its rows.
+    const applyLinkUnderlineSetting = () => {
+      const linkColors = settingsStore.getTerminalColors()
+      const linkUnderline = settingsStore.getTerminalLinkUnderline()
+      const result = applyLinkUnderline(terminal, linkUnderline, linkColors, message => dlog(`${message} terminal=${terminalId}`))
+      return `${result}|${linkUnderlineKey(linkUnderline, linkColors)}`
+    }
+    let linkUnderlineState = applyLinkUnderlineSetting()
 
     // Register file:// URL link provider (WebLinksAddon only handles http/https).
     // Ranges are in cells and follow wrapped rows (BUG-174 / T0713, findFileLinks).
@@ -1357,6 +1368,12 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
         foreground: newColors.foreground,
         cursor: newColors.cursor,
         cursorAccent: newColors.background
+      }
+      // T1056: link underline changes apply at once (rows redrawn only, no extra fit — T0741)
+      const nextLinkUnderlineState = applyLinkUnderlineSetting()
+      if (nextLinkUnderlineState !== linkUnderlineState) {
+        linkUnderlineState = nextLinkUnderlineState
+        terminal.refresh(0, terminal.rows - 1)
       }
       if (isActiveRef.current) {
         dlog(`[resize] settings changed → doResize terminal=${terminalId}`)

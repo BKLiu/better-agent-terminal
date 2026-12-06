@@ -1,9 +1,10 @@
-import type { AppSettings, ShellType, FontType, ColorPresetId, EnvVariable, AgentCommandType, StatuslineItemConfig, StatuslineItemId, LanguageCode, LogLevel, EffortLevel, ClaudeRuntimeSettings } from '../types'
+import type { AppSettings, ShellType, FontType, ColorPresetId, EnvVariable, AgentCommandType, StatuslineItemConfig, StatuslineItemId, LanguageCode, LogLevel, EffortLevel, ClaudeRuntimeSettings, TerminalLinkUnderlineSettings } from '../types'
 import type { AgentPresetId } from '../types/agent-presets'
 import { FONT_OPTIONS, COLOR_PRESETS, AGENT_COMMAND_OPTIONS, STATUSLINE_ITEMS, DEFAULT_CLAUDE_RUNTIME_SETTINGS } from '../types'
 import { clampUsageLimitDelayMinutes } from '../lib/usage-limit'
 import { migrateSettingsAgentFields } from '../lib/retired-agent-presets'
 import { resolveCheckForUpdates } from '../lib/check-for-updates-migration'
+import { normalizeLinkUnderlineSettings } from '../lib/terminal-link-underline'
 
 type Listener = () => void
 
@@ -397,6 +398,20 @@ class SettingsStore {
   // PLAN-064 / T0827: "don't show again" of the Linux missing-font hint
   setLinuxFontHintDismissed(dismissed: boolean): void {
     this.settings = { ...this.settings, linuxFontHintDismissed: dismissed }
+    this.notify()
+    this.save()
+  }
+
+  // T1056 (D705): OSC 8 link underline; stored normalized, read through normalizeLinkUnderlineSettings
+  getTerminalLinkUnderline(): TerminalLinkUnderlineSettings {
+    return normalizeLinkUnderlineSettings(this.settings.terminalLinkUnderline)
+  }
+
+  setTerminalLinkUnderline(update: Partial<TerminalLinkUnderlineSettings>): void {
+    const next = normalizeLinkUnderlineSettings({ ...this.getTerminalLinkUnderline(), ...update })
+    const current = this.getTerminalLinkUnderline()
+    if (next.style === current.style && next.strength === current.strength && this.settings.terminalLinkUnderline) return
+    this.settings = { ...this.settings, terminalLinkUnderline: next }
     this.notify()
     this.save()
   }
