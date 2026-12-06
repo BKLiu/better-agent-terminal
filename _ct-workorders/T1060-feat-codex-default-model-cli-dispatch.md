@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1060
 title: "Codex 預設模型 W1：Settings「Codex 預設模型」＋codex-cli 分頁與派工套用 `-m`（留空 = 現況逐字不變）"
 type: implementation
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 created_at: "2026-12-06T21:13:10+08:00"
-updated_at: "2026-12-06T21:13:10+08:00"
+started_at: "2026-12-06T21:14:24+08:00"
+updated_at: "2026-12-06T21:14:24+08:00"
 depends_on: []
 related:
   - "研究 T1059〈2. 設計〉〈3. 不變式與守門〉〈4. 推薦與拆單〉W1；D708（決策 1～5 全採推薦 A）；U-135：C（D705）；外部 PR #30 只當參考（D701）"
