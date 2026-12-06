@@ -666,6 +666,17 @@
 
 ---
 
+### D713 2026-12-06 21:30 — T1053 DONE：塔台自動換新對話 A（主機端＋helper，`ct/T1053` `bbe0fbb1`）
+
+- **結果**：照 T1051〈五〉〈六〉自行實作。控制器 `electron/tower-new-conversation.ts`（不 import electron、本機與 headless 共用）；放行只認同一 PTY 新的 `--set-role tower`（新 `PtyManager.getTowerDeclarationCount`，⏻ / 重開還原 / pid 變更不算）；swap hold 在提示原因之後、停滯時才可「立即送出」；`emitKeypress` 未改、`notify-hold.test.ts` 未改；`authorizeHelperInvoke` 收 `now` / `countdownSeconds`（PR 的 `--countdown` 漏洞已補，有真 RemoteServer 測試）；helper exit `0` / `13` / `11` / `12 <原因>` / `3` / `1` 與 stdout 照定稿；`bat_whoami` 多 `towerAutoNewConversation`，MCP 仍全唯讀。
+- **驗證**（Worker 回報）：`test:unit` 10384 項通過 0 失敗；`test:legacy` 472 項通過；兩個 typecheck = 0；`vite build` exit 0；headless 端到端測試涵蓋 exit `11` / `12 not-contract-tower` / `12 hooks-not-ok` / Worker `Forbidden`。既有守門只相加或逐字更新，沒有放寬。
+- **注意**：① Worker 修正測試前，新 helper 測試的 `--help` 約 3 次寫進使用者真實的 `bat-scripts.log`（只有 `--help` 事件，無權杖 / 內容），測試已改用臨時目錄。② CLAUDE.md 加新小節後約 110.7k 字元（目標 ≤ 100k，加之前已超過），T0595 瘦身仍是候選。
+- **塔台核對**：`--worktree-status T1053` `dirty` / `outOfScope` / `conflicts` 皆空；`git merge-tree` 和 `ct-merge/T1062`、`ct/T1060` 皆無衝突；`--close-worker … --worktree keep` exit 0。
+- **下一步**：U-136 之後開合併工單（T1060＋T1053）；合併後依 T1051〈六〉通知 BMad-Guide 塔台，開 #25 B（畫面）；T1057 也等這次合併。
+- **相關**：D702 / D704 / T1051 / T1053
+
+---
+
 ### D712 2026-12-06 21:28 — T1060 DONE：Codex 預設模型 W1（`ct/T1060` `99f9e5c8`）；塔台接受兩條 source guard 的最小放寬
 
 - **結果**：全域 `codexDefaultModel`；有值時 codex-cli 分頁（新開 / 還原 / 預設分頁 / ⏻）與派工（helper、「▶ 執行」、worktree 重組、headless）帶 `-m`；留空 / 無效時命令逐字不變；resume 與自訂參數已指定模型時不帶。daemon 查證：codex `daemon_startup.rs` 的 `config_exclusion` 不看 `-m`（寫進 docs）。
