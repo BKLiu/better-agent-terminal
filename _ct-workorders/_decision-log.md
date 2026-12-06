@@ -666,6 +666,15 @@
 
 ---
 
+### D716 2026-12-06 22:03 — T1063 DONE：`ct-merge/T1063` 合併 T1060 / T1053 無衝突，斷點 E → U-137
+
+- **回報**：merge commit `ed0f5ac2`（`22e91a13` + `99f9e5c8`）、`73a8e8e2`（`ed0f5ac2` + `bbe0fbb1`）；樹比對 47 檔 = 兩支聯集，四個共同檔兩邊的 hunk 都在（`git apply -R --check`），範圍外無；`test:unit` 第一次即全綠 595 檔 / 10470 項；`test:legacy` 472 項；兩個 typecheck = 0；`vite build` exit 0。
+- **e2e t0787 未跑**：spec 用內嵌真的 `claude.exe`（對假 API）當塔台、第二個測試用真 codex TUI，工單禁止執行 claude / codex → BUG-241 仍待另單確認（之後 #25 C 實機驗收單可一併跑）。
+- **塔台核對**：收單五步第 1～3 步符合（parent 正確、兩支 head = `validated_sha`）。斷點 E：非 yolo → U-137。ff 前照第 5 步併入 `main` 的工單紀錄。
+- **相關**：D712 / D713 / D715 / T1063 / U-137
+
+---
+
 ### D715 2026-12-06 21:59 — `main` ff 到 `22e91a13`（T1058 / T1054 / T1055）；派 T1056、合併工單 T1063（T1060＋T1053）
 
 - **ff**：收單五步第 5 步再併一次 `main`（只有工單紀錄）→ `22e91a13`（parent1 `277da124`、parent2 `863321c4`）；`git merge --ff-only ct-merge/T1062` → `main` = `22e91a13`（第 4 步符合）。整合 worktree `switch --detach`；T1054 / T1055 / T1058 的 worktree 乾淨、已 `worktree remove`；分支保留到使用者同意刪。
