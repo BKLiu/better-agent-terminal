@@ -666,6 +666,14 @@
 
 ---
 
+### D725 2026-12-06 22:30 — U-138：A → `ct-merge/T1065` ff 進 `main`
+
+- **使用者回答**：U-138「A」。
+- **處置**：本筆 commit 後在整合 worktree 再 `merge --no-ff main`（只有工單紀錄）→ `main` `--ff-only ct-merge/T1065` → 整合 worktree `switch --detach` → 移除 T1056 / T1057 / T1061 / T1064 的 worktree（分支保留）。
+- **相關**：D724 / T1065 / U-138
+
+---
+
 ### D724 2026-12-06 22:29 — T1065 DONE：`ct-merge/T1065` 合併 T1061 / T1064 / T1056 / T1057，斷點 E → U-138
 
 - **回報**：merge commit `081d334c`（`1bbdd08e` + `fceb9371`）、`f4981448`（+ `835e9f2b`）、`e1fffd1b`（+ `b3976030`）、`2b52d315`（+ `eb2c8623`）；真正有衝突標記的只有 `src/stores/settings-store.ts`（T1056、T1057 兩次，import 與 setter 插入點），兩邊保留、方法還原成完整函式；其他預估衝突檔 ort 自動合併。樹比對 42 檔 = 四支聯集，零 context 逐 hunk 反向套用 105 個 hunk 全 OK；範圍外無；locale 三檔合法 JSON、無重複 key、新增 50 鍵三語一致；`App.tsx` 3 個 `onRoleChanged` 都在 T1025 resync 之前。
