@@ -20,8 +20,19 @@
  * Single implementation, called once in `withBatMcpLaunchArgs` (src/lib/bat-mcp-launch.ts, renderer tabs) and once
  * in `createAgentPromptCommandBuilder` (electron/terminal-command-handlers.ts, helper / panel dispatch). No electron /
  * DOM import (main, headless and renderer share it).
+ *
+ * T1061 (T1059 W2, D708): the Codex panel (Codex Agent SDK) takes the same setting for a **new** session.
+ *   - `BAT_DEFAULT_CODEX_MODEL` is BAT's own fallback (`gpt-5.5`), the only `'gpt-5.5'` default literal:
+ *     `DEFAULT_CODEX_MODEL` in electron/codex-agent-manager.ts is this constant (the main-process fallback stays).
+ *   - `codexPanelModel` is the panel's model, both the UI's first value and the `startSession` model:
+ *     the tab's saved `model` → the setting (new session only) → `BAT_DEFAULT_CODEX_MODEL`. A resumed session
+ *     (`resumeSession`) never takes the setting (D708 decision 3). 🔴 Empty setting → `gpt-5.5`, as before T1061.
+ *   - `codexPanelStartEffort`: a new session without a saved effort whose model does not support the starting
+ *     effort is corrected once (`codexEffortForModel`, T0373) when the model list arrives; a resume is never touched.
+ *   - No Codex-only effort setting (D708 decision 5 A).
  */
 import { quoteArgForShell, type ShellFamily } from '../utils/shell-quote'
+import { CODEX_EFFORT_LEVELS, type CodexEffortLevel } from '../types'
 
 /** The characters a model id may hold; the first one alphanumeric. */
 export const CODEX_MODEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/
@@ -105,4 +116,62 @@ export function codexModelLaunchArg(
 /** The log line of a decision (no custom args, no token). */
 export function codexModelLogLine(where: string, result: CodexModelLaunchArg): string {
   return `[agent-command] codex model ${where} decision=${result.decision}${result.model ? ` model=${result.model}` : ''}`
+}
+
+/** BAT's fallback Codex model (Codex panel, main-process `DEFAULT_CODEX_MODEL`): used when nothing else chooses one. */
+export const BAT_DEFAULT_CODEX_MODEL = 'gpt-5.5'
+
+/**
+ * The Codex panel's model (T1061): the UI's first value and the model `startSession` gets.
+ *   saved `model` of the tab → the setting (`normalizeCodexModelSetting`, new session only) → `BAT_DEFAULT_CODEX_MODEL`.
+ * `resume: true` (the tab has a saved SDK session) → the setting is never used.
+ */
+export function codexPanelModel(savedModel: string | null | undefined, setting: unknown, opts?: { resume?: boolean }): string {
+  if (typeof savedModel === 'string' && savedModel) return savedModel
+  if (!opts?.resume) {
+    const normalized = normalizeCodexModelSetting(setting)
+    if (normalized.kind === 'valid') return normalized.model
+  }
+  return BAT_DEFAULT_CODEX_MODEL
+}
+
+/** What `codexEffortForModel` reads of a model list entry. */
+export interface CodexEffortModel {
+  efforts?: readonly string[]
+  defaultEffort?: string
+}
+
+/**
+ * T0373: effort to switch to when `current` is not supported by `model`; undefined = keep it (also when the
+ * model lists no efforts). Prefers the model's defaultEffort, else the supported level closest to `medium`
+ * (on a tie the lower one).
+ */
+export function codexEffortForModel(model: CodexEffortModel | undefined, current: string): string | undefined {
+  const supported = (model?.efforts ?? []).filter(e => CODEX_EFFORT_LEVELS.includes(e as CodexEffortLevel))
+  if (supported.length === 0 || supported.includes(current)) return undefined
+  const fallback = model?.defaultEffort
+  if (fallback && CODEX_EFFORT_LEVELS.includes(fallback as CodexEffortLevel)) return fallback
+  const rank = (e: string) => CODEX_EFFORT_LEVELS.indexOf(e as CodexEffortLevel)
+  const medium = rank('medium')
+  return supported.reduce((best, e) => {
+    const d = Math.abs(rank(e) - medium)
+    const bestD = Math.abs(rank(best) - medium)
+    return d < bestD || (d === bestD && rank(e) < rank(best)) ? e : best
+  })
+}
+
+/**
+ * T1061: the one effort correction of a new Codex panel session, made when the model list arrives.
+ * undefined (no change) for a resume, when the tab has its own saved effort (a valid Codex level), or when the
+ * model supports `effort` (or lists none); otherwise `codexEffortForModel`'s choice.
+ */
+export function codexPanelStartEffort(input: {
+  resume: boolean
+  savedEffort: unknown
+  model: CodexEffortModel | undefined
+  effort: string
+}): string | undefined {
+  if (input.resume) return undefined
+  if (typeof input.savedEffort === 'string' && CODEX_EFFORT_LEVELS.includes(input.savedEffort as CodexEffortLevel)) return undefined
+  return codexEffortForModel(input.model, input.effort)
 }

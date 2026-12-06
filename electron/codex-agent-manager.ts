@@ -7,6 +7,7 @@ import type { ClaudeMessage, ClaudeToolCall, ClaudeSessionState } from '../src/t
 import type { SessionSummary } from './claude-agent-manager'
 import { CODEX_EFFORT_LEVELS, type CodexEffortLevel } from '../src/types'
 import { codexTransientNoticeKind } from '../src/lib/codex-error-classify'
+import { BAT_DEFAULT_CODEX_MODEL } from '../src/lib/codex-model-args'
 import { prepareImageForApi } from './image-utils'
 import { logger } from './logger'
 import { broadcastHub } from './remote/broadcast-hub'
@@ -178,7 +179,8 @@ async function findCodexBinary(stag: string): Promise<CodexBinaryChoice | undefi
 }
 
 // gpt-5.5 currently requires ChatGPT login (not available via API key auth).
-export const DEFAULT_CODEX_MODEL = 'gpt-5.5'
+// T1061: the literal lives once, in src/lib/codex-model-args.ts (the Codex panel shares it); still the fallback here.
+export const DEFAULT_CODEX_MODEL = BAT_DEFAULT_CODEX_MODEL
 
 // Fallback when `~/.codex/models_cache.json` is unavailable (see codex-models.ts). The first four
 // mirror the visible entries of a Codex 0.159 cache, in its priority order (T0370). `gpt-5.4` and

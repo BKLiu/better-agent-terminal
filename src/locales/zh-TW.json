@@ -118,7 +118,7 @@
     "defaultEffortHint": "新 Agent 對話使用的 effort 等級。越高越仔細但越慢。",
     "codexDefaultModel": "Codex 預設模型",
     "codexDefaultModelPlaceholder": "例如 gpt-5.5",
-    "codexDefaultModelHint": "留空：Codex 面板使用 gpt-5.5，Codex CLI 分頁與派工的 Codex Worker 使用 Codex 自己的設定（config.toml）。填寫後：Codex CLI 分頁與派工的 Codex Worker 以這個模型啟動（-m）；恢復被中斷的分頁時沿用它原本的模型。Agent 啟動參數已指定模型（-m、--model、-c model=…、--profile、--oss）時，以啟動參數為準。",
+    "codexDefaultModelHint": "留空：Codex 面板使用 gpt-5.5，Codex CLI 分頁與派工的 Codex Worker 使用 Codex 自己的設定（config.toml）。填寫後：Codex 面板的新對話、Codex CLI 分頁與派工的 Codex Worker 都以這個模型啟動（分頁與派工用 -m）；續接的面板對話與恢復被中斷的分頁沿用它原本的模型。Agent 啟動參數已指定模型（-m、--model、-c model=…、--profile、--oss）時，Codex CLI 分頁與派工以啟動參數為準。",
     "codexDefaultModelInvalid": "不是模型 ID（只能有英數字與 . _ : -，以英數字開頭，最多 128 字），未儲存。",
     "notifications": "通知",
     "windowBehavior": "視窗行為",
