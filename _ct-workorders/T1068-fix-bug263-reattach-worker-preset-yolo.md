@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1068
 title: "修 BUG-263：接回存活 PTY 後，Worker 分頁的 agent preset 與 yolo 判定寫回主行程（codex / agy Worker、用量限制自動繼續、agy OSC / plugin 回報、recovery env）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 created_at: "2026-12-07T02:59:51+08:00"
-updated_at: "2026-12-07T02:59:51+08:00"
+started_at: "2026-12-07T03:01:15+08:00"
+updated_at: "2026-12-07T03:01:15+08:00"
 depends_on: [T1067]
 related:
   - "BUG-263；T1067〈原因〉5、〈修法與理由〉、〈遭遇問題〉（本單的起點，必讀）；BUG-259；U-142：B（D738）"
