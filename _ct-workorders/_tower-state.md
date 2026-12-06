@@ -4,17 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-07T02:59:29+08:00"
+updated_at: "2026-12-07T03:00:52+08:00"
 session: "2026-12-07 02:27 第一百五十一 session 開工（CT v6.6.0）"
 next_ids:
-  workorder: "T1068"
+  workorder: "T1069"
   decision: "D739"
-  bug: "BUG-263"
+  bug: "BUG-264"
   plan: "PLAN-073"
   user: "U-143"
   action: "A-41"
 todo:
-  - "✅ T1067 DONE（`ct/T1067` `f1343c41`，D736）：BUG-259 FIXED，待合併，U-141：A 合併回 `main`（D737）、下一版實機升級接回驗證；U-142：B 開 BUG-263 並修（D738）；發 `0.8.2-pre.6` 時通知 CT"
+  - "BUG-263（low，T1067 發現，U-142：B）→ FIXING：修正工單 T1068（接回後 Worker 的 preset 與 yolo 判定寫回主行程，worktree 隔離，D738）派工中"
+  - "✅ T1067 DONE（`ct/T1067` `f1343c41`，D736）：BUG-259 FIXED，待合併，U-141：A 已進 `main` `fa824790`、worktree 與分支已清（D737）、下一版實機升級接回驗證；U-142：B 開 BUG-263 並修（D738）；發 `0.8.2-pre.6` 時通知 CT"
   - "✅ 外部 PR #25～#30 參考實作全部進 `main`、`v0.8.2-pre.5` 發佈（D728）、T1066 自動驗收 N1～N8 PASS（D732 / D733）、CT 6.6.0 正式版發佈、HANDOVER 回覆 CLOSED（D734）；分支已清。剩：發 `0.8.2-pre.6` 時照舊通知 CT；低優先觀察 `[notify-hold] held` 的 text / enter 行 `workorder=` 來源不一致（不開單）"
   - "✅ A-37 完成 = T1050 PASS（D694～D696）：使用者案例 S1–S5′（toast 結束 3 個終端、3 個 agent 分頁、resume 接回，U-130：A）＋日誌 S5 / S6 / S8 全 PASS → PLAN-072 DONE。候選（low，未開單）：wsl-keepalive 收到 `0x40010004`（session end）後仍排 30 s 重啟計時，行程隨即結束、無害（T1050 觀察）"
   - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼；三文件已 push `3aefb809`，Pages `47090113523` 綠、首頁版號 `0.8.2-pre.4`、link-check 1740 成功 0 錯。待驗收：BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）；A-37 已 PASS（D696）"

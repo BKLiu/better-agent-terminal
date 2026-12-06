@@ -7,7 +7,7 @@ status: FIXED
 severity: low
 reproducibility: "CT 塔台回報 1 次（實機 v0.8.2-pre.1 → pre.2 升級後，BMad-Guide 工作區的 Claude 塔台分頁）；同一次升級的 BAT 塔台分頁沒有發生（`bat_whoami` 仍有 `agent: claude-cli`、`agentKind: claude`）"
 created_at: "2026-11-30T17:28:15+08:00"
-updated_at: "2026-12-07T02:48:28+08:00"
+updated_at: "2026-12-07T03:00:52+08:00"
 impact:
   - pty-holder
   - helper-query
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（CT 收單補記 session id 時會跳過這個分頁，但不會寫錯；其他以 agent preset 判斷的功能可能受影響，待查） |
 | 可重現 | CT 實機 1 次；BAT 塔台分頁同次升級沒有發生 |
-| **狀態** | ✅ FIXED（T1067，`ct/T1067` `f1343c41`；待合併、實機升級接回驗證） |
+| **狀態** | ✅ FIXED（T1067，`ct/T1067` `f1343c41`；已進 `main` `fa824790`（D737）；待下一版實機升級接回驗證） |
 | 回報者 | CT 塔台（2026-11-30） |
 
 ## 現象

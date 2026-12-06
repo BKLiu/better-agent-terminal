@@ -1,0 +1,89 @@
+---
+schema_version: 1
+schema_kind: workorder
+id: T1068
+title: "修 BUG-263：接回存活 PTY 後，Worker 分頁的 agent preset 與 yolo 判定寫回主行程（codex / agy Worker、用量限制自動繼續、agy OSC / plugin 回報、recovery env）"
+type: implementation
+status: PENDING
+repo: better-agent-terminal
+priority: P3
+sizing: M
+created_at: "2026-12-07T02:59:51+08:00"
+updated_at: "2026-12-07T02:59:51+08:00"
+depends_on: [T1067]
+related:
+  - "BUG-263；T1067〈原因〉5、〈修法與理由〉、〈遭遇問題〉（本單的起點，必讀）；BUG-259；U-142：B（D738）"
+  - "CLAUDE.md「Worker 分頁回收」（`withSavedWorkerOwnership`：歸屬只來自 BAT 視窗存的資料）、「遠端 Tower 通知」（BUG-246 / T1010 `rebuiltWorkerCreateOptions`；BUG-258 / T1039 面板 Worker 的 `CT_MODE` 由主行程依塔台宣告決定、面板傳來的不採信）、「塔台分頁標題」（`isYoloTerminal`：塔台宣告優先，否則 `customEnv.CT_MODE`）、「用量限制自動繼續」、「Antigravity CLI」P2 / T1017（`previewAgentPreset` 不存檔）、「Recovery 提示期間的 `pty:create`」、「Terminal Server 存活判定與 recovery」；`docs/agent-guide/helper-query-channels.md`（T1067 改過的〈已知限制〉）"
+affects_files:
+  - electron/pty-manager.ts
+  - electron/handlers/pty.ts
+  - electron/terminal-query-handlers.ts
+  - electron/terminal-command-handlers.ts
+  - electron/main.ts
+  - electron/preload.ts
+  - electron/window-registry.ts
+  - electron/__tests__/
+  - src/types/
+  - src/stores/workspace-store.ts
+  - src/stores/__tests__/
+  - src/lib/
+  - src/components/WorkspaceView.tsx
+  - docs/agent-guide/helper-query-channels.md
+  - docs/agent-guide/terminal-server-recovery.md
+  - docs/agent-guide/worker-tab-recycle.md
+  - CLAUDE.md
+  - _ct-workorders/T1068-fix-bug263-reattach-worker-preset-yolo.md
+  - _ct-workorders/BUG-263-reattach-worker-yolo-and-preset-internal.md
+renew_count: 0
+isolation: worktree
+worker_question_timeout: 30
+interaction:
+  mode_hint: yolo
+  interactive: false
+  intervention_type: context-dependent
+memory_overrides:
+  - "🔴 隔離：只在 `ct/T1068` 寫檔，不 merge / rebase / push、不動 `main`。主 checkout 只寫本工單檔與 BUG-263（`git -C \"$CT_HOME\" commit --only <這兩個檔>`）。先讀 T1067 回報區（查證結果與 Worker 建議的方向都在那裡）。"
+  - "🔴 目標：BAT 重開 / 升級接回而 PTY 仍存活時，helper 與面板派出的 Worker 分頁在**主行程**（不只查詢）恢復接回前的 ① agent preset（`PtyInstance.agentPreset` 或等效，讓 `isAgyTerminal`、agy OSC / plugin 回報、`agentMenuReady`、recovery 重建 env、codex Worker 的 `agent` / `agentKind` 都恢復）與 ② yolo 判定（`isYoloTerminal`、`whoami` 的 `yolo`、用量限制自動繼續）。方向（Worker 在 T1067 的建議，可調整並說明理由）：Worker 分頁**另存**派工時的 PTY preset（與 CT 模式），🔴 新欄位不得讓還原時自動打啟動命令（不能沿用會觸發啟動的 `agentPreset` 存檔語意）、舊存檔沒有新欄位時照 T1067 的查詢 fallback；接回時由主行程以 BAT 自己存的資料寫回。"
+  - "🔴 不變式：只補空的、不覆寫 PTY 現值；值只來自 BAT 視窗自己存的分頁資料（或主行程自己的持久化），🔴 不接受 helper / 遠端 / 面板請求參數宣告 preset、模式或身分（BUG-258：面板傳來的 `CT_MODE` / `CT_INTERACTIVE` 不採信，面板 Worker 的模式來自塔台宣告）；🔴 `--close-worker` 歸屬（`withSavedWorkerOwnership` / `getTowerTerminalId`）不得回歸——T1067 特別提醒把 workorder 寫進 instance 會讓歸屬改走 `customEnv`，若動到要有測試證明接回後 `--close-worker` 仍 exit 0 / NOT_OWNER 判斷不變；🔴 不改 PTY 生命週期、不 spawn、不改 `created` 回傳值、hold / `RECOVERY_PENDING`（T0578 / T0580）；🔴 不改 `TowerRolePersistence` 同 pid 規則與 `--set-role` 契約；🔴 不改 PTY holder 協定與 holder key；🔴 不改權杖、`HELPER_CHANNEL_ROLES`、`rebuiltWorkerCreateOptions` 的角色決定（BUG-245 / 246 / 258 測試期望值不改）；🔴 T1017 的 `previewAgentPreset` 判斷縮圖 / 滾輪的規則不改（滾輪回報不拿它判斷）；recovery 重建時新 shell 的 env 恢復到接回前會有的樣子即可，不新增 env。必須動到任何一項 → 停下，`PARTIAL` 回報〈待塔台決策〉。"
+  - "🔴 yolo 的安全面：yolo 判定會讓 BAT 自動送文字（用量限制自動繼續，Settings 預設關）。恢復的依據必須是 BAT 派工當下自己決定並存下的模式（helper 派工的 `--mode`、面板 Worker 由塔台宣告決定的 `CT_MODE`），不是使用者可從外部改的值；說明存在哪裡、誰寫、接回時怎麼驗。claude 分頁照舊絕不送文字（D148）。"
+  - "🔴 驗證：單元測試（接回後 helper claude / codex / agy Worker、面板 Worker 的 preset 與 yolo 恢復；agy Worker 接回後 OSC `app=antigravity` 與 plugin 回報照常處理；recovery 重建 env 含 preset 決定的部分；舊存檔（沒有新欄位）照 T1067 行為；新建 PTY、⏻ 重啟、非 Worker 分頁行為不變；還原時不會自動打啟動命令；`--close-worker` 歸屬不變；請求參數不被採信）；worktree `npm ci`；`npm run test:unit`（附數字）；`npx vite build` exit 0；`npm run typecheck` = 0、`npm run typecheck:electron` = 0。可以的話以隔離實例做一次「派 Worker → 關 BAT 主視窗留 Terminal Server → 重開選保留」實測；做不到寫明原因。🔴 不碰使用者的安裝版 BAT、userData、Terminal Server 與 holder。"
+  - "🔴 不回歸（R-G003）：T1067 新測試 `reattach-agent-preset-t1067.test.ts`、recovery-create-hold、upgrade-interruption / holder 接回、tower-role 持久化、worker-ownership / close-worker、panel-worker-role（BUG-245 / 246 / 258）、usage-limit-continue、agy P2 / T1017、claude-session 持久化、terminal-query-handlers、workspace-store 存檔 / 還原相關測試逐一核對，回報區列〈相關通過案例〉。docs：`helper-query-channels.md`〈已知限制〉更新（T1067 寫的 codex Worker 限制）、`terminal-server-recovery.md` / `worker-tab-recycle.md` 視需要補一句；CLAUDE.md 只在必要時補一句（不改 `##` 標題，T0595）。BUG-263 修好 → FIXED 附 commit；`_bug-tracker.md` 由塔台更新。"
+  - "🔴 Git：worktree 用 `git add <明確路徑>`；不 push、不觸發 workflow、不建 tag。禁止 `git stash`（含 list）/ `git reset` / `git checkout -- <path>` / `git restore`（L138）；維持 LF；長內容用 Write / Edit（R-G005）。收單前 worktree `status --porcelain` 為空。公開 repo（D176）。yolo：不得問使用者，問題依 ct-exec § Questions For Tower 問塔台。工單狀態寫 `DONE`（L177）。"
+---
+
+# T1068 — 修 BUG-263：接回後 Worker 的 agent preset 與 yolo 判定寫回主行程
+
+## 背景
+
+T1067（BUG-259）讓接回存活 PTY 後的**查詢結果**補回 agent 資訊與 workorder，但 PtyManager 內部仍是空的：接回的 yolo Worker 失去 yolo 判定（用量限制自動繼續不作用、`whoami` `yolo: false`），codex Worker 查不到 agent，agy Worker 的 OSC 7501 / plugin 回報不處理，recovery 重建的 env 少了 preset 決定的部分（BUG-263）。原因是 Worker 分頁存檔刻意沒有會觸發啟動命令的 `agentPreset`，`CT_MODE` 也不在存檔裡。使用者 U-142：B 指示開單並修（D738）。
+
+## 驗收
+
+- [ ] 〈原因〉補充（T1067 之外需要的查證：存檔欄位、寫入點、接回時機與 registry 快取載入）
+- [ ] 接回後 helper / 面板 Worker 的 preset 與 yolo 在主行程恢復；codex / agy Worker 查詢有 `agent` / `agentKind`；agy OSC / plugin 回報照常
+- [ ] 舊存檔、新建 PTY、⏻ 重啟、非 Worker 分頁行為不變；還原不自動打啟動命令；`--close-worker` 歸屬不變；不採信請求參數
+- [ ] 測試、unit / build / 兩個 typecheck；〈相關通過案例〉；docs；BUG-263 狀態
+
+---
+
+## 回報區
+
+> 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯（唯一例外：`### 待塔台決策` 的 `塔台答覆 Q-n` 行由塔台新增）
+
+### 待塔台決策
+
+（無）
+
+### 完成狀態
+
+### 原因
+
+### 修法與理由
+
+### 驗證
+
+### 相關通過案例
+
+### 互動紀錄
+
+### 遭遇問題
