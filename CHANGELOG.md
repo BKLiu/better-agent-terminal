@@ -4,6 +4,23 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2-pre.5] — 2026-12-06
+
+參考外部貢獻者的 PR #25～#30，依 BAT 規則重寫（D701；PR 未直接合併）。
+
+### Added
+- 塔台自動換新對話（候選 #1 / PR #25，T1051 研究、T1053 主機端＋helper、T1064 畫面）：`bat-terminal.mjs --new-conversation [--now] [--countdown <秒>]`，契約 2、hooks 正常的 Claude 塔台分頁，等回合結束 → 閒置 → 倒數 → 送 `/clear` 前守門（不符一律取消）→ `/clear` → `/control-tower`；exit `0` / `13` ALREADY_SCHEDULED / `11` DISABLED / `12` NOT_ELIGIBLE `<原因>` / `3` NOT_FOUND / `1`；`bat_whoami.towerAutoNewConversation`（`contextThresholdPct` 5～95 預設 25，以生效 auto-compact 視窗為 100%，BAT 只存）。Worker 通知由 `NotifyHoldController` swap hold 保留到同一 PTY 新的 `--set-role tower`，停滯時可「立即送出」、不自動送出；`emitKeypress` 與 `notify-hold.test.ts` 未改。Settings → 進階（預設關）、倒數橫幅、縮圖 `🔄` 與倒數覆蓋層、「📨 待送」原因。唯一實作 `electron/tower-new-conversation.ts`、`src/stores/tower-new-conversation-store.ts`；docs `tower-new-conversation.md`
+- Worker／塔台事件音效與系統通知（PR #26，T1057）：Worker 提問、工單完成（ask / yolo）、塔台回覆，各自音效 / 音量 / 系統通知，預設全關；yolo 由 renderer 從 `terminal:role-changed` 判斷（`terminal:notify` 與 T0716 守門未改）；`worker-alert:*` 只在本機；讀音檔白名單（全等路徑、副檔名、≤ 5 MB）。docs `worker-alerts.md`
+- Codex 預設模型（PR #30 的想法，T1059 研究、T1060、T1061）：全域 `codexDefaultModel`；codex-cli 分頁（新開 / 還原 / ⏻）、helper 與面板派工、headless 派工帶 `-m`，Codex 面板新對話採用；留空時命令與面板逐字不變；resume 與自訂參數已指定模型（`-m` / `--model` / `-c model=` / `--profile` / `--oss`）時不帶；`gpt-5.5` 預設收斂成 `BAT_DEFAULT_CODEX_MODEL`；面板新對話在模型不支援目前 effort 時校正一次。docs `codex-default-model.md`
+- 縮圖中鍵關分頁（PR #28，T1054）：中鍵 = ✕（`handleCloseTerminal`，確認規則不變）；portal 選單項目上的中鍵不關
+- OSC 8 連結底線樣式與深淺設定（PR #27 後半，T1056）：預設 `default` 不 patch、不讀 xterm 內部；只改沒有自帶底線的 OSC 8 格子；升 xterm 必跑 `terminal-link-underline.test.ts`
+
+### Fixed
+- 連結列在按下與放開之間被重畫時一般點擊不開（PR #27 前半，T1055）：`createRedrawnLinkClicks`（`src/lib/terminal-link-click.ts`），條件對齊 T1030（同格、`detail ≤ 1`、無拖曳選取、同目標），經 `createLinkActivationGate` 只開一次
+
+### Changed
+- 關掉焦點分頁後焦點優先回同工作區的 Agent 分頁（PR #29 剩下的部分，T1058）：`removeTerminal` 以 `agentKindOfPreset` 選候選，`closeTerminalNow`（含 `--close-worker`）同樣套用；空工作區畫面已由 T0531 / T0532 完成，PR 其餘部分未採用
+
 ## [0.8.2-pre.4] — 2026-12-03
 
 ### Added

@@ -666,6 +666,26 @@
 
 ---
 
+### D728 2026-12-06 23:00 — `v0.8.2-pre.5` 發佈（外部 PR #25～#30 參考實作）
+
+- **CI**：Pre-Release run `47661406467`（headSha `549a4c0f`）全 job success（typecheck、unit tests、三平台 build、server-bundle、release）；Release `v0.8.2-pre.5` prerelease、2026-12-06 22:58（UTC+8）、4 個安裝檔；`server-bundle-v0.8.2-pre.5` 7 個附件。
+- **更版重點**：`gh release edit --notes-file` 已寫（新增：塔台自動換新對話、Worker／塔台提示、Codex 預設模型、縮圖中鍵、OSC 8 底線；修正：連結重畫點擊；更新：關分頁焦點；已知事項含待驗收；歡迎協助測試（Codex））。`CHANGELOG.md` / `release-note.md` / `README.md`（CT 版本對照表加一列：自動換新對話需 CT `>= v6.6.0`）；`package.json` / lock 版號同步。
+- **NSIS 重裝驗收**：本版不需要（未改安裝程式路徑），直接以 .exe 安裝即可。
+- **待驗收**：A-39 使用者安裝後開 #25 C 實機驗收單；通知 CT 版號，雙方聯合驗收 S7（自動換新）/ T4（BAT 門檻）。仍 FIXED 待驗：BUG-260（下次升級）、BUG-261 / 262（12-10 週清查）、BUG-248、BUG-241（e2e t0787）。
+- **相關**：D701 / D727 / U-139 / A-39
+
+---
+
+### D727 2026-12-06 22:32 — U-139：A → 發 `0.8.2-pre.5`（W6 不需要）
+
+- **使用者回答**：U-139「A」。
+- **W6 判斷**：`v0.8.2-pre.4..main` 沒有改 `build/installer.nsh`、electron-builder / NSIS 範本、PTY holder、`installer-quit-request.ts`、`upgrade-interruption.ts`；`electron/main.ts` 只多新功能的 handler 接線與 `cleanupAllProcesses` 一行 `towerNewConversation?.dispose()` → 照 `_local-rules.md`〈NSIS 重裝驗收只在需要時做〉不跑 W6，回報寫「本版不需要」。
+- **去識別化**（D176）：`.private/` 檢查樣式 9 條＋金鑰樣式對 push 範圍（89 commits）新增行與 commit 訊息：只有「使用者帳號名」那條樣式命中 37 筆，全是允許的 `gowerlin` / `Gower_Labs`，其餘 0 → push `main` `35d10f2e..549a4c0f`。
+- **發版**：`gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.2-pre.5` → run `47661406467`（headSha `549a4c0f`）。更版重點草稿已寫（新增：塔台自動換新對話、Worker／塔台提示、Codex 預設模型、縮圖中鍵、OSC 8 底線；修正：連結重畫點擊；更新：關分頁焦點；已知事項含待驗收；有 codex 變更 → 歡迎協助測試）。
+- **相關**：D701 / D726 / U-139
+
+---
+
 ### D726 2026-12-06 22:30 — `main` ff 到 `e730488b`（T1061 / T1064 / T1056 / T1057）；外部 PR 參考實作全部進 `main` → U-139
 
 - **ff**：第 5 步併入 `main` 的工單紀錄 → `e730488b`；`main` `--ff-only ct-merge/T1065` = `e730488b`。整合 worktree `switch --detach`；四個 worktree 乾淨、已移除；分支保留到使用者同意刪。
