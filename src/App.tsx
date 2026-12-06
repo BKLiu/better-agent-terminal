@@ -3,13 +3,15 @@ import { createPortal } from 'react-dom'
 import { useMenuPosition } from './hooks/useMenuPosition'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
-import { ownsTerminalForCloseRequest, workspaceStore } from './stores/workspace-store'
+import { findReportingWorkers, ownsTerminalForCloseRequest, workspaceStore } from './stores/workspace-store'
 import { settingsStore } from './stores/settings-store'
 import { markNotified, markWorkspaceNotified, clearWorkspaceNotification } from './stores/terminal-notifications'
 import { clearUsageLimitStatus, runUsageLimitContinue, setUsageLimitStatus } from './stores/usage-limit-store'
 import { clearTerminalAttention, createFocusRegainGate, createReconnectAttentionReconciler, retainTerminals, setDetachedWaiting, setTerminalAttention, setViewingState } from './stores/terminal-attention-store'
 import { sanitizeDetachedWaitingReport, workerNotifyKind } from './lib/terminal-attention'
 import { profileOpenNotice } from './lib/profile-window-front'
+import { WorkerAlertController } from './lib/worker-alerts'
+import { runWorkerAlert } from './lib/alert-sound'
 import { Sidebar } from './components/Sidebar'
 import { WorkspaceView } from './components/WorkspaceView'
 import { SettingsPanel } from './components/SettingsPanel'
@@ -811,6 +813,41 @@ export default function App() {
       unsubExit()
     }
   }, [detachedWorkspaceId, detachedIds, addRuntimeToast, t])
+
+  // T1057: Worker / Tower alerts (src/lib/worker-alerts.ts) — a sound / system notification when a
+  // Worker asks, a work order is done (ask: the report; yolo: the Tower's turn after it, mode from
+  // `terminal:role-changed`) or a Tower ends a turn. Off by default. Every window tracks the events;
+  // only the window holding the tab alerts (same rule as --close-worker), so a detached window and its
+  // main window never both do. Its own listeners: the existing handlers above are unchanged.
+  const workerAlertOwnerRef = useRef({ detachedWorkspaceId, detachedIds })
+  workerAlertOwnerRef.current = { detachedWorkspaceId, detachedIds }
+  const workerAlertTextRef = useRef(t)
+  workerAlertTextRef.current = t
+  useEffect(() => {
+    const controller = new WorkerAlertController({
+      terminals: () => workspaceStore.getState().terminals,
+      reportingWorkers: (terminals, targetId, source) => findReportingWorkers(terminals, targetId, source),
+      owns: (terminal) => ownsTerminalForCloseRequest(terminal, workerAlertOwnerRef.current.detachedWorkspaceId, workerAlertOwnerRef.current.detachedIds),
+      settings: () => settingsStore.getWorkerAlerts(),
+      run: (alert, towerTitle) => {
+        const tr = workerAlertTextRef.current
+        const key = alert.kind === 'complete' ? (alert.mode === 'yolo' ? 'verified' : 'complete') : alert.kind
+        const title = tr(`settings.workerAlerts.notification.${key}`, { workorders: alert.workorders.join(', ') || '—' })
+        void runWorkerAlert(alert, settingsStore.getWorkerAlerts(), { title, body: towerTitle ?? '' })
+      },
+      log: (message) => window.electronAPI.debug.log(message),
+    })
+    const unsubNotified = window.electronAPI.pty.onTerminalNotified((info) => controller.onNotify(info))
+    const unsubAttention = window.electronAPI.pty.onAttentionChanged((info) => controller.onAttention(info))
+    const unsubRole = window.electronAPI.pty.onRoleChanged((info) => controller.onRoleChanged(info))
+    const unsubExit = window.electronAPI.pty.onExit((id) => controller.onExit(id))
+    return () => {
+      unsubNotified()
+      unsubAttention()
+      unsubRole()
+      unsubExit()
+    }
+  }, [])
 
   // T1025 / BUG-254: main's `did-finish-load` resend (T0949) comes before the two role listeners
   // above are registered, so a Tower main restored before this window existed (PTY holder reattach

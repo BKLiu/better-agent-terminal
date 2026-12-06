@@ -247,6 +247,16 @@ const electronAPI = {
     selectAttachments: () => ipcRenderer.invoke('dialog:select-attachments') as Promise<{ files: string[]; images: Array<{ path: string; dataUrl: string }> }>,
     confirm: (message: string, title?: string) => ipcRenderer.invoke('dialog:confirm', message, title) as Promise<boolean>,
   },
+  // T1057 Worker / Tower alerts (src/lib/worker-alerts.ts): local-only; main reads only a sound path it trusts.
+  workerAlert: {
+    selectSound: () => ipcRenderer.invoke('worker-alert:select-sound') as Promise<string | null>,
+    readSound: (soundPath: string) => ipcRenderer.invoke('worker-alert:read-sound', soundPath) as Promise<
+      | { ok: true; mime: string; data: Uint8Array; mtimeMs: number }
+      | { ok: false; reason: string }
+    >,
+    notify: (title: string, body: string) => ipcRenderer.invoke('worker-alert:notify', { title, body }) as Promise<boolean>,
+    hasFocusedWindow: () => ipcRenderer.invoke('worker-alert:has-focused-window') as Promise<boolean>,
+  },
   image: {
     readAsDataUrl: (filePath: string) => ipcRenderer.invoke('image:read-as-data-url', filePath) as Promise<string>,
   },

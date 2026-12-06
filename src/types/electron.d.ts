@@ -276,6 +276,20 @@ interface ElectronAPI {
     selectAttachments: () => Promise<{ files: string[]; images: Array<{ path: string; dataUrl: string }> }>
     confirm: (message: string, title?: string) => Promise<boolean>
   }
+  /** T1057 Worker / Tower alerts (src/lib/worker-alerts.ts): local IPC only (not proxied). */
+  workerAlert: {
+    /** Picker for a custom sound (wav / mp3 / ogg / m4a); null = cancelled. */
+    selectSound: () => Promise<string | null>
+    /** Only a path from this BAT's settings or the picker is read (≤ 5 MB). */
+    readSound: (soundPath: string) => Promise<
+      | { ok: true; mime: string; data: Uint8Array; mtimeMs: number }
+      | { ok: false; reason: string }
+    >
+    /** A silent system notification; a click focuses the asking window. */
+    notify: (title: string, body: string) => Promise<boolean>
+    /** Whether any BAT window has focus. */
+    hasFocusedWindow: () => Promise<boolean>
+  }
   image: {
     readAsDataUrl: (filePath: string) => Promise<string>
   }

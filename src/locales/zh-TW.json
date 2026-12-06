@@ -137,6 +137,43 @@
     "notifySound": "播放通知音效",
     "notifyOnlyBackground": "僅在視窗不在前景時通知",
     "notifyOnlyBackgroundHint": "BAT 在前景時不發送通知，避免干擾。",
+    "workerAlerts": {
+      "title": "Worker／塔台提示",
+      "hint": "終端分頁裡的 Control Tower Worker 與塔台的提示音與系統通知。與上方的 Agent 通知分開：上方只作用於 Claude Agent 面板的 session。這裡全部預設關閉。",
+      "question": {
+        "title": "Worker 有問題",
+        "hint": "Worker 問塔台（?），或在自己的分頁等你回答（提問，或 codex 等待輸入）。不含權限確認。"
+      },
+      "complete": {
+        "title": "工單完成",
+        "hint": "塔台為 ask 模式：Worker 回報塔台時。塔台為 yolo 模式：塔台處理完回報（完成驗證）的那個回合結束時；30 分鐘內沒有這樣的回合就不提示。"
+      },
+      "towerReply": {
+        "title": "塔台回覆",
+        "hint": "塔台分頁結束一個回合：回答了你，或派完工單在等待。已經在上方以 yolo 完成驗證提示過的那個回合不再提示。"
+      },
+      "sound": "音效",
+      "sounds": {
+        "off": "關閉",
+        "chime": "雙音（內建）",
+        "ding": "單音（內建）",
+        "custom": "自訂音檔…"
+      },
+      "chooseFile": "選擇檔案…",
+      "noFile": "尚未選擇檔案",
+      "preview": "試聽",
+      "volume": "音量：{{volume}}%",
+      "volumeLabel": "音量",
+      "systemNotification": "顯示系統通知",
+      "alsoWhenFocused": "BAT 在前景時也提示",
+      "alsoWhenFocusedHint": "關閉時，只有在沒有任何 BAT 視窗在前景時才播放音效／顯示通知。只由顯示該分頁的視窗提示。",
+      "notification": {
+        "question": "❓ Worker 有問題：{{workorders}}",
+        "complete": "✅ Worker 完成：{{workorders}}",
+        "verified": "✅ 塔台完成驗證：{{workorders}}",
+        "towerReply": "💬 塔台已回覆"
+      }
+    },
     "debugLogging": "📋 除錯日誌",
     "loggingEnabled": "啟用除錯日誌",
     "loggingLevel": "日誌等級",

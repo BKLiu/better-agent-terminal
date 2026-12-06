@@ -86,6 +86,8 @@ if (process.platform === 'win32') {
 import { PtyManager, createWindowBroadcastEmit, killOrphanPtyProcesses, type PtyManagerDeps } from './pty-manager'
 import { configureRuntimeRouter, getRuntimeSettingsSnapshot, resolveClaudeRuntime } from './claude-runtime-router'
 import { ClaudeAgentManager, createElectronClaudeEmit, createElectronNotifier, type ClaudeAgentManagerDeps } from './claude-agent-manager'
+import { PickedWorkerAlertSounds, readWorkerAlertSound, workerAlertSoundExtension, WORKER_ALERT_PICKED_FILE } from './worker-alert-sound'
+import { WORKER_ALERT_SOUND_EXTENSIONS } from '../src/lib/worker-alerts'
 import { CodexAgentManager } from './codex-agent-manager'
 import { checkForUpdates, parseUpdateSettings, StartupUpdateCheck, type UpdateCheckOutcome, type UpdateCheckResult, type UpdateSettings } from './update-checker'
 import { CLIPBOARD_IMAGE_EARLY_REFUSE_BYTES, clipboardImageToDataUrl, hasClipboardImage, readClipboardPng, readSelectedAttachments, type ReadClipboardPngOptions } from './image-attachments'
@@ -3789,6 +3791,48 @@ function registerLocalHandlers() {
     uploadClient.run(trackUploadSender(event.sender), transferId))
   ipcMain.handle('upload-client:abort', (event, id: unknown) =>
     uploadClient.abort(trackUploadSender(event.sender), id))
+
+  // T1057 (src/lib/worker-alerts.ts): Worker / Tower alerts. 🔴 Local only (ipcMain.handle, not
+  // registerHandler / PROXIED_CHANNELS / HELPER_CHANNEL_ROLES): the sound file and the notification
+  // belong to the machine the user sits at, also in a remote window. Text = work order ids + tab title.
+  const pickedWorkerAlertSounds = new PickedWorkerAlertSounds(
+    () => path.join(app.getPath('userData'), WORKER_ALERT_PICKED_FILE),
+    { read: p => fsSync.readFileSync(p, 'utf-8'), write: (p, data) => fsSync.writeFileSync(p, data, 'utf-8'), log: msg => logger.log(msg) },
+  )
+  ipcMain.handle('worker-alert:select-sound', async (event) => {
+    const parentWin = BrowserWindow.fromWebContents(event.sender)
+    const options: Electron.OpenDialogOptions = {
+      defaultPath: app.getPath('home'),
+      properties: ['openFile'],
+      filters: [{ name: 'Audio', extensions: [...WORKER_ALERT_SOUND_EXTENSIONS] }],
+    }
+    const result = parentWin ? await dialog.showOpenDialog(parentWin, options) : await dialog.showOpenDialog(options)
+    const picked = result.canceled ? undefined : result.filePaths[0]
+    if (!picked || !path.isAbsolute(picked) || !workerAlertSoundExtension(picked)) return null
+    pickedWorkerAlertSounds.add(picked)
+    return picked
+  })
+  ipcMain.handle('worker-alert:read-sound', async (_event, soundPath: unknown) => {
+    const result = await readWorkerAlertSound(soundPath, {
+      readSettings: () => readPersistedSettingsSync() as Record<string, unknown> | null,
+      pickedPaths: pickedWorkerAlertSounds.list(),
+      stat: p => fs.stat(p),
+      readFile: p => fs.readFile(p),
+    })
+    if (!result.ok) logger.log(`[worker-alert] read-sound refused: ${result.reason}`)
+    return result
+  })
+  ipcMain.handle('worker-alert:notify', (event, opts: { title?: unknown; body?: unknown }) => {
+    const title = typeof opts?.title === 'string' ? opts.title.slice(0, 200) : ''
+    const body = typeof opts?.body === 'string' ? opts.body.slice(0, 300) : ''
+    if (!title) return false
+    const win = BrowserWindow.fromWebContents(event.sender)
+    // silent: the renderer plays the alert's own sound (or none); a click focuses the asking window
+    createElectronNotifier(Notification, () => (win ? [win, ...getAllWindows()] : getAllWindows()))
+      .notify({ title, body, silent: true })
+    return true
+  })
+  ipcMain.handle('worker-alert:has-focused-window', () => getAllWindows().some(w => !w.isDestroyed() && w.isFocused()))
 
   ipcMain.handle('dialog:confirm', async (event, message: string, title?: string) => {
     const parentWin = BrowserWindow.fromWebContents(event.sender)

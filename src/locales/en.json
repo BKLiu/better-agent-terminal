@@ -138,6 +138,43 @@
     "notifySound": "Play notification sound",
     "notifyOnlyBackground": "Only notify when window is not focused",
     "notifyOnlyBackgroundHint": "Suppress notifications when BAT is in the foreground.",
+    "workerAlerts": {
+      "title": "Worker / Tower alerts",
+      "hint": "A sound and/or system notification for Control Tower Workers and Towers in terminal tabs. Separate from the Agent notification above, which applies only to Claude Agent panel sessions. Everything here is off by default.",
+      "question": {
+        "title": "A Worker has a question",
+        "hint": "The Worker asks its Tower (?), or waits for your answer in its own tab (a question, or a codex input prompt). Permission prompts are not included."
+      },
+      "complete": {
+        "title": "Work order complete",
+        "hint": "Tower in ask mode: when the Worker reports to its Tower. Tower in yolo mode: when the Tower ends the turn that handles the report (verification); dropped after 30 minutes without such a turn."
+      },
+      "towerReply": {
+        "title": "Tower replied",
+        "hint": "A Tower tab ends a turn: it answered you, or dispatched and now waits. Not the turn already alerted as yolo verification above."
+      },
+      "sound": "Sound",
+      "sounds": {
+        "off": "Off",
+        "chime": "Chime (built-in)",
+        "ding": "Ding (built-in)",
+        "custom": "Custom file…"
+      },
+      "chooseFile": "Choose file…",
+      "noFile": "No file chosen",
+      "preview": "Preview",
+      "volume": "Volume: {{volume}}%",
+      "volumeLabel": "Volume",
+      "systemNotification": "Show system notification",
+      "alsoWhenFocused": "Alert even when BAT is in the foreground",
+      "alsoWhenFocusedHint": "Off: Worker / Tower alerts only sound or notify while no BAT window has focus. Only the window showing the tab alerts.",
+      "notification": {
+        "question": "❓ Worker has a question: {{workorders}}",
+        "complete": "✅ Worker done: {{workorders}}",
+        "verified": "✅ Tower verified: {{workorders}}",
+        "towerReply": "💬 Tower replied"
+      }
+    },
     "debugLogging": "📋 Debug Logging",
     "loggingEnabled": "Enable debug logging",
     "loggingLevel": "Log level",
