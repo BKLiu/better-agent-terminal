@@ -1590,6 +1590,8 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
         onClearSupervisor={handleClearSupervisor}
         onCloseWorker={handleCloseTerminal}
         onCloseReportedWorkers={handleCloseReportedWorkers}
+        // T1054: middle-click on a thumbnail = ✕ (same confirm rules)
+        onCloseTerminal={handleCloseTerminal}
       />
 
       {showCloseConfirm && (

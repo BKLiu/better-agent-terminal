@@ -197,11 +197,22 @@ interface TerminalThumbnailProps {
   onCloseWorker?: (id: string) => void
   /** T0538: "Close reported Worker tabs (N)" — opens the in-page confirm listing them */
   onCloseReportedWorkers?: (towerId: string) => void
+  /** T1054: middle-click on the tab — same as ✕ (WorkspaceView `handleCloseTerminal`, same confirm rules) */
+  onCloseTerminal?: (id: string) => void
+}
+
+/**
+ * T1054: a middle-button event on the tab itself. The context / held-notification menus are portals
+ * to `document.body`, and React bubbles their events through the component tree — so a target
+ * outside the thumbnail's DOM (a menu item) is not the tab and must not close it.
+ */
+function isMiddleButtonOnTab(e: React.MouseEvent): boolean {
+  return e.button === 1 && e.target instanceof Node && e.currentTarget.contains(e.target)
 }
 
 const dlog = (...args: unknown[]) => window.electronAPI?.debug?.log(...args)
 let thumbRenderCount = 0
-export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isActive, isSplit, onClick, onSplitTerminal, onSetSupervisor, onClearSupervisor, towerTitle, workerCount = 0, reportedWorkerCount = 0, onCloseWorker, onCloseReportedWorkers }: TerminalThumbnailProps) {
+export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isActive, isSplit, onClick, onSplitTerminal, onSetSupervisor, onClearSupervisor, towerTitle, workerCount = 0, reportedWorkerCount = 0, onCloseWorker, onCloseReportedWorkers, onCloseTerminal }: TerminalThumbnailProps) {
   const { t } = useTranslation()
   thumbRenderCount++
   if (thumbRenderCount <= 30 || thumbRenderCount % 50 === 0) {
@@ -338,12 +349,28 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
     setCtxMenu({ x: e.clientX, y: e.clientY })
   }, [])
 
+  // T1054: middle-click closes the tab like a browser tab. Cancelling mousedown keeps Windows from
+  // entering autoscroll; the close itself runs on auxclick (button released). Without a close
+  // callback the middle button is left alone.
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (onCloseTerminal && isMiddleButtonOnTab(e)) e.preventDefault()
+  }, [onCloseTerminal])
+
+  const handleAuxClick = useCallback((e: React.MouseEvent) => {
+    if (!onCloseTerminal || !isMiddleButtonOnTab(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    onCloseTerminal(terminal.id)
+  }, [onCloseTerminal, terminal.id])
+
   return (
     <div
       className={`thumbnail ${isActive ? 'active' : ''} ${isSplit ? 'split' : ''} ${isAgent ? 'agent-terminal' : ''} ${isSupervisor ? 'supervisor' : ''}`}
       data-workorder={isWorker ? terminal.workorder : undefined}
       onClick={onClick}
       onContextMenu={handleContextMenu}
+      onMouseDown={handleMouseDown}
+      onAuxClick={handleAuxClick}
       style={agentConfig ? { '--agent-color': agentConfig.color } as React.CSSProperties : undefined}
     >
       <div className="thumbnail-header">

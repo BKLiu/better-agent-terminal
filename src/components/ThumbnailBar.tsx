@@ -50,6 +50,8 @@ interface ThumbnailBarProps {
   onCloseWorker?: (id: string) => void
   /** PLAN-041 / T0538: Tower tab context menu — "Close reported Worker tabs (N)" */
   onCloseReportedWorkers?: (towerId: string) => void
+  /** T1054: middle-click on a tab — same as ✕ (same confirm rules) */
+  onCloseTerminal?: (id: string) => void
 }
 
 export function ThumbnailBar({
@@ -76,7 +78,8 @@ export function ThumbnailBar({
   onSetSupervisor,
   onClearSupervisor,
   onCloseWorker,
-  onCloseReportedWorkers
+  onCloseReportedWorkers,
+  onCloseTerminal
 }: ThumbnailBarProps) {
   const { t } = useTranslation()
   // Check if these are agent terminals or regular terminals
@@ -437,6 +440,7 @@ export function ThumbnailBar({
               reportedWorkerCount={reportedWorkersOfTower(terminals, terminal.id).length}
               onCloseWorker={onCloseWorker}
               onCloseReportedWorkers={onCloseReportedWorkers}
+              onCloseTerminal={onCloseTerminal}
             />
           </div>
         ))}
