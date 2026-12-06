@@ -666,6 +666,16 @@
 
 ---
 
+### D712 2026-12-06 21:28 — T1060 DONE：Codex 預設模型 W1（`ct/T1060` `99f9e5c8`）；塔台接受兩條 source guard 的最小放寬
+
+- **結果**：全域 `codexDefaultModel`；有值時 codex-cli 分頁（新開 / 還原 / 預設分頁 / ⏻）與派工（helper、「▶ 執行」、worktree 重組、headless）帶 `-m`；留空 / 無效時命令逐字不變；resume 與自訂參數已指定模型時不帶。daemon 查證：codex `daemon_startup.rs` 的 `config_exclusion` 不看 `-m`（寫進 docs）。
+- **驗證**（Worker 回報）：`test:unit` 588 檔 / 10334 項通過（第 1 次 headless e2e 時序抖動 4 項，重跑通過）；兩個 typecheck = 0；`vite build` exit 0；既有 codex 派工 / 信任 / resume / daemon 測試期望值未改、`bat-mcp-launch` 5 / 4 / 1 未動。
+- **偏差（塔台接受）**：`blocked-hooks-launch.test.ts` 與 `interrupted-agents-codex.test.tsx` 兩條 source guard 逐字釘住 `resumeCodexCliTab` 那一行（T1059 沒列到），只放寬成接受結尾 `, undefined, { resume: true })`，仍要求傳分頁 id、呼叫數 6 不變——是設計本身要求的改動，保護意圖不變。Settings 提示目前只寫 CLI / 派工，T1061 完成時要一併改三語提示與 docs〈已知限制〉。
+- **塔台核對**：`--worktree-status T1060` `dirty` / `outOfScope` / `conflicts` 皆空；`git merge-tree ct-merge/T1062 ct/T1060` 無衝突；`--close-worker … --worktree keep` exit 0。合併：U-136 之後另開合併工單。
+- **相關**：D708 / D709 / T1060 / T1061
+
+---
+
 ### D711 2026-12-06 21:27 — T1062 DONE：`ct-merge/T1062` 合併 T1058 / T1054 / T1055 無衝突，斷點 E → U-136
 
 - **回報**：模式 ② 實際無衝突；merge commit `d08b73d5`（`cc732067` + `379856fb`）、`c1b009f3`（`d08b73d5` + `4e4076d4`）、`277da124`（`c1b009f3` + `dd9362b1`）；樹比對 = 三支聯集 14 檔、範圍外無；`test:unit` 586 檔通過、1 檔偶發逾時（`headless-blocked-state-e2e.test.ts` T0600，和本次改動無關，單檔重跑 8 / 8 通過）；兩個 typecheck = 0；`vite build` exit 0；e2e t0531 / t0532 / t1055 / v072-pre6 4 支通過。
