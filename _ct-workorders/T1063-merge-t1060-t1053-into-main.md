@@ -4,13 +4,16 @@ schema_kind: workorder
 id: T1063
 title: "合併 `ct/T1060`（Codex 預設模型 W1）、`ct/T1053`（塔台自動換新對話 A：主機端＋helper）→ `main`，合併後跑完整驗證"
 type: chore
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-12-06T21:59:22+08:00"
-updated_at: "2026-12-06T21:59:53+08:00"
+updated_at: "2026-12-06T22:03:15+08:00"
 started_at: "2026-12-06T21:59:53+08:00"
+completed_at: "2026-12-06T22:03:15+08:00"
+session_ids:
+  - "b7650cc8-c346-4c41-8b00-a04046b70b6f"
 merge_branch: "ct-merge/T1063"
 kind: merge
 merges:
@@ -65,3 +68,72 @@ T1060（Codex 預設模型 W1：Settings＋codex-cli 分頁與派工帶 `-m`，`
 ## 回報區
 
 > 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯（唯一例外：`### 待塔台決策` 的 `塔台答覆 Q-n` 行由塔台新增）
+
+### 完成狀態
+
+- **status**：DONE（模式 ②，兩次合併皆無衝突，驗收全綠，範圍外檔案：無）
+- **session_id**：b7650cc8-c346-4c41-8b00-a04046b70b6f
+
+### 落點檢查
+
+- **結果**：PASS
+- C-0：`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal` → PASS（REPO_ROOT `D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/better-agent-terminal`）
+- C-1：工單在 REPO_ROOT 之下 → PASS；C-3：`affects_files` 皆存在 → PASS；C-2：工單沒有 `branch` 欄位（主 checkout 在 `main`）
+- `CT_HOME` 未設定（本工單不是 worktree 派工，合併在 `integration_worktree` 進行）；`CT_MODE=yolo`；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`
+
+### 開工檢查
+
+- 整合 worktree `status --porcelain` 為空，HEAD detached 在 `22e91a13`（= `base_main_sha`）
+- `ct/T1060` = `99f9e5c8b775a6c995c58d19bec5b679ad1c2821` ✅、`ct/T1053` = `bbe0fbb1c21f4d4654dcb83c87124ef14a948717` ✅
+- `main`（開工時 `14520fab`）相對 `base_main_sha` 只多了 `_ct-workorders/T1063-…md`、`_decision-log.md`、`_tower-state.md` ✅
+- `ct-merge/T1063` 原本不存在，已從 `base_main_sha` 開出
+
+### 合併結果
+
+| commit | SHA | parent1 | parent2 |
+|---|---|---|---|
+| `merge(ct): T1060 Codex default model W1 …` | `ed0f5ac213a103e92a33c4a3e1f80c9af00e46fe` | `22e91a13378aff655eb77f12cbc83032ec78e648`（base_main_sha） | `99f9e5c8b775a6c995c58d19bec5b679ad1c2821`（ct/T1060） |
+| `merge(ct): T1053 tower auto new conversation A …` | `73a8e8e2a4b980d2aad308de01de605900ab762e` | `ed0f5ac213a103e92a33c4a3e1f80c9af00e46fe` | `bbe0fbb1c21f4d4654dcb83c87124ef14a948717`（ct/T1053） |
+
+- `ct-merge/T1063` head = `73a8e8e2a4b980d2aad308de01de605900ab762e`；所有驗收都跑在這個 SHA（= 最後一個 merge commit）。
+- **衝突檔**：無（ort 自動合併 `CLAUDE.md`、`src/components/WorkspaceView.tsx`（T1060）；`CLAUDE.md`、`docs/agent-guide/README.md`、`electron/remote/headless-entry.ts`、`src/types/index.ts`（T1053））。
+
+### 樹比對
+
+- 合併結果相對 `base_main_sha` 的產品檔（排除 `_ct-workorders/**`）共 47 檔 = T1060（相對其 merge-base `7788adc2`）20 檔 ∪ T1053（相對 `10256ed6`）31 檔，檔案集合完全相同；`_ct-workorders/**` 沒有變更。
+- 兩支共同改的 4 檔：`CLAUDE.md`、`docs/agent-guide/README.md`、`electron/remote/headless-entry.ts`、`src/types/index.ts`。
+- 內容：兩支各自的 patch（merge-base..分支）在合併結果上 `git apply -R --check` 皆成功 → 兩邊的每個 hunk 都在（含上列 4 個共同檔）。
+- 只有單一分支改的檔：T1053 27 / 27 與分支 blob 相同；T1060 15 / 16 相同，唯一不同的是 `src/components/WorkspaceView.tsx`（`main` 在 T1060 開分支後也改過它，T1054；T1060 的 hunk 已確認在），屬預期。
+- **範圍外檔案**（相對各自工單 `affects_files`，含目錄項目 `src/locales/`、`electron/__tests__/` 等）：無。
+
+### 驗證（SHA `73a8e8e2`）
+
+| 項目 | 結果 |
+|---|---|
+| `npm ci` | exit 0（結尾 `electron-winstaller` install script 未放行的警告屬預期） |
+| `npm run test:unit` | exit 0，第一次即全綠：Test Files 595 passed / 2 skipped（597）；Tests 10470 passed / 42 skipped（10512） |
+| build 後補跑 `scripts/__tests__/asar-runtime-deps.test.mjs`、`no-elkjs-in-dist.test.mjs` | 2 檔 35 / 35 passed（unit 是在 build 前跑的，這兩支需 `dist-electron`） |
+| `npm run test:legacy` | exit 0：files 33 passed / 0 failed；tests 472 passed / 0 failed（not run 11 檔為腳本 `EXCLUDED` 清單） |
+| `npm run typecheck` | 0（exit 0） |
+| `npm run typecheck:electron` | 0（exit 0） |
+| `npx vite build` | exit 0 |
+| e2e `e2e/t0787-notify-into-blocked-tower.spec.ts` | **未跑**：spec 以內嵌真 `claude.exe`（`node_modules/@anthropic-ai/claude-code/bin/claude.exe`）當塔台（對假 API、隔離實例），第二個測試另用真的 codex TUI；工單規定「不執行 claude / agy / codex」，屬「需要真的 claude」→ 不跑。BUG-241 因此未在本單確認。 |
+
+- 驗證後整合 worktree `status --porcelain` 仍為空（build 產物被 ignore）。
+
+### 主 checkout 髒檔
+
+- 檢查時主 checkout `status --porcelain` 為空，與 47 個合併檔無重疊。
+- 注意：`main` 目前 = `9015e00e`（本單開工 commit，只改本工單檔），相對 `parent1`（`22e91a13`）只多 `_ct-workorders/**` → 依 § 收單 SHA 比對五步第 5 步，ff 前需在整合分支再 `merge --no-ff main` 一次（產品樹相同，不需重跑驗收）。本單依護欄未做。
+
+### 遭遇問題
+
+- 無。（自己的 `affects_files` 比對腳本第一次沒處理目錄前綴，誤列一批測試檔為範圍外，修正比對後為 0；不影響產物。）
+
+### 互動紀錄
+
+- 無（yolo，未提問塔台）。
+
+### 後續
+
+- 塔台：ff 前處理 `main` 多出的 `_ct-workorders/**` commit（見上）；e2e t0787 / BUG-241 需要另以允許執行 claude 的單子跑。
