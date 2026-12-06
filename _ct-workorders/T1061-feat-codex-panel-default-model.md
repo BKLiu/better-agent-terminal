@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1061
 title: "Codex 預設模型 W2：Codex 面板新對話採用設定的模型（留空仍 `gpt-5.5`），`gpt-5.5` 字面值收斂成一個常數"
 type: implementation
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-12-06T21:13:10+08:00"
-updated_at: "2026-12-06T21:13:10+08:00"
+updated_at: "2026-12-06T22:05:47+08:00"
+started_at: "2026-12-06T22:05:47+08:00"
 depends_on:
   - T1060
 related:
@@ -30,6 +31,7 @@ affects_files:
 renew_count: 0
 isolation: worktree
 worker_question_timeout: 30
+tower_question: open
 interaction:
   mode_hint: yolo
   interactive: false
@@ -59,3 +61,16 @@ T1060 加了全域「Codex 預設模型」並套用到 codex-cli 分頁與派工
 ## 回報區
 
 > 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯（唯一例外：`### 待塔台決策` 的 `塔台答覆 Q-n` 行由塔台新增）
+
+### 待塔台決策
+
+#### Q-1：effort 校正的「沒有分頁存的 effort」條件實際上永遠不成立，要怎麼判斷？
+- **提問時間**：2026-12-06T22:11:15+08:00
+- **事實**：`workspaceStore.addTerminal`（`src/stores/workspace-store.ts:523`）建立分頁時一律寫入 `agentParams: normalizeAgentParams(agentPreset)`；codex-agent 的 `effortLevel` 定義預設值是 `'high'`（`src/types/agent-profiles.ts:48`）。所以每個新開的 Codex 面板分頁一開始就「存了」`effortLevel: 'high'`，與使用者自己選 `high` 無法區分（面板初值因此也從不走到全域 `defaultEffort`，T1059〈2-6〉表格的假設不成立）。照字面實作（有存就不校正），新分頁永遠不會校正，例：設定填只支援 low / medium 的模型，新 session 仍以 `high` 開始。
+- **選項**：
+  - A（推薦）：新 session（走 `startSession`、不是續接）一律在模型清單到時以 `codexEffortForModel` 校正一次，不看分頁有沒有存 effort；續接不動。理由：只在「該模型不支援目前 effort」時才改，不支援的 effort 對這個模型本來就用不了；與換模型時的 `autoCorrectCodexEffort`（也不看是否為使用者所選）一致。
+  - B：照字面——只看原始 `agentParams.effortLevel` 有沒有值；實際上只對沒有 `agentParams` 的舊分頁生效（新分頁不校正），回報區列為已知限制。
+  - C：把「存的值等於定義預設 `high`」當成沒存；使用者明確選 `high` 時也會被校正（但只在模型不支援 `high` 時）。
+  - 其他。
+- **影響**：只影響 `CodexAgentPanel.tsx` 校正 effect 的一個條件與 `codexPanelStartEffort` 的 `savedEffort` 參數、對應測試與 docs；模型部分（`codexPanelModel`、常數）不受影響。
+- **是否阻擋後續步驟**：只阻擋 effort 校正的定案；docs / CLAUDE.md / 驗證先做，答覆後再收尾。
