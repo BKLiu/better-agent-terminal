@@ -159,6 +159,16 @@
     "backgroundColor": "Background Color",
     "textColor": "Text Color",
     "cursorColor": "Cursor Color",
+    "linkUnderline": "Link underline",
+    "linkUnderlineStyle": {
+      "default": "Default (xterm: dashed, text color)",
+      "dotted": "Dotted",
+      "dashed": "Dashed",
+      "solid": "Solid",
+      "none": "None"
+    },
+    "linkUnderlineStrength": "Underline strength: {{strength}}%",
+    "linkUnderlineHint": "For links that programs print as OSC 8 hyperlinks (for example Claude Code's file links). Strength blends the underline between the terminal background (low) and text color (high). Text the program underlined itself is not changed; hovering a link still shows the solid underline. Applies to all terminals at once.",
     "statusline": "Statusline",
     "statuslineHint": "Drag to reorder, toggle visibility. Hover for description. Use L/C/R for alignment. Use > for separator.",
     "statuslineToggleSeparator": "Toggle separator after this item",

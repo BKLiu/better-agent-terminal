@@ -1,4 +1,4 @@
-import type { AppSettings, ShellType, FontType, ColorPresetId, EnvVariable, AgentCommandType, StatuslineItemConfig, StatuslineItemId, LanguageCode, LogLevel, EffortLevel, ClaudeRuntimeSettings } from '../types'
+import type { AppSettings, ShellType, FontType, ColorPresetId, EnvVariable, AgentCommandType, StatuslineItemConfig, StatuslineItemId, LanguageCode, LogLevel, EffortLevel, ClaudeRuntimeSettings, TerminalLinkUnderlineSettings } from '../types'
 import type { AgentPresetId } from '../types/agent-presets'
 import { FONT_OPTIONS, COLOR_PRESETS, AGENT_COMMAND_OPTIONS, STATUSLINE_ITEMS, DEFAULT_CLAUDE_RUNTIME_SETTINGS } from '../types'
 import { clampUsageLimitDelayMinutes } from '../lib/usage-limit'
@@ -14,6 +14,7 @@ import {
   TOWER_NEW_CONV_IDLE_MINUTES_MIN,
   isTowerNewConvInt,
 } from '../types/tower-new-conversation'
+import { normalizeLinkUnderlineSettings } from '../lib/terminal-link-underline'
 
 type Listener = () => void
 
@@ -446,6 +447,20 @@ class SettingsStore {
     this.notify()
     this.save()
     return true
+  }
+
+  // T1056 (D705): OSC 8 link underline; stored normalized, read through normalizeLinkUnderlineSettings
+  getTerminalLinkUnderline(): TerminalLinkUnderlineSettings {
+    return normalizeLinkUnderlineSettings(this.settings.terminalLinkUnderline)
+  }
+
+  setTerminalLinkUnderline(update: Partial<TerminalLinkUnderlineSettings>): void {
+    const next = normalizeLinkUnderlineSettings({ ...this.getTerminalLinkUnderline(), ...update })
+    const current = this.getTerminalLinkUnderline()
+    if (next.style === current.style && next.strength === current.strength && this.settings.terminalLinkUnderline) return
+    this.settings = { ...this.settings, terminalLinkUnderline: next }
+    this.notify()
+    this.save()
   }
 
   setUsageLimitContinueText(text: string): void {

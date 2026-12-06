@@ -1,6 +1,6 @@
 # 終端連結：`file:///` 範圍與 OSC 8（T0713 / BUG-174）
 
-> CLAUDE.md「終端連結：`file:///` 範圍與 OSC 8（T0713 / BUG-174）」節的完整說明。CLAUDE.md 該節保留用途、必守規則、唯一實作位置與本檔連結。滑鼠追蹤中的 Shift＋點擊（T1030 / BUG-255）見〈滑鼠追蹤中 Shift＋點擊開連結〉；連結列在按下與放開之間被重畫時的一般點擊（T1055）見〈連結列在按下與放開之間被重畫時的點擊（T1055）〉。
+> CLAUDE.md「終端連結：`file:///` 範圍與 OSC 8（T0713 / BUG-174）」節的完整說明。CLAUDE.md 該節保留用途、必守規則、唯一實作位置與本檔連結。滑鼠追蹤中的 Shift＋點擊（T1030 / BUG-255）見〈滑鼠追蹤中 Shift＋點擊開連結〉；連結列在按下與放開之間被重畫時的一般點擊（T1055）見〈連結列在按下與放開之間被重畫時的點擊（T1055）〉；OSC 8 連結底線設定（T1056）見〈OSC 8 連結底線樣式與深淺（T1056，D705）〉。
 
 ## 用途與原因
 
@@ -110,6 +110,35 @@ GitHub issue #20（BAT 0.7.1-pre.9，macOS；Claude Code 在 BAT 分頁印出 `f
 - `npx vitest run src/lib/__tests__/terminal-link-click.test.ts`（真 xterm，測試格子與 T1030 相同）：重畫後 https / `file:///` / OSC 8 https / OSC 8 file 點擊各開一次、日誌只有 scheme 與長度；追蹤中不按 Shift 開一次且回報照送；`javascript:` 仍被拒；按住期間重畫多次仍一次；放開在同連結的另一格 / 別列、雙擊第二下、右鍵 / 中鍵、拖曳選取、按下時不在連結上、換成別的目標、放開時該列是空的 → 都不開；不重畫時由 xterm 開、本模組不動作；追蹤中 Shift＋點擊（有 / 沒有重畫）只開一次；事件的 `preventDefault` / `stopPropagation` 次數與沒有本模組時相同、不寫 PTY。
 - e2e `e2e/t1055-link-click-redraw.spec.ts`（隔離實例、Windows ConPTY 的 pwsh 分頁；node 假程式開 `?1000h ?1002h ?1003h ?1006h`、印 OSC 8 `id=` 連結，hover 模式在滑鼠進出連結時重畫該列；主行程 `shell:open-external` 換成記錄器）：static / hover 兩種模式各 3 次「停一下再點」與 3 次「移上去立刻按」都只開一次、按在連結上放開在別處不開、日誌有 `click after link redraw` 且不含目標文字。需先 `npx vite build`。
 - 待實機：Windows＋PTY holder 下 Claude Code 輸出的連結一般點擊。
+
+## OSC 8 連結底線樣式與深淺（T1056，D705）
+
+### 原因
+
+xterm 5.5 把每個 OSC 8 連結畫成文字色的虛線：`ExtendedAttrs` 只要格子有 `urlId`，`underlineStyle` 一律回 `UnderlineStyle.DASHED`，沒有選項可改。Claude Code 輸出大量檔案連結時虛線很顯眼。外部 PR #27 加了設定，但把預設改成點線 35%，會改變所有使用者的外觀；U-134 選 C，條件是預設不改外觀（D705）。本單參考 PR 的做法重寫，沒有套用 PR 的 patch。
+
+### 規則
+
+- Settings → 外觀 →「連結底線」：樣式 `default`（xterm 原樣：虛線、文字色）/ `dotted` / `dashed` / `solid` / `none`，以及深淺 10～100%（底線顏色在終端背景色與前景色之間混色；`default` / `none` 不顯示深淺）。設定鍵 `terminalLinkUnderline`（`{ style, strength }`），讀取一律經 `normalizeLinkUnderlineSettings`，沒有或格式不對 = `{ style: 'default', strength: 35 }`。
+- 🔴 預設 `default`：不安裝任何 patch、不讀 xterm 內部；從其他樣式切回 `default` 時還原 xterm 原本的 getter。沒改設定的使用者外觀與 T1056 前完全相同。
+- 🔴 只改「有 `urlId`、而且格子自己沒有底線樣式」的格子；其他格子（`ESC[4m` / `ESC[4:3m` 等程式自己加的底線，不論是不是連結；沒有連結的格子）一律呼叫 xterm 原本的 getter，畫法不變。程式用 `SGR 58` 指定的底線顏色保留。setter 不動，寫進緩衝區的資料與沒有 patch 時相同。
+- 🔴 滑過連結時 xterm 的實線底線（renderer 另外畫）、手指游標、BAT 的 tooltip 不變；不碰 PTY 輸出、`onData`、連結偵測與點擊（T0713 / T1030 / T1055）。
+- 改的是 xterm 共用的 `ExtendedAttrs` 原型：同一個 renderer 的所有終端一起套用（設定本來就是全域）。設定或終端色彩改變時，每個 TerminalPanel 在自己的 `settingsStore.subscribe` 裡重新套用，狀態有變才 `terminal.refresh(0, rows - 1)`；不另外 fit（T0741，原本 subscribe 對 active 分頁的 `doResize` 照舊）。
+- canvas renderer 把 `cell.extended.ext`（打包值）複製到自己的 `ExtendedAttrs`（沒有 `urlId`）再讀樣式與顏色；DOM renderer 讀 `underlineStyle` / `underlineColor`。三個 getter（`underlineStyle`、`underlineColor`、`ext`）都換。
+- 🔴 讀 xterm 內部：`_core._inputHandler._curAttrData.extended` 的原型，以及原型上三個可設定的 accessor。找不到 → 不 patch、每個終端只記一行 `[terminal-links] link underline style not applied: xterm … not found`，xterm 照舊畫虛線。
+
+### 唯一實作
+
+- `src/lib/terminal-link-underline.ts`：`normalizeLinkUnderlineSettings`、`applyLinkUnderline(terminal, settings, colors, log)`（回 `default` / `applied` / `unavailable`）、`linkUnderlineKey`、`blendTerminalColor` / `linkUnderlineCssColor` / `linkUnderlineCssDecoration`（Settings 預覽）。
+- 型別 `LinkUnderlineStyle` / `TerminalLinkUnderlineSettings`、`AppSettings.terminalLinkUnderline`（`src/types/index.ts`）；store `getTerminalLinkUnderline` / `setTerminalLinkUnderline`（正規化後 `save()`）。
+- 接線：`TerminalPanel.tsx` 在 `CanvasAddon` 之後套用一次、settings subscribe 內重新套用；`SettingsPanel.tsx` 外觀分頁「連結底線」區塊（select＋range＋預覽）；字串 `settings.linkUnderline*`（三語）。
+- 🔴 升級 xterm 必跑 `src/lib/__tests__/terminal-link-underline.test.ts`（真 xterm）。
+
+### 驗證
+
+- `npx vitest run src/lib/__tests__/terminal-link-underline.test.ts`（真 xterm 5.5.0）：`default` 不改原型 getter、不讀內部（`_core` 讀到即丟例外的假 terminal）；`dotted` / `dashed` / `solid` 的樣式值與混色、`none` 沒有底線（`isUnderline() = 0`）；深淺與色彩即時改變；顏色不是 hex 時用文字色；canvas 路徑（打包值複製到新的 `ExtendedAttrs`）；`ESC[4m` 連結、`ESC[4m` / `ESC[4:3m` 一般文字、一般格子在四種樣式下與 patch 前逐欄相同；`SGR 58` 顏色保留；patch 期間寫入的資料與沒有 patch 時相同；切回 `default` 還原 getter；共用原型（兩個終端）；找不到內部 / accessor 時跳過、只記一行；jsdom 開啟的 DOM renderer 重繪後 class `xterm-underline-5` → `-4`（`rgb(128, 128, 128)`）→ 沒有底線。
+- `npx vitest run src/components/__tests__/settings-link-underline.test.tsx`：預設 `default`、沒有深淺滑桿；選樣式 / 深淺經 `save()` 存檔；`none` 隱藏滑桿；store 正規化；三語字串。
+- 待實機：canvas renderer 下 `dotted` / `dashed` / `solid` / `none` 與深淺的實際外觀（Claude Code 的檔案連結）；滑過時的實線底線與 tooltip；切回 `default` 與 T1056 前相同。
 
 ## 已知限制
 
