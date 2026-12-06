@@ -666,6 +666,16 @@
 
 ---
 
+### D736 2026-12-07 02:49 — T1067 DONE（`ct/T1067` `f1343c41`），BUG-259 FIXED；U-141 合併、U-142 後續
+
+- **收單**：狀態 DONE、`validated_sha` = `head_sha` = `f1343c41`；unit 605 檔 / 10608 passed、build、兩個 typecheck 0；相關通過案例 8 組期望值未改。worktree 乾淨；`--close-worker T1067 --worktree keep` exit 0。和 `main` 只差 `_ct-workorders/**`。
+- **原因**：接回時 `handleReplayList` 只註冊 id；renderer 只在工作區變成作用中時重送 `pty:create` 補 preset，Worker 分頁存檔沒有 preset / workorder。BAT 塔台正常是因為所在工作區啟動時作用中；CT 塔台約 13 分鐘後恢復推斷是使用者切到該工作區。
+- **修法**：`PtyManager.isReattached`（唯讀）＋查詢時以已存分頁的 preset / workorder、已還原的 agy id / BAT 注入的 claude session 名稱補空值，不寫進 `PtyInstance`、不覆寫現值。
+- **未做**：隔離實例「保留」實測（Worker 無現成腳本，單元測試以真 PtyManager 覆蓋）→ 下一版實機升級接回時確認。
+- **後續（待使用者）**：U-141 合併；U-142 接回後 yolo Worker 失去 yolo 判定（`customEnv.CT_MODE` 不還原）、codex Worker / PtyManager 內部（agy OSC、plugin 回報、recovery env）仍無 preset。
+
+---
+
 ### D735 2026-12-07 02:36 — BUG-259 → FIXING，開修正工單 T1067（先查根因再修，worktree 隔離）
 
 - **觸發**：使用者第一百五十一 session 指示處理 BUG-259（low）。
