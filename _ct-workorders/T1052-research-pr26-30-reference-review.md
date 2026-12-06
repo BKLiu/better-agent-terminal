@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1052
 title: "研究：外部 PR #26～#30（音效通知、連結點擊與底線、中鍵關分頁、空工作區與關分頁焦點、模型防呆）只當參考，逐一比對 BAT 現況，提出要不要做與拆單"
 type: research
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: maintenance
 priority: P2
 sizing: M
 created_at: "2026-12-06T20:51:17+08:00"
-updated_at: "2026-12-06T20:51:17+08:00"
+started_at: "2026-12-06T20:53:19+0800"
+updated_at: "2026-12-06T20:53:19+0800"
 depends_on: []
 related:
   - "外部 PR `gowerlin/better-agent-terminal` #26 `feat/worker-and-tower-alerts`（22 檔 +1396）、#27 `feat/terminal-links-rescue-and-underline`（12 檔 +979）、#28 `feat/thumbnail-middle-click-close`（4 檔 +111）、#29 `fix/empty-workspace-and-tab-focus`（8 檔 +262）、#30 `fix/provider-default-model-and-codex-flag`（7 檔 +132）；使用者裁示「參考作法，而不是直接合併」（D701）"
