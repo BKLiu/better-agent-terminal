@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1053
 title: "塔台自動換新對話 A：主機端控制器、swapHold、helper `--new-conversation`、權限、`bat_whoami` 欄位（參考外部 PR #25，自行實作）"
 type: implementation
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: L
 created_at: "2026-12-06T21:04:26+08:00"
-updated_at: "2026-12-06T21:04:26+08:00"
+started_at: "2026-12-06T21:05:48+08:00"
+updated_at: "2026-12-06T21:05:48+08:00"
 depends_on: []
 related:
   - "研究 T1051（PR #25 參考審查）〈二〉差異表、〈三〉不變式、〈四〉可參考清單、〈五〉設計要點與拆單 A、〈六〉介面定稿；D701 / D702 / D704（U-133：A）"
