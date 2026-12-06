@@ -666,6 +666,14 @@
 
 ---
 
+### D714 2026-12-06 21:58 — U-136：A → `ct-merge/T1062` ff 進 `main`
+
+- **使用者回答**：U-136「A」。
+- **處置**：本筆 commit 後在整合 worktree 再 `merge --no-ff main`（只有工單紀錄）→ `main` `--ff-only ct-merge/T1062` → 收單五步第 4 步 → 整合 worktree `switch --detach` → 移除 T1054 / T1055 / T1058 的 worktree（分支保留到使用者同意刪）。結果補在下一筆。
+- **相關**：D711 / T1062 / U-136
+
+---
+
 ### D713 2026-12-06 21:30 — T1053 DONE：塔台自動換新對話 A（主機端＋helper，`ct/T1053` `bbe0fbb1`）
 
 - **結果**：照 T1051〈五〉〈六〉自行實作。控制器 `electron/tower-new-conversation.ts`（不 import electron、本機與 headless 共用）；放行只認同一 PTY 新的 `--set-role tower`（新 `PtyManager.getTowerDeclarationCount`，⏻ / 重開還原 / pid 變更不算）；swap hold 在提示原因之後、停滯時才可「立即送出」；`emitKeypress` 未改、`notify-hold.test.ts` 未改；`authorizeHelperInvoke` 收 `now` / `countdownSeconds`（PR 的 `--countdown` 漏洞已補，有真 RemoteServer 測試）；helper exit `0` / `13` / `11` / `12 <原因>` / `3` / `1` 與 stdout 照定稿；`bat_whoami` 多 `towerAutoNewConversation`，MCP 仍全唯讀。
