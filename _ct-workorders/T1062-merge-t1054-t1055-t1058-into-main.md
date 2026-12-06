@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1062
 title: "合併 `ct/T1058`（關分頁焦點優先回 Agent）、`ct/T1054`（縮圖中鍵關分頁）、`ct/T1055`（連結重畫點擊補救）→ `main`，合併後跑完整驗證與相關 e2e"
 type: chore
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-12-06T21:19:48+08:00"
-updated_at: "2026-12-06T21:19:48+08:00"
+started_at: "2026-12-06T21:20:47+08:00"
+updated_at: "2026-12-06T21:20:47+08:00"
 merge_branch: "ct-merge/T1062"
 kind: merge
 merges:
