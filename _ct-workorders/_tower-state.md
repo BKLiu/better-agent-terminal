@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-06T22:09:51+08:00"
+updated_at: "2026-12-06T22:12:00+08:00"
 session: "2026-12-06 18:00 第一百五十 session 開工（CT v6.5.2）"
 next_ids:
   workorder: "T1065"
-  decision: "D720"
+  decision: "D721"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-138"

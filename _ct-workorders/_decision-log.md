@@ -666,6 +666,14 @@
 
 ---
 
+### D720 2026-12-06 22:12 — T1061 Q-1：A，Codex 面板新 session 一律校正 effort 一次（只在模型不支援時改）
+
+- **提問**：`addTerminal` 一律預填 `agentParams.effortLevel = high`，「分頁沒有存 effort 才校正」的條件永遠不成立（T1059〈2-6〉前提錯）。
+- **答覆**：A（Worker 推薦）。新 session（非續接）在模型清單到時以 `codexEffortForModel` 校正一次，不看是否存過；只在模型不支援目前 effort 時改，和換模型時的 `autoCorrectCodexEffort` 一致；續接不動。補測試「設定空＋`high` → 不改」確認零變化；docs 寫明。BAT 問答 `--answer --choice 1`，工單已寫「塔台答覆 Q-1」。
+- **相關**：D708 / T1059 / T1061
+
+---
+
 ### D719 2026-12-06 22:09 — T1056 DONE：OSC 8 連結底線設定（`ct/T1056` `b3976030`，預設不改外觀）
 
 - **結果**：Settings → 外觀「連結底線」（`default` / `dotted` / `dashed` / `solid` / `none`＋深淺 10～100%）。預設 `default`：不安裝 patch、不讀 xterm 內部；切回 `default` 時還原原本的 getter。只改「有 `urlId`、格子沒有自己的底線樣式」的格子，`ESC[4m` 連結維持 xterm 原樣（比 PR #27 保守）；找不到內部結構就跳過、只記一行。即時套用不新增 fit。
