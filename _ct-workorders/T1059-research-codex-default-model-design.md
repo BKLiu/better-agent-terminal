@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1059
 title: "研究／設計：Codex 獨立的預設模型設定（外部 PR #30 的想法），面板、CLI 分頁、resume、helper 派工一致套用，提出設計與拆單"
 type: research
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: maintenance
 priority: P3
 sizing: M
 created_at: "2026-12-06T21:05:41+08:00"
-updated_at: "2026-12-06T21:05:41+08:00"
+started_at: "2026-12-06T21:08:06+08:00"
+updated_at: "2026-12-06T21:08:06+08:00"
 depends_on: []
 related:
   - "研究 T1052〈PR #30〉；D701 / D705（U-135：C）"
