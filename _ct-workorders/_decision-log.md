@@ -666,6 +666,15 @@
 
 ---
 
+### D718 2026-12-06 22:05 — `main` ff 到 `80d06323`（T1060 / T1053）；通知 CT 介面定稿；派 T1064 / T1057 / T1061
+
+- **ff**：第 5 步併入 `main` 的工單紀錄 → `80d06323`；`main` `--ff-only ct-merge/T1063` = `80d06323`。整合 worktree `switch --detach`；T1053 / T1060 worktree 乾淨、已移除；分支保留到使用者同意刪。
+- **通知 CT**：回覆稿 `_reply-2026-12-06-bat-tower-auto-new-conversation.md`〈追記〉寫 T1051〈六〉定稿（指令、exit `0` / `13` / `11` / `12 <原因>` / `3` / `1`、stdout、`bat_whoami` 鍵、流程、Worker 通知放行、取消、契約版本、和提案只有相加差異、尚未發佈），`local_workorder` 更新；跨 session 通知 BMad-Guide 塔台。
+- **派工**：T1064（#25 B 畫面，worktree）、T1057（#26 音效通知，依賴 T1053 已滿足）、T1061（Codex 面板；塔台補上：同時改 Settings 提示三語與 docs〈已知限制〉、CLAUDE.md，`affects_files` 加 `SettingsPanel.tsx` / `src/locales/` / `CLAUDE.md`）。與 T1056 並行，Settings 四件組在各自區塊插入，合併工單依序處理。#25 C 實機驗收（含 e2e t0787 確認 BUG-241）等 T1064 合併後開。
+- **相關**：D701 / D713 / D716 / D717 / T1057 / T1061 / T1064
+
+---
+
 ### D717 2026-12-06 22:04 — U-137：A → `ct-merge/T1063` ff 進 `main`
 
 - **使用者回答**：U-137「A」。

@@ -23,6 +23,9 @@ affects_files:
   - src/lib/__tests__/
   - electron/__tests__/
   - docs/agent-guide/codex-default-model.md
+  - src/components/SettingsPanel.tsx
+  - src/locales/
+  - CLAUDE.md
   - _ct-workorders/T1061-feat-codex-panel-default-model.md
 renew_count: 0
 isolation: worktree
@@ -34,6 +37,7 @@ interaction:
 memory_overrides:
   - "🔴 依賴：T1060 合併進 `main` 之後才開工。隔離：只在 `ct/T1061` 寫檔，不 merge / rebase / push、不動 `main`。主 checkout 只寫本工單檔（`git -C \"$CT_HOME\" commit --only <本工單檔>`）。"
   - "🔴 範圍（T1059 W2，塔台定案 D708）：面板 UI 初值與 `startSession` 的模型改由同一個函式決定（`t?.model || 設定的 codexDefaultModel（經 normalizeCodexModelSetting） || BAT fallback`）；`'gpt-5.5'` 字面值收斂成 `src/lib/codex-model-args.ts` 匯出的常數，`codex-agent-manager.ts` 的 `DEFAULT_CODEX_MODEL` 改引用它（主行程 fallback 保留）；續接（`resumeSession`）不套設定、用分頁存的模型；新 session 且沒有分頁存的 effort 時，模型清單預取完成後以 `codexEffortForModel` 校正一次（續接不動）。不做 Codex 獨立 effort 設定（決策 5 A）。🔴 設定為空時面板行為逐字不變（新 session 仍 `gpt-5.5`）。"
+  - "🔴 T1060 已進 `main`（`80d06323`，D712 / D717）。T1060 的 Settings「Codex 預設模型」提示文字目前只寫 CLI 分頁與派工：本單同時把提示（三語，`SettingsPanel.tsx` 的 `CodexDefaultModelField` 與 locales）改成也涵蓋「Codex 面板的新對話」，並更新 `docs/agent-guide/codex-default-model.md`〈已知限制〉第 1 點與 CLAUDE.md「Codex 預設模型（T1060，D708）」小節（不改標題）。並行中：T1056 / T1057 / T1064 也改 Settings 與 locales，只在自己的區塊改，衝突由塔台合併工單處理。"
   - "🔴 驗證：單元測試（空設定 → 新 session `gpt-5.5`；有值 → 用設定；分頁存的 `model` 優先；續接用存的、不換；effort 不支援時校正一次）；worktree `npm ci`；`npm run test:unit`（附數字）、`npx vite build` exit 0、`npm run typecheck` = 0、`npm run typecheck:electron` = 0；〈相關通過案例〉（`codex-models.test.ts` 等）。〈待實機驗收〉：Codex 面板新開兩次（設定空 / 有值）、還原舊面板分頁確認模型不變。docs：`codex-default-model.md` 補面板一節。"
   - "🔴 Git：worktree 用 `git add <明確路徑>`；不 push。禁止 `git stash` / `git reset` / `git checkout -- <path>` / `git restore`；維持 LF；長內容用 Write / Edit。收單前 worktree `status --porcelain` 為空。yolo：不得問使用者，問題依 ct-exec § Questions For Tower 問塔台。工單狀態寫 `DONE`。"
 ---

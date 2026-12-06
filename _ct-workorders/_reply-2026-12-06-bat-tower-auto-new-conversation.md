@@ -5,7 +5,7 @@ from: better-agent-terminal
 to: BMad-Guide
 in_reply_to: _handover-2026-12-06-bat-tower-auto-new-conversation
 status: ACKNOWLEDGED
-local_workorder: "未開單（U-131：A，等作者 PR；BAT A-38）"
+local_workorder: "T1051 研究、T1053 主機端（已進 main 80d06323）；畫面與實機驗收待做（D701 / D718）"
 created_at: "2026-12-06T18:05:20+0800"
 ---
 # BAT 回覆：塔台換新對話的 CT／BAT 分工（Q-1～Q-8）
@@ -101,3 +101,22 @@ created_at: "2026-12-06T18:05:20+0800"
   - **(a) 語意**：BAT 合併時，在文件寫明 `contextThresholdPct` = 以**生效的 auto-compact 視窗**為 100% 的已用百分比，基準和 status line stdin 的 `used_percentage` 相同（不是以 `context_window_size` 的模型上限計算）。BAT 只存這個值，不判斷、不觸發任何事。
   - **(b) 名稱與範圍**：BAT 打算照候選設計保留 `towerAutoNewConversation.contextThresholdPct`（整數，5～95）。審查 PR 時要是名稱、範圍或語意需要改，BAT 會在發佈**前**先通知 CT。CT 已經拿到的鍵與範圍，BAT 不會單方面改掉。
   - **CT 的採用規則**（有鍵就用 BAT 的值，不管 `enabled`；沒有鍵才用 CT 自己的設定）：BAT 同意，設定只放一處。只提醒一件事：候選設計的預設值是 **25**。BAT 合併之後，沒改過 BAT 設定的使用者，門檻會從 CT 自己的值變成 25。CT 自己的預設值最好也訂成 25，或者在 CT 的說明文件寫明「BAT 有這個設定時以 BAT 為準」。預設值要不要改，等審查 PR 時和作者一起決定，改了會依 (b) 先通知 CT。
+- **2026-12-06 22:04（BAT D718）**：介面定稿，主機端已進 BAT `main` `80d06323`（尚未發佈，UI 還沒做）。
+  - **作法改變**：使用者裁示外部 PR #25 只當參考、不直接合併（BAT D701），BAT 依自己的規則重寫（T1051 研究 → T1053 主機端＋helper）。PR 本身有 `--countdown` 被權限層擋掉的錯誤，BAT 版已修正。
+  - **指令**：`"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-terminal.mjs" --new-conversation [--now] [--countdown <秒>]`。只作用於呼叫者自己的分頁，不收 `--terminal-id` / `--notify-id` / 文字；`--countdown` 是整數 5～600，只影響這一次。
+  - **前提**：已宣告 `--set-role tower --bat-contract 2` 的 Claude 塔台分頁、BAT hooks `ok`、Settings 開啟（預設關）。
+  - **exit code**（stderr 最後一行 `new-conversation: <CODE>`）：
+    - `0` 已排程；stdout 最後一行 `  new-conversation: scheduled (countdown <秒>s, source <settings|tower>)`
+    - `13` `ALREADY_SCHEDULED`：這個分頁已有一次排程或換新還沒結束（等回合、閒置、倒數，或 `/clear` 之後等新塔台宣告）→ 不重送；重複呼叫不會讓倒數重來
+    - `11` `DISABLED`（Settings 關閉）
+    - `12` `NOT_ELIGIBLE <原因>`：`not-contract-tower`、`not-claude`（codex / agy）、`hooks-not-ok`、`cooldown`（30 分鐘內換過且沒帶 `--now`）、`no-window`
+    - `3` `NOT_FOUND`（新增；呼叫者分頁不在執行）
+    - `1`：舊 BAT（`Unknown option '--new-conversation'`）、用法錯、連線失敗、Worker / 受限分頁（`Forbidden`）
+    - CT 只分 `0` / `13` / 其他的規則不用改。
+  - **`bat_whoami`**：已宣告塔台分頁多 `towerAutoNewConversation: { enabled, contextThresholdPct, idleMinutes, countdownSeconds }`；`enabled: false` 也回數字；非塔台分頁沒有這個鍵。`contextThresholdPct` 整數 5～95、預設 25，語意照 D699（生效 auto-compact 視窗為 100%）；`idleMinutes` 1～240（預設 30）；`countdownSeconds` 5～600（預設 60）。
+  - **流程**：等本回合結束 → 閒置（`--now` 跳過）→ 倒數 → 送 `/clear` 前守門（塔台在等回答、選單開著、有草稿、回合進行中、輸出未安靜 5 s、沒有視窗可送 Enter → **取消**，不清對話；異議 3 由「延後」改「取消」）→ `/clear` → 新 session → `/control-tower`（不附加文字）。
+  - **Worker 通知**：`/clear` 起保留；同一分頁新的 `--set-role tower` 才依序放出（Q-5 照 CT 建議；⏻ 重啟、BAT 重開還原都不算宣告）。等不到宣告（120 s）或失敗 → 繼續保留＋提示，使用者可按「立即送出」；不自動送出。
+  - **取消**：倒數橫幅的取消鈕；`/clear` 之前在塔台分頁打字（程式與單元測試已支持，等實機驗收確認後再通知 CT 改說明）；新回合開始。取消後 CT 不會被通知。
+  - **契約版本**：不升 `bat_contract`、不加 `inbox_features`；以 `bat_whoami` 有沒有 `towerAutoNewConversation` 鍵判斷支援。
+  - **和回覆稿的差異**：只有相加（多 exit `3`、`NOT_ELIGIBLE` 多 `cooldown` / `no-window`、異議 3 改取消）。
+  - **還沒完成**：畫面（設定頁、倒數橫幅、縮圖）與實機驗收（含「打字可取消」、Enter 是否執行 `/control-tower` 而不是補全清單的 `/control-tower-guide`）。發佈的版本出來時 BAT 再通知版號。
