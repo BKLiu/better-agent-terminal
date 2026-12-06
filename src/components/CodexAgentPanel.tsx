@@ -1136,7 +1136,8 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
           ...(globalSettings.autoCompactWindow ? { autoCompactWindow: globalSettings.autoCompactWindow } : {}),
         })
         if (isCodexSession) {
-          startEffortCheckRef.current = { model: effectiveModel, started: Promise.resolve(started).catch(() => undefined) }
+          // always a string for Codex (codexPanelModel); `?? ''` only satisfies the shared Claude branch's type
+          startEffortCheckRef.current = { model: effectiveModel ?? '', started: Promise.resolve(started).catch(() => undefined) }
           setStartEffortCheckTick(n => n + 1)
         }
       }
