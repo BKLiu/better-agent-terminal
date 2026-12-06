@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1058
 title: "關掉目前焦點的分頁後，焦點優先回同工作區的 Agent 分頁（外部 PR #29 剩下的部分）"
 type: implementation
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-12-06T21:05:41+08:00"
-updated_at: "2026-12-06T21:05:41+08:00"
+started_at: "2026-12-06T21:08:06+08:00"
+updated_at: "2026-12-06T21:08:06+08:00"
 depends_on: []
 related:
   - "研究 T1052〈PR #29〉第 5 點；D701 / D705（U-135：B）"
