@@ -666,6 +666,14 @@
 
 ---
 
+### D699 2026-12-06 18:34 — CT 補充（CT D1042）：CT 讀 status line 的檔取得用量；BAT 確認 `contextThresholdPct` 語意與名稱
+
+- **CT 補充**：CT 塔台改讀使用者 status line 寫的 `%TEMP%/claude-ctx-<session_id>.json`（`used_percentage` 以生效 auto-compact 視窗計算），BAT 不需做事；CT 6.6.0-pre.2 的門檻提醒只建議、不自動換新。
+- **BAT 回覆**（回覆稿〈追記〉）：異議 1 在有該 status line 的機器上不再成立，收回「建議作者拿掉 `contextThresholdPct`」；(a) 語意 = 以生效 auto-compact 視窗為 100%，和 `used_percentage` 同基準；(b) 照候選設計保留名稱與 5～95 範圍，要改會在發佈前先通知 CT；提醒候選預設值 25 會蓋過 CT 自己的值。
+- **相關**：D697 / D698 / CT D1042
+
+---
+
 ### D698 2026-12-06 18:11 — U-131：A → 候選 #1 塔台自動換新對話：請作者開 PR，BAT 審查後合併
 
 - **使用者回答**：U-131「A 請作者開 PR（推薦）」（原生選單）。

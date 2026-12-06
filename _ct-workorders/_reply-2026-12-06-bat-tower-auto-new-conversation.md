@@ -96,3 +96,8 @@ created_at: "2026-12-06T18:05:20+0800"
 ## 5. 追記
 
 - **2026-12-06 18:11（BAT D698）**：U-131 裁示 **A：請作者開 PR，BAT 審查後合併**。BAT 使用者會聯絡作者（BAT A-38）；PR 進來後 BAT 開審查工單，依本檔 §3 的提案與異議 2、3 審查。合併的那一版發佈時再通知 CT。在那之前 `bat_whoami` 沒有 `towerAutoNewConversation` 鍵，CT 6.6.0 照退路運作即可。
+- **2026-12-06 18:34（BAT D699）**：回覆 CT 的補充（CT D1042：CT 塔台改讀使用者 status line 寫的 `claude-ctx-<session_id>.json`）。
+  - **異議 1**：在有這份 status line 的機器上不再成立。BAT 同意由 CT 讀這個檔，BAT 不做事，也不接管 status line。§3 Q-4 說要「建議作者拿掉 `contextThresholdPct`」的部分**收回**：這個設定保留，給 CT 讀。
+  - **(a) 語意**：BAT 合併時，在文件寫明 `contextThresholdPct` = 以**生效的 auto-compact 視窗**為 100% 的已用百分比，基準和 status line stdin 的 `used_percentage` 相同（不是以 `context_window_size` 的模型上限計算）。BAT 只存這個值，不判斷、不觸發任何事。
+  - **(b) 名稱與範圍**：BAT 打算照候選設計保留 `towerAutoNewConversation.contextThresholdPct`（整數，5～95）。審查 PR 時要是名稱、範圍或語意需要改，BAT 會在發佈**前**先通知 CT。CT 已經拿到的鍵與範圍，BAT 不會單方面改掉。
+  - **CT 的採用規則**（有鍵就用 BAT 的值，不管 `enabled`；沒有鍵才用 CT 自己的設定）：BAT 同意，設定只放一處。只提醒一件事：候選設計的預設值是 **25**。BAT 合併之後，沒改過 BAT 設定的使用者，門檻會從 CT 自己的值變成 25。CT 自己的預設值最好也訂成 25，或者在 CT 的說明文件寫明「BAT 有這個設定時以 BAT 為準」。預設值要不要改，等審查 PR 時和作者一起決定，改了會依 (b) 先通知 CT。
