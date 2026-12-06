@@ -666,6 +666,15 @@
 
 ---
 
+### D719 2026-12-06 22:09 — T1056 DONE：OSC 8 連結底線設定（`ct/T1056` `b3976030`，預設不改外觀）
+
+- **結果**：Settings → 外觀「連結底線」（`default` / `dotted` / `dashed` / `solid` / `none`＋深淺 10～100%）。預設 `default`：不安裝 patch、不讀 xterm 內部；切回 `default` 時還原原本的 getter。只改「有 `urlId`、格子沒有自己的底線樣式」的格子，`ESC[4m` 連結維持 xterm 原樣（比 PR #27 保守）；找不到內部結構就跳過、只記一行。即時套用不新增 fit。
+- **驗證**（Worker 回報）：`test:unit` 589 檔 / 10381 項通過；真 xterm 測試 26 項＋Settings UI 5 項；兩個 typecheck = 0；`vite build` exit 0；`terminal-file-links` / `terminal-link-click` / `terminal-tracking-links` 不受影響。
+- **塔台核對**：`--worktree-status T1056` `dirty` / `outOfScope` 空；`conflicts` = `src/stores/settings-store.ts`（`main` 已有 T1060 的 `setCodexDefaultModel`，同一區塊插入）→ 需要合併工單模式 ② 解衝突；`--close-worker … --worktree keep` exit 0。等 T1057 / T1061 / T1064 完成後一起開合併工單，避免同一批 Settings 檔重複解衝突。
+- **相關**：D705 / D715 / T1056
+
+---
+
 ### D718 2026-12-06 22:05 — `main` ff 到 `80d06323`（T1060 / T1053）；通知 CT 介面定稿；派 T1064 / T1057 / T1061
 
 - **ff**：第 5 步併入 `main` 的工單紀錄 → `80d06323`；`main` `--ff-only ct-merge/T1063` = `80d06323`。整合 worktree `switch --detach`；T1053 / T1060 worktree 乾淨、已移除；分支保留到使用者同意刪。
