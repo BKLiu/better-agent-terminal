@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1063
 title: "合併 `ct/T1060`（Codex 預設模型 W1）、`ct/T1053`（塔台自動換新對話 A：主機端＋helper）→ `main`，合併後跑完整驗證"
 type: chore
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-12-06T21:59:22+08:00"
-updated_at: "2026-12-06T21:59:22+08:00"
+updated_at: "2026-12-06T21:59:53+08:00"
+started_at: "2026-12-06T21:59:53+08:00"
 merge_branch: "ct-merge/T1063"
 kind: merge
 merges:
