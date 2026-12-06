@@ -1,0 +1,57 @@
+---
+schema_version: 1
+schema_kind: workorder
+id: T1061
+title: "Codex 預設模型 W2：Codex 面板新對話採用設定的模型（留空仍 `gpt-5.5`），`gpt-5.5` 字面值收斂成一個常數"
+type: implementation
+status: TODO
+repo: better-agent-terminal
+priority: P3
+sizing: S
+created_at: "2026-12-06T21:13:10+08:00"
+updated_at: "2026-12-06T21:13:10+08:00"
+depends_on:
+  - T1060
+related:
+  - "研究 T1059〈2-3〉〈2-6〉〈4〉W2；D708；T1060（W1，`src/lib/codex-model-args.ts`）"
+  - "CLAUDE.md「Claude Agent SDK / CLI」（模型清單）；`electron/codex-agent-manager.ts` `DEFAULT_CODEX_MODEL`、`codexEffortForModel`、`syncModelFromSessionLog`"
+affects_files:
+  - src/components/CodexAgentPanel.tsx
+  - electron/codex-agent-manager.ts
+  - src/lib/codex-model-args.ts
+  - src/components/__tests__/
+  - src/lib/__tests__/
+  - electron/__tests__/
+  - docs/agent-guide/codex-default-model.md
+  - _ct-workorders/T1061-feat-codex-panel-default-model.md
+renew_count: 0
+isolation: worktree
+worker_question_timeout: 30
+interaction:
+  mode_hint: yolo
+  interactive: false
+  intervention_type: context-dependent
+memory_overrides:
+  - "🔴 依賴：T1060 合併進 `main` 之後才開工。隔離：只在 `ct/T1061` 寫檔，不 merge / rebase / push、不動 `main`。主 checkout 只寫本工單檔（`git -C \"$CT_HOME\" commit --only <本工單檔>`）。"
+  - "🔴 範圍（T1059 W2，塔台定案 D708）：面板 UI 初值與 `startSession` 的模型改由同一個函式決定（`t?.model || 設定的 codexDefaultModel（經 normalizeCodexModelSetting） || BAT fallback`）；`'gpt-5.5'` 字面值收斂成 `src/lib/codex-model-args.ts` 匯出的常數，`codex-agent-manager.ts` 的 `DEFAULT_CODEX_MODEL` 改引用它（主行程 fallback 保留）；續接（`resumeSession`）不套設定、用分頁存的模型；新 session 且沒有分頁存的 effort 時，模型清單預取完成後以 `codexEffortForModel` 校正一次（續接不動）。不做 Codex 獨立 effort 設定（決策 5 A）。🔴 設定為空時面板行為逐字不變（新 session 仍 `gpt-5.5`）。"
+  - "🔴 驗證：單元測試（空設定 → 新 session `gpt-5.5`；有值 → 用設定；分頁存的 `model` 優先；續接用存的、不換；effort 不支援時校正一次）；worktree `npm ci`；`npm run test:unit`（附數字）、`npx vite build` exit 0、`npm run typecheck` = 0、`npm run typecheck:electron` = 0；〈相關通過案例〉（`codex-models.test.ts` 等）。〈待實機驗收〉：Codex 面板新開兩次（設定空 / 有值）、還原舊面板分頁確認模型不變。docs：`codex-default-model.md` 補面板一節。"
+  - "🔴 Git：worktree 用 `git add <明確路徑>`；不 push。禁止 `git stash` / `git reset` / `git checkout -- <path>` / `git restore`；維持 LF；長內容用 Write / Edit。收單前 worktree `status --porcelain` 為空。yolo：不得問使用者，問題依 ct-exec § Questions For Tower 問塔台。工單狀態寫 `DONE`。"
+---
+
+# T1061 — Codex 預設模型 W2：Codex 面板
+
+## 背景
+
+T1060 加了全域「Codex 預設模型」並套用到 codex-cli 分頁與派工。本單讓 Codex 面板的新對話也採用它；留空時面板照舊用 `gpt-5.5`（D708 決策 1 A）。
+
+## 驗收
+
+- [ ] 面板新 session 採用設定；留空仍 `gpt-5.5`；續接不換模型
+- [ ] `gpt-5.5` 只剩一個常數；effort 不支援時新 session 校正一次
+- [ ] 單元測試、`test:unit`、`vite build`、兩個 typecheck = 0、〈相關通過案例〉；docs；〈待實機驗收〉
+
+---
+
+## 回報區
+
+> 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯（唯一例外：`### 待塔台決策` 的 `塔台答覆 Q-n` 行由塔台新增）

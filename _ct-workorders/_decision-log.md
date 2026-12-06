@@ -666,6 +666,15 @@
 
 ---
 
+### D708 2026-12-06 21:13 — T1059 DONE（Codex 預設模型設計）：決策 1～5 塔台採推薦 A → T1060（W1）派工、T1061（W2）等 W1
+
+- **研究結論**：Codex 有三套互不相通的模型來源（面板寫死 `gpt-5.5`、CLI 分頁 / 派工跟 Codex config、自訂參數 `-m`）；Claude `defaultModel` 沒有漏到 Codex（同 T1052）。設計：全域 `codexDefaultModel`，`-m` 接在 `withBatMcpLaunchArgs` 內部與 `createAgentPromptCommandBuilder` 內各一處，`bat-mcp-launch.test.ts` 5 / 4 / 1 計數不用改。
+- **塔台裁示（斷點 C，皆為零回歸的推薦，使用者可改）**：決策 1 A 留空 = 現況（面板 `gpt-5.5`、CLI / 派工不帶）；決策 2 A 只做全域；決策 3 A resume 不帶；決策 4 A 白名單 `/^[A-Za-z0-9][A-Za-z0-9._:-]*$/`（收 `:`，本機 provider tag）、不小寫化；決策 5 A 不做 Codex 獨立 effort。
+- **開單**：T1060 W1（設定＋CLI 分頁 / 派工，worktree，現在派）；T1061 W2（面板，等 T1060 合併）。Settings 四件組與 T1053 / T1056 / T1057 同改，合併工單依序處理。
+- **相關**：D705 / T1059 / T1060 / T1061
+
+---
+
 ### D707 2026-12-06 21:12 — T1054 DONE：縮圖中鍵 = ✕（`ct/T1054` `4e4076d4`）
 
 - **結果**：縮圖中鍵放開 → `handleCloseTerminal`（確認規則不變、不切焦點）；中鍵 `preventDefault` 只在有關閉 callback 時。比 PR #28 多修一點：右鍵選單與「📨 待送」是 portal，React 事件會沿元件樹冒泡，PR 的寫法在選單項目上按中鍵也會關分頁 → 以 `isMiddleButtonOnTab`（事件目標在縮圖 DOM 內）限制，有測試與突變檢查。docs `worker-tab-recycle.md`、CLAUDE.md「Worker 分頁回收」各補一行。
