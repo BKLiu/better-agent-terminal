@@ -145,10 +145,10 @@ T1064（B 單）。🔴 只有 renderer 與 preload：主機端行為、channel 
 - `clear-timeout` 後需使用者手動打 `/control-tower`（不做晚到補送）。
 - 閒置與「PTY 安靜 5 s」以 PtyManager 的牆鐘時間比較（和 `--close-worker` 的安靜判斷一致）；冷卻與控制器自己的等待用單調時鐘。Terminal Server recovery 重建的分頁 `createdAt` 是重建時間。
 - 遠端視窗的倒數由主機量 `remainingMs`，網路延遲讓視窗顯示晚一點點，不影響主機何時送 `/clear`。
-- Enter 執行的是 `/clear` 與 `/control-tower`、不是補全清單選中的其他指令（例如 `/control-tower-guide`）：待 C 單實機驗收。
+- 已驗證（T1066 e2e N4，內嵌 claude 2.1.331）：補全清單同時有 `control-tower` 與 `control-tower-guide` 時，Enter 執行的是 `/control-tower`。claude 改補全行為時重跑 `e2e/t1066-tower-new-conversation.spec.ts`。
 
 ## 驗證
 
 - 單元：`electron/__tests__/tower-new-conversation.test.ts`（各階段、取消來源、守門、`13` 語意、`waiting-declare` 只被同 PTY 新宣告放行、停滯出口、`clear-timeout` 不補送、handler、日誌）、`electron/__tests__/notify-hold-swap-hold.test.ts`（swap hold 原因順序、FIFO、已送文字的 Enter、「立即送出」出口、`sendSystemLine`）、`electron/__tests__/bat-terminal-new-conversation.test.ts`（exit code / stdout / stderr、helper 實際送出的 payload 經 `authorizeHelperInvoke` 與真 handler、用法錯誤）、`electron/remote/__tests__/helper-capability.test.ts`（白名單）、`electron/__tests__/tower-role-restore.test.ts`（宣告次數）、`scripts/__tests__/bat-mcp.test.mjs`（whoami 欄位，仍唯讀）。
 - headless 端到端：`electron/remote/__tests__/headless-new-conversation-e2e.test.ts`（真 RemoteServer、helper 在 PTY 內：whoami 欄位、`11`、`12 not-contract-tower / hooks-not-ok`、`--countdown` 過權限層、Worker `Forbidden`）。
-- 實機（C 單）：本機與遠端視窗各一次——`--now` 倒數→打字取消、按鈕取消；`--now --countdown 10` 走完 `/clear` → `/control-tower` → `--set-role` 放行；換新期間 Worker 回報、確認新塔台宣告後才送；`--set-role` 遲遲不來時「立即送出」可放行；Worker 分頁呼叫 → exit 1 `Forbidden`。
+- e2e（T1066，隔離實例＋內嵌 claude＋fake API，Windows，先 `npx vite build`）：`e2e/t1066-tower-new-conversation.spec.ts` N1～N8——`11` 與 whoami 欄位、倒數中打字取消（`user-input`，不送 `/clear`）、取消鈕（`user-cancel`，焦點不動）、完整換新（`/clear` → `/control-tower`，不是 `-guide`）→ `--set-role` 放行、換新期間 Worker 通知保留到宣告、120 s 停滯 →「立即送出」、Worker `Forbidden`、門檻設定與範圍外不存。真人實機（使用者裁示略過）原本列的項目：本機與遠端視窗各一次——`--now` 倒數→打字取消、按鈕取消；`--now --countdown 10` 走完 `/clear` → `/control-tower` → `--set-role` 放行；換新期間 Worker 回報、確認新塔台宣告後才送；`--set-role` 遲遲不來時「立即送出」可放行；Worker 分頁呼叫 → exit 1 `Forbidden`。

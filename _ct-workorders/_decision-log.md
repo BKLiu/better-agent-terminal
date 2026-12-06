@@ -666,6 +666,55 @@
 
 ---
 
+### D733 2026-12-07 00:50 — U-140：A，`main` ff 到 `c8e09147`（T1066 e2e spec）；docs 補驗證；CT D1056 確認
+
+- **合併**：`main` 只多 `_ct-workorders/**` → 在 T1066 worktree 把 `main` 併進 `ct/T1066`（`c8e09147`，bookkeeping）後 `git merge --ff-only`；ff 只帶進 `e2e/t1066-tower-new-conversation.spec.ts`。worktree 已移除、`ct/T1066` 已刪。
+- **docs**：`docs/agent-guide/tower-new-conversation.md`〈已知限制〉的 Enter / 補全那一點改為已驗證（T1066 N4）；〈驗證〉加 e2e 一行，真人實機項目註明使用者裁示略過。
+- **CT D1056**：6.6.0 正式版取消提示改為「倒數期間打任何字或按取消都會取消；`/clear` 之後打字不取消」，CHANGELOG 加〈實機驗證〉寫 BAT 0.8.2-pre.5 以自動化測試驗證；正式版發佈後通知 BAT 版號（定稿單 CT T0626）。
+- **熱區**：沒有進行中工單；未結 BUG：BUG-259（OPEN）、BUG-248 / 260 / 261 / 262（FIXED 待驗）。
+
+---
+
+### D732 2026-12-07 00:38 — T1066 DONE：自動化驗收 N1～N8 全 PASS；BUG-241 CLOSED；N2 已轉 CT；U-140 待合併
+
+- **結果**：既有 e2e t0787 2 passed（⑤ 通過，codex 情境也跑了）、t1055 ×3 全過、v072 過；新 spec `e2e/t1066-tower-new-conversation.spec.ts`（`ct/T1066` `a7278984`）N1～N8 全 PASS（連跑 2 次；第 1 次 N5 是測試自己關選單的寫法問題，修正後重跑）。沒有產品問題、沒有改產品程式。
+- **重點**：N2 倒數中打字 → `ended … reason=user-input`、沒送 `/clear`；N4 補全清單同時有 `control-tower` 與 `-guide` 時執行的是 `control-tower`（docs〈已知限制〉最後一點可結案）；N5 換新期間 Worker 通知保留到宣告；N6 120 s 停滯 →「立即送出」；N7 Worker `Forbidden`；N8 門檻改值 whoami 跟上、範圍外不存。
+- **BUG-241**：CLOSED（t0787 ⑤ 通過）。
+- **CT**：N1～N8 結果與 N2 一句話已傳 BMad-Guide 塔台（CT D1054 已說 GA 不等 N2，趕得上就改取消提示）。
+- **發版**：沒有產品變更 → 不發 `0.8.2-pre.6`（D731）。
+- **觀察（低優先、不開單）**：同一則保留通知的兩行 `[notify-hold] held`，text 行的 `workorder=` 是 Worker 派工工單、enter 行是 `--source`；行為正確，只是日誌欄位來源不一致。
+- **合併**：`ct/T1066` 只多 1 個 spec 檔，worktree 乾淨、範圍外 0、無衝突；`main` 之後只多 `_ct-workorders/**` → U-140（斷點 E）：A 把 `main` 併進 `ct/T1066` 後 ff，再補 docs〈已知限制〉〈驗證〉、移除 worktree、刪分支。
+
+---
+
+### D731 2026-12-07 00:13 — 使用者：略過真人驗收，能自動化的自動化，做不到的略過；CT 需要配合的要通知
+
+- **T1066 改寫**：撤 A-40（真人 A1～A10、B2～B5）；改成 worktree Worker：跑既有 e2e t0787（BUG-241）、t1055（×3）、v072，新增 `e2e/t1066-tower-new-conversation.spec.ts`（隔離 BAT＋內嵌 claude＋fake API：N1 DISABLED、N2 打字取消、N3 取消鈕、N4 完整換新且確認執行的是 `control-tower` 不是 `-guide`、N5 換新期間 Worker 通知保留到宣告、N6 停滯與「立即送出」、N7 Worker 被拒、N8 門檻設定）。只加測試、不改產品程式。
+- **略過（不驗、不擋）**：中鍵關分頁、連結底線外觀、關分頁焦點、Codex 預設模型、Worker／塔台提示的實際音效與系統通知、遠端與 detached 視窗；都有單元測試，更版重點已列為待驗收。
+- **發版**：`v0.8.2-pre.5` 已發佈，之後 `main` 沒有產品變更；T1066 只加 e2e，不另發版。自動化若發現產品問題 → 開 BUG、修好後發 `0.8.2-pre.6`。
+- **CT**：通知 BMad-Guide 塔台：BAT 不做真人驗收、S7／T4 的 BAT 端改由 T1066 e2e（N2～N6、N8）涵蓋，不需要為 BAT 寫真人步驟檔；N2 結果出來再傳。
+
+---
+
+### D730 2026-12-07 00:02 — A-39 完成；刪除已合併分支；開 T1066（v0.8.2-pre.5 實機驗收，#25 C）
+
+- **A-39**：使用者回覆完成；安裝版 `0.8.2-pre.5`（exe FileVersion、`bat-terminal.mjs --version` 一致），23:57:59 啟動。
+- **分支**：使用者同意刪除 → 本機 12 支以 `git branch -d` 刪除（`ct/T1053`～`T1058`、`T1060`、`T1061`、`T1064`、`ct-merge/T1062`、`T1063`、`T1065`），全部已在 `main`、遠端沒有副本；`ct/T0885`（未合併）不動。
+- **T1066**：拆成 A（使用者自己試：中鍵、連結點擊、底線、焦點、Codex 預設模型、提示設定、開換新功能）、B（塔台＋使用者：B1 DISABLED、B2 打字取消、B3 按鈕取消、B4 完整換新、B5 停滯與「立即送出」）、W（B5 由新塔台派的 Worker：測試提問、Worker 呼叫被拒、e2e t0787 / BUG-241、日誌）。B4、B5 會清掉塔台對話，接續步驟寫在塔台狀態待辦。
+- **B1**：塔台 00:00 呼叫 `--new-conversation --now` → exit `11` `DISABLED`；`bat_whoami` `towerAutoNewConversation` = `enabled: false`、25 / 30 / 60 → PASS。
+- **A-40**：使用者做 A1～A10，回覆結果。
+
+---
+
+### D729 2026-12-06 23:57 — CT 回覆：0.8.2-pre.5 已核對，S7／T4 聯合驗收排在 CT A-17 之後
+
+- **來源**：BMad-Guide 塔台跨 session 訊息（CT D1050／D1051，commit `6baa823`）。
+- **CT 核對**：`v0.8.2-pre.5` tag 存在且為 prerelease，`80d06323` 包含在內；README 對照表「需 CT >= v6.6.0」與 CT 預定 GA 版號相同，不改。
+- **CT 排程**（CT 使用者裁示 U-39：A）：① CT 使用者先跑 6.6.0-pre.2 隔離實測 A-17（S7、T4 不測）；② CT 判定後開準備單寫 S7／T4 步驟（前提 BAT 0.8.2-pre.5）；③ 步驟檔路徑傳給 BAT，BAT 依它對齊 BAT 端實機驗收單。
+- **BAT 處置**：不需動作；#25 C 實機驗收單照 A-39 後開，S7／T4 等 CT 步驟檔再併入或另開；「打字可取消」實機結果出來後通知 CT（CT 收到才改取消提示）。
+
+---
+
 ### D728 2026-12-06 23:00 — `v0.8.2-pre.5` 發佈（外部 PR #25～#30 參考實作）
 
 - **CI**：Pre-Release run `47661406467`（headSha `549a4c0f`）全 job success（typecheck、unit tests、三平台 build、server-bundle、release）；Release `v0.8.2-pre.5` prerelease、2026-12-06 22:58（UTC+8）、4 個安裝檔；`server-bundle-v0.8.2-pre.5` 7 個附件。

@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-241
 title: "e2e `t0787-notify-into-blocked-tower.spec.ts` ⑤ 失敗：斷言「這段期間沒有任何 `[notify-hold]` 行」，抓到測試自己打字造成的 T0964 診斷日誌 `[notify-hold] draft set … cause=printable`"
-status: FIXED
+status: CLOSED
 severity: low
 reproducibility: "T0993 Worker 實測（隔離實例，fake API）：主測試 1 failed；原因在測試自己往塔台打 `[[T0727:…]] go` 後檢查日誌，T0964 起多了草稿診斷日誌"
 created_at: "2026-11-29T17:07:58+08:00"
-updated_at: "2026-11-29T17:21:20+08:00"
+updated_at: "2026-12-07T00:37:42+08:00"
+closed_at: "2026-12-07T00:37:42+08:00"
+closed_reason: "e2e t0787 在 v0.8.2-pre.5 程式碼（base bc68daba）隔離實例 2 passed，⑤ 斷言通過（T1066，D732）"
 fixed_at: "2026-11-29T17:21:20+08:00"
 fixed_in: "T0997（分支 `ct/T0997` commit `f6d09883dfdd5c6777e1f5c50b91a6bb23076ccd`，待塔台合併）"
 impact:
@@ -22,7 +24,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只影響 e2e spec，不影響產品；不在發版 Test gate 內） |
 | 可重現 | T0993 實測必定重現 |
-| **狀態** | ✅ FIXED（T0997，D565；`ct/T0997` `f6d09883`，待合併） |
+| **狀態** | 🚫 CLOSED（T0997 `f6d09883` 已在 `main`；T1066 e2e t0787 2 passed、⑤ 通過，D732） |
 | 回報者 | T0993 Worker（2026-11-29） |
 | 影響版本 | T0964 起（BUG-235 修正加了 `draft set` 診斷日誌） |
 
