@@ -666,6 +666,20 @@
 
 ---
 
+### D738 2026-12-07 02:59 — U-142：B，開 BUG-263 並馬上修
+
+- **回答**：U-142：B（使用者以原生選單回答）。
+- **處置**：開 BUG-263（low）：接回存活 PTY 後 yolo Worker 失去 yolo 判定（`customEnv.CT_MODE` 不還原），codex Worker 與 PtyManager 內部（agy OSC / plugin 回報、recovery env）仍無 preset；開修正工單，在 T1067 合併進 `main` 後從 `main` 開分支。
+
+---
+
+### D737 2026-12-07 02:59 — U-141：A，T1067 合併回 `main`
+
+- **回答**：U-141：A（使用者以原生選單回答）。
+- **處置**：在 T1067 worktree 把 `main` 併進 `ct/T1067`（只帶 `_ct-workorders/**`）後 `git merge --ff-only`，移除 worktree 與分支 `ct/T1067`。
+
+---
+
 ### D736 2026-12-07 02:49 — T1067 DONE（`ct/T1067` `f1343c41`），BUG-259 FIXED；U-141 合併、U-142 後續
 
 - **收單**：狀態 DONE、`validated_sha` = `head_sha` = `f1343c41`；unit 605 檔 / 10608 passed、build、兩個 typecheck 0；相關通過案例 8 組期望值未改。worktree 乾淨；`--close-worker T1067 --worktree keep` exit 0。和 `main` 只差 `_ct-workorders/**`。
