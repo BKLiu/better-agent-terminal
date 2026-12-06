@@ -389,6 +389,7 @@ export interface AppSettings {
   allowBypassPermissions: boolean;  // 允許切換 bypassPermissions 模式時不再確認
   defaultModel?: string;     // 預設模型（空 = 使用 SDK 預設）
   defaultEffort?: EffortLevel;  // 預設 effort level
+  codexDefaultModel?: string;   // T1060：Codex 預設模型（空 = 不帶 -m，codex 用自己的 config.toml；src/lib/codex-model-args.ts）
   autoCompactWindow?: number;     // Auto-compact context window size (token count)
   showDockBadge?: boolean;               // Dock 圖示顯示待處理數量
   notifyOnComplete?: boolean;           // Agent 完成時發送系統通知

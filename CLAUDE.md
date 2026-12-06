@@ -412,6 +412,13 @@
 - 🔴 codex 共用 daemon（T0648 / BUG-159，T0651）：BAT 的 codex 分頁靠非 `features.*` 的 `-c`（`mcp_servers.bat.*`、派工的 `check_for_update_on_startup`）讓 codex 走 embedded，否則 shell 命令與 MCP 拿到 daemon（別的分頁）的 `BAT_*`；`features.daemon_auto_start=false` 擋不住已在跑的 daemon。BAT MCP 沒注入的手動分頁加 `--no-daemon`（codex `>= 0.156.0` 才加，`codexNoDaemonDecision` / `createCodexNoDaemonSupportCheck`；Windows 的 npm shim 讀檔追到原生 `codex.exe` 再探測，`resolveNpmCodexShim`，T0758，🔴 不經 shell 執行 `.cmd`），helper 派工不加。codex 升版時查 `tui/src/daemon_startup.rs` `config_exclusion`（[docs](docs/agent-guide/bat-mcp-shim.md)「codex 共用 daemon」）。
 - 完整 tool 表、協定、連線、注入條件、日誌、健康檢查、已知限制、驗證清單：[docs/agent-guide/bat-mcp-shim.md](docs/agent-guide/bat-mcp-shim.md)
 
+## Codex 預設模型（T1060，D708）
+
+- 用途：Settings「Codex 預設模型」（`codexDefaultModel`，只有全域一層）填值後，codex-cli 分頁（新開 / 還原 / ⏻）與 codex 派工（helper、面板「▶ 執行」）以 `-m <model>` 啟動；分頁在 BAT MCP 參數之後，派工在 MCP 參數之後、`check_for_update_on_startup` 之前。Codex 面板是 T1061。
+- 🔴 留空（或值無效）時所有命令逐字不變（跟 Codex `config.toml`，面板仍 `gpt-5.5`）；自訂參數已指定模型（`-m` / `--model` / `-c model=` / `--profile` / `--oss`）不加；codex `resume`（`resumeCodexCliTab` 傳 `{ resume: true }`、`terminal:resume-interrupted-agent`）不加。
+- 唯一實作 `codexModelLaunchArg`（`src/lib/codex-model-args.ts`，id 檢查 `/^[A-Za-z0-9][A-Za-z0-9._:-]*$/`、≤ 128、不小寫化），🔴 只在 `withBatMcpLaunchArgs` 與 `createAgentPromptCommandBuilder` 內各呼叫一次（`electron/__tests__/codex-default-model.test.ts` source guard）；不改 `buildBatMcpLaunchArgs` / `agent:bat-mcp-launch-args`。
+- 完整命令位置、判斷表、日誌、daemon 查證、已知限制、驗證：[docs/agent-guide/codex-default-model.md](docs/agent-guide/codex-default-model.md)
+
 ## blocked 狀態偵測（PLAN-047 M1b / T0590）
 
 - **契約**（T0590「介面契約」，CT 斷點 D 依此撰寫，不得單方更改）：`terminal:get-state` / `terminal:list` / `terminal:wait` 多一個 `blocked`（`blockedReason` = `permission` / `question` / `elicitation`），優先序 `exited` > `blocked` > `working` / `idle`；每個 state 回傳都帶 `blockedDetection`（`hook` / `osc` / `none`），`none` 的分頁永遠不會回 hook / osc 的 reason。T0607 / D156：另有 `blockedReason: tower`（`source: 'question'`，Worker 等塔台答覆，由 BAT 自己的問答 store 判斷，`none` 分頁也會回；優先序在 hook reason 之後），見「Worker 問塔台」節。

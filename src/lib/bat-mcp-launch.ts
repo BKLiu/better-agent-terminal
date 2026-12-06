@@ -9,10 +9,27 @@
  * T0641: `sessionName` (claude only, `claudeSessionName`) → `--name=`, decided by the host (a server
  * before T0641 ignores it).
  * T0651: a codex tab the host gives no MCP args may get `--no-daemon` instead (same string, same place).
+ * T1060: a codex-cli tab gets Settings "Codex default model" as `-m <model>` after the BAT MCP args
+ * (`codexModelLaunchArg`, src/lib/codex-model-args.ts) — also when the MCP args are unavailable (the
+ * model is this window's setting, not the host's). Empty setting → nothing; `opts.resume` (codex
+ * `resume`, `resumeCodexCliTab`) → nothing.
  */
 import { detectShellFamily } from '../utils/shell-quote'
+import { settingsStore } from '../stores/settings-store'
+import { codexModelLaunchArg, codexModelLogLine } from './codex-model-args'
 
 const BAT_MCP_AGENTS: ReadonlySet<string> = new Set(['claude-cli', 'claude-cli-worktree', 'codex-cli'])
+
+/** T1060: `command` + `-m <model>` for a codex-cli tab when Settings "Codex default model" applies. */
+function withCodexDefaultModel(command: string, shell: string | undefined, extraArgs: string | undefined, resume: boolean): string {
+  try {
+    const model = codexModelLaunchArg(settingsStore.getSettings().codexDefaultModel, extraArgs, detectShellFamily(shell ?? ''), { resume })
+    window.electronAPI?.debug?.log(codexModelLogLine('tab', model))
+    return model.arg ? `${command} ${model.arg}` : command
+  } catch {
+    return command
+  }
+}
 
 /** `baseCommand` + the `bat` MCP args for `agentId` (or `baseCommand` unchanged). */
 export async function withBatMcpLaunchArgs(
@@ -22,13 +39,15 @@ export async function withBatMcpLaunchArgs(
   extraArgs: string | undefined,
   terminalId?: string,
   sessionName?: string,
+  opts?: { resume?: boolean },
 ): Promise<string> {
   if (!agentId || !BAT_MCP_AGENTS.has(agentId)) return baseCommand
+  let command = baseCommand
   try {
     const args = await window.electronAPI.agent?.batMcpLaunchArgs?.(agentId, detectShellFamily(shell ?? ''), extraArgs, terminalId, ...(sessionName ? [sessionName] : []))
-    return typeof args === 'string' && args ? `${baseCommand} ${args}` : baseCommand
+    if (typeof args === 'string' && args) command = `${baseCommand} ${args}`
   } catch (err) {
     window.electronAPI?.debug?.log(`[bat-mcp] agent=${agentId}: launch args unavailable (${err instanceof Error ? err.message : String(err)})`)
-    return baseCommand
   }
+  return agentId === 'codex-cli' ? withCodexDefaultModel(command, shell, extraArgs, Boolean(opts?.resume)) : command
 }

@@ -143,7 +143,8 @@ describe('source guards (T0767)', () => {
     expect(fn.length).toBeGreaterThan(0)
     expect(fn).toContain('restartOrCreatePty(')
     expect(fn).toContain("buildLaunchCommand('codex-cli', undefined, extraArgs)")
-    expect(fn).toContain("const launchWithBatArgs = await withBatMcpLaunchArgs(launchCmd, 'codex-cli', shell, extraArgs, terminalId)")
+    // T1060: `{ resume: true }` — no Codex default model (`-m`) on a resume
+    expect(fn).toContain("const launchWithBatArgs = await withBatMcpLaunchArgs(launchCmd, 'codex-cli', shell, extraArgs, terminalId, undefined, { resume: true })")
     expect(fn).toContain('codexResumeCommand(launchWithBatArgs, extraArgs)')
     expect(fn).not.toContain('--last')
     expect(view).toContain("if (terminal?.agentPreset === 'codex-cli') return resumeCodexCliTab(")
