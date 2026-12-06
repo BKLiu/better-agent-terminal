@@ -666,6 +666,15 @@
 
 ---
 
+### D702 2026-12-06 21:01 — T1051 DONE（PR #25 只當參考）：推薦自行實作 A／B／C 三單；塔台採用研究的介面判定，U-132 交使用者
+
+- **研究結論**（T1051 回報區，`d24f4744`）：PR #25 架構可大量參考（控制器不 import electron、本機與 headless 共用、預設關閉、只送固定兩行、送 `/clear` 前完整守門、`swapHold` 掛在 `NotifyHoldController`）。不能直接合併：🔴 `--countdown` 被 `authorizeHelperInvoke` 擋成 `invalid-payload`（PR 測試沒經過權限層）；🔴 `main.ts` 改了 `emitKeypress` 回傳值，影響所有 T0788 保留通知的 Enter；🟡 `tower-role-restore.test.ts` source guard 被放寬。
+- **塔台採用（斷點 C，介面以回覆稿為準）**：exit code `0` / `13` ALREADY_SCHEDULED / `11` DISABLED / `12` NOT_ELIGIBLE `<原因>`（`not-contract-tower`、`not-claude`、`hooks-not-ok`、`cooldown`、`no-window`）/ `3` NOT_FOUND / `1`；`13` = 已有任何未結束排程（不重設倒數）；stdout 最後一行照提案；通知放行改等同一 PTY 新的 `--set-role tower`（`waiting-declare`），停滯時可「立即送出」、不自動送出（D228）；異議 3 改「取消」；拿掉 `clear-timeout` 後自動補送；`emitKeypress` 不改、`notify-hold.test.ts` 不改；倒數顯示用主機給的 `remainingMs`。和回覆稿只有相加差異，CT 不用改；A 合併後依 T1051〈六〉通知 BMad-Guide 塔台，「打字可取消」等 C 實機驗收後再通知。
+- **待裁示**：U-132 是否照 A 主機端＋helper → B 畫面 → C 實機驗收依序開單。
+- **相關**：D697 / D699 / D701 / T1051 / U-132
+
+---
+
 ### D701 2026-12-06 20:51 — 外部作者 PR #25～#30 已到：只當參考、不直接合併 → 研究 T1051（#25）、T1052（#26～#30）
 
 - **使用者裁示**：「對方 PR 已發，請參考作法，而不是直接合併」。取代 D698「BAT 審查後合併」：PR 只當參考，BAT 依自己的規則自行實作。

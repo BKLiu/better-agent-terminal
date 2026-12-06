@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-06T20:53:03+08:00"
+updated_at: "2026-12-06T21:01:05+08:00"
 session: "2026-12-06 18:00 第一百五十 session 開工（CT v6.5.2）"
 next_ids:
   workorder: "T1053"
-  decision: "D702"
+  decision: "D703"
   bug: "BUG-263"
   plan: "PLAN-073"
-  user: "U-132"
+  user: "U-133"
   action: "A-39"
 todo:
-  - "CT HANDOVER 塔台換新對話（外部分支候選 #1 `--new-conversation`）：回覆 `_reply-2026-12-06-bat-tower-auto-new-conversation.md` 已寫、已通知 BMad-Guide 塔台（D697）；U-131：A 請作者開 PR（D698，A-38）→ PR 到了再開審查工單。18:17 BMad-Guide 塔台轉述：使用者已請作者「每個功能一個 PR」，#1～#6 都可能各來一個 PR（#7 不合併），使用者逐一評估要合併哪些；#1 依回覆稿 §3＋異議 2、3 審查，另守住 `contextThresholdPct` 語意（生效 auto-compact 視窗為 100%）、名稱、5～95 範圍，要改先通知 CT（D699）。A-38 使用者 20:37 確認完成（D700）。20:51 作者 PR #25～#30 已到（#25 = 候選 #1）；使用者裁示「參考作法，而不是直接合併」（D701）→ 研究 T1051（#25）、T1052（#26～#30）並行派工，結果出來再由使用者逐一決定要做哪些、再開實作單；介面若和回覆稿不同，定稿後先通知 CT"
+  - "CT HANDOVER 塔台換新對話（外部分支候選 #1 `--new-conversation`）：回覆 `_reply-2026-12-06-bat-tower-auto-new-conversation.md` 已寫、已通知 BMad-Guide 塔台（D697）；U-131：A 請作者開 PR（D698，A-38）→ PR 到了再開審查工單。18:17 BMad-Guide 塔台轉述：使用者已請作者「每個功能一個 PR」，#1～#6 都可能各來一個 PR（#7 不合併），使用者逐一評估要合併哪些；#1 依回覆稿 §3＋異議 2、3 審查，另守住 `contextThresholdPct` 語意（生效 auto-compact 視窗為 100%）、名稱、5～95 範圍，要改先通知 CT（D699）。A-38 使用者 20:37 確認完成（D700）。20:51 作者 PR #25～#30 已到（#25 = 候選 #1）；使用者裁示「參考作法，而不是直接合併」（D701）→ 研究 T1051（#25）、T1052（#26～#30）並行派工。✅ T1051 DONE（`d24f4744`，D702）：PR #25 方向可大量參考，但有確定錯誤（`--countdown` 被權限層擋掉）與範圍外改動（`emitKeypress` 回傳值），exit code / `13` 語意 / stdout / 通知放行時機採用提案；推薦拆 A 主機端＋helper → B 畫面 → C 實機驗收，介面和回覆稿只有相加差異，A 合併後依 T1051〈六〉通知 CT；U-132 待使用者。T1052 進行中"
   - "✅ A-37 完成 = T1050 PASS（D694～D696）：使用者案例 S1–S5′（toast 結束 3 個終端、3 個 agent 分頁、resume 接回，U-130：A）＋日誌 S5 / S6 / S8 全 PASS → PLAN-072 DONE。候選（low，未開單）：wsl-keepalive 收到 `0x40010004`（session end）後仍排 30 s 重啟計時，行程隨即結束、無害（T1050 觀察）"
   - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼；三文件已 push `3aefb809`，Pages `47090113523` 綠、首頁版號 `0.8.2-pre.4`、link-check 1740 成功 0 錯。待驗收：BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）；A-37 已 PASS（D696）"
   - "✅ T1049 DONE → U-129：A，`main` ff 到 `8c7f0961`（T1047＋T1046，D691）；worktree 已移除；18:02 使用者同意刪除已合併分支 → 本機 33 支 `ct/*`、`ct-merge/*`（T1013～T1049）以 `git branch -d` 刪除，只留未合併的 `ct/T0885`、`ct/T0886`（D307）；熱區無進行中工單。✅ T1046 DONE（`ct/T1046` `c4c2719f`，PLAN-072 #1，D689）、✅ T1047 DONE（`ct/T1047` `f92db4e7`，PLAN-072 #2，D687）。下一版發佈後加 `user_actions`：有 claude 分頁時真的關機一次，確認提示與一鍵 resume（T1046〈待實機驗收〉）"
@@ -44,6 +44,15 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.4` 已發佈（D693）；下一版 `0.8.2-pre.5`"
+awaiting_user:
+  - id: "U-132"
+    workorder: "T1051"
+    kind: "decision"
+    source: "research"
+    summary: "PR #25 塔台自動換新對話（候選 #1）要不要依 T1051 自行實作：A 主機端＋helper → B 畫面 → C 實機驗收"
+    options: ["A 照 T1051 拆三張單依序做（推薦）", "B 只做 A 主機端＋C 驗收，畫面延後", "C 暫緩，等 T1052 結果一起排"]
+    recommended: "A"
+    created_at: "2026-12-06T21:01:05+08:00"
 user_actions: []
 reminders:
   - id: "weekly-log-review"
