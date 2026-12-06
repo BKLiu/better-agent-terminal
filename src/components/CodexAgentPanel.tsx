@@ -1146,19 +1146,16 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
     }
   }, [sessionId, cwd, isCodexSession, codexSandboxMode, codexApprovalPolicy])
 
-  // T1061: a new session without a saved effort whose model does not support the starting effort is corrected
-  // once, when the model list is known (codexPanelStartEffort / codexEffortForModel). A resume never gets here.
+  // T1061: a new session whose model does not support the starting effort is corrected once, when the model list
+  // is known (codexPanelStartEffort / codexEffortForModel), saved effort or not (Q-1 A). A resume never gets here.
   useEffect(() => {
     const pending = startEffortCheckRef.current
     if (!pending || availableModels.length === 0) return
     startEffortCheckRef.current = null
     // The user picked another model meanwhile: handleModelSelect's autoCorrectCodexEffort already covered it.
     if (currentModel !== pending.model) return
-    // Raw agentParams: normalizeAgentParams fills the definition default ('high'), which is not a saved effort.
-    const savedEffort = workspaceStore.getState().terminals.find(x => x.id === sessionId)?.agentParams?.effortLevel
     const next = codexPanelStartEffort({
       resume: false,
-      savedEffort,
       model: availableModels.find(m => m.value === pending.model),
       effort: effortLevel,
     })

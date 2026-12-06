@@ -1,7 +1,7 @@
 /**
  * T1061 (T1059 W2, D708): the Codex panel's model and its one effort correction (src/lib/codex-model-args.ts).
  *   - codexPanelModel: saved model → setting (new session only) → BAT_DEFAULT_CODEX_MODEL ('gpt-5.5')
- *   - codexPanelStartEffort: new session without a saved effort → codexEffortForModel; resume / saved effort → none
+ *   - codexPanelStartEffort: new session → codexEffortForModel, saved effort or not (Q-1 A); resume → none
  *   - the 'gpt-5.5' default literal lives only in codex-model-args.ts (source guard)
  */
 import { readFileSync } from 'node:fs'
@@ -45,23 +45,22 @@ describe('codexPanelModel (T1061)', () => {
 describe('codexPanelStartEffort (T1061)', () => {
   const luna = { efforts: ['low', 'medium'], defaultEffort: 'medium' }
 
-  it('new session, no saved effort, effort not supported → corrected (codexEffortForModel)', () => {
-    expect(codexPanelStartEffort({ resume: false, savedEffort: undefined, model: luna, effort: 'high' })).toBe('medium')
-    expect(codexPanelStartEffort({ resume: false, savedEffort: undefined, model: { efforts: ['low', 'xhigh'] }, effort: 'ultra' }))
+  it('new session, effort not supported → corrected (codexEffortForModel)', () => {
+    expect(codexPanelStartEffort({ resume: false, model: luna, effort: 'high' })).toBe('medium')
+    expect(codexPanelStartEffort({ resume: false, model: { efforts: ['low', 'xhigh'] }, effort: 'ultra' }))
       .toBe(codexEffortForModel({ efforts: ['low', 'xhigh'] }, 'ultra'))
   })
 
   it('no change: supported effort, model without efforts, unknown model', () => {
-    expect(codexPanelStartEffort({ resume: false, savedEffort: undefined, model: luna, effort: 'low' })).toBeUndefined()
-    expect(codexPanelStartEffort({ resume: false, savedEffort: undefined, model: {}, effort: 'high' })).toBeUndefined()
-    expect(codexPanelStartEffort({ resume: false, savedEffort: undefined, model: undefined, effort: 'high' })).toBeUndefined()
+    expect(codexPanelStartEffort({ resume: false, model: luna, effort: 'low' })).toBeUndefined()
+    expect(codexPanelStartEffort({ resume: false, model: {}, effort: 'high' })).toBeUndefined()
+    expect(codexPanelStartEffort({ resume: false, model: undefined, effort: 'high' })).toBeUndefined()
+    // empty setting (gpt-5.5) + the tab's 'high': zero change
+    expect(codexPanelStartEffort({ resume: false, model: { efforts: ['low', 'medium', 'high', 'xhigh'] }, effort: 'high' })).toBeUndefined()
   })
 
-  it('no change: resume, or the tab has its own saved effort', () => {
-    expect(codexPanelStartEffort({ resume: true, savedEffort: undefined, model: luna, effort: 'high' })).toBeUndefined()
-    expect(codexPanelStartEffort({ resume: false, savedEffort: 'high', model: luna, effort: 'high' })).toBeUndefined()
-    // a saved value that is not a Codex level does not count as saved
-    expect(codexPanelStartEffort({ resume: false, savedEffort: 'bogus', model: luna, effort: 'high' })).toBe('medium')
+  it('no change: resume', () => {
+    expect(codexPanelStartEffort({ resume: true, model: luna, effort: 'high' })).toBeUndefined()
   })
 })
 
@@ -71,6 +70,15 @@ describe('codexEffortForModel (T0373, moved to codex-model-args.ts by T1061)', (
     expect(codexEffortForModel({ efforts: ['low', 'high'] }, 'max')).toBe('low')
     expect(codexEffortForModel({ efforts: ['minimal', 'xhigh', 'max'] }, 'medium')).toBe('minimal')
     expect(codexEffortForModel({ efforts: ['low', 'high'] }, 'low')).toBeUndefined()
+  })
+})
+
+describe('Settings hint mentions the Codex panel (T1061)', () => {
+  it('three languages say new panel conversations take the setting', () => {
+    const hint = (lang: string) => JSON.parse(read(`src/locales/${lang}.json`)).settings.codexDefaultModelHint as string
+    expect(hint('en')).toMatch(/new Codex panel conversations/)
+    expect(hint('zh-TW')).toMatch(/Codex 面板的新對話/)
+    expect(hint('zh-CN')).toMatch(/Codex 面板的新对话/)
   })
 })
 

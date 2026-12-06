@@ -4,8 +4,9 @@
  *   - a setting → startSession and the model button use it
  *   - the tab's saved model wins
  *   - a resume (saved SDK session) calls resumeSession with the saved model, never the setting
- *   - a new session without a saved effort whose model does not support the effort: setEffort once, after the
- *     start IPC; a saved effort or a resume: no setEffort
+ *   - a new session whose model does not support the effort: setEffort once, after the start IPC, saved effort or
+ *     not (T1061 Q-1 A: addTerminal always stores effortLevel 'high'); supported effort or a resume: no setEffort
+ *   - empty setting (gpt-5.5) + 'high': zero change
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, cleanup, render, waitFor } from '@testing-library/react'
@@ -96,6 +97,9 @@ async function settle() {
   await act(async () => { await new Promise(r => setTimeout(r, 0)) })
 }
 
+/** The effort dropdown (the sandbox / approval dropdowns share its class; only it has a 'low' option). */
+const effortSelect = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLSelectElement>('select.claude-effort-select')].find(s => s.querySelector('option[value="low"]')) as HTMLSelectElement
 const modelButton = (container: HTMLElement) => container.querySelector('[title^="Model: "]')?.getAttribute('title')
 
 describe('CodexAgentPanel new session model (T1061)', () => {
@@ -162,19 +166,31 @@ describe('CodexAgentPanel new session effort correction (T1061)', () => {
     expect(order.indexOf('started')).toBeLessThan(order.indexOf('setEffort:medium'))
     const saved = workspaceStore.getState().terminals.find(t => t.id === sid)?.agentParams as { effortLevel?: string } | undefined
     expect(saved?.effortLevel).toBe('medium')
-    expect((container.querySelector('select.claude-effort-select') as HTMLSelectElement).value).toBe('medium')
+    expect(effortSelect(container).value).toBe('medium')
     await settle()
     expect(setEffort).toHaveBeenCalledTimes(1)
   })
 
-  test('the tab has its own saved effort: no correction', async () => {
+  test('a saved effort the model does not support is corrected too (Q-1 A)', async () => {
     settingsStore.setCodexDefaultModel('gpt-6-luna')
-    const sid = codexTab({ effortLevel: 'high' })
+    const sid = codexTab({ effortLevel: 'xhigh' })
     render(<CodexAgentPanel sessionId={sid} cwd="/repo" isActive={true} />)
     await settle()
+    expect(startSession.mock.calls[0][1].effort).toBe('xhigh')
+    await act(async () => { resolveStart() })
+    await waitFor(() => expect(setEffort).toHaveBeenCalledTimes(1))
+    expect(setEffort.mock.calls[0][1]).toBe('medium')
+  })
+
+  test('empty setting (gpt-5.5) + high: zero change', async () => {
+    const sid = codexTab()
+    const { container } = render(<CodexAgentPanel sessionId={sid} cwd="/repo" isActive={true} />)
+    await settle()
+    expect(startSession.mock.calls[0][1]).toMatchObject({ model: 'gpt-5.5', effort: 'high' })
     await act(async () => { resolveStart() })
     await settle()
     expect(setEffort).not.toHaveBeenCalled()
+    expect(effortSelect(container).value).toBe('high')
   })
 
   test('supported effort: no correction', async () => {

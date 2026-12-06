@@ -27,8 +27,10 @@
  *   - `codexPanelModel` is the panel's model, both the UI's first value and the `startSession` model:
  *     the tab's saved `model` → the setting (new session only) → `BAT_DEFAULT_CODEX_MODEL`. A resumed session
  *     (`resumeSession`) never takes the setting (D708 decision 3). 🔴 Empty setting → `gpt-5.5`, as before T1061.
- *   - `codexPanelStartEffort`: a new session without a saved effort whose model does not support the starting
- *     effort is corrected once (`codexEffortForModel`, T0373) when the model list arrives; a resume is never touched.
+ *   - `codexPanelStartEffort`: a new session whose model does not support the starting effort is corrected once
+ *     (`codexEffortForModel`, T0373) when the model list arrives, saved effort or not (T1061 Q-1 A: `addTerminal`
+ *     always stores `effortLevel: 'high'`, so "no saved effort" never holds; same as `autoCorrectCodexEffort` on a
+ *     model switch). Only an unsupported effort changes; a resume is never touched.
  *   - No Codex-only effort setting (D708 decision 5 A).
  */
 import { quoteArgForShell, type ShellFamily } from '../utils/shell-quote'
@@ -162,16 +164,14 @@ export function codexEffortForModel(model: CodexEffortModel | undefined, current
 
 /**
  * T1061: the one effort correction of a new Codex panel session, made when the model list arrives.
- * undefined (no change) for a resume, when the tab has its own saved effort (a valid Codex level), or when the
- * model supports `effort` (or lists none); otherwise `codexEffortForModel`'s choice.
+ * undefined (no change) for a resume, or when the model supports `effort` (or lists none); otherwise
+ * `codexEffortForModel`'s choice. A saved effort does not matter (T1061 Q-1 A): the tab always has one.
  */
 export function codexPanelStartEffort(input: {
   resume: boolean
-  savedEffort: unknown
   model: CodexEffortModel | undefined
   effort: string
 }): string | undefined {
   if (input.resume) return undefined
-  if (typeof input.savedEffort === 'string' && CODEX_EFFORT_LEVELS.includes(input.savedEffort as CodexEffortLevel)) return undefined
   return codexEffortForModel(input.model, input.effort)
 }

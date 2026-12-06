@@ -415,7 +415,7 @@
 
 ## Codex 預設模型（T1060，D708）
 
-- 用途：Settings「Codex 預設模型」（`codexDefaultModel`，只有全域一層）填值後，codex-cli 分頁（新開 / 還原 / ⏻）與 codex 派工（helper、面板「▶ 執行」）以 `-m <model>` 啟動；分頁在 BAT MCP 參數之後，派工在 MCP 參數之後、`check_for_update_on_startup` 之前。Codex 面板是 T1061。
+- 用途：Settings「Codex 預設模型」（`codexDefaultModel`，只有全域一層）填值後，codex-cli 分頁（新開 / 還原 / ⏻）與 codex 派工（helper、面板「▶ 執行」）以 `-m <model>` 啟動；分頁在 BAT MCP 參數之後，派工在 MCP 參數之後、`check_for_update_on_startup` 之前。Codex 面板（T1061）的**新對話**也用它（UI 初值與 `startSession` 同一個 `codexPanelModel`：分頁存的 `model` → 設定 → `BAT_DEFAULT_CODEX_MODEL` = `gpt-5.5`，主行程 `DEFAULT_CODEX_MODEL` 引用同一個常數）；🔴 續接（`resumeSession`）不套設定；新 session 在模型清單到時，模型不支援目前 effort 就以 `codexEffortForModel` 校正一次（不看分頁存的 effort：新分頁一律存了 `high`）。
 - 🔴 留空（或值無效）時所有命令逐字不變（跟 Codex `config.toml`，面板仍 `gpt-5.5`）；自訂參數已指定模型（`-m` / `--model` / `-c model=` / `--profile` / `--oss`）不加；codex `resume`（`resumeCodexCliTab` 傳 `{ resume: true }`、`terminal:resume-interrupted-agent`）不加。
 - 唯一實作 `codexModelLaunchArg`（`src/lib/codex-model-args.ts`，id 檢查 `/^[A-Za-z0-9][A-Za-z0-9._:-]*$/`、≤ 128、不小寫化），🔴 只在 `withBatMcpLaunchArgs` 與 `createAgentPromptCommandBuilder` 內各呼叫一次（`electron/__tests__/codex-default-model.test.ts` source guard）；不改 `buildBatMcpLaunchArgs` / `agent:bat-mcp-launch-args`。
 - 完整命令位置、判斷表、日誌、daemon 查證、已知限制、驗證：[docs/agent-guide/codex-default-model.md](docs/agent-guide/codex-default-model.md)
