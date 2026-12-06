@@ -4,13 +4,16 @@ schema_kind: workorder
 id: T1053
 title: "塔台自動換新對話 A：主機端控制器、swapHold、helper `--new-conversation`、權限、`bat_whoami` 欄位（參考外部 PR #25，自行實作）"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: L
 created_at: "2026-12-06T21:04:26+08:00"
 started_at: "2026-12-06T21:05:48+08:00"
-updated_at: "2026-12-06T21:05:48+08:00"
+updated_at: "2026-12-06T21:29:30+08:00"
+completed_at: "2026-12-06T21:29:30+08:00"
+session_ids:
+  - "1743740c-a3ba-4a47-81a8-b55e1cbe7481"
 depends_on: []
 related:
   - "研究 T1051（PR #25 參考審查）〈二〉差異表、〈三〉不變式、〈四〉可參考清單、〈五〉設計要點與拆單 A、〈六〉介面定稿；D701 / D702 / D704（U-133：A）"
@@ -79,3 +82,100 @@ CT HANDOVER（D697）：CT 判斷能不能換新對話，BAT 負責怎麼換。�
 ## 回報區
 
 > 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯（唯一例外：`### 待塔台決策` 的 `塔台答覆 Q-n` 行由塔台新增）
+
+### 完成狀態
+
+- **狀態**：DONE（主機端＋helper 完成，所有驗證閘門通過；畫面是 B 單、實機是 C 單）
+- **完成時間**：2026-12-06T21:29:30+08:00
+- **session_id**：1743740c-a3ba-4a47-81a8-b55e1cbe7481
+- **落點檢查**：PASS。C-0：`repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal`；C-1 PASS（工單在 `$CT_HOME/_ct-workorders/`）；C-3 PASS（`affects_files` 的既有檔都在、新檔的上層目錄都在）；C-2 無 `branch` 欄位。`CT_HOME` 已設（worktree），`CT_WORKTREE_BRANCH` = `ct/T1053`；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）。
+- **環境**：`CT_MODE=yolo`、`CT_INTERACTIVE=0`；通知變數齊全（`BAT_REMOTE_TOKEN` 已設定）。
+- **SHA**：
+  - `branch`：`ct/T1053`
+  - `base_sha`：`10256ed61b8caceba3e15aef0a2bc0f5994aa648`
+  - `validated_sha`：`bbe0fbb1c21f4d4654dcb83c87124ef14a948717`
+  - `head_sha`：`bbe0fbb1c21f4d4654dcb83c87124ef14a948717`（= `validated_sha`，可 `--ff-only`）
+
+### 結果摘要
+
+依 T1051〈五〉〈六〉自行實作（PR #25 只讀 diff 當參考，沒有 cherry-pick / apply，程式裡沒有外部決策編號與 `LocalTuning` 字樣）：
+
+1. **控制器** `electron/tower-new-conversation.ts`（新，不 import electron，本機與 headless 共用）：`waiting-turn` → `waiting-idle`（`--now` 跳過）→ `countdown` → 送 `/clear` 前守門（設定、資格、回合、`blocked`、選單、草稿、PTY 安靜 5 s、`canDeliver`；任一不符 → **取消**）→ `clearing`（開 swap hold）→ `waiting-draft` → `starting`（`/control-tower`，不附加文字）→ `waiting-declare`（`user-prompt-submit` 只推進）→ **同一 PTY 新的 `--set-role tower`** 才放行並記冷卻起點。`clear-timeout` 放 hold、不補送；`/clear` 成功後的失敗保留 hold 並立即停滯；`waiting-declare` 120 s → 停滯。冷卻與控制器計時用單調時鐘；狀態事件帶 `remainingMs`，不帶任何主機時間。
+2. **「同一 PTY 新的 `--set-role tower`」** 以新加的 `PtyManager.getTowerDeclarationCount`（`noteTowerDeclaration` 計數，只有 `terminal:set-role` 會呼叫）判定；pid 變更、BAT 重開還原、⏻ 重啟套回 role 雖然觸發 `onTowerRoleChange` 都不算（測試證實）。
+3. **swap hold** `NotifyHoldController.setSwapHold(id, active, { releasable })`：原因 `new-conversation`，在 `holdReason` 與 `headHold` 都排在提示原因之後；已送出文字的那一筆照樣送 Enter。停滯（`releasable`）時「立即送出」結束 hold 並通知控制器（`released-by-user`）；其他時候越不過。`sendSystemLine` 送固定兩行：主行程寫文字、原子窗、Enter 走 `emitKeypress`（視窗以 `{ auto: true }` 寫），都不算使用者輸入。**`main.ts` 的 `emitKeypress` 未改**；送出前的視窗檢查用控制器的 `canDeliver`。
+4. **權限**：`HELPER_CHANNEL_ROLES['terminal:new-conversation'] = ['tower']`；`authorizeHelperInvoke` 只收 `now`（布林）與 `countdownSeconds`（整數 5～600），PR 的漏洞（`--countdown` 被擋）已補並有真 RemoteServer 的端到端測試證實。`-list` / `-cancel` 是 proxied 視窗 channel、不進白名單、handler 另拒 helper。
+5. **helper** `bat-terminal.mjs --new-conversation [--now] [--countdown <秒>]`：exit `0`（stdout 最後一行 `  new-conversation: scheduled (countdown <秒>s, source <settings|tower>)`）/ `13` / `11` / `12 <原因>` / `3` / `1`，stderr 最後一行 `new-conversation: <CODE>`；不能和其他模式、`--notify-id`、建立選項合用。
+6. **`bat_whoami`**：已宣告塔台（`info.role === 'tower'`）多 `towerAutoNewConversation`，`enabled: false` 也回數字；MCP 描述補 D699 語意；BAT MCP 仍全唯讀（沒有新 tool）。
+7. **設定**：`AppSettings` 四個鍵（預設關 / 25 / 30 / 60），主機以 `normalizeTowerAutoNewConversationConfig` 每次要求與送 `/clear` 前重讀；範圍外用預設值。A 單合併後可手改 `settings.json` 測試。
+8. **文件**：`docs/agent-guide/tower-new-conversation.md`（新，〈畫面〉一節留給 B 單）、`docs/agent-guide/README.md` 索引一列、CLAUDE.md 新小節「塔台自動換新對話（T1053）」8 行；既有 `##` 標題未改。
+
+### 給 B 單用的型別、channel、事件形狀
+
+- 型別檔：`src/types/tower-new-conversation.ts`（常數、`TowerNewConversationPhase`、`TowerNewConversationStatusEvent`、`TowerNewConversationEndReason`、`TowerNewConversationFailReason`、設定鍵與 `normalizeTowerAutoNewConversationConfig`）。完整事件形狀與欄位說明在 docs〈給 B 單的型別與事件形狀〉。
+- channel：`terminal:new-conversation-list`（無參數 → `TowerNewConversationStatusEvent[]`，含所有階段）、`terminal:new-conversation-cancel`（`terminalId` → boolean：`/clear` 前取消，或關閉 `clear-timeout` / hold 已放的 `failed`）；事件 `terminal:new-conversation-status`（每次階段改變一次；`phase: null` + `endReason` = 結束；`stalled: true` 只在變成停滯時發一次）。三者都已 proxied / PATH_FREE，headless 同樣註冊。
+- B 單要做：preload（`-list` / `-cancel` / 事件訂閱）、`electron.d.ts`、renderer store、橫幅與縮圖（用 `remainingMs` ＋ 自己的單調時鐘）、`notifyHoldReasonKey` 補 `new-conversation` 文字（目前落到 `reasonPrompt`）、停滯時在「📨 待送」顯示「立即送出」（`NOTIFY_HOLD_SKIPPABLE_REASONS` 不含它，依狀態事件 `stalled` 決定）、失敗 / 停滯的系統通知只由持有分頁的視窗發一次、Settings 區塊、三語文字。
+
+### 與 T1051 設計的細部取捨（都在 T1051 範圍內，未改契約）
+
+- 要求的檢查順序：參數 → `NOT_FOUND` → `13` → `DISABLED` → `NOT_ELIGIBLE`（資格 → 冷卻 → 視窗）。`13` 排在 `DISABLED` 之前：倒數中關掉設定再呼叫仍回 `13`（不重送），該次排程會在送 `/clear` 前的守門被取消。
+- handler 對非 tower 的呼叫者（只可能是 full-token client，helper 已被權限層擋下）回 `{ code: 'FORBIDDEN' }` → helper exit 1。
+- 「立即送出」結束停滯的 hold 不記冷卻（新塔台沒宣告，不算換新完成）。
+- `/clear` 寫入失敗或打了但 Enter 送不出 → `failed(clear-failed)`、hold 放掉；`/clear` 文字還沒進 PTY 就被提示 / 草稿擋下 → 視同守門取消。
+- 狀態事件在每個階段都發（含 `waiting-turn` / `waiting-idle`），B 單可決定顯示哪些。
+- `electron/handlers/pty.ts`：`deps.onUserInput` 移到 `notifyHold.onUserInput` 之後（讓控制器讀到更新後的草稿；唯一另一個使用者是用量限制排程，與順序無關）。
+
+### 檔案變更
+
+- 新增：`electron/tower-new-conversation.ts`、`src/types/tower-new-conversation.ts`、`docs/agent-guide/tower-new-conversation.md`、測試 `electron/__tests__/tower-new-conversation.test.ts`（38）、`electron/__tests__/notify-hold-swap-hold.test.ts`（10）、`electron/__tests__/bat-terminal-new-conversation.test.ts`（26）、`electron/remote/__tests__/headless-new-conversation-e2e.test.ts`（6）。
+- 修改：`electron/notify-hold.ts`、`src/types/notify-hold.ts`、`electron/handlers/pty.ts`、`electron/pty-manager.ts`、`electron/main.ts`、`electron/remote/headless-entry.ts`、`electron/remote/helper-capability.ts`、`electron/remote/protocol.ts`、`electron/remote/path-aware-channels.ts`、`electron/terminal-query-handlers.ts`、`scripts/bat-terminal.mjs`、`scripts/bat-mcp.mjs`、`src/types/index.ts`、`docs/agent-guide/README.md`、`CLAUDE.md`。
+- 既有測試（只相加或逐字更新）：`terminal-attention.test.ts`（逐字字串多一行）、`terminal-blocked-state.test.ts`（channel 數 19 → 20）、`tower-role-restore.test.ts`（逐字 `toContain` 更新成新區塊＋新增宣告次數測試）、`helper-capability.test.ts`（白名單表＋1 行、新增 4 個測試）、`helper-capability-restricted.test.ts`（多一個被拒的呼叫）、`headless-parity.test.ts` / `proxied-channels-binding.test.ts`（例外表各多一列附理由）、`bat-mcp.test.mjs`（新增 1 個測試）、`helper-test-log-dir.test.mjs`（`PTY_ENV_RUNS` 多登記新 e2e 檔）。`notify-hold.test.ts` 未改。
+
+### 驗證證據（於 `validated_sha` = `bbe0fbb1`）
+
+| 閘門 | 結果 |
+|---|---|
+| worktree `npm ci` | exit 0（install-scripts 警告屬預期） |
+| `npm run test:unit` | exit 0：Test Files 588 passed / 2 skipped（590）；Tests **10384 passed** / 48 skipped（10432），0 failed |
+| `npm run test:legacy` | exit 0：files 33 passed / 0 failed；tests 472 passed / 0 failed |
+| `npx vite build` | exit 0 |
+| `npm run typecheck` | 0 |
+| `npm run typecheck:electron` | 0 |
+| 隔離實例的 exit code 檢查 | 以 headless 端到端測試代替（真 headless server＋真 RemoteServer＋helper 跑在 PTY 內，臨時 dataDir，未碰使用者的 BAT 與塔台分頁）：設定關 → `11`；未宣告 → `12 not-contract-tower`；宣告契約 2 的 shell 塔台 `--new-conversation --now --countdown 15` → 通過權限層、`12 hooks-not-ok`；Worker → exit 1 `Forbidden: role-not-allowed`。完整的 `/clear` → `/control-tower` 需要真的 claude 塔台，留給 C 單 |
+
+### 相關通過案例（R-G003 不回歸）
+
+| 套件 | 判定 |
+|---|---|
+| `notify-hold*`（`notify-hold.test.ts` 與其他 notify-hold 測試檔） | 全過；`notify-hold.test.ts` 一行未改；swap hold 只在 `setSwapHold` 開啟的分頁生效 |
+| `terminal-blocked-state*` | 全過（channel 數斷言 19 → 20，屬預期） |
+| `terminal-attention*` | 全過（逐字守門更新為新區塊，未放寬） |
+| `tower-role-restore*` | 全過（逐字守門更新為新區塊，未改成正則） |
+| `helper-capability*` | 全過（restricted / worker 對新 channel 都 `role-not-allowed`） |
+| `headless-parity`、`proxied-channels-binding`、`path-aware-channels-coverage` | 全過 |
+| `bat-mcp*` | 全過（所有 tool 仍 `readOnlyHint: true`） |
+| `bat-terminal*`（含 `tests/bat-terminal-*.test.mjs`） | 全過；既有模式的輸出與 exit code 未變 |
+
+### 互動紀錄
+
+- [21:05] 開工：落點檢查 PASS，`status` → `IN_PROGRESS`（主 checkout commit `abab7e7f`）。
+- [21:06] 讀 T1051〈一〉〜〈六〉、回覆稿；`gh pr diff 25 -R gowerlin/better-agent-terminal` 輸出到 scratchpad 只讀，未 checkout / apply / 留言。
+- [21:07] 背景 `npm ci`（exit 0）。
+- [21:25] 第一輪全套測試：只有 `helper-test-log-dir` 抓到新測試兩處（`--help` 用了空 env、新 e2e 檔未登記）→ 修正。
+- [21:26] 產品 commit `bbe0fbb1`，於該 SHA 跑完整驗證全過。
+- 塔台補充檢查（驗證前、commit 前、填回報前）三次都沒有新段落。沒有需要問塔台的問題。
+
+### 遭遇問題
+
+- 修正 `helper-test-log-dir` 前，新 helper 測試的 `run(['--help'], {})` 跑過約 3 次，helper 依舊的 userData 推測把 `--help` 的日誌行寫進了使用者真實的 `bat-scripts.log`（只有 `--help` 事件，無權杖或內容）；測試已改用臨時 log 目錄。另清掉兩個臨時目錄 `%TEMP%/bat-nc-<pid>`。
+- CLAUDE.md 加新小節後約 110.7k 字元（T0595 目標 ≤ 100k、上限 150k；加之前已超過目標），新小節約 2.4k 字元。
+
+### Commit
+
+- 產品（worktree，`ct/T1053`）：`bbe0fbb1` feat: T1053 tower auto new conversation, host side and helper（31 檔，+2969 / −22）。未 merge / rebase / push。
+- 工單（主 checkout）：`git -C "$CT_HOME" commit --only _ct-workorders/T1053-feat-tower-new-conversation-host.md`（開工 `abab7e7f`；收單 hash 見塔台 `git log`）。
+
+### 後續（給塔台）
+
+- 合併：`behind` 若為 0 可 `git merge --ff-only ct/T1053`（`validated_sha` = `head_sha`）。
+- B 單（畫面）與 C 單（實機驗收：Enter 執行的是 `/clear` 與 `/control-tower`、打字取消、`--set-role` 放行、停滯時「立即送出」）。
+- 依 T1051 建議，A 合併後把〈六〉定稿表通知 BMad-Guide 塔台（資訊性；與回覆稿只有相加差異）。

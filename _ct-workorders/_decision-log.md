@@ -666,6 +666,44 @@
 
 ---
 
+### D714 2026-12-06 21:58 — U-136：A → `ct-merge/T1062` ff 進 `main`
+
+- **使用者回答**：U-136「A」。
+- **處置**：本筆 commit 後在整合 worktree 再 `merge --no-ff main`（只有工單紀錄）→ `main` `--ff-only ct-merge/T1062` → 收單五步第 4 步 → 整合 worktree `switch --detach` → 移除 T1054 / T1055 / T1058 的 worktree（分支保留到使用者同意刪）。結果補在下一筆。
+- **相關**：D711 / T1062 / U-136
+
+---
+
+### D713 2026-12-06 21:30 — T1053 DONE：塔台自動換新對話 A（主機端＋helper，`ct/T1053` `bbe0fbb1`）
+
+- **結果**：照 T1051〈五〉〈六〉自行實作。控制器 `electron/tower-new-conversation.ts`（不 import electron、本機與 headless 共用）；放行只認同一 PTY 新的 `--set-role tower`（新 `PtyManager.getTowerDeclarationCount`，⏻ / 重開還原 / pid 變更不算）；swap hold 在提示原因之後、停滯時才可「立即送出」；`emitKeypress` 未改、`notify-hold.test.ts` 未改；`authorizeHelperInvoke` 收 `now` / `countdownSeconds`（PR 的 `--countdown` 漏洞已補，有真 RemoteServer 測試）；helper exit `0` / `13` / `11` / `12 <原因>` / `3` / `1` 與 stdout 照定稿；`bat_whoami` 多 `towerAutoNewConversation`，MCP 仍全唯讀。
+- **驗證**（Worker 回報）：`test:unit` 10384 項通過 0 失敗；`test:legacy` 472 項通過；兩個 typecheck = 0；`vite build` exit 0；headless 端到端測試涵蓋 exit `11` / `12 not-contract-tower` / `12 hooks-not-ok` / Worker `Forbidden`。既有守門只相加或逐字更新，沒有放寬。
+- **注意**：① Worker 修正測試前，新 helper 測試的 `--help` 約 3 次寫進使用者真實的 `bat-scripts.log`（只有 `--help` 事件，無權杖 / 內容），測試已改用臨時目錄。② CLAUDE.md 加新小節後約 110.7k 字元（目標 ≤ 100k，加之前已超過），T0595 瘦身仍是候選。
+- **塔台核對**：`--worktree-status T1053` `dirty` / `outOfScope` / `conflicts` 皆空；`git merge-tree` 和 `ct-merge/T1062`、`ct/T1060` 皆無衝突；`--close-worker … --worktree keep` exit 0。
+- **下一步**：U-136 之後開合併工單（T1060＋T1053）；合併後依 T1051〈六〉通知 BMad-Guide 塔台，開 #25 B（畫面）；T1057 也等這次合併。
+- **相關**：D702 / D704 / T1051 / T1053
+
+---
+
+### D712 2026-12-06 21:28 — T1060 DONE：Codex 預設模型 W1（`ct/T1060` `99f9e5c8`）；塔台接受兩條 source guard 的最小放寬
+
+- **結果**：全域 `codexDefaultModel`；有值時 codex-cli 分頁（新開 / 還原 / 預設分頁 / ⏻）與派工（helper、「▶ 執行」、worktree 重組、headless）帶 `-m`；留空 / 無效時命令逐字不變；resume 與自訂參數已指定模型時不帶。daemon 查證：codex `daemon_startup.rs` 的 `config_exclusion` 不看 `-m`（寫進 docs）。
+- **驗證**（Worker 回報）：`test:unit` 588 檔 / 10334 項通過（第 1 次 headless e2e 時序抖動 4 項，重跑通過）；兩個 typecheck = 0；`vite build` exit 0；既有 codex 派工 / 信任 / resume / daemon 測試期望值未改、`bat-mcp-launch` 5 / 4 / 1 未動。
+- **偏差（塔台接受）**：`blocked-hooks-launch.test.ts` 與 `interrupted-agents-codex.test.tsx` 兩條 source guard 逐字釘住 `resumeCodexCliTab` 那一行（T1059 沒列到），只放寬成接受結尾 `, undefined, { resume: true })`，仍要求傳分頁 id、呼叫數 6 不變——是設計本身要求的改動，保護意圖不變。Settings 提示目前只寫 CLI / 派工，T1061 完成時要一併改三語提示與 docs〈已知限制〉。
+- **塔台核對**：`--worktree-status T1060` `dirty` / `outOfScope` / `conflicts` 皆空；`git merge-tree ct-merge/T1062 ct/T1060` 無衝突；`--close-worker … --worktree keep` exit 0。合併：U-136 之後另開合併工單。
+- **相關**：D708 / D709 / T1060 / T1061
+
+---
+
+### D711 2026-12-06 21:27 — T1062 DONE：`ct-merge/T1062` 合併 T1058 / T1054 / T1055 無衝突，斷點 E → U-136
+
+- **回報**：模式 ② 實際無衝突；merge commit `d08b73d5`（`cc732067` + `379856fb`）、`c1b009f3`（`d08b73d5` + `4e4076d4`）、`277da124`（`c1b009f3` + `dd9362b1`）；樹比對 = 三支聯集 14 檔、範圍外無；`test:unit` 586 檔通過、1 檔偶發逾時（`headless-blocked-state-e2e.test.ts` T0600，和本次改動無關，單檔重跑 8 / 8 通過）；兩個 typecheck = 0；`vite build` exit 0；e2e t0531 / t0532 / t1055 / v072-pre6 4 支通過。
+- **塔台核對（收單五步）**：第 1～3 步符合（`base_main_sha` `cc732067`、三支 head = 各自 `validated_sha`、parent 正確）。第 5 步：`main` 期間只在 `_ct-workorders/**` 前進 → 在整合 worktree `merge --no-ff main` → `bee833d5`（產品樹不變，不重跑驗收）。
+- **斷點 E**：非 yolo（`auto-session: on`）→ U-136 問使用者是否 ff。ff 前若 `main` 又因工單紀錄前進，照第 5 步再併一次。
+- **相關**：D706 / D707 / D710 / T1062 / U-136
+
+---
+
 ### D710 2026-12-06 21:19 — T1055 DONE：連結列被重畫時的點擊補救（`ct/T1055` `dd9362b1`）→ 合併工單 T1062
 
 - **結果**：新模組 `src/lib/terminal-link-click.ts`（`createRedrawnLinkClicks`）以三種連結的公開 hover / leave 追蹤，mouseup 時左鍵、`detail ≤ 1`、同一格、沒有新的拖曳選取、同一目標、且 gate 沒被這個事件用過，才呼叫原本的 activate 一次。`createLinkActivationGate` 多 `seen(event)`（只查不佔），既有呼叫端行為不變；不讀 xterm 內部。
