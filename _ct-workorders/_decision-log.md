@@ -666,6 +666,13 @@
 
 ---
 
+### D740 2026-12-07 03:18 — U-143：A，T1068 合併回 `main`
+
+- **回答**：U-143：A（使用者以原生選單回答）。
+- **處置**：在 T1068 worktree 把 `main` 併進 `ct/T1068`（只帶 `_ct-workorders/**`）後 `git merge --ff-only`，移除 worktree 與分支 `ct/T1068`。BUG-259 / 263 隨 `0.8.2-pre.6` 發佈後通知 CT（兩者都影響 CT 讀到的 Worker 資訊）。
+
+---
+
 ### D739 2026-12-07 03:15 — T1068 DONE（`ct/T1068` `377d5403`），BUG-263 FIXED；U-143 合併
 
 - **收單**：DONE、`validated_sha` = `head_sha` = `377d5403`（提交後重跑閘門）；unit 606 檔 / 10623 passed、build、兩個 typecheck 0；相關通過案例 11 組期望值未改。worktree 乾淨；`--close-worker T1068 --worktree keep` exit 0。和 `main` 只差 `_ct-workorders/**`。

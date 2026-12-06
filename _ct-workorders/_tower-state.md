@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-07T03:15:54+08:00"
+updated_at: "2026-12-07T03:18:04+08:00"
 session: "2026-12-07 02:27 第一百五十一 session 開工（CT v6.6.0）"
 next_ids:
   workorder: "T1069"
-  decision: "D740"
+  decision: "D741"
   bug: "BUG-264"
   plan: "PLAN-073"
   user: "U-144"
   action: "A-41"
 todo:
-  - "✅ T1068 DONE（`ct/T1068` `377d5403`，D739）：BUG-263 FIXED（主行程 `worker-launches.json` 綁 pid 寫回 Worker preset / CT 模式），待合併（U-143）、下一版實機接回驗證"
+  - "✅ T1068 DONE（`ct/T1068` `377d5403`，D739）：BUG-263 FIXED（主行程 `worker-launches.json` 綁 pid 寫回 Worker preset / CT 模式），U-143：A 合併回 `main`（D740）、下一版實機接回驗證；發 `0.8.2-pre.6` 時連同 BUG-259 通知 CT"
   - "✅ T1067 DONE（`ct/T1067` `f1343c41`，D736）：BUG-259 FIXED，待合併，U-141：A 已進 `main` `fa824790`、worktree 與分支已清（D737）、下一版實機升級接回驗證；U-142：B 開 BUG-263 並修（D738）；發 `0.8.2-pre.6` 時通知 CT"
   - "✅ 外部 PR #25～#30 參考實作全部進 `main`、`v0.8.2-pre.5` 發佈（D728）、T1066 自動驗收 N1～N8 PASS（D732 / D733）、CT 6.6.0 正式版發佈、HANDOVER 回覆 CLOSED（D734）；分支已清。剩：發 `0.8.2-pre.6` 時照舊通知 CT；低優先觀察 `[notify-hold] held` 的 text / enter 行 `workorder=` 來源不一致（不開單）"
   - "✅ A-37 完成 = T1050 PASS（D694～D696）：使用者案例 S1–S5′（toast 結束 3 個終端、3 個 agent 分頁、resume 接回，U-130：A）＋日誌 S5 / S6 / S8 全 PASS → PLAN-072 DONE。候選（low，未開單）：wsl-keepalive 收到 `0x40010004`（session end）後仍排 30 s 重啟計時，行程隨即結束、無害（T1050 觀察）"
@@ -46,15 +46,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.5` 已發佈（D728）；下一版 `0.8.2-pre.6`"
-awaiting_user:
-  - id: "U-143"
-    workorder: "T1068"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1068（BUG-263）要合併回 main 嗎？和 main 只差工單檔，可先把 main 併進 ct/T1068 再 ff"
-    options: ["A 現在合併：main 併進 ct/T1068 後 ff、移除 worktree 與分支（推薦）", "B 先不合併，worktree 與分支保留"]
-    recommended: "A"
-    created_at: "2026-12-07T03:15:54+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
