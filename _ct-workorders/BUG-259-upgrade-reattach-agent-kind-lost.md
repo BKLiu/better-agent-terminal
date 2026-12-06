@@ -7,7 +7,7 @@ status: FIXED
 severity: low
 reproducibility: "CT 塔台回報 1 次（實機 v0.8.2-pre.1 → pre.2 升級後，BMad-Guide 工作區的 Claude 塔台分頁）；同一次升級的 BAT 塔台分頁沒有發生（`bat_whoami` 仍有 `agent: claude-cli`、`agentKind: claude`）"
 created_at: "2026-11-30T17:28:15+08:00"
-updated_at: "2026-12-07T03:00:52+08:00"
+updated_at: "2026-12-07T03:53:56+08:00"
 impact:
   - pty-holder
   - helper-query
@@ -56,3 +56,4 @@ links:
 - 同次 CT 塔台分頁正常（`agentKind: claude`）。
 - 新線索：接回後遺失的不只 `agentPreset`，helper Worker 的 `workorder` 也沒還原到查詢結果（查 `terminal:list` 的 `workorder` 來源與接回路徑）。
 - 塔台補充（2026-11-30T19:55:26+08:00，D679）：`docs/agent-guide/helper-query-channels.md`〈已知限制〉已記「T0108 replay 註冊的 PTY（BAT 重開、Terminal Server 存活）沒有 `customEnv` / workorder」，與上列 `workorder` 鍵消失一致；查的時候從這段的接回路徑開始，並一起看 `agentPreset` 還原。
+- 2026-12-07 03:53 隨 `v0.8.2-pre.6` 發佈（D741），待下次升級 / Recovery「保留」接回時實機驗收。

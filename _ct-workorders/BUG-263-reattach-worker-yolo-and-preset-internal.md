@@ -7,7 +7,7 @@ status: FIXED
 severity: low
 reproducibility: "程式碼追查（T1067〈原因〉5、〈遭遇問題〉）；BAT 重開或升級接回而 Terminal Server / PTY holder 存活時必然發生"
 created_at: "2026-12-07T02:59:51+08:00"
-updated_at: "2026-12-07T03:15:16+08:00"
+updated_at: "2026-12-07T03:53:56+08:00"
 impact:
   - pty-holder
   - helper-query
@@ -39,3 +39,4 @@ links:
 
 - 2026-12-07 第一百五十一 session：使用者 U-142：B → 開單並修，修正工單 T1068（D738）。
 - 2026-12-07 T1068 修正（ct/T1068 `377d5403`，待塔台合併）：`createWithCommand` 以 `markDispatchedWorker` 標記 helper / 面板派出的 Worker，主行程把 preset＋`CT_MODE` / `CT_INTERACTIVE`＋pid 存進 `<userData>/worker-launches.json`（`WorkerLaunchPersistence`），BAT 重開接回時同 pid 才只補空值寫回（`restoreWorkerLaunch` / `launchCtEnv`）；`isYoloTerminal`、`whoami` `yolo` / `agent`、用量限制自動繼續、codex / agy `agentKind`、agy OSC / plugin 回報、recovery / ⏻ 重啟 env 恢復。限制：升級前就在跑、由舊版 BAT 派出的 Worker 沒有紀錄，照 T1067 查詢 fallback。→ FIXED，待實機接回驗證。
+- 2026-12-07 03:53 隨 `v0.8.2-pre.6` 發佈（D741），待下次升級 / Recovery「保留」接回時實機驗收。

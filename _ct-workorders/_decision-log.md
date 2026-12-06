@@ -666,6 +666,16 @@
 
 ---
 
+### D741 2026-12-07 03:53 — `v0.8.2-pre.6` 發佈（BUG-259 / 263）
+
+- **使用者**：「發布 0.8.2-pre.6」。去識別化檢查 0 筆、金鑰樣式 0 筆 → push `main` `79cad457` → `pre-release.yml -f version=0.8.2-pre.6` run `47691678520` 全綠，release 2026-12-07 03:50（assets 4 個，與上一版相同；`server-bundle-v0.8.2-pre.6` 已發）。
+- **更版重點**：`gh release edit --notes-file` 已改寫（修正 BUG-259 / 263、已知事項、Codex 協助測試）；三文件＋package.json 同步 push `af9cfa21`（README 整合點表加 pre.6 一列）；Pages `47694068704` 綠、首頁版號 `0.8.2-pre.6`、link-check 1754 成功 0 錯。
+- **NSIS 重裝驗收**：本版不需要（未改安裝程式路徑）。
+- **CT**：已跨 session 通知 BMad-Guide 塔台版號、兩個修正與待實機確認項目。
+- **待驗收**：BUG-259 / 263 下次升級或 Recovery「保留」接回時看 Worker 的 `agent` / `agentKind` / `workorder` / `yolo`。
+
+---
+
 ### D740 2026-12-07 03:18 — U-143：A，T1068 合併回 `main`
 
 - **回答**：U-143：A（使用者以原生選單回答）。
