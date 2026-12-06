@@ -15,6 +15,7 @@ import {
   isTowerNewConvInt,
 } from '../types/tower-new-conversation'
 import { normalizeLinkUnderlineSettings } from '../lib/terminal-link-underline'
+import { normalizeWorkerAlertSettings, type WorkerAlertConfig, type WorkerAlertKind, type WorkerAlertSettings } from '../lib/worker-alerts'
 
 type Listener = () => void
 
@@ -332,6 +333,24 @@ class SettingsStore {
 
   setNotifyOnlyBackground(enabled: boolean): void {
     this.settings = { ...this.settings, notifyOnlyBackground: enabled }
+    this.notify()
+    this.save()
+  }
+
+  /** T1057: Worker / Tower alerts, effective (src/lib/worker-alerts.ts; absent / malformed = off). */
+  getWorkerAlerts(): WorkerAlertSettings {
+    return normalizeWorkerAlertSettings(this.settings.workerAlerts)
+  }
+
+  setWorkerAlertConfig(kind: WorkerAlertKind, patch: Partial<WorkerAlertConfig>): void {
+    const current = this.getWorkerAlerts()
+    this.settings = { ...this.settings, workerAlerts: normalizeWorkerAlertSettings({ ...current, [kind]: { ...current[kind], ...patch } }) }
+    this.notify()
+    this.save()
+  }
+
+  setWorkerAlertsAlsoWhenFocused(enabled: boolean): void {
+    this.settings = { ...this.settings, workerAlerts: { ...this.getWorkerAlerts(), alsoWhenFocused: enabled } }
     this.notify()
     this.save()
   }

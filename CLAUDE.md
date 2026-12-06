@@ -459,6 +459,14 @@
 - 🔴 使用者在 Worker 分頁輸入**不清除** `tower`、不取消問題（中斷後由 120 s 租約到期 `expired` / `not-polled`）。
 - 完整契約、helper / MCP 細節、限制常數、結束原因、日誌、已知限制、驗證清單（含 e2e `e2e/t0611-tower-question.spec.ts`）：[docs/agent-guide/tower-questions.md](docs/agent-guide/tower-questions.md)
 
+## Worker／塔台提示（T1057）
+
+- 用途：Settings → 通知「Worker／塔台提示」以音效（WebAudio 內建音或本機音檔）/ 系統通知提示 ① Worker 提問（`?`、hook question / elicitation、codex input；不含 permission）② 工單完成（ask：回報時；yolo：回報後塔台下一個回合結束）③ 塔台回覆（塔台回合結束，與 ② yolo 去重）；同類 2 s 合併、yolo 30 分鐘逾時。🔴 三種都**預設關**，關閉時不呼叫 IPC、不寫日誌。
+- 🔴 yolo 由 renderer 依 `terminal:role-changed` 的塔台宣告 `mode` 判斷；**不改** `terminal:notify` handler / `terminal:notified` payload / `terminal-handlers.test.ts` 的 T0716 守門。順序以本視窗收到事件為準（T0694），不拿主行程時間比。只由持有分頁的視窗提示（`ownsTerminalForCloseRequest`）。
+- 🔴 主行程 IPC `worker-alert:*` 只在本機（`ipcMain.handle`；不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`，`proxied-channels-binding.test.ts`）；讀音檔只限 settings 存的或選檔對話框選過的路徑（`<userData>/worker-alert-sounds.json`）、`path.resolve` 後全等、wav / mp3 / ogg / m4a、≤ 5 MB（讀前讀後各檢）。通知與日誌只含分頁 id、工單編號、塔台分頁標題（D155）。
+- 唯一實作：`src/lib/worker-alerts.ts`（`WorkerAlertTracker` / `WorkerAlertController`）、`src/lib/alert-sound.ts`、`electron/worker-alert-sound.ts`、`src/components/WorkerAlertsSection.tsx`；`App.tsx` 只接線。既有 Claude 面板通知（`notifyOnComplete` 等）不變。
+- 完整規則、IPC、白名單、已知限制、驗證：[docs/agent-guide/worker-alerts.md](docs/agent-guide/worker-alerts.md)
+
 ## 塔台等使用者回答時保留 Worker 通知（T0788 / BUG-196，D227）
 
 - 用途：塔台停在權限對話框 / AskUserQuestion / codex 審批時，Worker `bat-notify --submit`（含 `--ask --submit`）的 Enter 會替使用者作答（T0787：30 / 30）。主行程把 helper 送來的文字＋Enter 整組保留，離開 blocked、安靜 1 s 後依序送出。

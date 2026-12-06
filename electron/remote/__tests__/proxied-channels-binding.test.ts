@@ -12,6 +12,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { describe, expect, it } from 'vitest'
 import { PROXIED_CHANNELS } from '../protocol'
+import { HELPER_CHANNEL_ROLES } from '../helper-capability'
 
 /**
  * Channels intentionally reachable only through the handler registry (remote
@@ -109,6 +110,19 @@ describe('registerHandler channels are bound to IPC (BUG-095 guard)', () => {
       expect(PROXIED_CHANNELS.has(channel), channel).toBe(false)
       expect(reason.trim().length, channel).toBeGreaterThan(0)
     }
+  })
+
+  it('T1057: worker-alert:* channels are local only (ipcMain.handle; not registered, proxied or a helper channel)', () => {
+    const channels = ['worker-alert:select-sound', 'worker-alert:read-sound', 'worker-alert:notify', 'worker-alert:has-focused-window']
+    for (const channel of channels) {
+      expect(directIpc.get(channel), channel).toEqual([expect.stringMatching(/^main\.ts:\d+$/)])
+      expect(registered.has(channel), channel).toBe(false)
+      expect(PROXIED_CHANNELS.has(channel), channel).toBe(false)
+      expect(Object.prototype.hasOwnProperty.call(HELPER_CHANNEL_ROLES, channel), channel).toBe(false)
+    }
+    expect([...directIpc.keys()].filter(c => c.startsWith('worker-alert:')).sort()).toEqual([...channels].sort())
+    expect([...PROXIED_CHANNELS].filter(c => c.startsWith('worker-alert:'))).toEqual([])
+    expect(Object.keys(HELPER_CHANNEL_ROLES).filter(c => c.startsWith('worker-alert:'))).toEqual([])
   })
 
   it('every preload ipcRenderer.invoke channel has an IPC binding', () => {
