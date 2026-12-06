@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1064
 title: "塔台自動換新對話 B：畫面（Settings 區塊、倒數橫幅、縮圖倒數與標記、「📨 待送」原因與停滯時的立即送出、三語）"
 type: implementation
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-12-06T22:04:20+08:00"
-updated_at: "2026-12-06T22:04:20+08:00"
+started_at: "2026-12-06T22:05:53+08:00"
+updated_at: "2026-12-06T22:05:53+08:00"
 depends_on:
   - T1053
 related:
