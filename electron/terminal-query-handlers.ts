@@ -72,7 +72,7 @@ import { redactTerminalSecrets } from '../src/lib/terminal-output-redaction'
 import { agentKindOfPreset, agentSessionIdOf, type AgentKind } from '../src/lib/agent-kind'
 import type { PtyReplayBuffer } from '../src/types'
 import type { TowerAutoNewConversationConfig } from '../src/types/tower-new-conversation'
-import { CLOSE_WORKER_IDLE_MS } from './close-worker'
+import { CLOSE_WORKER_IDLE_MS, normalizeWorkorderId } from './close-worker'
 import type { CtMode } from './ct-mode'
 import type { ExitedPtyRecord, PtyTerminalInfo } from './pty-manager'
 import type { BlockedDetection, BlockedReason, BlockedState } from './terminal-blocked-state'
@@ -137,14 +137,28 @@ export interface TerminalQueryPtyManager {
   getAgySessionId?(id: string): string | null
   /** PLAN-068 W9 / T0910: `PtyManager.getHooksStatus` (running PTYs only). Absent ⇒ null. */
   getHooksStatus?(id: string): HooksStatus | null
+  /**
+   * BUG-259 / T1067: running PTY `id` was registered from the Terminal Server's list (BAT reopened, the PTY
+   * kept running; `PtyManager.isReattached`). Absent ⇒ never (headless: no Terminal Server).
+   */
+  isReattached?(id: string): boolean
 }
 
-/** Electron: what the window registry saved for a tab (title, workspace, its tower). */
+/**
+ * Electron: what the window registry saved for a tab (title, workspace, its tower).
+ * BUG-259 / T1067: + its `agentPreset` (a tab the renderer opened as an agent) and `workorder` (a Worker tab,
+ * normalized) — read only for a reattached PTY that recorded none (`reattachedAgentPreset` / `reattachedWorkorder`).
+ */
 export interface SavedTabInfo {
   title?: string
   workspaceId?: string
   towerTerminalId?: string
+  agentPreset?: string
+  workorder?: string
 }
+
+/** BUG-259 / T1067: a saved `agentPreset` is taken only in this shape (a preset id, never free text). */
+const SAVED_AGENT_PRESET_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/
 
 /**
  * Electron: saved tabs by id from window registry entries (a detached window's tabs are in its
@@ -156,12 +170,15 @@ export function savedTabsFromRegistry(entries: ReadonlyArray<{ terminals?: unkno
     if (!Array.isArray(entry?.terminals)) continue
     for (const t of entry.terminals as unknown[]) {
       if (!t || typeof t !== 'object') continue
-      const { id, title, workspaceId, towerTerminalId } = t as Record<string, unknown>
+      const { id, title, workspaceId, towerTerminalId, agentPreset, workorder } = t as Record<string, unknown>
       if (typeof id !== 'string' || !id || tabs.has(id)) continue
+      const savedWorkorder = normalizeWorkorderId(workorder) // T1067: the `--workorder` grammar, like T0537
       tabs.set(id, {
         ...(typeof title === 'string' && title ? { title } : {}),
         ...(typeof workspaceId === 'string' && workspaceId ? { workspaceId } : {}),
         ...(typeof towerTerminalId === 'string' && towerTerminalId.trim() ? { towerTerminalId: towerTerminalId.trim() } : {}),
+        ...(typeof agentPreset === 'string' && SAVED_AGENT_PRESET_PATTERN.test(agentPreset) && agentPreset !== 'none' ? { agentPreset } : {}),
+        ...(savedWorkorder ? { workorder: savedWorkorder } : {}),
       })
     }
   }
@@ -474,9 +491,55 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
     return { claudeSessionName, claudeSessionId }
   }
 
+  const isReattached = (pm: TerminalQueryPtyManager, id: string): boolean => {
+    try {
+      return pm.isReattached?.(id) === true
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * BUG-259 / T1067: the agent preset of a running PTY BAT reattached (T0108) that recorded none — this process
+   * did not create it, and a restored tab sends `pty:create` again only when its workspace is first shown. From
+   * BAT's own saved data only, never a request: the saved tab's `agentPreset` (a tab the renderer opened as an
+   * agent); else, for a tab saved without one (a helper / panel Worker), what BAT restored for that PTY from
+   * `claude-sessions.json` — an agy conversation id → `antigravity-cli`, the claude session name BAT injected
+   * (`--name`, only into a claude-cli launch) → `claude-cli`. Neither → none (as before).
+   */
+  const reattachedAgentPreset = (pm: TerminalQueryPtyManager, id: string): string | undefined => {
+    if (!isReattached(pm, id)) return undefined
+    const saved = savedTab(id)?.agentPreset
+    if (saved) return saved
+    if (pm.getAgySessionId?.(id)) return 'antigravity-cli'
+    if (claudeSessionNameOf(id)) return 'claude-cli'
+    return undefined
+  }
+
+  /** BUG-259 / T1067: the work order of a reattached PTY that recorded none — the saved tab's (BAT's own data). */
+  const reattachedWorkorder = (pm: TerminalQueryPtyManager, id: string): string | undefined =>
+    isReattached(pm, id) ? savedTab(id)?.workorder : undefined
+
+  /**
+   * The tab's agent preset: running → what the PTY recorded (🔴 never overwritten), else the reattached
+   * fallback (T1067); exited → its record's.
+   */
+  const agentPresetOf = (pm: TerminalQueryPtyManager, id: string): string | undefined => {
+    const info = pm.getTerminalInfo(id)
+    if (info) return info.agentPreset || reattachedAgentPreset(pm, id)
+    return pm.getExitedPty(id)?.agentPreset
+  }
+
+  /** The tab's work order: running → the PTY's, else the reattached fallback (T1067); exited → its record's. */
+  const workorderOf = (pm: TerminalQueryPtyManager, id: string): string | undefined => {
+    const info = pm.getTerminalInfo(id)
+    if (info) return info.workorder || reattachedWorkorder(pm, id)
+    return pm.getExitedPty(id)?.workorder
+  }
+
   /** T0988 (H-1): the tab's runtime by its agent preset; running → the PTY's session ids, exited → its record's. */
   const agentKindOf = (pm: TerminalQueryPtyManager, id: string): AgentKind | null =>
-    agentKindOfPreset(pm.getTerminalInfo(id)?.agentPreset ?? pm.getExitedPty(id)?.agentPreset)
+    agentKindOfPreset(agentPresetOf(pm, id))
 
   const agentSessionOf = (pm: TerminalQueryPtyManager, id: string): AgentSessionFields => {
     const agentKind = agentKindOf(pm, id)
@@ -579,6 +642,8 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
     const towerTerminalId = caller?.role === 'worker' ? caller.towerId : info.towerTerminalId
     const workspaceId = workspaceOf(pm, target)
     const towerMode: CtMode | undefined = info.towerMode
+    const workorder = workorderOf(pm, target) // T1067: + a reattached Worker's saved work order
+    const agentPreset = agentPresetOf(pm, target) // T1067: + a reattached tab's saved / restored preset
     audit(channel, ctx, target, 'ok')
     return {
       ok: true,
@@ -588,10 +653,10 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
       // BUG-245 / T1007 (Q-2: A, D590): a restricted panel Worker — `role: 'worker'`, no `towerTerminalId`
       ...((caller ? caller.role === 'restricted' : info.helperRole === 'restricted') ? { restricted: true } : {}),
       ...(towerTerminalId ? { towerTerminalId } : {}),
-      ...(info.workorder ? { workorder: info.workorder } : {}),
+      ...(workorder ? { workorder } : {}),
       yolo: info.yolo,
       ...(towerMode ? { towerMode } : {}),
-      ...(info.agentPreset && info.agentPreset !== 'none' ? { agent: info.agentPreset } : {}),
+      ...(agentPreset && agentPreset !== 'none' ? { agent: agentPreset } : {}),
       ...(info.cwd ? { cwd: info.cwd } : {}),
       ...claudeSessionOf(pm, target), // T0642
       ...agentSessionOf(pm, target), // T0988
@@ -660,7 +725,7 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
       if (!state) return []
       const info = pm.getTerminalInfo(id)
       const record = info ? null : pm.getExitedPty(id)
-      const workorder = info?.workorder ?? record?.workorder
+      const workorder = workorderOf(pm, id) // T1067: + a reattached Worker's saved work order
       const towerTerminalId = info?.towerTerminalId ?? record?.towerTerminalId ?? savedTab(id)?.towerTerminalId
       const title = savedTab(id)?.title
       return [{

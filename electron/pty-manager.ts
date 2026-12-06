@@ -119,6 +119,14 @@ interface PtyInstance {
    */
   towerContract?: number
   /**
+   * BUG-259 / T1067: registered from the Terminal Server's list (T0108, BAT reopened with the PTY still
+   * running) — this process did not create it, so it knows none of its launch fields until a restored tab
+   * sends `pty:create` again (`created: false`). The query handlers then read the agent preset / work order
+   * from BAT's own saved data (`isReattached`). A ⏻ restart (`create`) and a recovery rebuild (a new
+   * shell) drop it.
+   */
+  reattached?: true
+  /**
    * T0949 / BUG-230: the PTY process's pid — Terminal Server `pty:created` / `pty:list`, or the
    * direct process's. Undefined until known (a rebuild awaits its `pty:created`).
    */
@@ -906,7 +914,8 @@ export class PtyManager implements CloseWorkerPtyManager {
       // Register the instance so write/resize/kill work after reconnect
       // T0949: + its pid (a Tower's saved declaration goes back only onto the process that made it)
       if (!this.instances.has(id)) {
-        this.instances.set(id, { process: null, type: 'terminal', cwd, usePty: true, ...(isValidPid(pid) ? { pid } : {}) })
+        // BUG-259 / T1067: + `reattached` (its launch fields come from the saved tab at query time)
+        this.instances.set(id, { process: null, type: 'terminal', cwd, usePty: true, reattached: true, ...(isValidPid(pid) ? { pid } : {}) })
       }
       // Request the ring buffer for this PTY
       this.sendToServer({ type: 'pty:getBuffer', id })
@@ -1255,6 +1264,14 @@ export class PtyManager implements CloseWorkerPtyManager {
   /** T0562: the `agentPreset` PTY `id` was created with (undefined = none recorded). */
   getAgentPreset(id: string): string | undefined {
     return this.instances.get(id)?.agentPreset
+  }
+
+  /**
+   * BUG-259 / T1067: running PTY `id` was registered from the Terminal Server's list (T0108: BAT reopened,
+   * the PTY kept running) and has not been ⏻ restarted or rebuilt since. Read-only.
+   */
+  isReattached(id: string): boolean {
+    return this.instances.get(id)?.reattached === true
   }
 
   /**
@@ -2701,7 +2718,8 @@ export class PtyManager implements CloseWorkerPtyManager {
           env,
         })
         // T0949: the rebuilt shell is another process — its pid comes with its `pty:created`
-        this.instances.set(id, { ...inst, process: null, pid: undefined })
+        // BUG-259 / T1067: a new shell — no longer the reattached PTY (its saved launch fields no longer apply)
+        this.instances.set(id, { ...inst, process: null, pid: undefined, reattached: undefined })
         this.launchPromptTurns.delete(id) // T0978: a new shell with no launch command — no launch-prompt turn
         if (inst.role) this.notifyTowerRoleChange(id)
       }

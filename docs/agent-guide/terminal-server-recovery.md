@@ -520,6 +520,7 @@ T0890 的其他情境（各 1 次，條件同 T0888）：C1 10 分頁 N1 34.9 MB
 
 ## 已知限制 / 殘留風險
 
+- **接回的 PTY 的 launch 欄位（BUG-259 / T1067）**：BAT 重開後從 `pty:list` 註冊的 PTY（T0108）不知道自己的 `customEnv` / `agentPreset` / workorder，`agentPreset` 只在分頁所屬工作區第一次顯示、renderer 重送 `pty:create`（`created: false`）時補回。這段期間 recovery 重建用的 env 沒有 preset 帶來的部分（`claudeCliUpdateGuardEnv`、`agyOscEnv`）。helper 查詢（`whoami` / `list` / `get-state`）改從已存分頁與 `claude-sessions.json` 取（`PtyManager.isReattached`，見 [helper-query-channels.md](helper-query-channels.md)「接回的 PTY 的 agent 與工單」）；recovery 重建的是新 shell，`reattached` 跟著拿掉，之後查詢只看 PTY 自己記錄的值。
 - **TCP 模式的 `serverPid`**：BAT 重開後以 TCP 連線，沒有 ChildProcess，舊 server 的 pid 取自 registry。TCP `close` 到 recovery 只有幾毫秒，但理論上這段時間 pid 可能被別的程序重用，那個程序樹會被結束。為了避免 graceful shutdown 中的舊 server 事後刪掉新 server 的檔案，接受這個風險。
 - **舊 server 結束失敗**：`killTree` 與 `SIGKILL` 都失敗時（記 `signal=failed`），舊 server 仍活著但已切斷。它在 IPC 斷線 `BAT_IDLE_TIMEOUT_MS`（預設 30 分鐘）後自行 shutdown，屆時會刪掉 pid / port / registry 檔（當時屬於新 server）。目前只記日誌，沒有補救。
 - **server 卡住但程序與 IPC 都在**：依規格永遠不 recovery，只記 `late pong`，分頁看起來沒有回應，直到 server 恢復。
