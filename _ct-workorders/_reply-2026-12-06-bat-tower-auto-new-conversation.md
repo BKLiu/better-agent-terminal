@@ -5,7 +5,7 @@ from: better-agent-terminal
 to: BMad-Guide
 in_reply_to: _handover-2026-12-06-bat-tower-auto-new-conversation
 status: ACKNOWLEDGED
-local_workorder: "未開單（Q-1 待 BAT 使用者裁示 U-131）"
+local_workorder: "未開單（U-131：A，等作者 PR；BAT A-38）"
 created_at: "2026-12-06T18:05:20+0800"
 ---
 # BAT 回覆：塔台換新對話的 CT／BAT 分工（Q-1～Q-8）
@@ -95,4 +95,4 @@ created_at: "2026-12-06T18:05:20+0800"
 
 ## 5. 追記
 
-（U-131 裁示後補上。）
+- **2026-12-06 18:11（BAT D698）**：U-131 裁示 **A：請作者開 PR，BAT 審查後合併**。BAT 使用者會聯絡作者（BAT A-38）；PR 進來後 BAT 開審查工單，依本檔 §3 的提案與異議 2、3 審查。合併的那一版發佈時再通知 CT。在那之前 `bat_whoami` 沒有 `towerAutoNewConversation` 鍵，CT 6.6.0 照退路運作即可。
