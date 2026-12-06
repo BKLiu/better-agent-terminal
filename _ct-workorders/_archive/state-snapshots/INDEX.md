@@ -1,6 +1,6 @@
 # State Snapshot INDEX
 
-> Last archived: 2026-11-30（Session 145 收工 — Session 140 收工快照、Session 142～144 開工紀錄 → 2026-Q4-d.md）
+> Last archived: 2026-12-07（Session 151 收工 — Session 141 收工快照、Session 146～149 開工紀錄、todo 已結條目 → 2026-Q4-d.md）
 > Hot path retains: session 132 收工快照、session 131 摘要 + Quick Recovery / 基本資訊 / 進度快照 / 環境快照 / YOLO 歷程
 > Archive root: `_ct-workorders/_archive/state-snapshots/`
 > Total archived entries: 155 (27 in Q2-a / 31 in Q2-b / 5 in Q2-c / 2 in Q3 / 27 in Q4-a / 36 in Q4-b / 19 in Q4-c / 8 in Q4-d)
@@ -171,3 +171,9 @@
 | 162 | 第一百四十二 session | 2026-11-29 | 2026-Q4-d.md | 第一百四十二 session, 11-29 13:37-11-30 05:53, T0985-T1011, BUG-239-246, D529-D603, v0.8.1-pre.7/pre.8, PLAN-071 agy, CT 6.5.0 |
 | 163 | 第一百四十三 session | 2026-11-30 | 2026-Q4-d.md | 第一百四十三 session, 11-30 06:54-08:27, T1012-T1016, BUG-247, D604-D614, v0.8.1-pre.9 |
 | 164 | 第一百四十四 session | 2026-11-30 | 2026-Q4-d.md | 第一百四十四 session, 11-30 08:38-18:29, T1017-T1040, BUG-248-259, D615-D676, v0.8.2-pre.1/pre.2/pre.3 |
+| 165 | 第一百四十一 session 收工快照 | 2026-11-28 | 2026-Q4-d.md | 第一百四十一 session 收工快照, T0977-T0984, v0.8.1-pre.6 |
+| 166 | 第一百四十六 session | 2026-12-01 | 2026-Q4-d.md | 第一百四十六 session 開工, 無動作 |
+| 167 | 第一百四十七 session | 2026-12-03 | 2026-Q4-d.md | 第一百四十七 session 開工, T1042 週清查, D680-D681, T1043-T1045 派工 |
+| 168 | 第一百四十八 session | 2026-12-03 | 2026-Q4-d.md | 第一百四十八 session 開工, 意外重開機後重派 T1043-T1045 (D682) |
+| 169 | 第一百四十九 session | 2026-12-03 | 2026-Q4-d.md | 第一百四十九 session 開工, T1050 關機驗收 |
+| 170 | 第一百五十一 session todo 收斂 | 2026-12-07 | 2026-Q4-d.md | frontmatter todo 已結條目原文 (pre.1-pre.5, PLAN-071/072 等) |
