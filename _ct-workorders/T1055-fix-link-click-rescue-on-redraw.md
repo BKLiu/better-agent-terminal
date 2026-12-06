@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1055
 title: "終端連結：一般左鍵點擊時連結列被重畫而打不開的補救（參考外部 PR #27 前半，條件對齊 T1030）"
 type: implementation
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-12-06T21:05:41+08:00"
-updated_at: "2026-12-06T21:05:41+08:00"
+started_at: "2026-12-06T21:08:04+08:00"
+updated_at: "2026-12-06T21:08:04+08:00"
 depends_on: []
 related:
   - "研究 T1052〈PR #27〉單 A；D701 / D705（U-134：B）"
