@@ -666,6 +666,16 @@
 
 ---
 
+### D721 2026-12-06 22:17 — T1064 DONE：塔台自動換新對話 B 畫面（`ct/T1064` `835e9f2b`）
+
+- **結果**：preload（`newConversationList` / `-Cancel` / 狀態事件）、store（剩餘時間 = `remainingMs` − 本視窗單調時鐘經過，不比主機時間）、倒數橫幅（取消鈕、停滯 / 失敗警告、無鍵盤 listener、不搶焦點）、縮圖 `🔄` / `🔄!`＋倒數覆蓋層（`pointer-events: none`）、「📨 待送」原因文字＋停滯時「立即送出」、提醒只在持有分頁的視窗發一次、Settings → 進階區塊（預設關、範圍外不存不夾值）、三語 40 鍵。主機端、channel、helper、`notify-hold.ts` 未改；沒有新 Dialog。
+- **驗證**（Worker 回報）：新 UI 測試 28 項；`test:unit` 10491 通過、1 筆無關逾時（`tests/bat-terminal-msys.test.mjs`，單獨重跑通過）；兩個 typecheck = 0；`vite build` exit 0；9 個相關既有檔 98 項通過。
+- **已知限制**：換新停滯但「📨 待送」沒有保留項目時沒有「立即送出」可按（主機 `sendNow` 需要佇列存在），只能等新塔台宣告或 PTY 結束；之後的通知會被保留、等使用者在出現保留項目時再按。列為候選（低），C 實機驗收時觀察。
+- **塔台核對**：`--worktree-status T1064` `dirty` / `outOfScope` / `conflicts` 皆空；和 `ct/T1056` 有衝突（同一批 Settings / locales 插入點）；`--close-worker … --worktree keep` exit 0。等 T1057 / T1061 完成後開一張合併工單（模式 ②）。
+- **相關**：D713 / D718 / T1064
+
+---
+
 ### D720 2026-12-06 22:12 — T1061 Q-1：A，Codex 面板新 session 一律校正 effort 一次（只在模型不支援時改）
 
 - **提問**：`addTerminal` 一律預填 `agentParams.effortLevel = high`，「分頁沒有存 effort 才校正」的條件永遠不成立（T1059〈2-6〉前提錯）。
