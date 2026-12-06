@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1056
 title: "終端連結：OSC 8 連結底線樣式與深淺設定（參考外部 PR #27 後半；預設 = xterm 原樣，不改外觀）"
 type: implementation
-status: TODO
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 created_at: "2026-12-06T21:05:41+08:00"
-updated_at: "2026-12-06T21:05:41+08:00"
+updated_at: "2026-12-06T21:59:45+08:00"
+started_at: "2026-12-06T21:59:45+08:00"
 depends_on:
   - T1055
 related:
