@@ -32,6 +32,7 @@ affects_files:
   - CLAUDE.md
   - _ct-workorders/T1060-feat-codex-default-model-cli-dispatch.md
 renew_count: 0
+tower_question: open
 isolation: worktree
 worker_question_timeout: 30
 interaction:
@@ -68,3 +69,16 @@ U-135：C → T1059 設計 Codex 獨立預設模型。現況：Codex 面板寫�
 ## 回報區
 
 > 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯（唯一例外：`### 待塔台決策` 的 `塔台答覆 Q-n` 行由塔台新增）
+
+### 待塔台決策
+
+#### Q-1：headless（遠端 bat-server）派工要不要也套用「Codex 預設模型」？需要改 `affects_files` 以外的 `electron/remote/headless-entry.ts`
+- **提問時間**：2026-12-06T21:17:12+0800
+- **背景**：T1059〈3〉寫「Electron 與 headless 的 `readSettings` 都是整份 `settings.json`」，實際上 headless 的 `readHeadlessTerminalSettings`（`electron/remote/headless-entry.ts:540`）只挑 `shell` / `customShellPath` / `defaultAgent` / `agentCustomArgs` 四個欄位。不改它，遠端視窗（WSL / SSH / Docker）的 helper 派工與面板「▶ 執行」拿不到 `codexDefaultModel`，不會帶 `-m`；遠端視窗的 codex-cli 分頁（renderer 讀遠端主機的 settings）仍會帶。本機 Electron 的 `readPersistedSettingsSync` 是整份 JSON，不受影響。
+- **選項**：
+  - A：擴大範圍，在 `readHeadlessTerminalSettings` 加一行 `if (raw.codexDefaultModel !== undefined) settings.codexDefaultModel = raw.codexDefaultModel`（值的檢查仍由 `codexModelLaunchArg` 做），並在 `electron/__tests__/` 補一條測試；`affects_files` 加 `electron/remote/headless-entry.ts`。
+  - B：不改，headless 派工不套用，寫進 docs〈已知限制〉。
+  - 其他
+- **推薦**：A。改動一行、與本機行為一致（遠端視窗的分頁有 `-m`、派工卻沒有，會讓人誤以為設定失效）；該函式目前沒有並行單在改。
+- **影響**：只影響遠端 headless 派工；留空時兩案都逐字不變。
+- **是否阻塞**：不阻塞其他步驟；只決定這一處接線與 docs〈已知限制〉的寫法，收單前需要答覆。
