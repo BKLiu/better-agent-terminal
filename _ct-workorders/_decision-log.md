@@ -666,6 +666,16 @@
 
 ---
 
+### D710 2026-12-06 21:19 — T1055 DONE：連結列被重畫時的點擊補救（`ct/T1055` `dd9362b1`）→ 合併工單 T1062
+
+- **結果**：新模組 `src/lib/terminal-link-click.ts`（`createRedrawnLinkClicks`）以三種連結的公開 hover / leave 追蹤，mouseup 時左鍵、`detail ≤ 1`、同一格、沒有新的拖曳選取、同一目標、且 gate 沒被這個事件用過，才呼叫原本的 activate 一次。`createLinkActivationGate` 多 `seen(event)`（只查不佔），既有呼叫端行為不變；不讀 xterm 內部。
+- **驗證**（Worker 回報）：新測試 24 項（真 xterm，含「沒有本模組時重畫就不開」的對照）；`test:unit` 585 檔 / 10321 項通過；兩個 typecheck = 0；`vite build` exit 0；e2e `t1055-link-click-redraw`、`v072-pre6-terminal-links` 通過。〈待實機驗收〉：Windows＋PTY holder 下 Claude Code 全螢幕連結的一般點擊 / 拖曳 / 雙擊。
+- **塔台核對**：`--worktree-status T1055` `dirty` / `outOfScope` / `conflicts` 皆空；`--close-worker … --worktree keep` exit 0。
+- **合併**：T1054、T1055、T1058 都完成，`git merge-tree` 兩兩無衝突、`main` 自 base 起只多 `_ct-workorders/**` → 開合併工單 T1062（模式 ②，依序 T1058 → T1054 → T1055）並派工；ff `main` 前問使用者。T1056 等 T1062 進 `main` 後派。
+- **相關**：D705～D707 / T1055 / T1062
+
+---
+
 ### D709 2026-12-06 21:17 — T1060 Q-1：A，遠端 headless 派工也套用 Codex 預設模型（範圍加 `headless-entry.ts`）
 
 - **提問**：headless 的 `readHeadlessTerminalSettings` 只挑 4 個欄位，不改則遠端視窗的 helper 派工與「▶ 執行」不帶 `-m`，遠端分頁卻會帶。
