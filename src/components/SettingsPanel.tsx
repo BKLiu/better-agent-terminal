@@ -13,6 +13,7 @@ import { AgentPresetId, getVisiblePresets } from '../types/agent-presets'
 import type { CustomCliDefinition } from '../types/agent-runtime'
 import { ModalOverlay } from './common/ModalOverlay'
 import { USAGE_LIMIT_DEFAULT_DELAY_MINUTES, USAGE_LIMIT_DEFAULT_TEXT, USAGE_LIMIT_MAX_DELAY_MINUTES, USAGE_LIMIT_MAX_TEXT_LENGTH } from '../lib/usage-limit'
+import { TowerNewConversationSettingsSection } from './TowerNewConversationSettingsSection'
 
 interface SettingsPanelProps {
   onClose: () => void
@@ -1208,6 +1209,8 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
               <p className="settings-hint">{t('settings.usageLimitContinueDelayHint')}</p>
             </div>
           </div>
+          {/* T1064 (T1053): Tower auto new conversation — off by default */}
+          <TowerNewConversationSettingsSection settings={settings} />
           {/* PLAN-047 M1 / T0584: `bat` MCP server for claude / codex tabs — on by default */}
           <div className="settings-section bat-mcp-settings">
             <h3>{t('settings.batMcpTitle')}</h3>

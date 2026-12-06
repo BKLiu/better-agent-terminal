@@ -27,6 +27,7 @@ import type { DetachedWaitingReport, TerminalAttentionEvent, TerminalAttentionSn
 import type { NotifyHoldChangedEvent, NotifyHoldReminderEvent, TowerInboxAnswerResult, TowerInboxMenuHintResult } from '../src/types/notify-hold'
 import type { InboxMenuInfo, MenuOpen } from '../src/lib/tower-inbox'
 import type { TowerCardsChangedEvent, TowerCardsListResult, TowerCardsOpResult } from '../src/types/tower-cards'
+import type { TowerNewConversationStatusEvent } from '../src/types/tower-new-conversation'
 import type { RemoteUploadApi, RemoteUploadProgressEvent, RemoteUploadSourceDescriptor } from '../src/lib/remote-upload'
 import type {
   BatVolumeRole,
@@ -163,6 +164,14 @@ const electronAPI = {
     // proxied: the host running the tab holds Worker notifications while the user reads it
     setReadingState: (terminalId: string, reading: boolean) =>
       ipcRenderer.invoke('terminal:reading-state', { terminalId, reading }) as Promise<{ ok: boolean; reason?: string }>,
+    // T1064 (T1053): Tower auto new conversation — proxied (a remote window's calls / events are its bat-server's)
+    newConversationList: () => ipcRenderer.invoke('terminal:new-conversation-list') as Promise<TowerNewConversationStatusEvent[]>,
+    newConversationCancel: (terminalId: string) => ipcRenderer.invoke('terminal:new-conversation-cancel', terminalId) as Promise<boolean>,
+    onNewConversationStatus: (callback: (info: TowerNewConversationStatusEvent) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, info: TowerNewConversationStatusEvent) => callback(info)
+      ipcRenderer.on('terminal:new-conversation-status', handler)
+      return () => ipcRenderer.removeListener('terminal:new-conversation-status', handler)
+    },
   },
   workspace: {
     save: (data: string) => ipcRenderer.invoke('workspace:save', data),

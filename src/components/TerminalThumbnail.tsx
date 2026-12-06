@@ -27,6 +27,8 @@ import { workspaceStore } from '../stores/workspace-store'
 import { useHooksStatus } from '../stores/hooks-status-store'
 import { hooksStatusHint, showsHooksBadge } from '../lib/hooks-status'
 import { NOTIFY_HOLD_SKIPPABLE_REASONS, type NotifyHoldItem, type NotifyHoldReason } from '../types/notify-hold'
+import { useTowerNewConversation } from '../stores/tower-new-conversation-store'
+import { TowerNewConversationThumbnailMark, TowerNewConversationThumbnailOverlay } from './TowerNewConversationThumbnailOverlay'
 
 /** PLAN-044 / T0566: `15:05`-style local clock time of an epoch. */
 function clockTime(epoch: number | null): string {
@@ -65,6 +67,7 @@ export function notifyHoldReasonKey(reason: NotifyHoldReason): string {
   if (reason === 'draft') return 'notifyHold.reasonDraft'
   if (reason === 'reading') return 'notifyHold.reasonReading'
   if (reason === 'queued') return 'notifyHold.reasonQueued'
+  if (reason === 'new-conversation') return 'notifyHold.reasonNewConversation' // T1064 (T1053)
   return 'notifyHold.reasonPrompt'
 }
 
@@ -305,7 +308,11 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
   const heldNotifications = useNotifyHold(terminal.id)
   // PLAN-068 W2 / T0904: why they wait (contract-2 Towers only) and whether「立即送出」may skip it
   const holdReason = useNotifyHoldReason(terminal.id)
-  const canSendNow = holdReason !== null && NOTIFY_HOLD_SKIPPABLE_REASONS.includes(holdReason)
+  // T1064 (T1053): the Tower's auto new conversation (memory only; none = no change)
+  const newConversation = useTowerNewConversation(terminal.id)
+  // T1064: a stuck swap (`stalled`) — only then may「立即送出」end its hold (the host allows it)
+  const swapStalled = holdReason === 'new-conversation' && newConversation?.status.stalled === true
+  const canSendNow = holdReason !== null && (NOTIFY_HOLD_SKIPPABLE_REASONS.includes(holdReason) || swapStalled)
   // PLAN-068 W0 / T0903 (T0902 §6′): a Tower whose BAT ↔ CT contract does not match (memory only)
   const towerContract = useTowerContract(terminal.id)
   const contractBadge = towerContractBadge(towerContract)
@@ -365,7 +372,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
 
   return (
     <div
-      className={`thumbnail ${isActive ? 'active' : ''} ${isSplit ? 'split' : ''} ${isAgent ? 'agent-terminal' : ''} ${isSupervisor ? 'supervisor' : ''}`}
+      className={`thumbnail ${isActive ? 'active' : ''} ${isSplit ? 'split' : ''} ${isAgent ? 'agent-terminal' : ''} ${isSupervisor ? 'supervisor' : ''}${newConversation?.status.phase === 'countdown' ? ' tower-new-conv-countdown' : ''}`}
       data-workorder={isWorker ? terminal.workorder : undefined}
       onClick={onClick}
       onContextMenu={handleContextMenu}
@@ -447,6 +454,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
               📨 {t('notifyHold.badge', { count: heldNotifications.length })}
             </span>
           )}
+          {newConversation && <TowerNewConversationThumbnailMark entry={newConversation} />}
           {towerContract?.status === 'match' && (
             // PLAN-068 W5 / T0908: ⏸N — the workspace's pending decisions (only on a contract-2 Tower)
             <InboxAwaitingBadge
@@ -504,6 +512,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
       <div className="thumbnail-preview" style={{ fontFamily }}>
         {preview || (isAgent ? '' : '$ _')}
       </div>
+      {newConversation && <TowerNewConversationThumbnailOverlay entry={newConversation} />}
       {holdMenu && heldNotifications.length > 0 && createPortal(
         <div
           ref={holdRef}
@@ -551,7 +560,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
             <button
               className="context-menu-item"
               data-action="send-held-notifications-now"
-              title={t('notifyHold.sendNowTooltip')}
+              title={t(swapStalled ? 'notifyHold.sendNowNewConversationTooltip' : 'notifyHold.sendNowTooltip')}
               onClick={() => { void sendNowNotifyHold(terminal.id); setHoldMenu(null) }}
             >
               ➤ {t('notifyHold.sendNow')}

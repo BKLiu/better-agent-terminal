@@ -5,6 +5,15 @@ import { clampUsageLimitDelayMinutes } from '../lib/usage-limit'
 import { migrateSettingsAgentFields } from '../lib/retired-agent-presets'
 import { resolveCheckForUpdates } from '../lib/check-for-updates-migration'
 import { normalizeCodexModelSetting } from '../lib/codex-model-args'
+import {
+  TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_MAX,
+  TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_MIN,
+  TOWER_NEW_CONV_COUNTDOWN_SECONDS_MAX,
+  TOWER_NEW_CONV_COUNTDOWN_SECONDS_MIN,
+  TOWER_NEW_CONV_IDLE_MINUTES_MAX,
+  TOWER_NEW_CONV_IDLE_MINUTES_MIN,
+  isTowerNewConvInt,
+} from '../types/tower-new-conversation'
 
 type Listener = () => void
 
@@ -413,6 +422,30 @@ class SettingsStore {
     this.settings = { ...this.settings, linuxFontHintDismissed: dismissed }
     this.notify()
     this.save()
+  }
+
+  // T1064 (T1053): Tower auto new conversation — off by default; the host reads settings.json per request
+  setTowerAutoNewConversation(enabled: boolean): void {
+    this.settings = { ...this.settings, towerAutoNewConversation: enabled }
+    this.notify()
+    this.save()
+  }
+
+  /** T1064: an integer within its range is saved (true); anything else is refused, never clamped (false). */
+  setTowerAutoNewConversationNumber(
+    key: 'towerAutoNewConversationContextThresholdPct' | 'towerAutoNewConversationIdleMinutes' | 'towerAutoNewConversationCountdownSeconds',
+    value: number,
+  ): boolean {
+    const [min, max] = key === 'towerAutoNewConversationContextThresholdPct'
+      ? [TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_MIN, TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_MAX]
+      : key === 'towerAutoNewConversationIdleMinutes'
+        ? [TOWER_NEW_CONV_IDLE_MINUTES_MIN, TOWER_NEW_CONV_IDLE_MINUTES_MAX]
+        : [TOWER_NEW_CONV_COUNTDOWN_SECONDS_MIN, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MAX]
+    if (!isTowerNewConvInt(value, min, max)) return false
+    this.settings = { ...this.settings, [key]: value }
+    this.notify()
+    this.save()
+    return true
   }
 
   setUsageLimitContinueText(text: string): void {

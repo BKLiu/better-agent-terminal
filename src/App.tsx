@@ -7,6 +7,7 @@ import { ownsTerminalForCloseRequest, workspaceStore } from './stores/workspace-
 import { settingsStore } from './stores/settings-store'
 import { markNotified, markWorkspaceNotified, clearWorkspaceNotification } from './stores/terminal-notifications'
 import { clearUsageLimitStatus, runUsageLimitContinue, setUsageLimitStatus } from './stores/usage-limit-store'
+import { deliverTowerNewConversationAlert, subscribeTowerNewConversationAlerts } from './stores/tower-new-conversation-store'
 import { clearTerminalAttention, createFocusRegainGate, createReconnectAttentionReconciler, retainTerminals, setDetachedWaiting, setTerminalAttention, setViewingState } from './stores/terminal-attention-store'
 import { sanitizeDetachedWaitingReport, workerNotifyKind } from './lib/terminal-attention'
 import { profileOpenNotice } from './lib/profile-window-front'
@@ -869,6 +870,22 @@ export default function App() {
       unsubExit()
     }
   }, [detachedWorkspaceId, detachedIds])
+
+  // T1064 (T1053): a Tower's auto new conversation failed / is stuck / got no new session — the system
+  // notification is shown once, by the window holding the tab (a detached window and its main window
+  // both get the event; the store raises each alert once per transition of a live event)
+  useEffect(() => {
+    return subscribeTowerNewConversationAlerts((alert) => {
+      deliverTowerNewConversationAlert(alert, {
+        terminals: workspaceStore.getState().terminals,
+        detachedWorkspaceId,
+        detachedIds,
+        t,
+        show: (title, body) => { new Notification(title, { body }) },
+        log: (message) => window.electronAPI.debug.log(message),
+      })
+    })
+  }, [detachedWorkspaceId, detachedIds, t])
 
   // T0609 (BUG-153): main (or a remote server) tells every window that a tab waits for the user
   // (claude hook `blocked`) or for its Tower's answer. Display only, so every window keeps every

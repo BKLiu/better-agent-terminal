@@ -1,6 +1,6 @@
 # 塔台自動換新對話（T1053）
 
-> CLAUDE.md 對應小節：「塔台自動換新對話（T1053）」。設計依據：T1051 回報區〈二〉〜〈六〉（外部 PR #25 只當參考，D701；U-133：A，D704）。本檔是 A 單（主機端與 helper）；畫面（Settings 區塊、倒數橫幅、縮圖、三語文字、「📨 待送」原因文字）由 B 單補在〈畫面〉一節。
+> CLAUDE.md 對應小節：「塔台自動換新對話（T1053）」。設計依據：T1051 回報區〈二〉〜〈六〉（外部 PR #25 只當參考，D701；U-133：A，D704）。A 單（T1053）是主機端與 helper；畫面（Settings 區塊、倒數橫幅、縮圖、三語文字、「📨 待送」原因文字）是 B 單（T1064），見〈畫面〉一節。
 
 ## 用途與 CT 分工
 
@@ -120,7 +120,18 @@ interface TowerNewConversationStatusEvent {
 
 ## 畫面
 
-（B 單補：Settings 區塊、倒數橫幅與取消鈕、縮圖倒數與標記、失敗 / 停滯的系統通知只由持有分頁的視窗發一次、三語文字、「📨 待送」原因文字。）
+T1064（B 單）。🔴 只有 renderer 與 preload：主機端行為、channel 形狀、helper、`notify-hold.ts` 的保留規則都不變。功能關閉時主機不建立任何換新，沒有事件 → 以下畫面全都不出現（零變化）。
+
+- **preload / 型別**：`window.electronAPI.pty.newConversationList()`（`terminal:new-conversation-list`）、`newConversationCancel(terminalId)`（`-cancel`）、`onNewConversationStatus(cb)`（事件 `terminal:new-conversation-status`）；三者都是 proxied，遠端視窗打到它的 bat-server（舊 bat-server 沒有 handler → 什麼都不顯示）。型別在 `src/types/electron.d.ts`，都是選用欄位。
+- **store**（唯一實作 `src/stores/tower-new-conversation-store.ts`）：第一次使用時訂閱事件並拉一次 list；拉回的 list 不蓋過已收到的即時事件（list 可能比事件舊），也不發提醒；`phase: null` 刪掉該分頁。🔴 剩餘時間 = 事件的 `remainingMs` −（本視窗單調時鐘 `performance.now()` 現在 − 收到事件時），絕不拿主機時間比（`towerNewConversationRemainingMs`）。只在記憶體、只有 id / 列舉 / 數字 / 旗標。
+- **倒數橫幅**（`src/components/TowerNewConversationBanner.tsx`，掛在 `TerminalPanel` 內，分頁上方置中的浮動列）：`waiting-turn` / `waiting-idle` 不顯示（只在縮圖標 🔄）；`countdown` 顯示秒數與「取消」（倒數期間在分頁打字或按取消都會取消）；`clearing` / `starting` / `waiting-draft` / `waiting-declare` 說明換新中 Worker 通知先保留、等新塔台宣告；`stalled` / `failed` / `clear-timeout` 改警告樣式，`failed` 且 hold 已放、`clear-timeout` 有「關閉」（同一個 `-cancel`，主機當 `dismissed`）。🔴 不搶焦點、不攔 xterm 鍵盤：沒有任何鍵盤 listener，按鈕 `tabIndex=-1`、`onMouseDown` preventDefault（同「捲動至底部」按鈕）；文字只用 React 文字節點。每 250 ms 重算秒數（無條件進位）。
+- **縮圖**（`src/components/TowerNewConversationThumbnailOverlay.tsx`，`TerminalThumbnail` 接線）：標題列標記 `🔄`（進行中）/ `🔄!`（`stalled`、`failed`、`clear-timeout`），只有 tooltip、沒有點擊；`countdown` 時預覽區中央半透明秒數覆蓋層，🔴 `pointer-events: none`，點它照樣切換分頁（`.thumbnail` 只在倒數時加 `tower-new-conv-countdown` → `position: relative`）。
+- **「📨 待送」**：原因 `new-conversation` 有自己的文字（`notifyHoldReasonKey` → `notifyHold.reasonNewConversation`，待辦分頁的保留提示也用它）；「立即送出」只在原因是 `new-conversation` **且**該分頁的換新事件 `stalled: true` 時出現（tooltip `notifyHold.sendNowNewConversationTooltip`），其他階段不顯示；`NOTIFY_HOLD_SKIPPABLE_REASONS` 不變。
+- **系統通知**：store 對即時事件算一次提醒（`towerNewConversationAlertOf`：變成 `stalled`、進入 `failed`、進入 `clear-timeout`，各只在轉換那一次），`App.tsx` 經 `deliverTowerNewConversationAlert` 只在持有該分頁的視窗（`ownsTerminalForCloseRequest`）發 `Notification`：主視窗與 detached 視窗都收到事件，但只有一個發。拉回的 list 不發（視窗重載不重發）。日誌 `[tower-new-conv] alert shown terminal=<id> kind=<kind> held=<bool>`。
+- **Settings → 進階「塔台自動換新對話」**（`src/components/TowerNewConversationSettingsSection.tsx`，`SettingsPanel` 用量限制區塊之後）：開關（預設關）、Context 門檻 %（5～95，說明照 D699：以生效 auto-compact 視窗為 100%，BAT 只存、由塔台讀）、閒置分鐘（1～240）、倒數秒（5～600）；關閉時三個數字欄停用。🔴 範圍外或非整數（空字串、小數、`1e1`）不存並在欄位下顯示 `towerNewConversation.settingsInvalid`，不夾到範圍內；setter `settingsStore.setTowerAutoNewConversation` / `setTowerAutoNewConversationNumber`（後者再驗一次，不合法回 `false`、不存）。
+- **三語**：`towerNewConversation.*`（en / zh-TW / zh-CN 同一組鍵）、`notifyHold.reasonNewConversation`、`notifyHold.sendNowNewConversationTooltip`；停滯分鐘數由 `TOWER_NEW_CONV_DECLARE_STALL_MS` 帶入。
+- 已知限制：停滯但「📨 待送」沒有任何保留項目時沒有「立即送出」可按（主機的 `sendNow` 也需要佇列），等新塔台宣告或 PTY 結束；遠端視窗重新連線後不重拉 list（下一個事件才更新，同「📨 待送」）。
+- 驗證：`src/components/__tests__/tower-new-conversation-ui.test.tsx`（store 訂閱與初始 list、單調時鐘倒數、取消鈕、縮圖覆蓋層不擋點擊、停滯時「立即送出」、只在持有視窗發一次、Settings 範圍驗證與預設關、三語）。
 
 ## 日誌
 
