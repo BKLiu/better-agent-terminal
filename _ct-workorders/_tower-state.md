@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-06T21:01:05+08:00"
+updated_at: "2026-12-06T20:59:49+08:00"
 session: "2026-12-06 18:00 第一百五十 session 開工（CT v6.5.2）"
 next_ids:
   workorder: "T1053"
@@ -52,7 +52,7 @@ awaiting_user:
     summary: "PR #25 塔台自動換新對話（候選 #1）要不要依 T1051 自行實作：A 主機端＋helper → B 畫面 → C 實機驗收"
     options: ["A 照 T1051 拆三張單依序做（推薦）", "B 只做 A 主機端＋C 驗收，畫面延後", "C 暫緩，等 T1052 結果一起排"]
     recommended: "A"
-    created_at: "2026-12-06T21:01:05+08:00"
+    created_at: "2026-12-06T20:59:49+08:00"
 user_actions: []
 reminders:
   - id: "weekly-log-review"
