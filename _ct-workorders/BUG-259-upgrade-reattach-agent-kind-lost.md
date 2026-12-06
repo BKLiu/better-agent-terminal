@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-259
 title: "升級自動接回 PTY holder 後，部分塔台分頁的 `agent` / `agentKind` / `agentSessionId` 變成空的（升級前是 `claude` 與同一個 session id）"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "CT 塔台回報 1 次（實機 v0.8.2-pre.1 → pre.2 升級後，BMad-Guide 工作區的 Claude 塔台分頁）；同一次升級的 BAT 塔台分頁沒有發生（`bat_whoami` 仍有 `agent: claude-cli`、`agentKind: claude`）"
 created_at: "2026-11-30T17:28:15+08:00"
-updated_at: "2026-12-07T02:36:28+08:00"
+updated_at: "2026-12-07T02:48:28+08:00"
 impact:
   - pty-holder
   - helper-query
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（CT 收單補記 session id 時會跳過這個分頁，但不會寫錯；其他以 agent preset 判斷的功能可能受影響，待查） |
 | 可重現 | CT 實機 1 次；BAT 塔台分頁同次升級沒有發生 |
-| **狀態** | 🔧 FIXING（T1067，D735） |
+| **狀態** | ✅ FIXED（T1067，`ct/T1067` `f1343c41`；待合併、實機升級接回驗證） |
 | 回報者 | CT 塔台（2026-11-30） |
 
 ## 現象
@@ -34,6 +34,7 @@ links:
 
 - 第一百四十四 session 開單（D666），OPEN 待查，下一批處理。
 - 2026-12-07 02:36 第一百五十一 session：使用者指示處理 → FIXING，修正工單 T1067（先查根因再修，worktree 隔離，D735）。
+- 2026-12-07 02:48 T1067 Worker：根因——BAT 重開時從 Terminal Server `pty:list` 註冊的 PTY（T0108）沒有 `agentPreset` / workorder，只有分頁所屬工作區**第一次顯示**時 renderer 重送 `pty:create` 才補回 preset；CT 塔台在啟動時非作用中的 BMad-Guide 工作區（BAT 塔台所在工作區是作用中的，所以正常；約 13 分鐘後恢復＝使用者切過去），helper Worker 分頁存檔沒有 preset、重送也不帶 workorder，永遠補不回。修正：`PtyManager.isReattached` ＋查詢時從已存分頁 / `claude-sessions.json` 還原（`ct/T1067` `f1343c41`）→ FIXED，待合併與實機升級接回驗證。詳見 T1067 回報區。
 
 ## CT 補充事實（2026-11-30T17:29:57+08:00，跨 session）
 
