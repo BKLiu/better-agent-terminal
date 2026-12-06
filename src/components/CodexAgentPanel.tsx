@@ -23,6 +23,7 @@ import { useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
 import { CtToast, useCtToast } from './CtToast'
 import { buildSnippetContextPrompt, type SnippetForContext } from '../lib/snippet-context'
 import { getModelPricing, type ModelPricing } from '../lib/model-pricing'
+import { codexEffortForModel, codexPanelModel, codexPanelStartEffort } from '../lib/codex-model-args'
 import { ModalOverlay } from './common/ModalOverlay'
 
 interface SessionMeta {
@@ -126,23 +127,6 @@ type MessageItem = ClaudeMessage | ClaudeToolCall
 // Track sessions that have been started to prevent duplicate calls across StrictMode remounts
 const startedSessions = new Set<string>()
 
-// T0373: effort to switch to when `current` is not supported by `model`; undefined = keep it
-// (also when the model lists no efforts). Prefers the model's defaultEffort, else the supported
-// level closest to `medium` (on a tie the lower one).
-function codexEffortForModel(model: ModelInfo | undefined, current: string): string | undefined {
-  const supported = (model?.efforts ?? []).filter(e => CODEX_EFFORT_LEVELS.includes(e as CodexEffortLevel))
-  if (supported.length === 0 || supported.includes(current)) return undefined
-  const fallback = model?.defaultEffort
-  if (fallback && CODEX_EFFORT_LEVELS.includes(fallback as CodexEffortLevel)) return fallback
-  const rank = (e: string) => CODEX_EFFORT_LEVELS.indexOf(e as CodexEffortLevel)
-  const medium = rank('medium')
-  return supported.reduce((best, e) => {
-    const d = Math.abs(rank(e) - medium)
-    const bestD = Math.abs(rank(best) - medium)
-    return d < bestD || (d === bestD && rank(e) < rank(best)) ? e : best
-  })
-}
-
 export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose, isRemoteConnected, showUserMsg = true, showAssistantMsg = true, showToolMsg = true, showThinkingMsg = true }: Readonly<CodexAgentPanelProps>) {
   const { t } = useTranslation()
   const { messages: noticeToasts, addToast: addNoticeToast, dismissToast: dismissNoticeToast } = useCtToast()
@@ -185,8 +169,9 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
   const [permissionMode, setPermissionMode] = useState<string>('bypassPermissions')
   const [currentModel, setCurrentModel] = useState<string>(() => {
     const t = workspaceStore.getState().terminals.find(t => t.id === sessionId)
-    // Codex default mirrors DEFAULT_CODEX_MODEL in electron/codex-agent-manager.ts.
-    if (isCodexSession) return t?.model || 'gpt-5.5'
+    // T1061: same function as the startSession model below (saved model → Settings "Codex default model" for a
+    // new session → BAT_DEFAULT_CODEX_MODEL, which is DEFAULT_CODEX_MODEL in electron/codex-agent-manager.ts).
+    if (isCodexSession) return codexPanelModel(t?.model, settingsStore.getSettings().codexDefaultModel, { resume: !!t?.sdkSessionId })
     return t?.model || settingsStore.getSettings().defaultModel || ''
   })
   const [codexSandboxMode, setCodexSandboxMode] = useState<'read-only' | 'workspace-write' | 'danger-full-access'>(() => {
@@ -318,6 +303,10 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
   const LOAD_BATCH = 50
   const historyLoadedRef = useRef(false)
   const sessionStartedRef = useRef(false)
+  // T1061: a new session (startSession, not resume) waiting for its one effort check once the model list
+  // arrives (model it started with + the start IPC, so setEffort reaches a session that exists); null = none.
+  const startEffortCheckRef = useRef<{ model: string; started: Promise<unknown> } | null>(null)
+  const [startEffortCheckTick, setStartEffortCheckTick] = useState(0)
   const inputHistoryRef = useRef<string[]>([])
   const inputHistoryIndexRef = useRef(-1)
   const inputDraftRef = useRef('')
@@ -1117,9 +1106,10 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
       const globalSettings = settingsStore.getSettings()
       dlog(`${stag} sdkSessionId=${savedSdkSessionId?.slice(0, 8)} pendingPrompt="${terminal?.pendingPrompt || ''}"`)
 
-      // Restore saved model to UI, or use global default
+      // Restore saved model to UI, or use global default.
+      // T1061: Codex = codexPanelModel (also the UI's first value); a resume passes savedModel to resumeSession below.
       const effectiveModel = isCodexSession
-        ? (savedModel || '')
+        ? codexPanelModel(savedModel, globalSettings.codexDefaultModel, { resume: !!savedSdkSessionId })
         : (savedModel || globalSettings.defaultModel)
       if (effectiveModel) setCurrentModel(effectiveModel)
 
@@ -1136,8 +1126,8 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
           useWorktree ? true : undefined, terminal?.worktreePath, terminal?.worktreeBranch, terminal?.agentPreset,
           codexSandboxMode, codexApprovalPolicy)
       } else {
-        dlog(`${stag} FRESH startSession`)
-        window.electronAPI.claude.startSession(sessionId, {
+        dlog(`${stag} FRESH startSession model=${effectiveModel}`)
+        const started = window.electronAPI.claude.startSession(sessionId, {
           cwd, permissionMode, model: effectiveModel,
           effort: effectiveEffort as EffortLevel,
           agentPreset: terminal?.agentPreset,
@@ -1145,12 +1135,37 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
           ...(useWorktree ? { useWorktree: true, worktreePath: terminal?.worktreePath, worktreeBranch: terminal?.worktreeBranch } : {}),
           ...(globalSettings.autoCompactWindow ? { autoCompactWindow: globalSettings.autoCompactWindow } : {}),
         })
+        if (isCodexSession) {
+          // always a string for Codex (codexPanelModel); `?? ''` only satisfies the shared Claude branch's type
+          startEffortCheckRef.current = { model: effectiveModel ?? '', started: Promise.resolve(started).catch(() => undefined) }
+          setStartEffortCheckTick(n => n + 1)
+        }
       }
     }
     return () => {
       // Don't remove from startedSessions on unmount — StrictMode will remount
     }
   }, [sessionId, cwd, isCodexSession, codexSandboxMode, codexApprovalPolicy])
+
+  // T1061: a new session whose model does not support the starting effort is corrected once, when the model list
+  // is known (codexPanelStartEffort / codexEffortForModel), saved effort or not (Q-1 A). A resume never gets here.
+  useEffect(() => {
+    const pending = startEffortCheckRef.current
+    if (!pending || availableModels.length === 0) return
+    startEffortCheckRef.current = null
+    // The user picked another model meanwhile: handleModelSelect's autoCorrectCodexEffort already covered it.
+    if (currentModel !== pending.model) return
+    const next = codexPanelStartEffort({
+      resume: false,
+      model: availableModels.find(m => m.value === pending.model),
+      effort: effortLevel,
+    })
+    if (!next) return
+    window.electronAPI?.debug?.log(`[Codex:${sessionId.slice(0, 8)}] new session: effort ${effortLevel} not supported by ${pending.model}, switching to ${next}`)
+    setEffortLevel(next)
+    workspaceStore.updateTerminalAgentParams(sessionId, { effortLevel: next })
+    void pending.started.then(() => window.electronAPI.claude.setEffort(sessionId, next)).catch(() => {})
+  }, [sessionId, availableModels, startEffortCheckTick])  // eslint-disable-line react-hooks/exhaustive-deps
 
   // Refresh session metadata when panel becomes active (fixes stale display after window switch)
   useEffect(() => {
