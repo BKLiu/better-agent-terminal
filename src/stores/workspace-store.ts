@@ -3,6 +3,7 @@ import type { Workspace, TerminalInstance, AppState, CtWorktreeInfo } from '../t
 import { AgentPresetId, getAgentPreset } from '../types/agent-presets'
 import { normalizeAgentParams } from '../types/agent-profiles'
 import { isIntegrated, isWorktreeAgent } from '../types/agent-runtime'
+import { agentKindOfPreset } from '../lib/agent-kind'
 import { requestPtyReplay } from '../lib/pty-replay'
 import { resolveEffectiveAgentArgs, resolveEffectiveDefaultAgent, type EffectiveDefaultAgent } from '../lib/agent-launch-settings'
 import { migrateTerminalAgentPreset, migrateWorkspaceAgentFields } from '../lib/retired-agent-presets'
@@ -640,11 +641,15 @@ class WorkspaceStore {
     // BUG-134 / T0531: the next focus stays in the removed terminal's workspace. Falling back to
     // the first terminal overall focused another workspace's terminal once a workspace's last
     // terminal was closed.
+    // T1058 (U-135: B, D705): only when the removed terminal was the focus — the first agent tab
+    // (claude / codex / agy, CLI or panel: `agentKindOfPreset`) of that workspace first, else its
+    // first terminal as before. ✕ and `closeTerminalNow` (`--close-worker`, batch close) both get here.
+    const sameWorkspace = terminals.filter(t => t.workspaceId === removed?.workspaceId)
     this.state = {
       ...this.state,
       terminals,
       focusedTerminalId: this.state.focusedTerminalId === id
-        ? (terminals.find(t => t.workspaceId === removed?.workspaceId)?.id ?? null)
+        ? ((sameWorkspace.find(t => agentKindOfPreset(t.agentPreset) !== null) ?? sameWorkspace[0])?.id ?? null)
         : this.state.focusedTerminalId
     }
 
