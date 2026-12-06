@@ -4,6 +4,7 @@ import { FONT_OPTIONS, COLOR_PRESETS, AGENT_COMMAND_OPTIONS, STATUSLINE_ITEMS, D
 import { clampUsageLimitDelayMinutes } from '../lib/usage-limit'
 import { migrateSettingsAgentFields } from '../lib/retired-agent-presets'
 import { resolveCheckForUpdates } from '../lib/check-for-updates-migration'
+import { normalizeCodexModelSetting } from '../lib/codex-model-args'
 
 type Listener = () => void
 
@@ -267,6 +268,19 @@ class SettingsStore {
     this.settings = { ...this.settings, defaultModel: model || undefined }
     this.notify()
     this.save()
+  }
+
+  /**
+   * T1060: Settings "Codex default model". Empty → `undefined` (codex uses its own config); a value that is not a
+   * model id (`normalizeCodexModelSetting`) is not saved → false.
+   */
+  setCodexDefaultModel(model: string): boolean {
+    const normalized = normalizeCodexModelSetting(model)
+    if (normalized.kind === 'invalid') return false
+    this.settings = { ...this.settings, codexDefaultModel: normalized.kind === 'valid' ? normalized.model : undefined }
+    this.notify()
+    this.save()
+    return true
   }
 
   setDefaultEffort(effort: EffortLevel): void {

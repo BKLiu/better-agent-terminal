@@ -13,6 +13,7 @@ import type { ClaudeNameSupport } from './claude-version-check'
 import { claudeSessionName } from '../src/lib/claude-session-name'
 import { claudeResumeArgs, type ClaudeResumeArgsDecision } from '../src/lib/claude-resume-args'
 import { codexResumeArgs, type CodexResumeArgsDecision } from '../src/lib/codex-resume-args'
+import { codexModelLaunchArg, codexModelLogLine } from '../src/lib/codex-model-args'
 import { agyResumeArgs, type AgyResumeArgsDecision } from '../src/lib/agy-resume-args'
 import { buildAgyPromptCommand, type AgyPromptCommand, type AgyTrustDecision } from '../src/lib/agy-dispatch-command'
 import { buildCodexPromptCommand, type CodexPromptCommand, type CodexTrustDecision } from '../src/lib/codex-dispatch-trust'
@@ -1223,6 +1224,8 @@ export interface AgentPromptCommandOptions {
 export interface AgentCommandSettings {
   defaultAgent?: string
   agentCustomArgs?: Record<string, string>
+  /** T1060: Settings "Codex default model" (`codexModelLaunchArg`, src/lib/codex-model-args.ts); read as is from settings.json. */
+  codexDefaultModel?: unknown
 }
 
 /**
@@ -1275,6 +1278,8 @@ export interface AgentPromptCommandDeps {
   codexSkillName?: CodexSkillNameResolver
   logger: {
     warn(...args: unknown[]): void
+    /** T1060: the `[agent-command] codex model …` decision line (absent → not logged). */
+    log?(...args: unknown[]): void
   }
 }
 
@@ -1453,6 +1458,11 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
     const launchBase = baseCommand
     if (mcp) baseCommand = withBatMcpArgs(baseCommand, mcp)
     if (agentId === 'codex-cli') {
+      // T1060: Settings "Codex default model" → `-m <model>` after BAT's MCP args, before the dispatch `-c`
+      // (nothing when empty / invalid, on a resume, or when the custom args choose the model)
+      const model = codexModelLaunchArg(settings?.codexDefaultModel, extraArgs, opts.shellFamily ?? 'posix', { resume: Boolean(opts.resume) })
+      if (model.arg) baseCommand = `${baseCommand} ${model.arg}`
+      deps.logger.log?.(codexModelLogLine('dispatch', model))
       // T0621 (C-6): no update prompt in front of a Worker; same place as the MCP `-c` (before
       // the custom args, which may hold a `resume` subcommand). Dispatch only.
       if (!userArgsSetCodexUpdateCheck(extraArgs)) {

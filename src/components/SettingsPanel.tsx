@@ -57,6 +57,38 @@ interface LoggingInfo {
   crashesDir: string
 }
 
+/**
+ * T1060: Settings "Codex default model" (`codexDefaultModel`). A value that is not a model id
+ * (`normalizeCodexModelSetting`, src/lib/codex-model-args.ts) stays in the box with a hint and is not saved.
+ */
+export function CodexDefaultModelField({ value }: { value: string | undefined }) {
+  const { t } = useTranslation()
+  const [draft, setDraft] = useState(value ?? '')
+  const [invalid, setInvalid] = useState(false)
+  return (
+    <div className="settings-group">
+      <label htmlFor="settings-codex-default-model">{t('settings.codexDefaultModel')}</label>
+      <input
+        id="settings-codex-default-model"
+        type="text"
+        value={draft}
+        aria-invalid={invalid}
+        onChange={e => {
+          setDraft(e.target.value)
+          setInvalid(!settingsStore.setCodexDefaultModel(e.target.value))
+        }}
+        placeholder={t('settings.codexDefaultModelPlaceholder')}
+      />
+      {invalid && (
+        <p className="settings-hint" role="alert" data-codex-model-invalid style={{ color: 'var(--danger-color)' }}>
+          {t('settings.codexDefaultModelInvalid')}
+        </p>
+      )}
+      <p className="settings-hint">{t('settings.codexDefaultModelHint')}</p>
+    </div>
+  )
+}
+
 export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
   const { t } = useTranslation()
   const [settings, setSettings] = useState<AppSettings>(settingsStore.getSettings())
@@ -618,6 +650,8 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
               </select>
               <p className="settings-hint">{t('settings.defaultEffortHint')}</p>
             </div>
+
+            <CodexDefaultModelField value={settings.codexDefaultModel} />
 
             {/* Custom CLI Agents */}
             <div className="settings-group">

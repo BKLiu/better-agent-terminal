@@ -550,6 +550,8 @@ export function readHeadlessTerminalSettings(raw: Record<string, unknown>): Pers
     }
     settings.agentCustomArgs = args
   }
+  // T1060: Settings "Codex default model" for a codex dispatch; checked by `codexModelLaunchArg` (src/lib/codex-model-args.ts)
+  if (raw.codexDefaultModel !== undefined) settings.codexDefaultModel = raw.codexDefaultModel
   return migrateSettingsAgentFields(settings)
 }
 
