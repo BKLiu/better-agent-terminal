@@ -666,6 +666,15 @@
 
 ---
 
+### D711 2026-12-06 21:27 — T1062 DONE：`ct-merge/T1062` 合併 T1058 / T1054 / T1055 無衝突，斷點 E → U-136
+
+- **回報**：模式 ② 實際無衝突；merge commit `d08b73d5`（`cc732067` + `379856fb`）、`c1b009f3`（`d08b73d5` + `4e4076d4`）、`277da124`（`c1b009f3` + `dd9362b1`）；樹比對 = 三支聯集 14 檔、範圍外無；`test:unit` 586 檔通過、1 檔偶發逾時（`headless-blocked-state-e2e.test.ts` T0600，和本次改動無關，單檔重跑 8 / 8 通過）；兩個 typecheck = 0；`vite build` exit 0；e2e t0531 / t0532 / t1055 / v072-pre6 4 支通過。
+- **塔台核對（收單五步）**：第 1～3 步符合（`base_main_sha` `cc732067`、三支 head = 各自 `validated_sha`、parent 正確）。第 5 步：`main` 期間只在 `_ct-workorders/**` 前進 → 在整合 worktree `merge --no-ff main` → `bee833d5`（產品樹不變，不重跑驗收）。
+- **斷點 E**：非 yolo（`auto-session: on`）→ U-136 問使用者是否 ff。ff 前若 `main` 又因工單紀錄前進，照第 5 步再併一次。
+- **相關**：D706 / D707 / D710 / T1062 / U-136
+
+---
+
 ### D710 2026-12-06 21:19 — T1055 DONE：連結列被重畫時的點擊補救（`ct/T1055` `dd9362b1`）→ 合併工單 T1062
 
 - **結果**：新模組 `src/lib/terminal-link-click.ts`（`createRedrawnLinkClicks`）以三種連結的公開 hover / leave 追蹤，mouseup 時左鍵、`detail ≤ 1`、同一格、沒有新的拖曳選取、同一目標、且 gate 沒被這個事件用過，才呼叫原本的 activate 一次。`createLinkActivationGate` 多 `seen(event)`（只查不佔），既有呼叫端行為不變；不讀 xterm 內部。
