@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-07T02:27:18+08:00"
+updated_at: "2026-12-07T02:36:46+08:00"
 session: "2026-12-07 02:27 第一百五十一 session 開工（CT v6.6.0）"
 next_ids:
-  workorder: "T1067"
-  decision: "D735"
+  workorder: "T1068"
+  decision: "D736"
   bug: "BUG-263"
   plan: "PLAN-073"
   user: "U-141"
   action: "A-41"
 todo:
+  - "BUG-259 → FIXING：修正工單 T1067（接回存活 PTY 後補回 `agentPreset` / workorder，worktree 隔離，D735）派工中；修好後隨 `0.8.2-pre.6` 發佈並通知 CT"
   - "✅ 外部 PR #25～#30 參考實作全部進 `main`、`v0.8.2-pre.5` 發佈（D728）、T1066 自動驗收 N1～N8 PASS（D732 / D733）、CT 6.6.0 正式版發佈、HANDOVER 回覆 CLOSED（D734）；分支已清。剩：發 `0.8.2-pre.6` 時照舊通知 CT；低優先觀察 `[notify-hold] held` 的 text / enter 行 `workorder=` 來源不一致（不開單）"
   - "✅ A-37 完成 = T1050 PASS（D694～D696）：使用者案例 S1–S5′（toast 結束 3 個終端、3 個 agent 分頁、resume 接回，U-130：A）＋日誌 S5 / S6 / S8 全 PASS → PLAN-072 DONE。候選（low，未開單）：wsl-keepalive 收到 `0x40010004`（session end）後仍排 30 s 重啟計時，行程隨即結束、無害（T1050 觀察）"
   - "✅ `v0.8.2-pre.4` 發佈（2026-12-03 18:47，D693；W6 `47085268124` 九情境 PASS）：PLAN-072 關機中斷列表、BUG-260 / 261 / 262、wsl-keepalive 關機結束碼；三文件已 push `3aefb809`，Pages `47090113523` 綠、首頁版號 `0.8.2-pre.4`、link-check 1740 成功 0 錯。待驗收：BUG-260（下次升級看 `connect-retry-end`）、BUG-261 / 262（12-10 週清查）；A-37 已 PASS（D696）"
@@ -31,7 +32,7 @@ todo:
   - "✅ `v0.8.2-pre.2` 發佈（2026-11-30 14:20，D659；W6 不需要）：BUG-253 / 254 / 255、T1029、BUG-251 / 252；CI Test gate 一次全綠 → BUG-249 / 251 / 252 CLOSED；Pages 綠、link-check 1730 成功、首頁版號 `0.8.2-pre.2`；CT 已通知。FIXED 待驗：BUG-248 / 250 / 253 / 255（聯合測試 T1035）、BUG-254（A-36）、BUG-241（e2e t0787）。觀察：`headless-blocked-state-e2e.test.ts` 高負載逾時兩次；產品候選：Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）"
   - "BUG-254（medium，升級接回後畫面沒有塔台宣告：React 監聽晚 23 ms 註冊）→ T1025 DONE（`ct/T1025` `2eebb0bf`，renderer 就緒後 `terminal:resend-tower-roles`，BUG-254 FIXED，D640）；經 T1027 進 `main` `cb860e66`（D644）；後續：W6 spec 加「升級後畫面有塔台宣告」斷言（下一批）"
   - "✅ 聯合測試 T1035（D661）→ T1036～T1039 經合併工單 T1040 進 `main`（含 docs 補句，D675）→ `v0.8.2-pre.3`（D676）→ 小聯合驗收 T1041 BAT 端 0 FAIL（D678）、CT T0612 判定 0 FAIL → BUG-256 / 257 / 258 CLOSED（D679）。仍 FIXED：BUG-248（T1036，日常使用後結案）、BUG-241（下次跑 e2e t0787 時確認）。低優先：`ct-accept-act.mjs` 對非作用中分頁先切換或報錯；CT 6.5.2 已發布（Release `ct-v6.5.2` Latest，2026-11-30 20:11，CT D1003）；README 對照表已是 `>= v6.5.2`、兩處過時文件 T1040 已改，皆不必再動"
-  - "BUG-259（low，OPEN，待查，D666 / D677）：升級接回後 helper Worker 與 CT 塔台分頁的 `agent` / `agentKind` / `agentSessionId` 變空，helper Worker 還少 `workorder` 鍵（`helper-query-channels.md`〈已知限制〉已記 T0108 replay 的 PTY 沒有 `customEnv` / workorder）；CT 建議從持久化的 `agentPreset` 還原，對 CT 影響小、不擋發版"
+  - "BUG-259（low，FIXING → T1067，D735；原 D666 / D677）：升級接回後 helper Worker 與 CT 塔台分頁的 `agent` / `agentKind` / `agentSessionId` 變空，helper Worker 還少 `workorder` 鍵（`helper-query-channels.md`〈已知限制〉已記 T0108 replay 的 PTY 沒有 `customEnv` / workorder）；CT 建議從持久化的 `agentPreset` 還原，對 CT 影響小、不擋發版"
   - "✅ T1015 DONE（D612，`ct/T1015` `68708c7b`）：BAT agy plugin 一鍵安裝（U-112：B）；T1016 合併進 `main` `f0becfb7`（U-115：A，D613）；更版重點寫「agy 分頁的 BAT plugin 可在待辦分頁一鍵安裝」"
   - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
   - "✅ T1012 DONE（D606，`eb54968c`）：`ct610-driver.ts` `locatorFor` 加選用 `exact`，子選單用 `hasText: Git Bash` 加 `exact: true`"

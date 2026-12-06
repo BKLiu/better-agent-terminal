@@ -666,6 +666,15 @@
 
 ---
 
+### D735 2026-12-07 02:36 — BUG-259 → FIXING，開修正工單 T1067（先查根因再修，worktree 隔離）
+
+- **觸發**：使用者第一百五十一 session 指示處理 BUG-259（low）。
+- **決定**：一張修正工單 T1067，在工單內先查接回存活 PTY 時 `agentPreset` / workorder 在哪一步遺失（T0108 replay 註冊、`created: false` 重送），再以 BAT 自己存的分頁資料補空欄位；不先開研究單（範圍小、方向已有線索）。
+- **界線**：不改 PTY 生命週期、hold / `RECOVERY_PENDING`、holder 協定與 key、`TowerRolePersistence` 同 pid 規則、權杖與角色決定；必須動到就 PARTIAL 回報。不需要 W6 真實升級驗收。
+- **派工**：`--mode yolo --no-interactive`、`--isolation worktree`、`--agent default`。修好後隨下一版發佈並通知 CT（BUG-259 由 CT 回報）。
+
+---
+
 ### D734 2026-12-07 01:13 — CT 6.6.0 正式版發佈（CT D1059）；塔台換新對話 HANDOVER 結案
 
 - **CT**：`ct-v6.6.0` 2026-12-07 01:07 發佈（Latest），marketplace `ct` / `ct-guide` 6.6.0。BAT README 對照表「需 CT >= v6.6.0」相符，不改。
