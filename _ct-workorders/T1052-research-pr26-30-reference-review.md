@@ -251,5 +251,5 @@ memory_overrides:
 
 ### Commit 狀態
 
-- 本單只改工單檔：開工 commit `2f615b74`；收單 commit 見本檔下一個 commit（`git commit --only _ct-workorders/T1052-research-pr26-30-reference-review.md`）。
+- 本單只改工單檔：開工 commit `2f615b74`。收單內容（回報區與 `DONE` metadata）在 Worker 要 commit 前，已被塔台的 commit `28e2861f`（`chore: fix D702 / U-132 timestamps…`，同時改 `_decision-log.md` / `_tower-state.md`）一併提交；本行補記另以一個 commit 提交。
 - 沒有產品變更；沒有 push。
