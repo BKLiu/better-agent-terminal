@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-03T19:19:06+08:00"
-session: "2026-12-03 19:16 第一百四十九 session 開工（CT v6.5.2，A-37 重開機後）"
+updated_at: "2026-12-06T18:00:40+08:00"
+session: "2026-12-06 18:00 第一百五十 session 開工（CT v6.5.2）"
 next_ids:
   workorder: "T1051"
   decision: "D697"
@@ -52,6 +52,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百五十 session 開工**（2026-12-06 18:00 (UTC+8)，CT v6.5.2；塔台 session `5a777c16-8556-4fb3-bd3b-c28f543c20bd`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.4`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天）。
+>
 > 🚀 **第一百四十九 session 開工**（2026-12-03 19:16 (UTC+8)，CT v6.5.2；塔台 session `dfebd193-f417-466d-a34f-eb979ff46b56`）：使用者照 T1050 重開機；開工時傳來 toast 截圖（S1）。`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`。19:17 派 T1050 Worker（`started:`），U-130 問 S2–S5′。
 >
 > 🚀 **第一百四十八 session 開工**（2026-12-03 17:18 (UTC+8)，CT v6.5.2；塔台 session `047db73a-e0cb-49ec-93ca-7b2f98819964`）：約 17:15 意外重新開機，BAT 17:17:50 重開走孤兒清理（8 個 PTY），第一百四十七 session 與三個 Worker 一起中斷。`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.3`。使用者「三張工單請檢查狀態並重派」→ 補〈塔台補充（執行中 #1）〉、重派 T1043 / T1044 / T1045（D682）。
