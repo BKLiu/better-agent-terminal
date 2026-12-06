@@ -20,6 +20,7 @@ import { ALT_SCREEN_EXIT, CURSOR_SHOW, MOUSE_TRACKING_RESET, MouseReportEchoDete
 import { mouseReportEncoding, planWheelReports, shouldSendWheelReports, WheelLineAccumulator, wheelReportProfile, type WheelReportProfile } from '../lib/terminal-wheel-reports'
 import { createLinkHoverTooltip, createOsc8LinkHandler, findFileLinks } from '../lib/terminal-file-links'
 import { attachTrackingLinkClicks, createLinkActivationGate } from '../lib/terminal-tracking-links'
+import { createRedrawnLinkClicks } from '../lib/terminal-link-click'
 import { canFitTerminalContainer } from '../lib/terminal-fit-guard'
 import { CtToast, useCtToast } from './CtToast'
 import { registerUsageLimitSender } from '../stores/usage-limit-store'
@@ -489,13 +490,19 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
     // BUG-255 / T1030: one link opened per mouse event (xterm's Linkifier and the Shift + click under
     // mouse tracking may both activate on the same mouseup)
     const claimLinkActivation = createLinkActivationGate()
-    const linkHandler = createOsc8LinkHandler({
+    // T1055: a left click whose link row is redrawn between press and release (e.g. Claude Code's
+    // hover underline) opens the link once through its own activate (terminal-link-click)
+    const redrawnLinkClicks = createRedrawnLinkClicks({
+      log: message => dlog(`${message} terminal=${terminalId}`),
+      claimed: event => claimLinkActivation.seen(event),
+    })
+    const linkHandler = redrawnLinkClicks.followLinkHandler(createOsc8LinkHandler({
       openExternal: uri => { window.electronAPI.shell.openExternal(uri) },
       log: message => dlog(message),
       showHover: linkHover.showHover,
       hideHover: linkHover.hideHover,
       claim: claimLinkActivation,
-    })
+    }))
 
     // Create terminal instance with customizable colors
     const terminal = new Terminal({
@@ -533,11 +540,12 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
 
     const fitAddon = new FitAddon()
     const unicode11Addon = new Unicode11Addon()
-    const webLinksAddon = new WebLinksAddon((event, uri) => {
+    const openWebLink = (event: MouseEvent, uri: string) => {
       if (!claimLinkActivation(event)) return
       // Open URL in default browser
       window.electronAPI.shell.openExternal(uri)
-    })
+    }
+    const webLinksAddon = new WebLinksAddon(openWebLink, redrawnLinkClicks.webLinksOptions(openWebLink))
     terminal.loadAddon(fitAddon)
     terminal.loadAddon(webLinksAddon)
     terminal.loadAddon(unicode11Addon)
@@ -551,7 +559,7 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
     // Ranges are in cells and follow wrapped rows (BUG-174 / T0713, findFileLinks).
     terminal.registerLinkProvider({
       provideLinks(bufferLineNumber, callback) {
-        const links = findFileLinks(terminal.buffer.active, bufferLineNumber).map(({ text, range }) => ({
+        const links = findFileLinks(terminal.buffer.active, bufferLineNumber).map(({ text, range }) => redrawnLinkClicks.followLink({
           text,
           range,
           activate(event: MouseEvent) {
@@ -566,6 +574,7 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
     // BUG-255 / T1030: while the program tracks the mouse, Shift + click opens the link under the
     // pointer through the providers above (only observes: mouse reports to the PTY are unchanged)
     const trackingLinkClicks = attachTrackingLinkClicks(terminal, { log: message => dlog(`${message} terminal=${terminalId}`) })
+    const redrawnLinkClicksListener = redrawnLinkClicks.attach(terminal)
 
     // Deduplicated resize helper — avoids redundant pty.resize IPC calls
     let lastSentCols = 0
@@ -1397,6 +1406,7 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
       unregisterLeftoverMouseTracking()
       exitAltScreenRef.current = null
       trackingLinkClicks.dispose()
+      redrawnLinkClicksListener.dispose()
       linkHover.dispose()
       stickToBottom.dispose()
       stickToBottomRef.current = null

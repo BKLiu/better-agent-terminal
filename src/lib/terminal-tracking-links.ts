@@ -7,7 +7,9 @@
  * redraws on the mouse move reports DECSET 1003 sends, or on its own) drops the link, and it is not
  * asked for again until the pointer moves to another cell. So in agy full screen the pointer never
  * became a hand and no click opened anything (T1028). The same happens without mouse tracking when a
- * program redraws that way; that case is left as it is (T1030 scope: tracking only).
+ * program redraws that way; that case is left as it is (T1030 scope: tracking only). A link row
+ * redrawn between press and release with the link still there afterwards (a hover underline) is
+ * `terminal-link-click.ts` (T1055), for every left click; both share one activation gate.
  *
  * While mouse tracking is on (`isMouseTrackingOn`), a left click with Shift held — xterm does not
  * report it to the program on Windows / Linux (`SelectionService.shouldForceSelection`) — asks the
@@ -93,18 +95,28 @@ export function linkAt(providers: readonly ILinkProvider[], cell: LinkCell, cols
 }
 
 /**
+ * One activation per mouse event (call it to claim the event); `seen` only asks whether an event was
+ * claimed already (T1055: the redrawn-link click asks it before activating, so it stays quiet when
+ * the Linkifier or the Shift + click under tracking already opened the link).
+ */
+export type LinkActivationGate = ((event: Event | undefined) => boolean) & {
+  seen(event: Event | undefined): boolean
+}
+
+/**
  * One activation per mouse event: the Linkifier activates the link it hovers on mouseup too (it
  * still does whenever the hover survived, e.g. a program that does not redraw), with the same event.
  * Every activation path asks this first; only the first one for an event opens.
  */
-export function createLinkActivationGate(): (event: Event | undefined) => boolean {
+export function createLinkActivationGate(): LinkActivationGate {
   const seen = new WeakSet<Event>()
-  return event => {
+  const claim = (event: Event | undefined) => {
     if (!event) return true
     if (seen.has(event)) return false
     seen.add(event)
     return true
   }
+  return Object.assign(claim, { seen: (event: Event | undefined) => !!event && seen.has(event) })
 }
 
 /** The part of xterm's `Terminal` this uses. */

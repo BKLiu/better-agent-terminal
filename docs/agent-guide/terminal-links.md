@@ -1,6 +1,6 @@
 # 終端連結：`file:///` 範圍與 OSC 8（T0713 / BUG-174）
 
-> CLAUDE.md「終端連結：`file:///` 範圍與 OSC 8（T0713 / BUG-174）」節的完整說明。CLAUDE.md 該節保留用途、必守規則、唯一實作位置與本檔連結。滑鼠追蹤中的 Shift＋點擊（T1030 / BUG-255）見〈滑鼠追蹤中 Shift＋點擊開連結〉。
+> CLAUDE.md「終端連結：`file:///` 範圍與 OSC 8（T0713 / BUG-174）」節的完整說明。CLAUDE.md 該節保留用途、必守規則、唯一實作位置與本檔連結。滑鼠追蹤中的 Shift＋點擊（T1030 / BUG-255）見〈滑鼠追蹤中 Shift＋點擊開連結〉；連結列在按下與放開之間被重畫時的一般點擊（T1055）見〈連結列在按下與放開之間被重畫時的點擊（T1055）〉。
 
 ## 用途與原因
 
@@ -66,9 +66,54 @@ GitHub issue #20（BAT 0.7.1-pre.9，macOS；Claude Code 在 BAT 分頁印出 `f
 - 接線：`TerminalPanel.tsx` 建 gate、傳給三條開啟路徑，`terminal.open` 與 provider 註冊之後 `attachTrackingLinkClicks`，卸載時 `dispose()`。
 - 🔴 升級 xterm 必跑 `src/lib/__tests__/terminal-tracking-links.test.ts`（真 xterm：provider 清單的形狀與順序、Linkifier 與本模組同一事件只開一次）。
 
+## 連結列在按下與放開之間被重畫時的點擊（T1055）
+
+### 原因（T1052 查證、T1055 以真 xterm 重現）
+
+- xterm 5.5 的 Linkifier 在 mouseup 只在「放開時滑過的連結物件 === 按下時滑過的連結物件」（`_mouseDownLink === _currentLink`）時開連結。連結所在列被重新 render（`onRenderedViewportChange`）時，它先 `leave` 舊物件、再向 link provider 要一次，得到**同一個連結的新物件**並 `hover`。
+- 所以程式在按鈕按住期間重畫那一列，點擊就什麼都不開。Claude Code 全螢幕會在滑鼠移進連結時重畫該列（自己的 hover 底線）；PTY 往返延遲較大時（例：Windows＋PTY holder），重畫落在按下之後，移到連結上立刻點就不開。
+- T1030 只處理「滑鼠追蹤中＋Shift」且連結留不住（agy）的情況；本節處理「重畫後連結還在、但物件換了」的一般左鍵點擊，追蹤中或沒有追蹤都適用。
+- 對照（`src/lib/__tests__/terminal-link-click.test.ts` 第一個測試，真 xterm）：沒有本模組時，https、OSC 8、`file:///` 三種連結在按下與放開之間重畫該列 → 都不開；不重畫 → 照常開。
+
+### 規則
+
+- 以三種連結的**公開** `hover` / `leave` 回呼追蹤滑鼠下的連結：OSC 8 `linkHandler`（`followLinkHandler`）、`WebLinksAddon` 的 options（`webLinksOptions`）、`file:///` provider 的連結（`followLink`，回傳複本、`activate` 不變）。
+- mousedown（`terminal.element` 的 capture 階段，早於 xterm）記下格子、當時滑過的連結與選取文字；mouseup（`terminal.element` 的冒泡階段，在 Linkifier 掛在 `.xterm-screen` 的 mouseup 之後）以下條件**全部**成立才呼叫目前滑過連結**原本的** activate 一次：
+  - 🔴 按下與放開都是左鍵、`detail ≤ 1`（雙擊第二下不算）；
+  - 🔴 按下與放開在**同一格**（`.xterm-screen` 方框換算，同 T1030 `cellAtPoint`）；
+  - 🔴 沒有拖曳選取：放開時有選取，且和按下時的選取文字不同 → 不開；
+  - 🔴 按下時有滑過的連結，放開時滑過的連結**目標相同**（重畫後換成別的目標、該列變空、按下時不在連結上 → 不開）；
+  - 🔴 這個 mouseup 還沒有任何開啟路徑用過（`createLinkActivationGate()` 的 `seen`，只查不佔）：Linkifier 自己開了、T1030 Shift＋點擊開了、OSC 8 拒絕的 scheme（handler 先佔再拒）都不再開。
+- 開啟一律經連結原本的 activate，它照舊先 `claimLinkActivation`，所以同一事件只開一次，OSC 8 仍只開 http / https / file（其他記 `refused`）、點擊即開不加確認。
+- 🔴 只觀察：不 `preventDefault` / `stopPropagation`、不改事件、不寫 PTY、xterm 送給程式的滑鼠回報不變（T0568 / T0672 / T0698）；比對 regex、`WebLinksAddon` 的 http(s) 判定不改。不讀 xterm 內部結構（只用公開回呼、`.xterm-screen` 方框與 `hasSelection` / `getSelection`）。
+- 滑鼠落在 `.xterm-hover`（OSC 8 tooltip）上的按下 / 放開不算（同 Linkifier）。
+- 日誌只記 scheme 與長度：`[terminal-links] click after link redraw scheme=<scheme> length=<n> terminal=<id>`。
+
+### 和 T1030 的分工
+
+| 情況 | 由誰開 |
+|---|---|
+| 不重畫的程式、沒有追蹤或追蹤中的一般點擊 | xterm Linkifier（不變） |
+| 按下與放開之間重畫、重畫後連結仍在（Claude Code hover 底線） | 本模組（追蹤中或沒有追蹤都一樣） |
+| 追蹤中＋Shift，連結留不住或還在 | T1030 `attachTrackingLinkClicks`（capture 階段，早於本模組；本模組看到 gate 已用過就不動作） |
+| 追蹤中、不按 Shift、連結留不住（agy 全螢幕） | 不開（放開時沒有滑過的連結；維持 T1030 的已知限制） |
+
+### 唯一實作
+
+- `src/lib/terminal-link-click.ts`：`createRedrawnLinkClicks({ log, claimed })` → `followLinkHandler` / `followLink` / `webLinksOptions` / `attach(terminal)`。
+- `src/lib/terminal-tracking-links.ts`：`createLinkActivationGate()` 回傳 `LinkActivationGate`（呼叫 = 佔用，`seen(event)` = 只查）。
+- 接線：`TerminalPanel.tsx` 建 gate 與 `redrawnLinkClicks`，OSC 8 handler、WebLinksAddon 的 options、`file:///` provider 的連結都經它；`terminal.open` 後在 T1030 之後 `attach`，卸載時 `dispose()`。
+- 🔴 升級 xterm 必跑 `src/lib/__tests__/terminal-link-click.test.ts`（真 xterm：第一個測試釘住 Linkifier「重畫後物件換了就不開」的行為）。
+
+### 驗證
+
+- `npx vitest run src/lib/__tests__/terminal-link-click.test.ts`（真 xterm，測試格子與 T1030 相同）：重畫後 https / `file:///` / OSC 8 https / OSC 8 file 點擊各開一次、日誌只有 scheme 與長度；追蹤中不按 Shift 開一次且回報照送；`javascript:` 仍被拒；按住期間重畫多次仍一次；放開在同連結的另一格 / 別列、雙擊第二下、右鍵 / 中鍵、拖曳選取、按下時不在連結上、換成別的目標、放開時該列是空的 → 都不開；不重畫時由 xterm 開、本模組不動作；追蹤中 Shift＋點擊（有 / 沒有重畫）只開一次；事件的 `preventDefault` / `stopPropagation` 次數與沒有本模組時相同、不寫 PTY。
+- e2e `e2e/t1055-link-click-redraw.spec.ts`（隔離實例、Windows ConPTY 的 pwsh 分頁；node 假程式開 `?1000h ?1002h ?1003h ?1006h`、印 OSC 8 `id=` 連結，hover 模式在滑鼠進出連結時重畫該列；主行程 `shell:open-external` 換成記錄器）：static / hover 兩種模式各 3 次「停一下再點」與 3 次「移上去立刻按」都只開一次、按在連結上放開在別處不開、日誌有 `click after link redraw` 且不含目標文字。需先 `npx vite build`。
+- 待實機：Windows＋PTY holder 下 Claude Code 輸出的連結一般點擊。
+
 ## 已知限制
 
-- 滑鼠追蹤中的連結要按 Shift 點（BUG-255 的處理方式，U-121：B）；沒按 Shift 的點擊屬於程式，只有不重畫畫面的程式才會被 xterm 的 Linkifier 順便開啟（T1030 前就是如此，未改）。
+- 滑鼠追蹤中、連結留不住的程式（agy 全螢幕）要按 Shift 點（BUG-255 的處理方式，U-121：B）；重畫後連結還在的程式（Claude Code 的 hover 底線），一般點擊由上節 T1055 開。
 - macOS：xterm 在 mac 不以 Shift 繞過滑鼠回報（改用 Option＋`macOptionClickForcesSelection`），所以 mac 上追蹤中的 Shift＋點擊會開連結，程式也會收到那次點擊（含 Shift 位元）。T1030 未在 macOS 實測。
 - 沒有追蹤、但會定時清列重畫的程式（上表最後一列）：連結一樣留不住，T1030 未處理（不在 U-121：B 範圍）。
 - Shift 滑過時的 OSC 8 tooltip 與 Linkifier 共用同一個 tooltip：Linkifier 在重畫時呼叫 `leave` 會把它收掉，手指游標仍保留（本模組自己的 inline 樣式）。
