@@ -666,6 +666,15 @@
 
 ---
 
+### D724 2026-12-06 22:29 — T1065 DONE：`ct-merge/T1065` 合併 T1061 / T1064 / T1056 / T1057，斷點 E → U-138
+
+- **回報**：merge commit `081d334c`（`1bbdd08e` + `fceb9371`）、`f4981448`（+ `835e9f2b`）、`e1fffd1b`（+ `b3976030`）、`2b52d315`（+ `eb2c8623`）；真正有衝突標記的只有 `src/stores/settings-store.ts`（T1056、T1057 兩次，import 與 setter 插入點），兩邊保留、方法還原成完整函式；其他預估衝突檔 ort 自動合併。樹比對 42 檔 = 四支聯集，零 context 逐 hunk 反向套用 105 個 hunk 全 OK；範圍外無；locale 三檔合法 JSON、無重複 key、新增 50 鍵三語一致；`App.tsx` 3 個 `onRoleChanged` 都在 T1025 resync 之前。
+- **驗證**：`test:unit` 第一次即全綠 604 檔 / 10596 項；`test:legacy` 472 項；兩個 typecheck = 0；`vite build` exit 0；e2e `v072-pre6-terminal-links` 通過；`t1055-link-click-redraw` 和 v072 一起跑的首跑失敗一次（`static settled #2` 沒開），單檔重跑 2 / 2 通過 → 判定偶發時序，未排除和 T1056 有關；再發生才開 BUG（比照 D218）。
+- **塔台核對**：收單五步第 1～3 步符合。CLAUDE.md 實際 114,321 字元（Worker 回報的 166k 是 bytes），在 150k 上限內、超過 100k 目標（T0595 瘦身候選）。斷點 E：非 yolo → U-138。
+- **相關**：D719 / D721 / D722 / D723 / T1065 / U-138
+
+---
+
 ### D723 2026-12-06 22:21 — T1057 DONE：Worker／塔台事件音效與系統通知（`ct/T1057` `eb2c8623`）→ 合併工單 T1065
 
 - **結果**：Settings → 通知「Worker／塔台提示」三種（Worker 提問、工單完成 ask / yolo、塔台回覆），各自音效 / 音量 / 試聽 / 系統通知，全部預設關（關閉時零 IPC、零日誌）。yolo 由 renderer 從 `terminal:role-changed` 的 `mode` 判斷；`terminal:notify` handler、payload、T0716 守門零 diff。主行程 4 個 `worker-alert:*` 只在本機（不 proxied、不進 `HELPER_CHANNEL_ROLES`）；讀音檔白名單 `path.resolve` 後全等、副檔名、≤ 5 MB 讀前讀後各檢；只由持有分頁的視窗提示。
