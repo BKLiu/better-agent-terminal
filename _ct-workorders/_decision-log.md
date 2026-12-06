@@ -666,6 +666,15 @@
 
 ---
 
+### D722 2026-12-06 22:18 — T1061 DONE：Codex 面板採用預設模型（`ct/T1061` `fceb9371`）
+
+- **結果**：`codexPanelModel`（存的 `model` → 設定（只限新 session）→ `BAT_DEFAULT_CODEX_MODEL`）；`gpt-5.5` 預設值收斂成一個常數，主行程 `DEFAULT_CODEX_MODEL` 引用它；續接不套設定；新 session 在模型清單到時，模型不支援目前 effort 才校正一次（Q-1 A，`setEffort` 等 `startSession` 完成後才送）；Settings 提示三語改成也涵蓋面板；docs / CLAUDE.md 更新。
+- **驗證**（Worker 回報）：新測試 21 項；`test:unit` 597 檔 / 10490 項通過（第一輪 2 筆負載逾時，與本單無關，重跑通過）；兩個 typecheck = 0；`vite build` exit 0。唯一可見差異：新 session 的模型不支援起始 effort 時多一次校正與一則系統訊息；設定留空＋`high` 不會發生。
+- **塔台核對**：`--worktree-status T1061` `dirty` / `outOfScope` / `conflicts` 皆空；`--close-worker … --worktree keep` exit 0。等 T1057 完成後，T1056 / T1061 / T1064 / T1057 一起開合併工單（模式 ②）。
+- **相關**：D708 / D720 / T1061
+
+---
+
 ### D721 2026-12-06 22:17 — T1064 DONE：塔台自動換新對話 B 畫面（`ct/T1064` `835e9f2b`）
 
 - **結果**：preload（`newConversationList` / `-Cancel` / 狀態事件）、store（剩餘時間 = `remainingMs` − 本視窗單調時鐘經過，不比主機時間）、倒數橫幅（取消鈕、停滯 / 失敗警告、無鍵盤 listener、不搶焦點）、縮圖 `🔄` / `🔄!`＋倒數覆蓋層（`pointer-events: none`）、「📨 待送」原因文字＋停滯時「立即送出」、提醒只在持有分頁的視窗發一次、Settings → 進階區塊（預設關、範圍外不存不夾值）、三語 40 鍵。主機端、channel、helper、`notify-hold.ts` 未改；沒有新 Dialog。
