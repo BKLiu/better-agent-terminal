@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1079
 title: "查修 BUG-267：Claude 面板併入同一回合的訊息只有 `queued` / `started`、沒有 `completed`（內嵌 CLI 2.1.331）"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-09T07:55:05+08:00"
+started_at: "2026-12-09T07:56:44+08:00"
+updated_at: "2026-12-09T07:56:44+08:00"
 depends_on: []
 related:
   - "BUG-267（T1076〈遭遇問題〉2）；T0815（主回合中送出排進同一個 query，D259）、T0819；T0891（內嵌 CLI 升到 2.1.331）"
