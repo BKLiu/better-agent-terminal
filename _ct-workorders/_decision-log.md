@@ -666,6 +666,18 @@
 
 ---
 
+### D766 2026-12-08 14:03 — 發 `0.8.2-pre.8`（BUG-265），GitHub #33 補版號後關閉
+
+- **使用者**：開工面板待辦選「1」（push 未推的 14 個 commit、發 `0.8.2-pre.8`）。
+- **去識別化**（D176）：`.private/` 檢查樣式＋金鑰樣式對 push 範圍新增行與 commit 訊息全部 0 筆 → push `main` `a54a4f20..f81e176e`。
+- **發版**：`gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.2-pre.8` → run `47995660474`（headSha `f81e176e`）全 job success；Release `v0.8.2-pre.8` prerelease、2026-12-08 13:59（UTC+8）、4 個安裝檔；`server-bundle-v0.8.2-pre.8` 7 個附件。本版沒有 codex 相關變更 → 不寫「歡迎協助測試」。
+- **文件**：`gh release edit --notes-file` 改寫更版重點；三文件＋`package.json` / lock push `501bee50`（README 版本對照表加 `0.8.2-pre.8` 一列）。Pages run `47998840734` 綠（build / deploy / link-check），首頁版號 `0.8.2-pre.8`，link-check 1763、0 錯。
+- **NSIS 重裝驗收**：本版不需要（未改安裝程式路徑）。
+- **GitHub #33**：留言補版號與修正說明後關閉（completed）；歡迎升級後仍遇到時回覆重開。
+- **待驗收**：BUG-265（倒數最後幾秒切回分頁 / 縮放仍完成換新）；先前的 PLAN-073 / BUG-264 / 259 / 263 / 260 / 261 / 262 / 248 照舊。
+
+---
+
 ### D765 2026-12-08 13:21 — U-159：A，T1072 合併回 `main`；U-160：A，GitHub #32 補留言
 
 - **回答**：U-159：A、U-160：A（使用者以原生選單回答）。
