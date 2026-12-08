@@ -2,6 +2,37 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.2-pre.7（2026-12-08）
+
+版號 0.8.2-pre.7，接續 `v0.8.2-pre.6`。
+
+本版重點：指揮塔「總覽」的 Control Tower 設定表可以直接修改了。
+
+### 新增
+
+- **在總覽直接修改 Control Tower 設定**（PLAN-073）：「塔台 › 指揮塔 › 總覽」的設定表每列多一個「✎」，另有「＋ 新增設定」。可以選擇寫到專案（`_ct-workorders/_tower-config.yaml`）或使用者層（global）設定檔，也可以「移除此層設定」，改用下一層的值。
+  - 能檢查的值依已安裝 Control Tower 的設定說明提供開關、下拉選單或數字欄，不合法的值不能儲存；BAT 無法檢查的值（例如 `auto_commit_format`）可以自由輸入，畫面會註明以塔台判斷為準。
+  - 只改你選的那一行，檔案裡的註解、順序與其他設定都保留；如果檔案在你編輯期間被塔台或其他程式改過，BAT 會重新讀取、請你再確認一次，不會蓋掉對方的修改。
+  - BAT 只寫設定檔、不通知正在執行的塔台：塔台要到下次開工或執行 `*rescan` 才會套用；改 `auto-session` 時，塔台下次宣告分頁角色（`--set-role`）後分頁模式才會改變。
+  - 遠端工作區（WSL / SSH / Docker）由視窗連著的主機寫入；遠端主機的 BAT 是舊版時，第一次儲存會被拒絕，之後該工作區停用編輯。
+
+### 修正
+
+- **設了 `CLAUDE_CONFIG_DIR` 時，總覽讀錯使用者層設定**（BUG-264）：總覽原本固定讀家目錄 `.claude` 底下的 Control Tower 使用者層設定；Control Tower 6.0 起改用 `CLAUDE_CONFIG_DIR` 指定的目錄。現在讀寫都跟著 `CLAUDE_CONFIG_DIR`（沒設時位置不變）。
+
+### 已知事項
+
+- 待你驗收：
+  - 在總覽改一個專案層與一個使用者層的值、再移除一個專案層設定：檔案只改那一行、註解保留，畫面隨即更新；塔台下次開工後讀到新值（PLAN-073）。
+  - 遠端工作區（WSL 或 SSH）同樣改一次值（PLAN-073）。
+  - 上一版列的待驗收項目（接回後 Worker 的 agent 與 yolo，BUG-259 / 263；升級空檔內的 Worker 通知，BUG-260）照舊。
+- 使用者層只有舊位置的設定檔（`control-tower-config.yaml`）時，BAT 寫在舊檔、不替你搬移，可請塔台遷移。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.2-pre.6...v0.8.2-pre.7
+
 ## v0.8.2-pre.6（2026-12-07）
 
 版號 0.8.2-pre.6，接續 `v0.8.2-pre.5`。

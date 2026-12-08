@@ -4,6 +4,14 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2-pre.7] — 2026-12-08
+
+### Added
+- 指揮塔總覽直接修改 CT 設定（PLAN-073，T1069 研究、T1070 主機端、T1071 畫面）：`*config` 表每列「✎」與「＋ 新增設定」，編輯 Dialog 可寫 project（`_tower-config.yaml`）或 global 層、或「移除此層設定（改用下層的值）」（只刪檔案中的鍵；不是 CT `*config reset`）。值的規則從回答主機的已安裝 CT `tower-config.md` § 可用選項原始儲存格解析（`parseConfigValueRules` / `checkConfigValue`），解析不出的鍵自由輸入；零依賴逐行改寫單層鍵、保留註解 / BOM / 換行，寫回前以 `CORE_SCHEMA` 重新解析、只有目標鍵改變才寫（`editTowerConfigText`，`src/lib/ct-config-edit.ts`）。新 proxied channel `ct:update-config`（本機與 headless 共用；project 路徑經 `pathGuard`、global 不收路徑；不進 `HELPER_CHANNEL_ROLES`、helper 呼叫回 `NOT_ALLOWED`；SHA-256 內容雜湊不符回 `CONFLICT`；暫存檔＋`rename`；日誌只記層 / 鍵 / op / 結果）。BAT 只寫檔、不通知執行中的塔台，儲存後提示下次開工或 `*rescan` 才套用（`auto-session` 另提示 `--set-role`）；舊 bat-server 沒有 handler 時兩層停用。CLAUDE.md「指揮塔總覽」節的唯讀規則改為此例外；docs `ct-tower-overview.md`「編輯設定（PLAN-073）」；e2e `t1071-ct-config-edit`
+
+### Fixed
+- 總覽的 CT global 設定固定讀 `<home>/.claude`，沒有跟著 `CLAUDE_CONFIG_DIR`（BUG-264，T1070）：`ctGlobalConfigPaths`（`electron/handlers/ct-config.ts`）改到 `resolveClaudeConfigDir` 底下（新 `control-tower-data/config.yaml` → 舊 `control-tower-config.yaml`），讀寫共用；只有舊路徑時寫舊檔、不遷移；`ct:read-config-sources` 回傳形狀不變
+
 ## [0.8.2-pre.6] — 2026-12-07
 
 ### Fixed
