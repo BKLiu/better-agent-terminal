@@ -666,6 +666,17 @@
 
 ---
 
+### D757 2026-12-08 11:55 — 發 `0.8.2-pre.7`（PLAN-073、BUG-264）
+
+- **使用者**：「發布 0.8.2-pre.7」。
+- **去識別化**（D176）：`.private/` 檢查樣式＋金鑰樣式對 push 範圍（24 commits）新增行與 commit 訊息全部 0 筆 → push `main` `0c6e8d05..ca180ecf`。
+- **發版**：`gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.2-pre.7` → run `47982553758`（headSha `ca180ecf`）。更版重點草稿已寫（新增：總覽直接修改 CT 設定；修正：BUG-264；已知事項含待驗收）；本版沒有 codex 相關變更 → 不寫「歡迎協助測試」。
+- **NSIS 重裝驗收**：本版不需要（未改安裝程式路徑）。
+- **結果**：run `47982553758` 全 job success；Release `v0.8.2-pre.7` prerelease、2026-12-08 12:20（UTC+8）、4 個安裝檔；`server-bundle-v0.8.2-pre.7` 7 個附件。`gh release edit --notes-file` 已改寫更版重點；三文件＋`package.json` / lock push `07608e79`（README：總覽功能、整合點表、版本對照表各一處）。Pages run `47986016609` 綠（build / deploy / link-check），首頁版號 `0.8.2-pre.7`，link-check 1759 成功 0 錯。
+- **待驗收**：PLAN-073（總覽改 project / global 值與移除、WSL / SSH 遠端寫入）、BUG-264；先前的 BUG-259 / 263 / 260 / 261 / 262 / 248 照舊。
+
+---
+
 ### D756 2026-12-08 11:54 — U-154：A，T1071 合併回 `main`；PLAN-073 實作完成，待發版實機驗收
 
 - **回答**：U-154：A（使用者以原生選單與文字回答）。
