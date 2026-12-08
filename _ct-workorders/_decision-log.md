@@ -666,6 +666,24 @@
 
 ---
 
+### D768 2026-12-08 14:22 — U-161：A，GitHub #31 留言轉述 CT 6.7.0 並關閉
+
+- **回答**：U-161：A（使用者以原生選單回答）。
+- **處置**：`gh issue comment 31 -R gowerlin/better-agent-terminal --body-file` 轉述 6.7.0 的 C6 非 git 例外（仍是擋住項、自訂收工流程是外層）、升級後可拿掉暫時改法、CT 端未在非 git 專案實機跑過、BAT 不需升級；`gh issue close 31 --reason completed`，狀態 CLOSED。
+- **剩餘**：#32 等 CT 6.8.0-pre.1（PLAN-074）。
+
+---
+
+### D767 2026-12-08 14:16 — 收到 CT 6.7.0 正式版通知；GitHub #31 轉述待使用者決定（U-161）
+
+- **來源**：BMad-Guide 塔台跨 session 通知（不需回覆）。CT 6.7.0 穩定版取代 6.6.0（2026-12-08 14:10，Latest；公開站與 marketplace 同步）。
+- **對 BAT 的影響**：沒有新的 BAT 門檻；`bat_contract` 仍是 2；`--set-role`、`inbox_features`、`menu_open` 都不變；Portal compat 沒加 BAT 列。
+- **內容**：#31 收尾清單 C6 非 git 例外（改判「列出本次寫過的塔台檔＋驗證證據」，仍是擋住項；自訂收工流程是外層、CT 清單在最後一步；CT 端未在非 git 專案實機跑過，列 Known unverified）；扁平設定檔支援的文件補註（PLAN-073 詢問）；agy Worker `agentSessionId` 判讀（G13）；另首發 bmad7-guide v7.2.1（與 BAT 無關）。#32 照約定排 CT 6.8.0-pre.1（PLAN-074）。
+- **待決**：GitHub #31 要不要轉述 6.7.0 並關閉 → U-161。
+- **後續**：BAT README 版本對照表下次發版時檢查是否補 CT 6.7.0（不新增門檻，不急）。
+
+---
+
 ### D766 2026-12-08 14:03 — 發 `0.8.2-pre.8`（BUG-265），GitHub #33 補版號後關閉
 
 - **使用者**：開工面板待辦選「1」（push 未推的 14 個 commit、發 `0.8.2-pre.8`）。
