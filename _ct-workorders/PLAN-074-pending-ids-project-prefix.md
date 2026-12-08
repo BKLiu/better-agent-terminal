@@ -3,10 +3,10 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-074
 title: "待辦分頁支援帶專案前綴的待決題號與決策編號（例 XX-U48、XX-A3、XX-D978），等 CT 契約定案再做"
-status: IN_PROGRESS
+status: DONE
 priority: low
 created_at: "2026-12-08T12:57:57+08:00"
-updated_at: "2026-12-08T15:00:35+08:00"
+updated_at: "2026-12-08T18:04:22+08:00"
 links:
   source: "GitHub issue #32（外部回報）；U-157：A（D761）"
   related: [PLAN-068, PLAN-069, PLAN-070, T0908, T0922, T0938]
@@ -17,7 +17,7 @@ links:
 ## 元資料
 
 - **標題**：待辦分頁支援帶專案前綴的待決題號與決策編號
-- **狀態**：IN_PROGRESS（T1073 已隨 `v0.8.2-pre.9` 發佈，CT 聯合驗收 T0647 PASS；等 CT 6.8.0 正式版後關 #32、結案）
+- **狀態**：DONE（T1073 隨 `v0.8.2-pre.9` 發佈；CT 聯合驗收 T0647 PASS；CT 6.8.0 正式版發佈，#32 已關，D775）
 - **優先級**：🟢 Low
 - **類型**：功能想法（BAT ↔ CT 契約 v2 延伸）
 - **建立時間**：2026-12-08 12:57 (UTC+8)
@@ -66,3 +66,4 @@ GitHub #32：工單已能帶 `project-prefix`（例 `XX-T0508`），但 `_tower-
 | 2026-12-08 | T1073 合併回 `main` `e2824abc`（U-162：A，D771）；待發版後通知 CT 開聯合驗收（設前綴／不設前綴 × 新舊 BAT，外加 Codex 塔台文字範本）、GitHub #32 補版號 |
 | 2026-12-08 | 隨 `v0.8.2-pre.9` 發佈（D772）；#32 補版號（保持 open）、通知 CT 開聯合驗收；CT 開 T0647（D773） |
 | 2026-12-08 | CT 聯合驗收 T0647 全部 PASS（CT D1145，D774）：CT 6.8.0-pre.1 測試塔台 R1～R7＋Codex 一次；BAT tag `v0.8.2-pre.9` / `v0.8.2-pre.8` 各 15/15（新版長形、送出短形；舊版全短形；壞樣本兩版都短形、不報錯）；T0643 § 5.3 版本組合矩陣 5 列 PASS。剩：CT 6.8.0 正式版發佈後關 #32、本 PLAN 結案 |
+| 2026-12-08 | CT 6.8.0 正式版發佈（`ct-v6.8.0`，條文同 pre.1，正式寫明需 BAT `>= 0.8.2-pre.9`）；GitHub #32 留言並關閉；README / docs 拿掉「預覽版」字樣 → **DONE**（D775） |

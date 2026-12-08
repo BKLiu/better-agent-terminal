@@ -614,7 +614,7 @@ T0965 只知道「有選單」，不知道選單裡是哪幾題，所以任何�
 
 ### 專案前綴（PLAN-074 / T1073）
 
-CT 6.8.0-pre.1（CT D1125～D1134，GitHub #32）：多個專案塔台同時有待決時，待辦分頁只看到 `U-48` 分不出是哪個專案的題。CT 在 `_tower-state.md` frontmatter **頂層**加選填 `id_prefix`（`^[A-Z]{2,4}$`，值取自 CT 設定 `project-prefix`），並在 `inbox_features` 加 `prefix`。原則：**機器欄位存短形，給人看的文字寫長形**。契約唯一權威：CT `memory-protocol.md` § 契約 v2 欄位〈專案前綴〉、頂層欄位表 `id_prefix` / `inbox_features`、〈回答格式與解析〉〈前綴〉。
+CT 6.8.0（6.8.0-pre.1 起；CT D1125～D1134，GitHub #32；BAT `>= 0.8.2-pre.9`）：多個專案塔台同時有待決時，待辦分頁只看到 `U-48` 分不出是哪個專案的題。CT 在 `_tower-state.md` frontmatter **頂層**加選填 `id_prefix`（`^[A-Z]{2,4}$`，值取自 CT 設定 `project-prefix`），並在 `inbox_features` 加 `prefix`。原則：**機器欄位存短形，給人看的文字寫長形**。契約唯一權威：CT `memory-protocol.md` § 契約 v2 欄位〈專案前綴〉、頂層欄位表 `id_prefix` / `inbox_features`、〈回答格式與解析〉〈前綴〉。
 
 - **必守規則**
   - 🔴 只有 `inbox_features` 含 `prefix` **而且**頂層 `id_prefix` 是符合 `^[A-Z]{2,4}$` 的字串（不 trim）時才顯示 `<id_prefix>-<id>`（`XX-U-48`、`XX-A-3`）。其他情況（沒旗標、沒鍵、小寫、1 或 5 個字母、含數字、非字串、寫在 `next_ids` 底下）一律當作沒有前綴：照短形顯示、不報錯、不略過任何一筆、不計入 `skipped`。

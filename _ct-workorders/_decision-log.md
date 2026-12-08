@@ -666,6 +666,13 @@
 
 ---
 
+### D775 2026-12-08 18:04 — CT 6.8.0 正式版發佈；GitHub #32 關閉、PLAN-074 DONE
+
+- **來源**：`BMad-Guide · Tower` 跨 session 通知（不需回覆）：`ct-v6.8.0`（2026-12-08 17:59 +0800，Latest，取代 6.7.0），條文與 pre.1 相同（頂層 `id_prefix`＋`inbox_features` `prefix`），正式寫明長形顯示需 BAT `>= 0.8.2-pre.9`、舊 BAT 顯示短形照常回答；Portal 相容表加 v6.8.0 → BAT `>= 0.8.2-pre.9`。另加只提示的自檢代碼 `v2-empty-list`（三個清單寫成 `[]` 時提示），讀者行為不變，T0647 實測 BAT 新舊版讀 `[]` 都正常 → BAT 不用改。`bat_contract` 仍 2、`inbox_features` 值同 pre.1。
+- **GitHub #32**：依 D772 / D774 的安排留言（正式版、BAT 版號、行為、CT 說明連結、聯合驗收通過）並關閉。
+- **文件**：README 版本對照表與 `docs/agent-guide/tower-inbox.md` 拿掉「目前 6.8.0-pre.1」字樣、改寫成 CT 6.8.0。
+- **PLAN-074 → DONE**：T1073 隨 `v0.8.2-pre.9` 發佈、CT 聯合驗收 T0647 PASS、CT 正式版已出；`_backlog.md` 移到 Completed（IN_PROGRESS 8、DONE 26）。使用者實機看題號前綴仍可隨時做，有問題開 BUG。
+
 ### D774 2026-12-08 17:15 — PLAN-074 聯合驗收 T0647 全部 PASS（CT D1145）
 
 - **來源**：`BMad-Guide · Tower` 跨 session 通知（不需回覆）。
