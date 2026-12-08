@@ -666,6 +666,11 @@
 
 ---
 
+### D781 2026-12-09 07:59 — T1078 Q-1 答 A；CT 測試檔就緒，派 T1081（agy 塔台長形題號協作測試）
+
+- **T1078 Q-1**（BAT 通道 `--answer`，choice 1）：根因已查證（接回的 PTY 登記時沒有 workspaceId，塔台的 `pty:create` 比 Worker 晚到）。採 A：`registerPtyHandlers` 加選用 dep，從 BAT 存的分頁資料（`savedTabsFromRegistry`）取塔台工作區，只在塔台 PTY 執行中、宣告已還原、主行程不知道其工作區時使用；`electron/main.ts` 一行接線加進範圍。B（存進 `tower-roles.json`）不做：舊檔沒欄位，第一次升級接回仍失效。
+- **CT T0651 收單**（CT D1155）：測試專案 `ct681-accept/proj-agy-xx/`、步驟檔 `agy-bat-test.md`、比對工具已就緒 → 派 T1081（隔離 BAT 實例＋真 agy、不改 agy 家目錄；J1～J13 判定回 CT）。
+
 ### D780 2026-12-09 07:55 — U-163：A，BUG-266 / 267 / 268 一起開修正單（T1078～T1080）
 
 - **來源**：U-163（tower-question，原生選單）使用者選 A（推薦）。
