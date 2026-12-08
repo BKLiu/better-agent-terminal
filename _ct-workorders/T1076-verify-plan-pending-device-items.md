@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1076
 title: "自動驗收 C：IN_PROGRESS PLAN 的待實機項目盤點，能自動化的自動跑（PLAN-038 / 043 / 052 / 058 / 064 / 065）"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-09T07:20:09+08:00"
+started_at: "2026-12-09T07:22:06+08:00"
+updated_at: "2026-12-09T07:22:06+08:00"
 depends_on: []
 related:
   - "使用者裁示（D776，2026-12-09）：安排自動驗收；無法自動驗收的舊項目結案；遇到問題再回報"
