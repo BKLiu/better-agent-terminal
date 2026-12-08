@@ -6,7 +6,7 @@ title: "在指揮塔總覽直接調整 CT 設定（global / project 兩層），
 status: IN_PROGRESS
 priority: medium
 created_at: "2026-12-08T11:04:36+08:00"
-updated_at: "2026-12-08T11:07:04+08:00"
+updated_at: "2026-12-08T11:15:20+08:00"
 links:
   source: "使用者 *plan（第一百五十三 session，附總覽 `*config` 表截圖）；U-144：B（D742）"
   related: [T0701, T0711, D184]
@@ -45,7 +45,8 @@ links:
 ## 拆單
 
 - 研究單：T1069（設計＋盤點限制，提出實作拆單）。
-- 實作單：待 T1069 收單後決定。
+- 實作單（T1069 建議，待 U-149）：W1 主機端寫入與檢查（`src/lib/ct-config-edit.ts`、`ct:update-config`，含 global 路徑跟著 `CLAUDE_CONFIG_DIR`）→ W2 畫面與文件（編輯 Dialog、CLAUDE.md / docs 唯讀規則改寫）。
+- 用語更正：CT `*config reset` 只改 session；BAT 的「移除此層設定」是刪掉檔案中的鍵，畫面寫「移除此層設定（改用下層的值）」。
 
 ## 進度紀錄
 
@@ -55,3 +56,4 @@ links:
 | 2026-12-08 | U-145：A（D743）：project＋global，可改值也可移除該層設定 |
 | 2026-12-08 | U-146：A（D744）：只寫檔＋畫面提示生效時機 |
 | 2026-12-08 | U-147：A（D745）→ IN_PROGRESS，研究單 T1069 派工 |
+| 2026-12-08 | T1069 DONE（`cc4f23f2`，D746）：逐行改寫＋重新解析驗證、proxied `ct:update-config`、雜湊比對；拆 W1 / W2；發現 global 路徑未跟 `CLAUDE_CONFIG_DIR`（U-148） |

@@ -666,6 +666,15 @@
 
 ---
 
+### D746 2026-12-08 11:15 — T1069 研究收單（PLAN-073）：推薦逐行改寫＋`ct:update-config`，拆 W1 / W2；交 U-148～U-150；外部 PR 結案方式交 U-151
+
+- **T1069**：DONE（`cc4f23f2`，只改工單檔，session `12808dd0`）；`--close-worker T1069 --delay-ms 10000` exit 0。收單快照略過（本 session 未跑 `*insights sessions`）。
+- **研究結論**：js-yaml 重新輸出會丟光註解 → 零依賴逐行改寫單層鍵＋寫回前重新解析驗證（原型 14 案例 PASS）；新增一個 proxied `ct:update-config`（不進 `HELPER_CHANNEL_ROLES`、日誌不記值、雜湊比對防同時修改、暫存檔＋rename）；有效值從已安裝 CT `tower-config.md` 原始儲存格解析，3 鍵只能自由輸入；`methodology*` 一起開放。更正 D743 用語：CT `*config reset` 只改 session，BAT 的「移除此層設定」是刪檔案中的鍵（畫面不寫 reset）。
+- **既有落差**：BAT global 候選固定 `<home>/.claude`，CT ≥ 6.0.0-beta.1 已改 `${CLAUDE_CONFIG_DIR:-~/.claude}`（BUG-178 / T0730 判斷已過時）。
+- **待裁示**：U-148（是否開 BUG-264 並併入 W1）、U-149（W1 → W2 派工方式）、U-150（何時通知 CT）、U-151（GitHub PR #25～#30 結案方式，對外動作）。
+
+---
+
 ### D745 2026-12-08 11:07 — U-147：A，PLAN-073 → IN_PROGRESS，開研究單 T1069 並派工
 
 - **回答**：U-147：A（使用者以文字回答）。
