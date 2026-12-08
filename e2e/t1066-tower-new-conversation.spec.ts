@@ -15,7 +15,8 @@
 // Cases (T1066 work order): N1 setting off → 11 + whoami defaults; N2 typing during the countdown cancels;
 // N3 the banner's cancel button; N4 a full swap (/clear → /control-tower → declare); N5 a Worker notify held during
 // the swap until the new Tower declares; N6 no declaration → stalled, "send now"; N7 a Worker cannot ask for a swap;
-// N8 the threshold setting (UI range check, whoami). Each case is recorded PASS / FAIL (the test fails at the end if
+// N8 the threshold setting (UI range check, whoami); N9 (BUG-265 / T1072) switching away and back + a resize at the
+// end of the countdown → waiting-quiet → still a full swap. Each case is recorded PASS / FAIL (the test fails at the end if
 // any case failed; later cases still run). Results also go to `$T1066_RESULTS` (JSON).
 //
 // Windows only (embedded claude.exe, claude's Bash tool needs Git Bash); `npx vite build` first.
@@ -163,7 +164,7 @@ interface CaseResult { id: string; verdict: Verdict; ms: number; evidence: strin
 test.skip(process.platform !== 'win32', 'embedded claude.exe and Git Bash for claude\'s Bash tool: Windows only')
 test.skip(!fs.existsSync(EMBEDDED_CLAUDE), `embedded claude CLI not found at ${EMBEDDED_CLAUDE}`)
 
-test('T1066: Tower auto new conversation end to end (N1–N8, isolated BAT, fake API, no token)', async () => {
+test('T1066: Tower auto new conversation end to end (N1–N9, isolated BAT, fake API, no token)', async () => {
   test.setTimeout(1_500_000)
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bat-t1066-'))
@@ -571,6 +572,55 @@ test('T1066: Tower auto new conversation end to end (N1–N8, isolated BAT, fake
       ev(`after "send now": ${towerLines(mark, /swap-hold released|ended|\[notify-hold\] sent/).join(' | ')}; fake API got "${MESSAGE}"`)
       await expect(banner).toHaveCount(0, { timeout: 10_000 })
       await win.waitForTimeout(4_000)
+    })
+
+    // ── N9 (BUG-265 / T1072): switching away and back (+ a window resize) in the last seconds of the countdown
+    // makes claude redraw → the countdown ends with output < 5 s old → waiting-quiet → quiet → /clear, a full swap ──
+    await runCase('N9', async () => {
+      const mark = debugLog().length
+      ctDeclareJob = `ct-declare-${jobSeq++}`
+      fs.writeFileSync(path.join(jobsDir, `${ctDeclareJob}.json`), JSON.stringify({ steps: [declareStep] }))
+      const r = await towerJob(`n9-${jobSeq++}`, [scheduleStep(20)])
+      expect(r[0].code, r[0].stderr).toBe(0)
+      expect(lastLine(r[0].stdout)).toBe(countdownLine(20))
+      const thumb = towerThumb()
+      const overlay = thumb.locator('.tower-new-conv-thumb-overlay')
+      await expect(overlay).toBeVisible({ timeout: 30_000 })
+      await expect.poll(async () => Number(await overlay.getAttribute('data-tower-new-conv-seconds').catch(() => '99')), { timeout: 30_000, intervals: [200] }).toBeLessThanOrEqual(4)
+      // the reported steps: another tab, then back to the Tower (its TerminalPanel resizes); plus a real resize
+      await win.locator('.workspace-container.active .thumbnail').filter({ has: win.locator('.thumbnail-title', { hasText: 'T1066 shell' }) }).first().click()
+      await win.waitForTimeout(800)
+      await thumb.click()
+      const size = await app.evaluate(({ BrowserWindow }) => {
+        const w = BrowserWindow.getAllWindows().find(x => !x.isDestroyed() && x.isVisible()) ?? BrowserWindow.getAllWindows()[0]
+        const [width, height] = w.getSize()
+        w.setSize(width - 80, height)
+        return [width, height]
+      })
+      ev(`switched away and back at ≤ 4 s left, window ${size[0]}x${size[1]} → ${size[0] - 80}x${size[1]}`)
+      await expect.poll(() => convLines(mark).filter(l => /waiting-quiet terminal=/.test(l)).length, { timeout: 20_000, message: 'waiting-quiet' }).toBeGreaterThan(0)
+      await expect(banner).toHaveAttribute('data-tower-new-conv-phase', 'waiting-quiet', { timeout: 5_000 }).catch(() => undefined)
+      const bannerPhase = await banner.getAttribute('data-tower-new-conv-phase').catch(() => null)
+      const bannerText = await banner.locator('.tower-new-conv-banner-text').textContent().catch(() => null)
+      const cancelShown = await banner.locator('[data-action="cancel-new-conversation"]').count().catch(() => 0)
+      ev(`banner while waiting: phase=${bannerPhase} cancel buttons=${cancelShown} text=${JSON.stringify(bannerText)}`)
+      await app.evaluate(({ BrowserWindow }, s) => {
+        const w = BrowserWindow.getAllWindows().find(x => !x.isDestroyed() && x.isVisible()) ?? BrowserWindow.getAllWindows()[0]
+        w.setSize(s[0], s[1])
+      }, size)
+      await expect.poll(() => convLines(mark).filter(l => /waiting-quiet ended .*result=quiet/.test(l)).length, { timeout: 45_000, message: 'quiet' }).toBeGreaterThan(0)
+      await expect.poll(() => convLines(mark).filter(l => /launch command taken/.test(l)).length, { timeout: 90_000, message: 'launch command taken' }).toBeGreaterThan(0)
+      await expect.poll(() => towerLines(mark, /\[tower-new-conv\] ended .*reason=completed/).length, { timeout: 60_000, message: 'completed' }).toBeGreaterThan(0)
+      const seq = convLines(mark).filter(l => /countdown terminal|waiting-quiet|sending \/clear|clear confirmed|launch command taken|ended/.test(l))
+      ev(`sequence: ${seq.join(' | ')}`)
+      expect(seq.some(l => /ended .*reason=output-active/.test(l))).toBe(false)
+      // the UI language of the isolated instance is not fixed: check the phase and the button, not the words
+      expect(bannerPhase).toBe('waiting-quiet')
+      expect(cancelShown).toBe(1)
+      expect(bannerText).toContain('/clear')
+      ctDeclareJob = null
+      await expect(banner).toHaveCount(0, { timeout: 10_000 })
+      await win.waitForTimeout(3_000)
     })
 
     // ── N8: the threshold setting: 40 is saved and whoami returns it; 3 is out of range and not saved ──

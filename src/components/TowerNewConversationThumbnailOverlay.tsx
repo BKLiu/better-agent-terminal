@@ -22,6 +22,7 @@ export function towerNewConversationThumbTooltip(t: Translate, entry: TowerNewCo
   if (phase === 'waiting-turn') return t('towerNewConversation.thumbWaitingTurn')
   if (phase === 'waiting-idle') return t('towerNewConversation.thumbWaitingIdle')
   if (phase === 'countdown') return t('towerNewConversation.thumbCountdown')
+  if (phase === 'waiting-quiet') return t('towerNewConversation.thumbWaitingQuiet')
   return t('towerNewConversation.thumbSwapping')
 }
 
@@ -44,7 +45,8 @@ export const TowerNewConversationThumbnailMark = memo(function TowerNewConversat
 export const TowerNewConversationThumbnailOverlay = memo(function TowerNewConversationThumbnailOverlay({ entry }: { entry: TowerNewConversationEntry }) {
   const { t } = useTranslation()
   const seconds = useTowerNewConversationSeconds(entry)
-  if (seconds === null) return null
+  // `waiting-quiet` (BUG-265) has seconds too (its limit): the overlay is the countdown's only
+  if (seconds === null || entry.status.phase !== 'countdown') return null
   return (
     <div className="tower-new-conv-thumb-overlay" aria-hidden="true" data-tower-new-conv-seconds={seconds}>
       <span className="tower-new-conv-thumb-seconds">{t('towerNewConversation.thumbSeconds', { seconds })}</span>

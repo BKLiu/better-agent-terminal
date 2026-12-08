@@ -34,6 +34,7 @@ import {
   TOWER_NEW_CONV_COOLDOWN_MS,
   TOWER_NEW_CONV_DECLARE_STALL_MS,
   TOWER_NEW_CONV_OUTPUT_QUIET_MS,
+  TOWER_NEW_CONV_QUIET_WAIT_MAX_MS,
   TOWER_NEW_CONV_START_CONFIRM_TIMEOUT_MS,
   TOWER_NEW_CONV_STATUS_CHANNEL,
   type TowerAutoNewConversationConfig,
@@ -399,7 +400,7 @@ describe('the guard before /clear: any check failing cancels (nothing is cleared
     ['the Tower waits on a prompt (blocked)', s => { s.pm.blocked.set(T, { reason: 'permission', source: 'hook', since: Date.now() } as unknown as BlockedState) }, 'prompt'],
     ['the AskUserQuestion menu is open', s => { s.pm.menu.add(T) }, 'menu'],
     ['the input box has a draft', s => { s.hold.onUserInput(T, 'half typed') }, 'draft'],
-    ['the PTY wrote output < 5 s ago', s => { s.pm.lastOutput = Date.now() + 10_000 - (TOWER_NEW_CONV_OUTPUT_QUIET_MS - 1) }, 'output-active'],
+    // BUG-265 / T1072: the PTY writing output < 5 s ago no longer cancels at once (waiting-quiet, below)
   ]
   it.each(guards)('%s', async (_name, arrange, reason) => {
     const s = setup()
@@ -420,6 +421,156 @@ describe('the guard before /clear: any check failing cancels (nothing is cleared
     await vi.advanceTimersByTimeAsync(10_000)
     expect(s.last()).toEqual({ terminalId: T, phase: null, endReason: 'no-window' })
     expect(s.pm.writes).toEqual([])
+  })
+})
+
+/**
+ * BUG-265 / T1072 (U-155：A): the countdown ends while the tab still writes output (e.g. switching back to
+ * it: the resize makes claude redraw) → `waiting-quiet` until 5 s of quiet (at most 30 s), the whole guard
+ * again, then `/clear`; still writing → cancelled `output-active`.
+ */
+describe('waiting-quiet: output at the end of the countdown waits for quiet (BUG-265)', () => {
+  /** `--now --countdown 10`; the tab redraws 1 s before the countdown ends. */
+  async function toWaitingQuiet(s: Setup): Promise<void> {
+    expect(s.swap.request(T, { now: true, countdownSeconds: 10 })).toMatchObject({ ok: true, phase: 'countdown' })
+    await vi.advanceTimersByTimeAsync(9_000)
+    s.pm.lastOutput = Date.now()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(s.swap.getPhase(T)).toBe('waiting-quiet')
+    expect(s.pm.writes).toEqual([])
+  }
+
+  it('a redraw just before the end: waits until 5 s of quiet, then /clear (no hold before /clear)', async () => {
+    const s = setup()
+    await toWaitingQuiet(s)
+    expect(TOWER_NEW_CONV_QUIET_WAIT_MAX_MS).toBe(30_000)
+    expect(s.last()).toEqual({ terminalId: T, phase: 'waiting-quiet', remainingMs: TOWER_NEW_CONV_QUIET_WAIT_MAX_MS, now: true })
+    expect(s.hold.isSwapHeld(T)).toBe(false)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(s.swap.list()).toEqual([{ terminalId: T, phase: 'waiting-quiet', remainingMs: TOWER_NEW_CONV_QUIET_WAIT_MAX_MS - 2_000, now: true }])
+    await vi.advanceTimersByTimeAsync(TOWER_NEW_CONV_OUTPUT_QUIET_MS - 1 - 1_000 - 2_000)
+    expect(s.swap.getPhase(T)).toBe('waiting-quiet')
+    expect(s.pm.writes).toEqual([])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(s.swap.getPhase(T)).toBe('clearing')
+    expect(s.hold.isSwapHeld(T)).toBe(true)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(s.pm.writes).toEqual([TOWER_CLEAR_COMMAND, '\r'])
+    expect(s.lines.join('\n')).toContain('[tower-new-conv] waiting-quiet ended terminal=tower result=quiet waitedMs=4000')
+  })
+
+  it('output that goes on for a while, then stops within the limit: /clear after the quiet', async () => {
+    const s = setup()
+    await toWaitingQuiet(s)
+    for (let i = 0; i < 10; i++) {
+      await vi.advanceTimersByTimeAsync(2_000)
+      s.pm.lastOutput = Date.now()
+    }
+    expect(s.swap.getPhase(T)).toBe('waiting-quiet')
+    await vi.advanceTimersByTimeAsync(TOWER_NEW_CONV_OUTPUT_QUIET_MS)
+    expect(s.swap.getPhase(T)).toBe('clearing')
+  })
+
+  it('still writing at the limit → cancelled (output-active), nothing typed, no hold', async () => {
+    const s = setup()
+    await toWaitingQuiet(s)
+    for (let i = 0; i < 20; i++) {
+      await vi.advanceTimersByTimeAsync(2_000)
+      if (s.swap.getPhase(T) === 'waiting-quiet') s.pm.lastOutput = Date.now()
+    }
+    expect(s.swap.getPhase(T)).toBeNull()
+    expect(s.last()).toEqual({ terminalId: T, phase: null, endReason: 'output-active' })
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(s.pm.writes).toEqual([])
+    expect(s.hold.isSwapHeld(T)).toBe(false)
+    const text = s.lines.join('\n')
+    expect(text).toContain(`[tower-new-conv] waiting-quiet terminal=tower maxMs=${TOWER_NEW_CONV_QUIET_WAIT_MAX_MS} untilQuietMs=4000`)
+    expect(text).toContain(`[tower-new-conv] waiting-quiet ended terminal=tower result=timeout reason=output-active waitedMs=${TOWER_NEW_CONV_QUIET_WAIT_MAX_MS}`)
+    expect(text).toContain('[tower-new-conv] ended terminal=tower phase=waiting-quiet reason=output-active')
+    // a new request is accepted (not ongoing any more)
+    expect(s.swap.request(T, { now: true })).toMatchObject({ ok: true })
+  })
+
+  it('13 ALREADY_SCHEDULED while waiting (the wait is not reset)', async () => {
+    const s = setup()
+    await toWaitingQuiet(s)
+    expect(s.swap.request(T, { now: true })).toMatchObject({ ok: false, code: 'ALREADY_SCHEDULED' })
+    expect(s.swap.getPhase(T)).toBe('waiting-quiet')
+  })
+
+  const cancels: Array<[string, (s: Setup) => void, string]> = [
+    ['the user types in the tab', s => s.userTypes('x'), 'user-input'],
+    ['the window cancel button', s => { expect(s.swap.cancel(T)).toBe(true) }, 'user-cancel'],
+    ['a new turn (user-prompt-submit)', s => s.swap.onUserPromptSubmit(T), 'new-turn'],
+    ['a new turn (turn active)', s => { s.pm.turn.add(T); s.swap.onBlockedChange(T) }, 'new-turn'],
+    ['another session', s => s.newSession(), 'session-changed'],
+    ['the PTY ended', s => { s.pm.alive.delete(T); s.swap.onPtyExit(T) }, 'pty-exit'],
+    ['the Terminal Server recovery', s => s.swap.onServerRecovery(), 'server-recovery'],
+    ['a prompt opens (blocked)', s => { s.pm.blocked.set(T, { reason: 'permission', source: 'hook', since: Date.now() } as unknown as BlockedState); s.swap.onBlockedChange(T) }, 'prompt'],
+    ['the AskUserQuestion menu opens', s => { s.pm.menu.add(T); s.swap.onBlockedChange(T) }, 'menu'],
+  ]
+  it.each(cancels)('while waiting: %s → cancelled at once, nothing typed', async (_name, act, reason) => {
+    const s = setup()
+    await toWaitingQuiet(s)
+    act(s)
+    expect(s.swap.getPhase(T)).toBeNull()
+    expect(s.last()).toEqual({ terminalId: T, phase: null, endReason: reason })
+    await vi.advanceTimersByTimeAsync(40_000)
+    expect(s.pm.writes.filter(w => w === TOWER_CLEAR_COMMAND)).toEqual([])
+    expect(s.hold.isSwapHeld(T)).toBe(false)
+  })
+
+  const recheck: Array<[string, (s: Setup) => void, string]> = [
+    ['a draft appears', s => { s.hold.onUserInput(T, 'half typed') }, 'draft'],
+    ['the setting is turned off', s => { s.config.enabled = false }, 'settings-disabled'],
+    ['no longer a contract-2 Tower', s => { s.pm.contract.set(T, 1) }, 'not-eligible'],
+  ]
+  it.each(recheck)('the whole guard runs again before /clear: %s → cancelled (not /clear)', async (_name, arrange, reason) => {
+    const s = setup()
+    await toWaitingQuiet(s)
+    arrange(s)
+    await vi.advanceTimersByTimeAsync(TOWER_NEW_CONV_OUTPUT_QUIET_MS)
+    expect(s.last()).toEqual({ terminalId: T, phase: null, endReason: reason })
+    expect(s.pm.writes).toEqual([])
+    expect(s.lines.join('\n')).toContain(`waiting-quiet ended terminal=tower result=cancelled reason=${reason}`)
+  })
+
+  it('no window by the time it is quiet → cancelled (no-window)', async () => {
+    let windows = true
+    const s = setup({ canDeliver: () => windows })
+    await toWaitingQuiet(s)
+    windows = false
+    await vi.advanceTimersByTimeAsync(TOWER_NEW_CONV_OUTPUT_QUIET_MS)
+    expect(s.last()).toEqual({ terminalId: T, phase: null, endReason: 'no-window' })
+    expect(s.pm.writes).toEqual([])
+  })
+
+  const others: Array<[string, (s: Setup) => void, string]> = [
+    ['a prompt', s => { s.pm.blocked.set(T, { reason: 'permission', source: 'hook', since: Date.now() } as unknown as BlockedState) }, 'prompt'],
+    ['the menu', s => { s.pm.menu.add(T) }, 'menu'],
+    ['a draft', s => { s.hold.onUserInput(T, 'half typed') }, 'draft'],
+    ['a turn', s => { s.pm.turn.add(T) }, 'turn-active'],
+  ]
+  it.each(others)('output + another failing check at the end of the countdown (%s) → cancelled at once, no waiting', async (_name, arrange, reason) => {
+    const s = setup()
+    s.swap.request(T, { now: true, countdownSeconds: 10 })
+    arrange(s)
+    await vi.advanceTimersByTimeAsync(9_000)
+    s.pm.lastOutput = Date.now()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(s.events.some(e => e.phase === 'waiting-quiet')).toBe(false)
+    expect(s.last()).toEqual({ terminalId: T, phase: null, endReason: reason })
+  })
+
+  it('output + no window at the end of the countdown → no-window at once', async () => {
+    let windows = true
+    const s = setup({ canDeliver: () => windows })
+    expect(s.swap.request(T, { now: true, countdownSeconds: 10 })).toMatchObject({ ok: true })
+    windows = false
+    await vi.advanceTimersByTimeAsync(9_000)
+    s.pm.lastOutput = Date.now()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(s.last()).toEqual({ terminalId: T, phase: null, endReason: 'no-window' })
   })
 })
 

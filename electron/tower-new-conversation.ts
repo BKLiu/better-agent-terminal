@@ -8,8 +8,12 @@
  *   `waiting-idle`    the user has not typed in the tab for `idleMinutes` (`--now` skips it)
  *   `countdown`       `countdownSeconds` (settings, or `--countdown` = source `tower`); the window shows it
  *   guard             before `/clear`, again: the setting is on, the tab is eligible, no turn, not `blocked`,
- *                     no open menu, no draft, the PTY wrote nothing for 5 s, a window can send the Enter —
- *                     any one failing **cancels** (nothing is cleared)
+ *                     no open menu, no draft, a window can send the Enter, the PTY wrote nothing for 5 s —
+ *                     any one failing **cancels** (nothing is cleared), except when only the last one fails:
+ *   `waiting-quiet`   BUG-265 / T1072: the output check alone failed (e.g. the tab's redraw after switching
+ *                     back to it) → wait for 5 s of quiet, at most `TOWER_NEW_CONV_QUIET_WAIT_MAX_MS`, then
+ *                     the whole guard again; still output → cancelled (`output-active`). Cancels like the
+ *                     countdown; any other check failing meanwhile cancels at once
  *   `clearing`        Worker notifications are held from here (`NotifyHoldController.setSwapHold`); `/clear`
  *                     is typed; waits for `SessionStart` with a new session id. 30 s without → `clear-timeout`
  *                     (the hold is released; nothing more is sent — no late automatic launch)
@@ -38,6 +42,7 @@ import {
   TOWER_NEW_CONV_DRAFT_QUIET_MS,
   TOWER_NEW_CONV_OUTPUT_QUIET_MS,
   TOWER_NEW_CONV_POST_CLEAR_DELAY_MS,
+  TOWER_NEW_CONV_QUIET_WAIT_MAX_MS,
   TOWER_NEW_CONV_START_CONFIRM_TIMEOUT_MS,
   TOWER_NEW_CONV_STATUS_CHANNEL,
   validateTowerNewConvCountdownSeconds,
@@ -124,6 +129,9 @@ interface SwapJob {
   declarationsAtStart: number | null
   /** `countdown`: when it ends (monotonic). */
   countdownEndsAt: number | null
+  /** `waiting-quiet`: when it started / gives up (monotonic). */
+  quietWaitStartedAt: number | null
+  quietWaitEndsAt: number | null
   failReason?: TowerNewConversationFailReason
   /** `swapHold` is on for the tab. */
   notifyHeld: boolean
@@ -138,7 +146,7 @@ interface SwapJob {
   timer: unknown
 }
 
-const PRE_CLEAR: ReadonlySet<TowerNewConversationPhase> = new Set(['waiting-turn', 'waiting-idle', 'countdown'])
+const PRE_CLEAR: ReadonlySet<TowerNewConversationPhase> = new Set(['waiting-turn', 'waiting-idle', 'countdown', 'waiting-quiet'])
 
 function isPreClear(job: SwapJob): boolean {
   return PRE_CLEAR.has(job.phase)
@@ -232,6 +240,8 @@ export class TowerNewConversationController {
       declarationsAtClear: 0,
       declarationsAtStart: null,
       countdownEndsAt: null,
+      quietWaitStartedAt: null,
+      quietWaitEndsAt: null,
       notifyHeld: false,
       stalled: false,
       awaitingStartSubmit: false,
@@ -324,6 +334,11 @@ export class TowerNewConversationController {
     }
     if (job.phase === 'waiting-idle' || job.phase === 'countdown') {
       if (active) this.endJob(job, 'new-turn')
+      return
+    }
+    if (job.phase === 'waiting-quiet') {
+      if (active) this.endJob(job, 'new-turn')
+      else this.checkQuiet(job) // a prompt / menu meanwhile cancels at once
       return
     }
     if (job.phase === 'waiting-draft') this.recheckDraft(job)
@@ -423,11 +438,18 @@ export class TowerNewConversationController {
     })
   }
 
-  /** The guard before `/clear` (any failing check cancels), then `/clear`. */
+  /**
+   * The guard before `/clear` (any failing check cancels — only output that is not quiet yet waits in
+   * `waiting-quiet`, BUG-265), then `/clear`.
+   */
   private async beginClear(job: SwapJob): Promise<void> {
     const id = job.terminalId
     if (this.disposed || this.jobs.get(id) !== job) return
     const cancel = this.guardBeforeClear(id)
+    if (cancel === 'output-active' && job.phase === 'countdown') {
+      this.enterWaitingQuiet(job)
+      return
+    }
     if (cancel) {
       this.endJob(job, cancel)
       return
@@ -435,6 +457,7 @@ export class TowerNewConversationController {
     const pm = this.deps.getPtyManager()!
     const nh = this.deps.getNotifyHold()!
     job.countdownEndsAt = null
+    job.quietWaitEndsAt = null
     job.sessionIdBeforeClear = pm.getClaudeSessionId(id)
     job.declarationsAtClear = pm.getTowerDeclarationCount(id)
     this.acquireHold(job)
@@ -486,10 +509,67 @@ export class TowerNewConversationController {
     if (pm.getBlockedState(id) !== null) return 'prompt'
     if (pm.hasOpenQuestionMenu?.(id) === true) return 'menu'
     if (nh.hasDraft(id)) return 'draft'
-    const lastOutput = pm.getLastOutputAt(id)
-    if (lastOutput !== null && this.now() - lastOutput < TOWER_NEW_CONV_OUTPUT_QUIET_MS) return 'output-active'
     if (this.deps.canDeliver && !this.deps.canDeliver()) return 'no-window'
+    // last: the only check `waiting-quiet` waits on (BUG-265), so every other one has passed when it fails
+    if (this.msUntilOutputQuiet(pm, id) > 0) return 'output-active'
     return null
+  }
+
+  /** ms until tab `id` has written nothing for `TOWER_NEW_CONV_OUTPUT_QUIET_MS` (0 = quiet now). Wall clock. */
+  private msUntilOutputQuiet(pm: TowerNewConvPtyManager, id: string): number {
+    const lastOutput = pm.getLastOutputAt(id)
+    if (lastOutput === null) return 0
+    const since = this.now() - lastOutput
+    return since < TOWER_NEW_CONV_OUTPUT_QUIET_MS ? TOWER_NEW_CONV_OUTPUT_QUIET_MS - since : 0
+  }
+
+  /** BUG-265 / T1072: the countdown ended and only the output check failed → wait for quiet (bounded). */
+  private enterWaitingQuiet(job: SwapJob): void {
+    const pm = this.deps.getPtyManager()
+    const start = this.monotonicNow()
+    job.countdownEndsAt = null
+    job.quietWaitStartedAt = start
+    job.quietWaitEndsAt = start + TOWER_NEW_CONV_QUIET_WAIT_MAX_MS
+    const untilQuiet = pm ? Math.round(this.msUntilOutputQuiet(pm, job.terminalId)) : 0
+    this.deps.logger.log(`[tower-new-conv] waiting-quiet terminal=${job.terminalId} maxMs=${TOWER_NEW_CONV_QUIET_WAIT_MAX_MS} untilQuietMs=${untilQuiet}`)
+    this.mirror('waiting-quiet', { terminalId: job.terminalId, maxMs: TOWER_NEW_CONV_QUIET_WAIT_MAX_MS })
+    this.setPhase(job, 'waiting-quiet')
+    this.checkQuiet(job)
+  }
+
+  /**
+   * `waiting-quiet`: the whole guard again — passes → `/clear`; another check fails → cancelled at once; the
+   * output is still not quiet → wait until it could be (at most until the limit, then `output-active`).
+   */
+  private checkQuiet(job: SwapJob): void {
+    const id = job.terminalId
+    if (this.disposed || this.jobs.get(id) !== job || job.phase !== 'waiting-quiet') return
+    const now = this.monotonicNow()
+    const waitedMs = Math.round(now - (job.quietWaitStartedAt ?? now))
+    const ended = (result: 'quiet' | 'cancelled' | 'timeout', reason?: TowerNewConversationCancelReason) => {
+      this.deps.logger.log(`[tower-new-conv] waiting-quiet ended terminal=${id} result=${result}${reason ? ` reason=${reason}` : ''} waitedMs=${waitedMs}`)
+      this.mirror('waiting-quiet-ended', { terminalId: id, result, ...(reason ? { reason } : {}), waitedMs })
+    }
+    const cancel = this.guardBeforeClear(id)
+    if (cancel === null) {
+      ended('quiet')
+      void this.beginClear(job)
+      return
+    }
+    if (cancel !== 'output-active') {
+      ended('cancelled', cancel)
+      this.endJob(job, cancel)
+      return
+    }
+    const left = (job.quietWaitEndsAt ?? now) - now
+    if (left <= 0) {
+      ended('timeout', 'output-active')
+      this.endJob(job, 'output-active')
+      return
+    }
+    const pm = this.deps.getPtyManager()
+    const untilQuiet = pm ? this.msUntilOutputQuiet(pm, id) : 0
+    this.armTimer(job, Math.min(Math.max(1, Math.ceil(untilQuiet)), Math.ceil(left)), () => this.checkQuiet(job))
   }
 
   /** `/clear` confirmed: settle, then the launch command. */
@@ -654,6 +734,7 @@ export class TowerNewConversationController {
 
   private statusOf(job: SwapJob): TowerNewConversationStatusEvent {
     const countdown = job.phase === 'countdown' && job.countdownEndsAt !== null
+    const quiet = job.phase === 'waiting-quiet' && job.quietWaitEndsAt !== null
     return {
       terminalId: job.terminalId,
       phase: job.phase,
@@ -662,6 +743,7 @@ export class TowerNewConversationController {
         countdownSeconds: job.countdownSeconds,
         countdownSource: job.countdownSource,
       } : {}),
+      ...(quiet ? { remainingMs: Math.max(0, Math.round(job.quietWaitEndsAt! - this.monotonicNow())) } : {}),
       now: job.now,
       ...(job.phase === 'failed' && job.failReason ? { failReason: job.failReason } : {}),
       ...(job.notifyHeld ? { notifyHeld: true as const } : {}),

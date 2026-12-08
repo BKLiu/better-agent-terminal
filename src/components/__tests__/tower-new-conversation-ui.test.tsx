@@ -27,16 +27,19 @@ import {
   applyTowerNewConversationStatus,
   deliverTowerNewConversationAlert,
   getTowerNewConversation,
+  getTowerNewConversationNotice,
   resetTowerNewConversationStore,
   setTowerNewConversationClock,
   subscribeTowerNewConversationAlerts,
   towerNewConversationAlertOf,
+  towerNewConversationAlertText,
+  towerNewConversationCancelReasonKey,
   towerNewConversationRemainingMs,
   type TowerNewConversationAlert,
 } from '../../stores/tower-new-conversation-store'
 import { applyNotifyHold, resetNotifyHoldStore } from '../../stores/notify-hold-store'
 import { settingsStore } from '../../stores/settings-store'
-import type { TowerNewConversationStatusEvent } from '../../types/tower-new-conversation'
+import { TOWER_NEW_CONV_CANCEL_NOTICE_MS, TOWER_NEW_CONV_GUARD_CANCEL_REASONS, type TowerNewConversationStatusEvent } from '../../types/tower-new-conversation'
 import type { AppSettings, TerminalInstance } from '../../types'
 
 let statusListener: ((info: TowerNewConversationStatusEvent) => void) | null = null
@@ -405,5 +408,130 @@ describe('three languages', () => {
     act(() => { applyTowerNewConversationStatus(countdown(5_000)) })
     const { container } = render(<TowerNewConversationBanner terminalId="tower" />)
     expect(container.querySelector('.tower-new-conv-banner-text')?.textContent).toBe(zhTW.towerNewConversation.bannerCountdown.replace('{{seconds}}', '5'))
+  })
+})
+
+/**
+ * BUG-265 / T1072 (U-155：A): `waiting-quiet` (the countdown ended, the tab still writes) and the notice a
+ * swap the `/clear` guard cancelled leaves (banner + `cancelled` alert); the user's own cancel leaves none.
+ */
+describe('BUG-265: waiting for quiet output, and why a swap was cancelled', () => {
+  const quiet = (remainingMs: number): TowerNewConversationStatusEvent => ({ terminalId: 'tower', phase: 'waiting-quiet', remainingMs, now: true })
+
+  test('waiting-quiet: the banner says so with its limit (monotonic clock) and keeps the cancel button', async () => {
+    vi.useFakeTimers()
+    act(() => { applyTowerNewConversationStatus(quiet(30_000)) })
+    const { container } = render(<TowerNewConversationBanner terminalId="tower" />)
+    const text = () => container.querySelector('.tower-new-conv-banner-text')?.textContent ?? ''
+    expect(container.querySelector('[data-tower-new-conv-phase="waiting-quiet"]')).not.toBeNull()
+    expect(text()).toBe(en.towerNewConversation.bannerWaitingQuiet.replace('{{seconds}}', '30'))
+    act(() => { now += 4_100; vi.advanceTimersByTime(250) })
+    expect(text()).toBe(en.towerNewConversation.bannerWaitingQuiet.replace('{{seconds}}', '26'))
+    const button = container.querySelector('[data-action="cancel-new-conversation"]') as HTMLButtonElement
+    expect(button.getAttribute('tabindex')).toBe('-1')
+    await act(async () => { fireEvent.click(button) })
+    expect(cancel).toHaveBeenCalledWith('tower')
+  })
+
+  test('waiting-quiet on the thumbnail: 🔄 with its own tooltip, no seconds overlay (the countdown’s only)', () => {
+    act(() => { applyTowerNewConversationStatus(quiet(20_000)) })
+    renderThumb()
+    const mark = document.querySelector('.tower-new-conv-mark') as HTMLElement
+    expect(mark.textContent).toBe('🔄')
+    expect(mark.getAttribute('title')).toBe(en.towerNewConversation.thumbWaitingQuiet)
+    expect(document.querySelector('.tower-new-conv-thumb-overlay')).toBeNull()
+    expect(document.querySelector('.thumbnail')?.className).not.toContain('tower-new-conv-countdown')
+  })
+
+  test('cancelled at the guard (output-active): a notice in the banner, a `cancelled` alert once; it goes after a while', () => {
+    vi.useFakeTimers()
+    const alerts: TowerNewConversationAlert[] = []
+    const off = subscribeTowerNewConversationAlerts(a => alerts.push(a))
+    act(() => { statusListener?.(quiet(30_000)) })
+    act(() => { statusListener?.({ terminalId: 'tower', phase: null, endReason: 'output-active' }) })
+    expect(getTowerNewConversation('tower')).toBeNull()
+    expect(getTowerNewConversationNotice('tower')?.reason).toBe('output-active')
+    expect(alerts).toEqual([{ terminalId: 'tower', kind: 'cancelled', held: false, cancelReason: 'output-active' }])
+    const { container } = render(<TowerNewConversationBanner terminalId="tower" />)
+    expect(container.querySelector('.tower-new-conv-banner.warning[data-tower-new-conv-notice="output-active"]')).not.toBeNull()
+    expect(container.querySelector('.tower-new-conv-banner-text')?.textContent)
+      .toBe(en.towerNewConversation.bannerCancelled.replace('{{reason}}', en.towerNewConversation.cancelReasonOutputActive))
+    act(() => { vi.advanceTimersByTime(TOWER_NEW_CONV_CANCEL_NOTICE_MS - 1) })
+    expect(getTowerNewConversationNotice('tower')).not.toBeNull()
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(getTowerNewConversationNotice('tower')).toBeNull()
+    expect(container.innerHTML).toBe('')
+    expect(alerts).toHaveLength(1)
+    off()
+  })
+
+  test('the notice’s「關閉」clears it in this window only (no host call), without taking the focus', async () => {
+    act(() => { applyTowerNewConversationStatus(countdown(1_000)) })
+    act(() => { applyTowerNewConversationStatus({ terminalId: 'tower', phase: null, endReason: 'menu' }) })
+    const { container } = render(<TowerNewConversationBanner terminalId="tower" />)
+    const button = container.querySelector('[data-action="dismiss-new-conversation-notice"]') as HTMLButtonElement
+    expect(button.getAttribute('tabindex')).toBe('-1')
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    button.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(true)
+    await act(async () => { fireEvent.click(button) })
+    expect(cancel).not.toHaveBeenCalled()
+    expect(getTowerNewConversationNotice('tower')).toBeNull()
+    expect(container.innerHTML).toBe('')
+  })
+
+  test('a new swap of the tab replaces the notice', () => {
+    act(() => { applyTowerNewConversationStatus(countdown(1_000)) })
+    act(() => { applyTowerNewConversationStatus({ terminalId: 'tower', phase: null, endReason: 'output-active' }) })
+    act(() => { applyTowerNewConversationStatus(countdown(60_000)) })
+    expect(getTowerNewConversationNotice('tower')).toBeNull()
+  })
+
+  test.each(['user-cancel', 'user-input', 'new-turn', 'session-changed', 'pty-exit', 'server-recovery', 'settings-disabled', 'completed', 'dismissed', 'released-by-user'] as const)(
+    'no notice and no alert when it ended by %s',
+    (endReason) => {
+      const alerts: TowerNewConversationAlert[] = []
+      const off = subscribeTowerNewConversationAlerts(a => alerts.push(a))
+      act(() => { statusListener?.(quiet(30_000)) })
+      act(() => { statusListener?.({ terminalId: 'tower', phase: null, endReason }) })
+      expect(getTowerNewConversationNotice('tower')).toBeNull()
+      expect(alerts).toEqual([])
+      const { container } = render(<TowerNewConversationBanner terminalId="tower" />)
+      expect(container.innerHTML).toBe('')
+      off()
+    },
+  )
+
+  test('an end event for a swap this window never saw leaves nothing', () => {
+    act(() => { applyTowerNewConversationStatus({ terminalId: 'tower', phase: null, endReason: 'output-active' }) })
+    expect(getTowerNewConversationNotice('tower')).toBeNull()
+  })
+
+  test('every guard reason has its own text; the alert text names the tab and the reason', () => {
+    for (const reason of TOWER_NEW_CONV_GUARD_CANCEL_REASONS) {
+      const key = towerNewConversationCancelReasonKey(reason)
+      expect(key).not.toBe('towerNewConversation.failReasonUnknown')
+      expect(i18n.t(key)).not.toBe(key)
+    }
+    const t = (key: string, o?: Record<string, unknown>) => i18n.t(key, o)
+    const text = towerNewConversationAlertText(t, { terminalId: 'tower', kind: 'cancelled', held: false, cancelReason: 'output-active' }, 'Tower tab')
+    expect(text.title).toBe(en.towerNewConversation.alertCancelledTitle)
+    expect(text.body).toBe(en.towerNewConversation.alertCancelledBody.replace('{{title}}', 'Tower tab').replace('{{reason}}', en.towerNewConversation.cancelReasonOutputActive))
+    // the alert reaches only the window holding the tab (same helper as the other alerts)
+    const shown = vi.fn()
+    const log = vi.fn()
+    expect(deliverTowerNewConversationAlert({ terminalId: 'tower', kind: 'cancelled', held: false, cancelReason: 'output-active' },
+      { terminals: [{ id: 'tower', workspaceId: 'ws', title: 'Tower tab' }], detachedWorkspaceId: null, detachedIds: new Set(), t, show: shown, log })).toBe(true)
+    expect(shown).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0][0]).toBe('[tower-new-conv] alert shown terminal=tower kind=cancelled held=false reason=output-active')
+  })
+
+  test('zh-TW notice text', async () => {
+    await i18n.changeLanguage('zh-TW')
+    act(() => { applyTowerNewConversationStatus(countdown(1_000)) })
+    act(() => { applyTowerNewConversationStatus({ terminalId: 'tower', phase: null, endReason: 'output-active' }) })
+    const { container } = render(<TowerNewConversationBanner terminalId="tower" />)
+    expect(container.querySelector('.tower-new-conv-banner-text')?.textContent)
+      .toBe(zhTW.towerNewConversation.bannerCancelled.replace('{{reason}}', zhTW.towerNewConversation.cancelReasonOutputActive))
   })
 })

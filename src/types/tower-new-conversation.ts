@@ -34,6 +34,19 @@ export const TOWER_NEW_CONV_COUNTDOWN_SECONDS_MAX = 600
 
 /** Before `/clear`: the tab wrote no output this long (PtyManager `getLastOutputAt`, wall clock). */
 export const TOWER_NEW_CONV_OUTPUT_QUIET_MS = 5_000
+/**
+ * BUG-265 / T1072 (U-155：A): the countdown ended while only the output check failed (e.g. switching back to
+ * the tab: its resize makes claude redraw the screen) → `waiting-quiet` waits this long at most for
+ * `TOWER_NEW_CONV_OUTPUT_QUIET_MS` of quiet, then the whole guard runs again; still not quiet → cancelled
+ * (`output-active`). 30 s: a redraw ends within a second or two (+5 s of quiet), while a tab that keeps
+ * writing for 30 s is doing real work and should not be cleared under it.
+ */
+export const TOWER_NEW_CONV_QUIET_WAIT_MAX_MS = 30_000
+/**
+ * The window shows why a swap was cancelled at the `/clear` guard (`TOWER_NEW_CONV_GUARD_CANCEL_REASONS`)
+ * this long in the tab's banner (the user may type `/clear` by hand). Renderer only (its own timer).
+ */
+export const TOWER_NEW_CONV_CANCEL_NOTICE_MS = 30_000
 /** After `/clear`: claude's `SessionStart` must report a new session id within this long (else `clear-timeout`). */
 export const TOWER_NEW_CONV_CLEAR_TIMEOUT_MS = 30_000
 /** After the new session id: settle this long before typing the launch command. */
@@ -67,6 +80,12 @@ export type TowerNewConversationPhase =
   | 'waiting-idle'
   /** The visible countdown (`remainingMs`). */
   | 'countdown'
+  /**
+   * BUG-265 / T1072: the countdown ended but the tab wrote output < `TOWER_NEW_CONV_OUTPUT_QUIET_MS` ago (and
+   * every other check passed): waiting for quiet, at most `TOWER_NEW_CONV_QUIET_WAIT_MAX_MS` (`remainingMs` =
+   * ms left until giving up). Cancels like the countdown (typing, the button, a new turn, …).
+   */
+  | 'waiting-quiet'
   /** `/clear` sent; waiting for the new session id. Worker notifications are held from here on. */
   | 'clearing'
   /** The input box has the user's draft (or a prompt / menu / turn): the launch command waits. */
@@ -104,6 +123,22 @@ export type TowerNewConversationCancelReason =
   | 'output-active'
   | 'no-window'
 
+/**
+ * BUG-265 / T1072: the reasons the `/clear` guard (or a `/clear` refused before any text reached the PTY)
+ * ends a swap with — the countdown ran out but `/clear` could not go. The window holding the tab says why
+ * (banner + system notification) so the user can type `/clear` by hand. The user's own typing / cancel
+ * button / turning the setting off, a new turn, a session change, the PTY ending and the recovery are not in it.
+ */
+export const TOWER_NEW_CONV_GUARD_CANCEL_REASONS: ReadonlySet<TowerNewConversationCancelReason> = new Set<TowerNewConversationCancelReason>([
+  'not-eligible',
+  'turn-active',
+  'prompt',
+  'menu',
+  'draft',
+  'output-active',
+  'no-window',
+])
+
 /** Why a swap is gone from the list (`phase: null`). */
 export type TowerNewConversationEndReason =
   | TowerNewConversationCancelReason
@@ -123,7 +158,7 @@ export type TowerNewConversationCountdownSource = 'settings' | 'tower'
 export interface TowerNewConversationStatusEvent {
   terminalId: string
   phase: TowerNewConversationPhase | null
-  /** `countdown`: ms left when this event was sent. */
+  /** `countdown`: ms left when this event was sent; `waiting-quiet`: ms left until it gives up. */
   remainingMs?: number
   /** `countdown`: its total length and where it came from (`--countdown` = `tower`). */
   countdownSeconds?: number

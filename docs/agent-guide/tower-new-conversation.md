@@ -42,7 +42,8 @@ CT HANDOVER（D697）：**CT 判斷能不能換新對話，BAT 負責怎麼換�
 | `waiting-turn` | 等呼叫的那一回合結束（`isAgentTurnActive`，經 `onBlockedChange`） | 回合結束 → 下一階段 |
 | `waiting-idle` | 使用者在該分頁閒置滿 `idleMinutes`（錨點：`getLastUserInputAt`，沒輸入過用 `getCreatedAt`，牆鐘）；`--now` 跳過 | 到時 → `countdown` |
 | `countdown` | 倒數；狀態事件帶 `remainingMs` | 到時 → 送 `/clear` 前守門 |
-| 守門 | 見下節；任一不符 → **取消**（不清掉對話） | 全過 → `clearing` |
+| 守門 | 見下節；不符 → **取消**（不清掉對話）；**只有**「PTY 已安靜 5 s」不符 → `waiting-quiet` | 全過 → `clearing` |
+| `waiting-quiet` | BUG-265 / T1072：等分頁輸出安靜 5 s，最多 `TOWER_NEW_CONV_QUIET_WAIT_MAX_MS` = 30 s；狀態事件帶 `remainingMs`（到上限還剩多少）；**hold 還沒開**（同倒數） | 安靜 → 守門**全部**重跑，過 → `clearing`；其他守門不符 → 立即取消；到上限仍有輸出 → 取消 `output-active`；取消來源同倒數 |
 | `clearing` | 開 swap hold、記 `/clear` 前的 session id 與宣告次數、送 `/clear` | 30 s 內 `SessionStart` 換了 session id → 等 500 ms → `starting`；逾時 → `clear-timeout` |
 | `waiting-draft` | 輸入框有使用者草稿、提示 / 選單 / 回合進行中、或 1 s 內有輸入 → 等（**hold 不放**） | 都沒了且安靜 1 s → `starting` |
 | `starting` | 送 `/control-tower`（`TOWER_LAUNCH_PROMPT`，不附加文字），等 claude 的 `user-prompt-submit` | 收到 → `waiting-declare`；30 s 沒收到 / 送不出去 → `failed`（hold 保留） |
@@ -53,11 +54,20 @@ CT HANDOVER（D697）：**CT 判斷能不能換新對話，BAT 負責怎麼換�
 - `/clear` 之前送出時，文字還沒進 PTY 就被擋（提示 / 草稿剛好出現）→ 視同守門取消；`/control-tower` 被同樣擋下 → 回 `waiting-draft`。
 - 「同一 PTY 新的 `--set-role tower`」= `PtyManager.getTowerDeclarationCount(id)` 比送 `/clear`（或送 `/control-tower`）時大。只有 `terminal:set-role`（`noteTowerDeclaration`）會加；pid 變更、BAT 重開的還原、⏻ 重啟套回的 role 雖然也觸發 `onTowerRoleChange`，都不算（Q-5：`SessionStart` 也不算）。
 
-## 送 `/clear` 前守門（全部重讀，任一不符 → 取消）
+## 送 `/clear` 前守門（全部重讀；不符 → 取消，只有輸出未安靜先等）
 
-設定仍開 → 分頁在執行 → 資格（契約 2、claude、hooks `ok`）→ 沒有回合 → 不是 `blocked`（任何原因）→ AskUserQuestion 選單沒開 → 沒有草稿 → PTY 已安靜 5 s（`getLastOutputAt`）→ 有視窗可送 Enter（`canDeliver`）。取消原因記在狀態事件 `endReason`：`settings-disabled`、`pty-exit`、`not-eligible`、`turn-active`、`prompt`、`menu`、`draft`、`output-active`、`no-window`。
+設定仍開 → 分頁在執行 → 資格（契約 2、claude、hooks `ok`）→ 沒有回合 → 不是 `blocked`（任何原因）→ AskUserQuestion 選單沒開 → 沒有草稿 → 有視窗可送 Enter（`canDeliver`）→ PTY 已安靜 5 s（`getLastOutputAt`）。取消原因記在狀態事件 `endReason`：`settings-disabled`、`pty-exit`、`not-eligible`、`turn-active`、`prompt`、`menu`、`draft`、`no-window`、`output-active`。
 
 異議 3（回覆稿）由「延後」改為「取消」：兩者都不清掉對話，取消少一個等待狀態，也不會在使用者回答完後突然 `/clear`；CT 端不受影響。
+
+### 輸出未安靜：先等再送（BUG-265 / T1072，U-155：A，D759）
+
+- 起因（GitHub #33）：倒數最後幾秒把塔台分頁切回前景，`TerminalPanel` `doResize` 讓 Claude Code 重畫整個畫面，PTY 有輸出；T1072 前守門判 `output-active` 直接取消、橫幅消失，沒有說明。resize 造成的重畫和真的回合輸出在主機端分不開，所以不靠「辨識重畫」，改成等。
+- 規則：倒數結束時守門**只有**最後一項（PTY 已安靜 5 s）不符 → 進 `waiting-quiet`，計時器排在「最後輸出＋5 s」（期間又有輸出就再往後排），到時**整個守門重跑**；全過才送 `/clear`。其他任一項不符（含同時有輸出）→ 照舊立即取消、不等。🔴 「有視窗」排在輸出之前，正是為了讓輸出成為唯一會等的那一項。
+- 上限 `TOWER_NEW_CONV_QUIET_WAIT_MAX_MS` = 30 s（`src/types/tower-new-conversation.ts`）：重畫在一兩秒內結束，加 5 s 安靜約 7 s 就能送；連續輸出 30 s 的分頁是真的在做事，不該在它底下 `/clear` → 取消 `output-active`。
+- 等待中的取消來源與倒數相同：使用者輸入、取消鈕、新回合（`user-prompt-submit` 或回合開始）、session 改變、PTY 結束 / 重建、recovery；`blocked` / 選單打開（`onBlockedChange`）當下重跑守門、立即取消；草稿、設定關閉、資格改變在下一次重跑時取消。🔴 新回合一定取消，不會把真的回合輸出等過去後送 `/clear`。
+- swap hold 照舊從 `/clear` 起（等待中 Worker 通知照常送出，與倒數期間相同）；契約（helper、exit code、stdout / stderr）、`--now` / `--countdown`、`13 ALREADY_SCHEDULED`（等待中也算未結束）不變。
+- 日誌：`[tower-new-conv] waiting-quiet terminal=<id> maxMs=30000 untilQuietMs=<n>`、`[tower-new-conv] waiting-quiet ended terminal=<id> result=quiet|cancelled|timeout [reason=<代號>] waitedMs=<n>`；`bat-scripts.log` 的 `tower-new-conversation` 事件多 `waiting-quiet` / `waiting-quiet-ended`（同欄位）。只記 id、階段、原因、毫秒數。
 
 ## 取消來源（`/clear` 之前）
 
@@ -99,9 +109,9 @@ CT HANDOVER（D697）：**CT 判斷能不能換新對話，BAT 負責怎麼換�
 ```ts
 interface TowerNewConversationStatusEvent {
   terminalId: string
-  phase: 'waiting-turn' | 'waiting-idle' | 'countdown' | 'clearing' | 'waiting-draft'
+  phase: 'waiting-turn' | 'waiting-idle' | 'countdown' | 'waiting-quiet' | 'clearing' | 'waiting-draft'
        | 'starting' | 'waiting-declare' | 'clear-timeout' | 'failed' | null   // null = 結束
-  remainingMs?: number            // countdown：送出事件時剩下的毫秒（主機量）；視窗以自己的單調時鐘倒數
+  remainingMs?: number            // countdown：送出事件時剩下的毫秒（主機量）；waiting-quiet：到上限還剩多少；視窗以自己的單調時鐘倒數
   countdownSeconds?: number       // countdown
   countdownSource?: 'settings' | 'tower'
   now?: boolean
@@ -127,7 +137,8 @@ T1064（B 單）。🔴 只有 renderer 與 preload：主機端行為、channel 
 - **倒數橫幅**（`src/components/TowerNewConversationBanner.tsx`，掛在 `TerminalPanel` 內，分頁上方置中的浮動列）：`waiting-turn` / `waiting-idle` 不顯示（只在縮圖標 🔄）；`countdown` 顯示秒數與「取消」（倒數期間在分頁打字或按取消都會取消）；`clearing` / `starting` / `waiting-draft` / `waiting-declare` 說明換新中 Worker 通知先保留、等新塔台宣告；`stalled` / `failed` / `clear-timeout` 改警告樣式，`failed` 且 hold 已放、`clear-timeout` 有「關閉」（同一個 `-cancel`，主機當 `dismissed`）。🔴 不搶焦點、不攔 xterm 鍵盤：沒有任何鍵盤 listener，按鈕 `tabIndex=-1`、`onMouseDown` preventDefault（同「捲動至底部」按鈕）；文字只用 React 文字節點。每 250 ms 重算秒數（無條件進位）。
 - **縮圖**（`src/components/TowerNewConversationThumbnailOverlay.tsx`，`TerminalThumbnail` 接線）：標題列標記 `🔄`（進行中）/ `🔄!`（`stalled`、`failed`、`clear-timeout`），只有 tooltip、沒有點擊；`countdown` 時預覽區中央半透明秒數覆蓋層，🔴 `pointer-events: none`，點它照樣切換分頁（`.thumbnail` 只在倒數時加 `tower-new-conv-countdown` → `position: relative`）。
 - **「📨 待送」**：原因 `new-conversation` 有自己的文字（`notifyHoldReasonKey` → `notifyHold.reasonNewConversation`，待辦分頁的保留提示也用它）；「立即送出」只在原因是 `new-conversation` **且**該分頁的換新事件 `stalled: true` 時出現（tooltip `notifyHold.sendNowNewConversationTooltip`），其他階段不顯示；`NOTIFY_HOLD_SKIPPABLE_REASONS` 不變。
-- **系統通知**：store 對即時事件算一次提醒（`towerNewConversationAlertOf`：變成 `stalled`、進入 `failed`、進入 `clear-timeout`，各只在轉換那一次），`App.tsx` 經 `deliverTowerNewConversationAlert` 只在持有該分頁的視窗（`ownsTerminalForCloseRequest`）發 `Notification`：主視窗與 detached 視窗都收到事件，但只有一個發。拉回的 list 不發（視窗重載不重發）。日誌 `[tower-new-conv] alert shown terminal=<id> kind=<kind> held=<bool>`。
+- **等待安靜與取消原因（BUG-265 / T1072）**：`waiting-quiet` 橫幅顯示「倒數結束：等分頁輸出停止後送 /clear（最多再等 N 秒）」＋「取消」（秒數同倒數：事件 `remainingMs`＋本視窗單調時鐘）；縮圖 `🔄` 加 tooltip `thumbWaitingQuiet`，🔴 秒數覆蓋層只在 `countdown`（`.thumbnail` 的 `tower-new-conv-countdown` 也只在倒數）。被 `/clear` 前守門取消（`TOWER_NEW_CONV_GUARD_CANCEL_REASONS`：`output-active`、`turn-active`、`prompt`、`menu`、`draft`、`no-window`、`not-eligible`）→ store 對**本視窗看過的那次換新**留通知 `TOWER_NEW_CONV_CANCEL_NOTICE_MS` = 30 s（本視窗計時器；同分頁新的換新事件取代它），橫幅改警告樣式顯示「自動換新對話已取消（原因），對話沒有被清掉：仍要換新請自己輸入 /clear」＋「關閉」（只清本視窗、不呼叫主機），並發一次 `cancelled` 系統通知（同下列機制，只在持有分頁的視窗）。🔴 使用者自己取消 / 打字、關閉設定、新回合、session 改變、PTY 結束、recovery、完成都不留通知。唯一實作 `towerNewConversationGuardCancelReason` / `getTowerNewConversationNotice` / `dismissTowerNewConversationNotice` / `towerNewConversationCancelReasonKey`（store）。
+- **系統通知**：store 對即時事件算一次提醒（`towerNewConversationAlertOf`：變成 `stalled`、進入 `failed`、進入 `clear-timeout`、被守門取消（`cancelled`，BUG-265），各只在轉換那一次），`App.tsx` 經 `deliverTowerNewConversationAlert` 只在持有該分頁的視窗（`ownsTerminalForCloseRequest`）發 `Notification`：主視窗與 detached 視窗都收到事件，但只有一個發。拉回的 list 不發（視窗重載不重發）。日誌 `[tower-new-conv] alert shown terminal=<id> kind=<kind> held=<bool>`。
 - **Settings → 進階「塔台自動換新對話」**（`src/components/TowerNewConversationSettingsSection.tsx`，`SettingsPanel` 用量限制區塊之後）：開關（預設關）、Context 門檻 %（5～95，說明照 D699：以生效 auto-compact 視窗為 100%，BAT 只存、由塔台讀）、閒置分鐘（1～240）、倒數秒（5～600）；關閉時三個數字欄停用。🔴 範圍外或非整數（空字串、小數、`1e1`）不存並在欄位下顯示 `towerNewConversation.settingsInvalid`，不夾到範圍內；setter `settingsStore.setTowerAutoNewConversation` / `setTowerAutoNewConversationNumber`（後者再驗一次，不合法回 `false`、不存）。
 - **三語**：`towerNewConversation.*`（en / zh-TW / zh-CN 同一組鍵）、`notifyHold.reasonNewConversation`、`notifyHold.sendNowNewConversationTooltip`；停滯分鐘數由 `TOWER_NEW_CONV_DECLARE_STALL_MS` 帶入。
 - 已知限制：停滯但「📨 待送」沒有任何保留項目時沒有「立即送出」可按（主機的 `sendNow` 也需要佇列），等新塔台宣告或 PTY 結束；遠端視窗重新連線後不重拉 list（下一個事件才更新，同「📨 待送」）。
@@ -135,7 +146,7 @@ T1064（B 單）。🔴 只有 renderer 與 preload：主機端行為、channel 
 
 ## 日誌
 
-- `[tower-new-conv] scheduled|refused|waiting-idle|countdown|sending /clear|clear confirmed|clear-timeout|waiting-draft|sending launch command|launch command taken|stalled|failed|tower declared|ended …`：只記 terminal id、階段、原因代號、秒數、`now`、session id 前 8 碼；不記任何輸入內容。
+- `[tower-new-conv] scheduled|refused|waiting-idle|countdown|waiting-quiet|waiting-quiet ended|sending /clear|clear confirmed|clear-timeout|waiting-draft|sending launch command|launch command taken|stalled|failed|tower declared|ended …`：只記 terminal id、階段、原因代號、秒數、`now`、session id 前 8 碼；不記任何輸入內容。
 - `[notify-hold] swap-hold on|off|stalled|resumed|released …`、`[notify-hold] system-line sent|write-failed|no-receiver … len=<n>`：只記 id、長度、原因。
 - `bat-scripts.log`：helper 的 `new-conversation` 事件只記 `now`、`countdownSeconds`、結果代碼、原因代號。
 
@@ -143,12 +154,15 @@ T1064（B 單）。🔴 只有 renderer 與 preload：主機端行為、channel 
 
 - 只支援 Claude 塔台（codex / agy → `NOT_ELIGIBLE not-claude`）；BAT hooks 不是 `ok`（手打 `claude`、自訂 `--settings` 等）→ `hooks-not-ok`。
 - `clear-timeout` 後需使用者手動打 `/control-tower`（不做晚到補送）。
-- 閒置與「PTY 安靜 5 s」以 PtyManager 的牆鐘時間比較（和 `--close-worker` 的安靜判斷一致）；冷卻與控制器自己的等待用單調時鐘。Terminal Server recovery 重建的分頁 `createdAt` 是重建時間。
+- 閒置與「PTY 安靜 5 s」以 PtyManager 的牆鐘時間比較（和 `--close-worker` 的安靜判斷一致）；冷卻與控制器自己的等待（含 `waiting-quiet` 的 30 s 上限）用單調時鐘。
+- `waiting-quiet` 分不出重畫與真的輸出：沒有回合卻持續輸出 30 s 以上的分頁（例：背景工作一直印字）照舊取消 `output-active`，由橫幅 / 系統通知告訴使用者手動 `/clear`。被取消後 CT 不會收到通知（同其他取消）。
+- 取消通知只在本視窗記憶體、30 s 後消失；視窗重載或遠端視窗斷線期間發生的取消不會補顯示。Terminal Server recovery 重建的分頁 `createdAt` 是重建時間。
 - 遠端視窗的倒數由主機量 `remainingMs`，網路延遲讓視窗顯示晚一點點，不影響主機何時送 `/clear`。
 - 已驗證（T1066 e2e N4，內嵌 claude 2.1.331）：補全清單同時有 `control-tower` 與 `control-tower-guide` 時，Enter 執行的是 `/control-tower`。claude 改補全行為時重跑 `e2e/t1066-tower-new-conversation.spec.ts`。
 
 ## 驗證
 
+- BUG-265 / T1072：`electron/__tests__/tower-new-conversation.test.ts`「waiting-quiet」（重畫後等安靜再送、持續輸出後安靜、到上限取消、等待中各取消來源、重跑守門、其他守門不符照舊立即取消、`13`）；`src/components/__tests__/tower-new-conversation-ui.test.tsx`「BUG-265」（等待橫幅與秒數、縮圖不顯示秒數、取消通知與到時消失、「關閉」不呼叫主機、不該提示的原因不提示、三語文字）；e2e N9（倒數最後 4 秒切到別的分頁再切回＋縮放視窗 → `waiting-quiet` → `result=quiet` → 完整換新）。
 - 單元：`electron/__tests__/tower-new-conversation.test.ts`（各階段、取消來源、守門、`13` 語意、`waiting-declare` 只被同 PTY 新宣告放行、停滯出口、`clear-timeout` 不補送、handler、日誌）、`electron/__tests__/notify-hold-swap-hold.test.ts`（swap hold 原因順序、FIFO、已送文字的 Enter、「立即送出」出口、`sendSystemLine`）、`electron/__tests__/bat-terminal-new-conversation.test.ts`（exit code / stdout / stderr、helper 實際送出的 payload 經 `authorizeHelperInvoke` 與真 handler、用法錯誤）、`electron/remote/__tests__/helper-capability.test.ts`（白名單）、`electron/__tests__/tower-role-restore.test.ts`（宣告次數）、`scripts/__tests__/bat-mcp.test.mjs`（whoami 欄位，仍唯讀）。
 - headless 端到端：`electron/remote/__tests__/headless-new-conversation-e2e.test.ts`（真 RemoteServer、helper 在 PTY 內：whoami 欄位、`11`、`12 not-contract-tower / hooks-not-ok`、`--countdown` 過權限層、Worker `Forbidden`）。
-- e2e（T1066，隔離實例＋內嵌 claude＋fake API，Windows，先 `npx vite build`）：`e2e/t1066-tower-new-conversation.spec.ts` N1～N8——`11` 與 whoami 欄位、倒數中打字取消（`user-input`，不送 `/clear`）、取消鈕（`user-cancel`，焦點不動）、完整換新（`/clear` → `/control-tower`，不是 `-guide`）→ `--set-role` 放行、換新期間 Worker 通知保留到宣告、120 s 停滯 →「立即送出」、Worker `Forbidden`、門檻設定與範圍外不存。真人實機（使用者裁示略過）原本列的項目：本機與遠端視窗各一次——`--now` 倒數→打字取消、按鈕取消；`--now --countdown 10` 走完 `/clear` → `/control-tower` → `--set-role` 放行；換新期間 Worker 回報、確認新塔台宣告後才送；`--set-role` 遲遲不來時「立即送出」可放行；Worker 分頁呼叫 → exit 1 `Forbidden`。
+- e2e（T1066，隔離實例＋內嵌 claude＋fake API，Windows，先 `npx vite build`）：`e2e/t1066-tower-new-conversation.spec.ts` N1～N9——`11` 與 whoami 欄位、倒數中打字取消（`user-input`，不送 `/clear`）、取消鈕（`user-cancel`，焦點不動）、完整換新（`/clear` → `/control-tower`，不是 `-guide`）→ `--set-role` 放行、換新期間 Worker 通知保留到宣告、120 s 停滯 →「立即送出」、Worker `Forbidden`、門檻設定與範圍外不存、N9 倒數尾端切分頁＋縮放視窗仍完成換新（BUG-265）。真人實機（使用者裁示略過）原本列的項目：本機與遠端視窗各一次——`--now` 倒數→打字取消、按鈕取消；`--now --countdown 10` 走完 `/clear` → `/control-tower` → `--set-role` 放行；換新期間 Worker 回報、確認新塔台宣告後才送；`--set-role` 遲遲不來時「立即送出」可放行；Worker 分頁呼叫 → exit 1 `Forbidden`。
