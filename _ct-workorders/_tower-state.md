@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-08T11:06:05+08:00"
+updated_at: "2026-12-08T11:06:28+08:00"
 session: "2026-12-08 11:02 第一百五十三 session 開工（CT v6.6.0）"
 next_ids:
   workorder: "T1069"
-  decision: "D744"
+  decision: "D745"
   bug: "BUG-264"
   plan: "PLAN-074"
   user: "U-148"
@@ -27,14 +27,6 @@ todo:
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.5` 已發佈（D728）；`0.8.2-pre.6` 已發佈（D741）；下一版 `0.8.2-pre.7`"
 awaiting_user:
-  - id: "U-146"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "執行中的塔台怎麼得知設定改了"
-    options: ["A 只寫檔，畫面提示下次開工或重讀才生效（推薦）", "B 寫檔後另通知執行中的塔台重讀（要和 CT 訂契約）"]
-    recommended: "A"
-    created_at: "2026-12-08T11:03:57+08:00"
   - id: "U-147"
     workorder: ""
     kind: "decision"
