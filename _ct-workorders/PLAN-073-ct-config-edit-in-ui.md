@@ -6,7 +6,7 @@ title: "在指揮塔總覽直接調整 CT 設定（global / project 兩層），
 status: IN_PROGRESS
 priority: medium
 created_at: "2026-12-08T11:04:36+08:00"
-updated_at: "2026-12-08T11:34:36+08:00"
+updated_at: "2026-12-08T11:51:08+08:00"
 links:
   source: "使用者 *plan（第一百五十三 session，附總覽 `*config` 表截圖）；U-144：B（D742）"
   related: [T0701, T0711, D184]
@@ -60,3 +60,5 @@ links:
 | 2026-12-08 | U-148：A（BUG-264 併入 W1，D747）、U-149：A（W1 T1070 派工，D748）、U-150：A（通知 CT，D749） |
 | 2026-12-08 | CT 確認扁平設定檔正式支援（CT D1106，D751） |
 | 2026-12-08 | T1070 DONE（`ct/T1070` `b3e490f1`，D753）：`src/lib/ct-config-edit.ts`、proxied `ct:update-config`、BUG-264 FIXED；待合併（U-153）後派 W2 |
+| 2026-12-08 | T1071 DONE（`ct/T1071` `fad27fb4`，D755）：總覽編輯 Dialog、i18n、CLAUDE.md / docs 唯讀規則改寫；待合併（U-154） |
+| 2026-12-08 | U-154：A → T1071 合併回 `main`（D756）；實作完成，待 `0.8.2-pre.7` 發佈後實機驗收 |

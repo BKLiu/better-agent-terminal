@@ -666,6 +666,22 @@
 
 ---
 
+### D756 2026-12-08 11:54 — U-154：A，T1071 合併回 `main`；PLAN-073 實作完成，待發版實機驗收
+
+- **回答**：U-154：A（使用者以原生選單與文字回答）。
+- **處置**：`07708eca..main` 只有 `_ct-workorders/**` → 模式 ①：`main` 併進 `ct/T1071` 後 `main` `--ff-only`，移除 worktree 與分支 `ct/T1071`。PLAN-073 維持 IN_PROGRESS，隨 `0.8.2-pre.7` 發佈後實機驗收（含 WSL / SSH 遠端寫入）通過才 DONE；BUG-264 同時驗收。
+
+---
+
+### D755 2026-12-08 11:51 — T1071 收單（PLAN-073 W2，`ct/T1071` `fad27fb4`）；合併交 U-154
+
+- **核對**：工單 DONE；`ct/T1071` = `fad27fb4`（= validated / head SHA），`main...ct/T1071` 13 檔全在 `affects_files`；`electron/handlers/ct-config.ts` 只改檔頭註解；worktree 乾淨；unit 10896 passed / 610 files、元件測試 27、隔離實例 e2e E1–E4 PASS、`npx vite build` exit 0、兩個 typecheck 0。`--close-worker T1071 --delay-ms 10000 --worktree keep` exit 0。
+- **補充設計（接受）**：project 整層不可寫時預設 global；鍵層級停用只停儲存 / 移除；「與下層相同」只在所選層有鍵時出現；`bad-adapter-id` 文字不寫死格式；舊 bat-server 第一次儲存被拒才停用（已寫進 docs 已知限制）。
+- **CLAUDE.md**：「指揮塔總覽」節唯讀規則改寫（PLAN-073 例外＋必守規則），`##` 標題不變。
+- **待裁示 U-154**：合併回 `main`；之後 PLAN-073 隨下一版 `0.8.2-pre.7` 發佈、遠端（WSL / SSH）寫入列實機驗收。
+
+---
+
 ### D754 2026-12-08 11:36 — U-153：A，T1070 合併回 `main`，派 W2
 
 - **回答**：U-153：A（原生選單被關閉，使用者以文字回答）。
