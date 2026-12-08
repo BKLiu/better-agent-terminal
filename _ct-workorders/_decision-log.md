@@ -666,6 +666,12 @@
 
 ---
 
+### D778 2026-12-09 07:43 — T1075 收單（DONE）：BUG-265 / 264 / 248 CLOSED、PLAN-073 DONE；合併延到與 T1076 一起
+
+- **結果**：BUG-265（t1066 N9 ×2、新增 N10a / N10b，N1～N10 全過）、BUG-264（C2 / C4）、BUG-248（真 agy 1.5.25，G0～G5 ×2）、PLAN-073（C1 / C3 / C4）全 PASS；Worker 中途兩次 FAIL 都是測試寫法，已修正重跑。
+- **PLAN-073 → DONE**：真 WSL / SSH 遠端寫入沒有可拋棄環境、無法自動驗收，依 D776 結案（實機未驗，遇問題開 BUG）；舊 bat-server 兩層停用由單元測試涵蓋。
+- **合併**：`ct/T1075`（只動 `e2e/t1066-…spec.ts`、新增 `e2e/t1075-acceptance-ui.spec.ts`）不符直接合併第 1 條——`main` 在 base 之後多了 T1074 的 `e2e/fixtures/electron-isolation.ts` 與 spec（非 `_ct-workorders/**`）；`merge-tree` 無衝突。等 T1076 收單後開一張合併工單（模式 ②）一起併，跑受影響 e2e 確認，worktree `ct/T1075` 保留。
+
 ### D777 2026-12-09 07:38 — T1074 收單（DONE）：BUG-259 / 260 / 261 / 262 / 263 CLOSED；併入 `main`；開 BUG-266
 
 - **結果**：五張 BUG 全 PASS（實機日誌＋隔離實例 e2e `t1074-reattach-worker-fields.spec.ts` 連跑 2 次；既有 t0578 / t0738 / t0861 通過）。依 D776 → CLOSED。

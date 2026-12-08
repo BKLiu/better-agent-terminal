@@ -3,10 +3,11 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-073
 title: "在指揮塔總覽直接調整 CT 設定（global / project 兩層），不必手改檔案或在塔台下 *config"
-status: IN_PROGRESS
+status: DONE
 priority: medium
 created_at: "2026-12-08T11:04:36+08:00"
-updated_at: "2026-12-08T11:51:08+08:00"
+updated_at: "2026-12-09T07:41:16+08:00"
+completed_at: "2026-12-09T07:41:16+08:00"
 links:
   source: "使用者 *plan（第一百五十三 session，附總覽 `*config` 表截圖）；U-144：B（D742）"
   related: [T0701, T0711, D184]
@@ -17,7 +18,7 @@ links:
 ## 元資料
 
 - **標題**：在指揮塔總覽直接調整 CT 設定（global / project 兩層）
-- **狀態**：IN_PROGRESS（研究 T1069）
+- **狀態**：DONE（自動驗收 T1075 PASS（C1 改值 / 移除、C3 衝突、C4 本機 headless server 遠端寫入、BUG-264）；真 WSL / SSH 遠端無可拋棄環境、無法自動驗收，依使用者裁示 D776 結案（實機未驗，遇問題開 BUG）（D778））
 - **優先級**：🟡 Medium（U-144：B，D742）
 - **類型**：功能想法
 - **建立時間**：2026-12-08 11:04 (UTC+8)
@@ -62,3 +63,4 @@ links:
 | 2026-12-08 | T1070 DONE（`ct/T1070` `b3e490f1`，D753）：`src/lib/ct-config-edit.ts`、proxied `ct:update-config`、BUG-264 FIXED；待合併（U-153）後派 W2 |
 | 2026-12-08 | T1071 DONE（`ct/T1071` `fad27fb4`，D755）：總覽編輯 Dialog、i18n、CLAUDE.md / docs 唯讀規則改寫；待合併（U-154） |
 | 2026-12-08 | U-154：A → T1071 合併回 `main`（D756）；實作完成，待 `0.8.2-pre.7` 發佈後實機驗收 |
+| 2026-12-09 | 自動驗收 T1075 PASS（C1 改值 / 移除、C3 衝突、C4 本機 headless server 遠端寫入、BUG-264）；真 WSL / SSH 遠端無可拋棄環境、無法自動驗收，依使用者裁示 D776 結案（實機未驗，遇問題開 BUG）（D778） |

@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-264
 title: "指揮塔總覽讀 CT global 設定時固定在 <home>/.claude，沒有跟著 CLAUDE_CONFIG_DIR（CT 6.0.0-beta.1 起已改）"
-status: FIXED
+status: CLOSED
 severity: low
 reproducibility: "程式碼追查（T1069〈調查結論〉4）；只在設了 CLAUDE_CONFIG_DIR 的主機發生，本機目前未設"
 created_at: "2026-12-08T11:16:29+08:00"
-updated_at: "2026-12-08T11:34:00+08:00"
+updated_at: "2026-12-09T07:40:47+08:00"
+closed_at: "2026-12-09T07:40:47+08:00"
+closed_reason: "0.8.2-pre.9 程式碼自動驗收 T1075 PASS：設 CLAUDE_CONFIG_DIR 時總覽 global 層讀寫該目錄、不碰 <home>/.claude 的誘餌檔（C2 各 2 次）；遠端 headless server 端同（C4）（D778）"
 impact:
   - ct-tower-overview
 links:
@@ -20,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只在設了 `CLAUDE_CONFIG_DIR` 的主機發生） |
 | 可重現 | 程式碼追查 |
-| **狀態** | ✅ FIXED（T1070 `b3e490f1`，已合併 `main`（D754）並隨 `v0.8.2-pre.7` 發佈（D757）；待實機驗收） |
+| **狀態** | 🚫 CLOSED（0.8.2-pre.9 程式碼自動驗收 T1075 PASS：設 CLAUDE_CONFIG_DIR 時總覽 global 層讀寫該目錄、不碰 <home>/.claude 的誘餌檔（C2 各 2 次）；遠端 headless server 端同（C4）（D778）） |
 | 回報者 | T1069 Worker（2026-12-08） |
 
 ## 現象
@@ -33,3 +35,5 @@ links:
 
 - 2026-12-08 第一百五十三 session：U-148：A → 開單，修正併入 PLAN-073 W1（T1070），因為 W1 的寫入必須寫到 CT 讀的那個檔（D747）。
 - 2026-12-08 T1070 Worker：FIXED。`ctGlobalConfigPaths`（`electron/handlers/ct-config.ts`）把兩個 global 候選放到 `resolveClaudeConfigDir(env, homeDir)` 底下（env = 回答主機的 `process.env`），讀取（`ct:read-config-sources`，回傳形狀不變）與寫入（`ct:update-config`：新路徑存在寫新、只有舊路徑寫舊、都沒有建新）共用。`claude-config-dir.test.ts` 的斷言與例外清單、`ct-config-sources.test.ts` 已更新。commit `b3e490f1`（`ct/T1070`，尚未合併）。`_bug-tracker.md` 由塔台更新。
+
+- 2026-12-09 07:40 第一百五十五 session：自動驗收 T1075 PASS → CLOSED（D778）。

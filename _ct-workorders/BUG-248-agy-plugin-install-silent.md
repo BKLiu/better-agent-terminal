@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-248
 title: "待辦分頁按下 agy plugin「安裝」後提示行直接消失，沒有「已安裝、請重開塔台」的結果，使用者不知道裝好了"
-status: FIXED
+status: CLOSED
 severity: low
 reproducibility: "使用者實機（交付版 `v0.8.1-pre.9`，agy 塔台分頁，`hooks: none (agy-plugin-missing)`）：按「安裝」後整行無聲消失"
 created_at: "2026-11-30T09:03:39+08:00"
-updated_at: "2026-11-30T17:29:25+08:00"
+updated_at: "2026-12-09T07:40:47+08:00"
+closed_at: "2026-12-09T07:40:47+08:00"
+closed_reason: "0.8.2-pre.9 程式碼自動驗收 T1075 G0～G5 各 2 次 PASS：真 agy 1.5.25 plugin install 裝進 temp 家目錄，結果行在 hooks 轉 ok 後仍保留，只在 ⏻ / PTY 結束 / ✕ 清除（D778）"
 impact:
   - inbox
   - antigravity-cli
@@ -21,7 +23,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（安裝本身可能已成功；缺的是回饋與下一步說明） |
 | 可重現 | 使用者實機回報 1 次（`v0.8.1-pre.9`） |
-| **狀態** | ✅ FIXED（T1036 `711ab4b8`：結果行只在換 PTY / PTY 結束 / recovery / ✕ 清除，待合併與下一版實機，D666） |
+| **狀態** | 🚫 CLOSED（0.8.2-pre.9 程式碼自動驗收 T1075 G0～G5 各 2 次 PASS：真 agy 1.5.25 plugin install 裝進 temp 家目錄，結果行在 hooks 轉 ok 後仍保留，只在 ⏻ / PTY 結束 / ✕ 清除（D778）） |
 | 回報者 | 使用者（2026-11-30） |
 | 影響版本 | `0.8.1-pre.9`（T1015 一鍵安裝加入） |
 
@@ -52,3 +54,5 @@ links:
 - 證據：`%LOCALAPPDATA%/ct651-accept/results-651/R-3.md`、`R-3/`（`bat-log-r3.txt`、截圖、`result-line-*.txt`）。
 
 - 2026-11-30 17:12：交付版 v0.8.2-pre.2 聯合測試 T1035 R-3 FAIL（BAT 行為，部分）：結果行出現、說明要 ⏻、切頁籤仍在；但執行中的 agy 熱載入 plugin 的 hooks，hooks 狀態變 ok 後結果行被 `cause=hooks-status` 清掉，而 BAT MCP 仍要 ⏻ 才生效（T1019 的清除條件太寬）→ 退回 FIXING（D661）。
+
+- 2026-12-09 07:40 第一百五十五 session：自動驗收 T1075 PASS → CLOSED（D778）。
