@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type WorkOrder, statusColor, statusLabel } from '../types/control-tower'
 import type { SprintStatus } from '../types/sprint-status'
-import type { CtConfigSourceFile, CtConfigSources } from '../types/ct-config-sources'
+import type { CtConfigSourceFile, CtConfigSources, CtConfigWritableLayer } from '../types/ct-config-sources'
 import {
   type ConfigEntry,
   type ConfigLayer,
@@ -16,11 +16,16 @@ import {
   parseTowerConfigDefaults,
   parseTowerConfigYaml,
 } from '../lib/ct-tower-overview'
+import { inspectTowerConfigText, parseConfigValueRules } from '../lib/ct-config-edit'
 import { SprintDashboard } from './SprintDashboard'
+import { type LayerEditState, TowerConfigEditDialog } from './TowerConfigEditDialog'
 
 // T0701 (D184): Control Tower panel「總覽」— tower state, *config, then the sprint block
-// (only when sprint-status.yaml exists). Read-only; every input comes from ControlTowerPanel,
-// which reloads them on the `_ct-workorders/` watcher and on refresh (R5).
+// (only when sprint-status.yaml exists). Every input comes from ControlTowerPanel, which reloads
+// them on the `_ct-workorders/` watcher and on refresh (R5). Read-only, with one exception
+// (PLAN-073 W2 / T1071): the `*config` table's ✎ /「＋ 新增設定」open `TowerConfigEditDialog`, which
+// writes one key of the project or global config through `ct:update-config` (only when
+// ControlTowerPanel passes `configEdit`). Nothing else here writes.
 
 /** `_tower-state.md` as the panel loaded it. */
 export type TowerStateLoad =
@@ -58,6 +63,18 @@ interface TowerOverviewProps {
    */
   todoInInbox?: boolean
   onOpenInbox?: () => void
+  /** PLAN-073 W2 / T1071: editing the `*config` table. Absent: no ✎ / ＋ (the table is read-only as before). */
+  configEdit?: ConfigEditBinding
+}
+
+export interface ConfigEditBinding {
+  /** Workspace root sent as `workspaceFolder` for the project layer. */
+  workspaceFolder: string
+  /** This workspace's host answered `No handler for channel` to `ct:update-config`: both layers disabled. */
+  unsupported: boolean
+  onUnsupported: () => void
+  onSaved: (saved: { layer: CtConfigWritableLayer; key: string; op: 'set' | 'remove' }) => void
+  onConflict: (layer: CtConfigWritableLayer) => void
 }
 
 const TOWER_STATE_FILE = '_tower-state.md'
@@ -198,9 +215,10 @@ function OverviewRow({ label, value }: { label: string; value: string }) {
 
 // ─── R2 *config ─────────────────────────────────────────────────────────────
 
-function ConfigSection({ projectConfig, configSources, ctDirPath, onOpenFile }: TowerOverviewProps) {
+function ConfigSection({ projectConfig, configSources, ctDirPath, onOpenFile, configEdit }: TowerOverviewProps) {
   const { t } = useTranslation()
   const [showOverridden, setShowOverridden] = useState(false)
+  const [editing, setEditing] = useState<{ mode: 'edit' | 'add'; key?: string } | null>(null)
 
   const project = useMemo(
     () => (projectConfig?.status === 'loaded' ? parseTowerConfigYaml(projectConfig.content) : null),
@@ -224,6 +242,18 @@ function ConfigSection({ projectConfig, configSources, ctDirPath, onOpenFile }: 
 
   const layerName = (layer: ConfigLayer) => t(`controlTower.overview.layer.${layer}`)
 
+  // PLAN-073 W2 / T1071: what the edit dialog needs (only computed while it is in use).
+  const editEnabled = !!configEdit
+  const rules = useMemo(
+    () => (editEnabled && sources?.defaults.status === 'found' ? parseConfigValueRules(sources.defaults.content) : null),
+    [editEnabled, sources],
+  )
+  const editLayers = useMemo(
+    () => (editEnabled ? configEditLayers(projectConfig, configSources, !!configEdit?.unsupported) : null),
+    [editEnabled, projectConfig, configSources, configEdit?.unsupported],
+  )
+  const canAdd = editEnabled && !!defaults && defaults.length > 0
+
   return (
     <div className="ct-overview-section">
       <div className="sprint-section-title">⚙️ {t('controlTower.overview.config')}</div>
@@ -246,6 +276,12 @@ function ConfigSection({ projectConfig, configSources, ctDirPath, onOpenFile }: 
         {notices.map(notice => <DualInstallRow key={notice.agent} notice={notice} />)}
       </div>
 
+      {canAdd && (
+        <button className="ct-view-file-btn ct-overview-config-add" onClick={() => setEditing({ mode: 'add' })}>
+          {t('controlTower.overview.edit.add')}
+        </button>
+      )}
+
       <label className="ct-archive-toggle ct-overview-toggle">
         <input type="checkbox" checked={showOverridden} onChange={e => setShowOverridden(e.target.checked)} />
         {t('controlTower.overview.showOverridden')}
@@ -256,12 +292,84 @@ function ConfigSection({ projectConfig, configSources, ctDirPath, onOpenFile }: 
       ) : (
         <div className="ct-overview-config">
           {entries.map(entry => (
-            <ConfigRow key={entry.key} entry={entry} showOverridden={showOverridden} layerName={layerName} />
+            <ConfigRow
+              key={entry.key}
+              entry={entry}
+              showOverridden={showOverridden}
+              layerName={layerName}
+              onEdit={editEnabled ? () => setEditing({ mode: 'edit', key: entry.key }) : undefined}
+            />
           ))}
         </div>
       )}
+
+      {editing && configEdit && editLayers && (
+        <TowerConfigEditDialog
+          mode={editing.mode}
+          initialKey={editing.key}
+          entries={entries}
+          defaultRows={defaults}
+          rules={rules}
+          layers={editLayers}
+          workspaceFolder={configEdit.workspaceFolder}
+          layerName={layerName}
+          onClose={() => setEditing(null)}
+          onSaved={saved => {
+            setEditing(null)
+            configEdit.onSaved(saved)
+          }}
+          onConflict={configEdit.onConflict}
+          onUnsupported={configEdit.onUnsupported}
+        />
+      )}
     </div>
   )
+}
+
+const EMPTY_VALUES: ReadonlyMap<string, string> = new Map()
+const EMPTY_KEYS: ReadonlyMap<string, { editable: boolean }> = new Map()
+const LEGACY_GLOBAL_FILE = /[\\/]control-tower-config\.yaml$/
+
+/** One layer file as read → what the dialog may write (T1069〈調查結論〉2 退路, 7). */
+function layerFromText(content: string | null): LayerEditState {
+  if (content === null) return { disabled: null, content: null, values: EMPTY_VALUES, keys: EMPTY_KEYS }
+  const inspected = inspectTowerConfigText(content)
+  if (!inspected.ok) return { disabled: 'parseError', content, values: EMPTY_VALUES, keys: EMPTY_KEYS }
+  const parsed = parseTowerConfigYaml(content)
+  if (parsed.error) return { disabled: 'parseError', content, values: EMPTY_VALUES, keys: EMPTY_KEYS }
+  return { disabled: null, content, values: parsed.values, keys: inspected.keys }
+}
+
+function disabledLayer(reason: NonNullable<LayerEditState['disabled']>): LayerEditState {
+  return { disabled: reason, content: null, values: EMPTY_VALUES, keys: EMPTY_KEYS }
+}
+
+/**
+ * The project and global layers for the edit dialog. A host without `ct:update-config` (or without
+ * even `ct:read-config-sources`) disables both: the project layer also goes through the host, never
+ * a local write (T1069〈調查結論〉5).
+ */
+export function configEditLayers(
+  projectConfig: ProjectConfigLoad | null,
+  configSources: ConfigSourcesLoad | null,
+  updateUnsupported: boolean,
+): Record<CtConfigWritableLayer, LayerEditState> {
+  if (updateUnsupported || configSources?.status === 'unsupported') {
+    return { project: disabledLayer('unsupported'), global: disabledLayer('unsupported') }
+  }
+  const project: LayerEditState = projectConfig === null ? disabledLayer('loading')
+    : projectConfig.status === 'error' ? disabledLayer('readError')
+      : layerFromText(projectConfig.status === 'loaded' ? projectConfig.content : null)
+  let global: LayerEditState
+  if (configSources === null || configSources.status === 'loading') global = disabledLayer('loading')
+  else if (configSources.status !== 'ok') global = disabledLayer('globalUnknown')
+  else {
+    const file = configSources.sources.global
+    if (file.status === 'error') global = disabledLayer('readError')
+    else if (file.status === 'missing') global = layerFromText(null)
+    else global = { ...layerFromText(file.content), legacy: LEGACY_GLOBAL_FILE.test(file.path) }
+  }
+  return { project, global }
 }
 
 type Translate = ReturnType<typeof useTranslation>['t']
@@ -315,20 +423,32 @@ function DualInstallRow({ notice }: { notice: DualInstallNotice }) {
   )
 }
 
-function ConfigRow({ entry, showOverridden, layerName }: {
+function ConfigRow({ entry, showOverridden, layerName, onEdit }: {
   entry: ConfigEntry
   showOverridden: boolean
   layerName: (layer: ConfigLayer) => string
+  onEdit?: () => void
 }) {
+  const { t } = useTranslation()
   const overridden = CONFIG_LAYER_ORDER
     .filter(layer => layer !== entry.source && entry.layers[layer] !== undefined)
     .reverse()
   const tooltip = [entry.description, entry.validValues && `[${entry.validValues}]`].filter(Boolean).join(' ')
   return (
-    <div className="ct-overview-config-row" title={tooltip || undefined}>
+    <div className={`ct-overview-config-row${onEdit ? ' ct-overview-config-row-editable' : ''}`} title={tooltip || undefined}>
       <span className="ct-overview-config-key">{entry.key}</span>
       <span className="ct-overview-config-value">{entry.effective}</span>
       <span className={`ct-overview-source ct-overview-source-${entry.source}`}>{layerName(entry.source)}</span>
+      {onEdit && (
+        <button
+          className="ct-overview-config-edit"
+          aria-label={t('controlTower.overview.edit.editKey', { key: entry.key })}
+          title={t('controlTower.overview.edit.editKey', { key: entry.key })}
+          onClick={onEdit}
+        >
+          ✎
+        </button>
+      )}
       {showOverridden && overridden.length > 0 && (
         <span className="ct-overview-config-overridden">
           {overridden.map(layer => `${layerName(layer)}: ${entry.layers[layer]}`).join(' · ')}

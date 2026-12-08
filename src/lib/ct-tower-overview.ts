@@ -9,6 +9,9 @@
  *
  * 🔴 Read-only and no Markdown section slicing (D184): to-dos and next ids come from the
  * frontmatter summary only. The「最後更新」line (`LAST_UPDATED_LINE`) is the single text match.
+ * This module only reads. The overview's one write (PLAN-073: one key of the project / global
+ * config through `ct:update-config`) lives in `./ct-config-edit.ts` and
+ * `src/components/TowerConfigEditDialog.tsx`; nothing here writes.
  */
 import yaml from 'js-yaml'
 import { extractFrontmatterBlock } from '../utils/ct-frontmatter'

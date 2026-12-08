@@ -7,8 +7,8 @@
  *     (a bat-server without this handler answers `No handler for channel`; the panel then says
  *     the layers cannot be read and never substitutes this machine's files)
  *
- * Read-only, fixed paths under `homeDir` only: the call takes no argument, so it cannot be
- * pointed anywhere else. Nothing is written, nothing is logged beyond read failures.
+ * `ct:read-config-sources` is read-only, fixed paths under `homeDir` only: the call takes no
+ * argument, so it cannot be pointed anywhere else. It writes nothing and logs only read failures.
  *
  * BUG-264 / T1070: the global layer follows the answering host's `CLAUDE_CONFIG_DIR` (CT ≥ 6.0.0-beta.1,
  * `${CLAUDE_CONFIG_DIR:-~/.claude}/control-tower-data/config.yaml`, then the legacy
@@ -19,7 +19,8 @@
  * (`editTowerConfigText`, src/lib/ct-config-edit.ts), after a hash check, written atomically. It is
  * the authoritative value check (rules from this host's installed `tower-config.md`). Never in
  * HELPER_CHANNEL_ROLES; a helper caller gets NOT_ALLOWED. Logs never carry a value, file content
- * or a full path.
+ * or a full path. The only caller is the overview's edit dialog (PLAN-073 W2 / T1071,
+ * src/components/TowerConfigEditDialog.tsx); BAT only writes the file and never tells a running Tower.
  *
  * T0710 (3-2): when no manual install has `tower-config.md`, the default layer reads the CT
  * plugin's copy (Claude `ct@*` plugin, then Codex, newest version first; the path shows

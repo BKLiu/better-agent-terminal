@@ -2328,3 +2328,179 @@
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
+
+/* PLAN-073 W2 / T1071: ✎ /「＋ 新增設定」and the edit dialog */
+.ct-overview-config-row-editable {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto auto;
+}
+
+.ct-overview-config-edit {
+  padding: 0 4px;
+  background: none;
+  border: none;
+  border-radius: 3px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.ct-overview-config-edit:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.ct-overview-config-add {
+  align-self: flex-start;
+}
+
+.ct-config-edit-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-width: 520px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.ct-config-edit-dialog .dialog-actions {
+  padding: 12px 20px 16px;
+  flex-wrap: wrap;
+}
+
+.ct-config-edit-remove {
+  margin-right: auto;
+}
+
+.ct-config-edit-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px 4px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.ct-config-edit-key code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ct-config-edit-description {
+  color: var(--text-secondary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ct-config-edit-valid,
+.ct-config-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ct-config-edit-valid code,
+.ct-config-edit-layer-value {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.ct-config-edit-label {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ct-config-edit-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.ct-config-edit-layer-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.ct-config-edit-layer-row .ct-overview-source {
+  justify-self: start;
+}
+
+.ct-config-edit-layer-effective .ct-config-edit-layer-value {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ct-config-edit-effective {
+  font-size: 10px;
+  color: var(--accent-color);
+}
+
+.ct-config-edit-target {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.ct-config-edit-target legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.ct-config-edit-target-option {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.ct-config-edit-reason {
+  color: var(--text-secondary);
+}
+
+.ct-config-edit-choice {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ct-config-edit-input,
+.ct-config-edit-select,
+.ct-config-edit-key-select {
+  padding: 4px 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.ct-config-edit-input {
+  min-width: 0;
+  flex: 1;
+}
+
+.ct-config-edit-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ct-config-edit-note {
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.ct-config-edit-problem,
+.ct-config-edit-error {
+  line-height: 1.5;
+}

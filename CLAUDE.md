@@ -564,11 +564,12 @@
 ## 指揮塔總覽（T0701，D184）
 
 - 用途：「塔台 › 指揮塔 › 總覽」依序顯示塔台狀態（`_tower-state.md`）、`*config` 生效值與來源（預設 → global → project）、sprint 區塊（只在有 `sprint-status.yaml` 時）。
-- 🔴 唯讀：不寫 `_tower-state.md`、`_tower-config.yaml`、global config 或任何 CT 檔案。🔴 不切 Markdown 章節：待辦與下一個編號只讀 frontmatter 摘要（契約 v1：`schema_kind: tower-state`、`summary_version` 整數 ≥ 1，CT 依此寫入，不得單方更改），唯一的文字比對是「最後更新」那一行。
+- 🔴 唯讀，例外是 `*config` 表經 `ct:update-config` 只寫 project `_tower-config.yaml` 與 global config 的單一鍵（PLAN-073）；`_tower-state.md`、其他 CT 檔、已安裝的 CT 一律不寫。🔴 不切 Markdown 章節：待辦與下一個編號只讀 frontmatter 摘要（契約 v1：`schema_kind: tower-state`、`summary_version` 整數 ≥ 1，CT 依此寫入，不得單方更改），唯一的文字比對是「最後更新」那一行。
 - 唯一實作：解析 `src/lib/ct-tower-overview.ts`（純函式）、畫面 `src/components/TowerOverview.tsx`、讀檔與監看 `ControlTowerPanel.tsx`（`loadTowerOverview` / `loadConfigSources`）；global / 預設兩層經 proxied `ct:read-config-sources`（`electron/handlers/ct-config.ts`，本機與 headless 共用，路徑固定在回答主機的家目錄）。🔴 遠端工作區不得讀本機檔案冒充；舊 bat-server 沒有 handler → 顯示無法讀取。
+- 編輯設定（PLAN-073，T1070 / T1071）：每列「✎」與「＋ 新增設定」開 Dialog，可改值或「移除此層設定（改用下層的值）」（不寫 reset）。🔴 必守：一次只寫一個鍵；逐行改寫＋寫回前以 `CORE_SCHEMA` 重新解析，只有目標鍵改變才寫（js-yaml 不輸出）；雜湊比對顯示時所讀內容（不符 `CONFLICT`、重讀）；`ct:update-config` 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；日誌不記值；只寫檔、不通知塔台（下次開工或 `*rescan` 才套用）；舊 bat-server 沒有 handler → 兩層都停用、不退回本機寫。唯一實作：純函式 `src/lib/ct-config-edit.ts`、主機 `updateCtConfig`（`electron/handlers/ct-config.ts`）、畫面 `src/components/TowerConfigEditDialog.tsx`。
 - 沒有狀態欄位的工單檔（報告）= `UNKNOWN`（`no status`），不算 pending；同編號時有狀態的檔優先（`loadWorkOrders` 去重）。
 - 自動更新：`_ct-workorders/` 內的來源跟既有 `fs.watch` 的 `reloadAll`；`_ct-workorders/` 外的兩層在總覽變成可見與按 ↻ 時重讀，不另外監看、不輪詢。
-- 完整契約、合併規則、分類表、遠端行為、已知限制、驗證清單：[docs/agent-guide/ct-tower-overview.md](docs/agent-guide/ct-tower-overview.md)
+- 完整契約、合併規則、分類表、編輯設定（寫入格式、值的檢查、channel、衝突、畫面）、遠端行為、已知限制、驗證清單：[docs/agent-guide/ct-tower-overview.md](docs/agent-guide/ct-tower-overview.md)
 
 ## 右側欄「待辦」分頁（PLAN-068 W4 / T0906）
 

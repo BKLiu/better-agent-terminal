@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
@@ -26,7 +26,7 @@ import { type DecisionEntry, parseDecisionLog } from '../types/decision-log'
 import { type BmadWorkflow, buildBmadWorkflow, PHASE_DEFINITIONS } from '../types/bmad-workflow'
 import { type BmadEpic, parseEpicsFile, buildSprintStoryMap } from '../types/bmad-epic'
 import { BmadEpicsView } from './BmadEpicsView'
-import { TowerOverview, type TowerStateLoad, type ProjectConfigLoad, type ConfigSourcesLoad } from './TowerOverview'
+import { TowerOverview, type TowerStateLoad, type ProjectConfigLoad, type ConfigSourcesLoad, type ConfigEditBinding } from './TowerOverview'
 import { parseTowerState, towerStateBatContract, towerStateSummaryLog, type SummaryErrorLogState } from '../lib/ct-tower-overview'
 import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
 import { acquireDirWatch } from '../stores/ct-dir-watch'
@@ -203,6 +203,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const [towerState, setTowerState] = useState<TowerStateLoad | null>(null)
   const [projectConfig, setProjectConfig] = useState<ProjectConfigLoad | null>(null)
   const [configSources, setConfigSources] = useState<ConfigSourcesLoad | null>(null)
+  // PLAN-073 W2 / T1071: this workspace's host answered `No handler for channel` to `ct:update-config`
+  const [configEditUnsupported, setConfigEditUnsupported] = useState(false)
   // PLAN-068 W4 / T0906 (R6, Tower answer Q-2): the overview links its `todo` to the Inbox tab only while
   // that tab is on for this workspace (§6′ match); otherwise the overview shows `todo` as before.
   const stateContract = towerState?.status === 'loaded' ? towerStateBatContract(towerState.parsed) : null
@@ -720,7 +722,32 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     setTowerState(null)
     setProjectConfig(null)
     setConfigSources(null)
+    setConfigEditUnsupported(false)
   }, [workspaceFolderPath])
+
+  // PLAN-073 W2 / T1071: the overview's *config edit dialog. BAT only writes the file: a running
+  // Tower applies it at its next start or `*rescan`; `auto-session` changes the tab mode only after
+  // the Tower's next `--set-role` (CT, D751). Project layer: the `_ct-workorders/` watcher re-reads it;
+  // global layer: re-read here.
+  const configEdit = useMemo<ConfigEditBinding | undefined>(() => {
+    if (!workspaceFolderPath) return undefined
+    return {
+      workspaceFolder: workspaceFolderPath,
+      unsupported: configEditUnsupported,
+      onUnsupported: () => setConfigEditUnsupported(true),
+      onSaved: ({ layer, key, op }) => {
+        const layerText = t(`controlTower.overview.layer.${layer}`)
+        const parts = [t(op === 'remove' ? 'controlTower.overview.edit.savedRemove' : 'controlTower.overview.edit.saved', { key, layer: layerText })]
+        if (key === 'auto-session') parts.push(t('controlTower.overview.edit.savedAutoSession'))
+        addToast(`⚙️ ${parts.join(' ')}`, 'success', 10000)
+        if (layer === 'global') loadConfigSources()
+      },
+      onConflict: layer => {
+        if (layer === 'global') loadConfigSources()
+        else loadTowerOverview()
+      },
+    }
+  }, [workspaceFolderPath, configEditUnsupported, t, addToast, loadConfigSources, loadTowerOverview])
 
   // T0701: re-read the out-of-workspace config layers each time the overview becomes visible
   const overviewVisible = isVisible && activeTab === 'sprint' && !!ctDirPath
@@ -960,6 +987,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
             onOpenFile={openFileInFilesTab}
             todoInInbox={todoInInbox}
             onOpenInbox={requestOpenInbox}
+            configEdit={configEdit}
           />
         )}
       </div>

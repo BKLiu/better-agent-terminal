@@ -12,7 +12,15 @@
 
 ## 必守規則
 
-- 🔴 **唯讀**：總覽只讀檔，不寫 `_tower-state.md`、`_tower-config.yaml`、global config 或任何 CT 檔案；不替 `_tower-state.md` 加摘要（由 CT 塔台寫）。
+- 🔴 **唯讀**，例外只有一個：`*config` 表的 ✎ /「＋ 新增設定」經 `ct:update-config` 寫 project `_ct-workorders/_tower-config.yaml` 與 global config 的**單一鍵**（PLAN-073，見「編輯設定（PLAN-073）」）。`_tower-state.md`、其他 CT 檔、已安裝的 CT（預設層）一律不寫；不替 `_tower-state.md` 加摘要（由 CT 塔台寫）。
+- 🔴 **編輯設定的必守規則**（PLAN-073）：
+  - 一次只寫一個鍵（改值或移除）；不搬移鍵、不改檔案結構、不加註解。
+  - 逐行改寫，寫回前以 js-yaml `CORE_SCHEMA` 重新解析，只有目標鍵改變才寫（否則 `UNSAFE_EDIT`）；js-yaml 只用來讀、不用來輸出（會刪掉所有註解）。
+  - 雜湊比對：視窗送出它**顯示時所讀內容**的 SHA-256，主機寫入前重讀比對，不符回 `CONFLICT`，不自動合併。
+  - `ct:update-config` 不進 `HELPER_CHANNEL_ROLES`（handler 另拒 `ctx.helper`），BAT MCP 不加 tool。
+  - 日誌只記層、鍵、操作、結果碼，不記值、檔案內容與完整路徑。
+  - BAT 只寫檔，不通知執行中的塔台（CT 在下次開工或 `*rescan` 才套用；`auto-session` 要等塔台下次 `--set-role`）。
+  - 畫面用語是「移除此層設定（改用下層的值）」，不寫 reset（CT `*config reset` 只改 session，D746）。
 - 🔴 **不切 Markdown 章節**（D184）：待辦與下一個編號只讀 frontmatter 摘要；沒有摘要就顯示提示，不用標題比對猜。「最後更新」是唯一的文字比對（見下）。
 - 🔴 **遠端工作區不讀本機檔案冒充**：global / 預設兩層一律由視窗綁定的主機回答（`ct:read-config-sources` 是 proxied channel）；遠端 bat-server 沒有這個 handler 時顯示「遠端工作區無法讀取 global／預設」。
 - 🔴 沒有 `status` 的工單檔不算 pending（R4，見下）。
@@ -26,6 +34,9 @@
 | 讀檔、監看、重新整理 | `src/components/ControlTowerPanel.tsx`（`loadTowerOverview`、`loadConfigSources`） |
 | global / 預設兩層的讀檔 | `electron/handlers/ct-config.ts`（`ct:read-config-sources`，本機 main 與 headless 共用） |
 | IPC 回傳型別 | `src/types/ct-config-sources.ts` |
+| 設定編輯的純函式（有效值規則、值的檢查、逐行改寫、可編輯的鍵、雜湊） | `src/lib/ct-config-edit.ts`（`parseConfigValueRules`、`checkConfigValue`、`editTowerConfigText`、`inspectTowerConfigText`、`configContentSha256`；主機與 renderer 共用） |
+| 設定寫入（主機端，權威檢查） | `electron/handlers/ct-config.ts`（`ct:update-config`，`updateCtConfig`；本機 main 與 headless 共用） |
+| 編輯 Dialog | `src/components/TowerConfigEditDialog.tsx`；各層可否寫入 `configEditLayers`（`src/components/TowerOverview.tsx`）；寫入後的 toast 與重讀 `ControlTowerPanel.tsx`（`configEdit`） |
 | 無狀態工單、`PAUSED`、`TODO` 別名、引用區塊狀態 | `src/types/control-tower.ts`（`WorkOrderStatus` 的 `UNKNOWN` / `PAUSED`、`FRONTMATTER_STATUS_ALIASES`、`extractQuotedField`） |
 
 ## R1 塔台狀態
@@ -90,8 +101,8 @@ todo:                                     # 選填，字串陣列，顯示前 5 
 
 | 層 | 來源（依序找第一個存在的檔） | 讀取方式 |
 |---|---|---|
-| 預設（Layer 1） | `~/.claude/skills/control-tower/references/tower-config.md` → `~/.codex/skills/control-tower/references/tower-config.md` 的 § 可用選項 表 | `ct:read-config-sources` |
-| global（Layer 2） | `~/.claude/control-tower-data/config.yaml` → 舊路徑 `~/.claude/control-tower-config.yaml`（新路徑優先） | `ct:read-config-sources` |
+| 預設（Layer 1） | `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/control-tower/references/tower-config.md` → `~/.codex/skills/…` → `$CODEX_HOME/skills/…`（與前一個不同時）→ agy 的 `~/.gemini/config/skills/control-tower/…`（T0992）→ 沒有手動安裝時 CT plugin 的複本（Claude，再 Codex，T0710）；讀 § 可用選項 表 | `ct:read-config-sources` |
+| global（Layer 2） | `${CLAUDE_CONFIG_DIR:-~/.claude}/control-tower-data/config.yaml` → 舊路徑 `${CLAUDE_CONFIG_DIR:-~/.claude}/control-tower-config.yaml`（新路徑優先；BUG-264 / T1070 起跟著回答主機的 `CLAUDE_CONFIG_DIR`，同 CT ≥ 6.0.0-beta.1） | `ct:read-config-sources` |
 | project（Layer 3） | `<工作區>/_ct-workorders/_tower-config.yaml` | `fs:readFile`（既有沙盒與遠端路徑） |
 
 - 疊加順序 預設 → global → project（後者覆蓋前者）；列出三層讀到的**所有鍵的聯集**（不寫死清單）。排序：預設表的順序，再接只在檔案出現的鍵（字母序）。每列：鍵、生效值、來源；勾「顯示被覆蓋的值」另列下層的值。滑鼠移到列上顯示預設表的說明與有效值。
@@ -100,6 +111,74 @@ todo:                                     # 選填，字串陣列，顯示前 5 
 - 某層的檔案 YAML 錯誤 → 該層略過並在層狀態列顯示錯誤。
 - 畫面註明「不含塔台本次對話裡的臨時設定（session 層）」：session 層只在塔台對話裡，磁碟上看不到。
 - `ct:read-config-sources` 回傳 `{ homeDir, global, defaults }`，每層 `found`（`path` + `content`）/ `missing`（`tried`）/ `error`（`path` + `error`）。檔案不存在 → 試下一個；存在但讀不了（> 512 KiB、權限）→ 回 `error`，不退到下一個候選。不帶參數，路徑固定在 `homeDir` 底下，無法被指到別處。
+
+## 編輯設定（PLAN-073）
+
+PLAN-073：W1 主機端（T1070）、W2 畫面與文件（T1071）；設計來源 T1069 回報區〈調查結論〉。使用者決定：project 與 global 兩層都能改值、也能「移除此層設定」（U-145：A、U-146：A、U-149：A）；BAT 只寫檔、不通知塔台；CT 確認扁平與 `control-tower:` map 兩種檔案都正式支援（CT D1106，D751）。
+
+### 寫入格式（`editTowerConfigText`）
+
+- 只改目標鍵那一行：保留 BOM、每行原本的 CRLF / LF、檔尾有無換行、縮排、行尾 `# 註解`（盡量維持註解欄位）。
+- 鍵的位置：頂層 `key: value`（扁平檔，本 repo 即是）與 `control-tower:` map 的第一層。兩處都有同一個鍵 → 改值兩處都改、移除兩處都刪（否則刪了 map 的會露出扁平的值）。
+- 新增：有 `control-tower:` map → 放在 map 最後一個條目之後（同縮排）；扁平檔 → 檔尾空一行加頂層一行；空檔或只有註解 → 寫成 `control-tower:` map。不加註解、不把扁平鍵搬進 map（也不反向）。
+- 移除：只刪鍵那一行，上方註解保留（常是變更歷史）。例外：移除讓 `control-tower:` map 變成沒有條目時，標頭一起刪（否則讀成 `control-tower: null`）。
+- 值的寫法（`scalarForConfig`）：空字串 `""`；以 `CORE_SCHEMA` 讀回字串相同就不加引號（`on`、`true`、`14`、`D:\adapters\x`）；否則含 `\` 用單引號（`'` 寫成 `''`），其餘雙引號（JSON 跳脫）。
+- 安全網：寫回前以 `CORE_SCHEMA` 重新解析，與「原解析只改目標鍵」的預期結果比對，不同就拒絕（`UNSAFE_EDIT`）。值不是單行純量（block `|` / `>`、flow `{}` / `[]`、續行、anchor / alias / tag）的鍵 → 這個鍵在該層唯讀（`inspectTowerConfigText` 的 `editable: false`，畫面寫「這個值不是單行值，請直接編輯檔案」）；YAML 錯誤或重複鍵 → 整層唯讀。
+
+### 值的檢查（`parseConfigValueRules` / `checkConfigValue`）
+
+- 規則一律從回答請求的主機讀到的 `tower-config.md` § 可用選項 第一張表的**原始儲存格**解析，不在 BAT 寫死清單。renderer 用同一個純函式先檢查（即時提示、停用儲存），主機再檢查一次（權威）。
+- 分類（`kind`）與控制項：
+
+  | `kind` | 例 | 控制項 |
+  |---|---|---|
+  | `toggle` | `` `on` / `off` ``、`` `true` / `false` `` | 開關；寫回原本那對字面值（`on`/`off` 不會變成 `true`/`false`） |
+  | `enum` | `auto-session` | 下拉（字面值，區分大小寫）；檔案裡的未知值照樣列出、標為不合法 |
+  | `range` | `` `0` - `365` `` | 數字輸入（min / max）；只收正規整數（`05`、`3.0` 不收） |
+  | `literal-range` | `` `0`，或 `5` - `95` `` | 下拉選字面值或「數字…」→ 數字輸入 |
+  | `enum-placeholder` | `` `auto` / `none` / `<adapter id>` `` | 下拉加「其他（adapter id）…」→ 文字欄；格式取 § 方法論設定鍵 › 值的驗證（CT 6.6.0 `[a-z0-9-]+`），保留字（`auto` / `none` / `inherit`）不是 id；另寫「adapter 是否存在由塔台在派工時判斷」 |
+  | `free` | `project-prefix`、`auto_commit_format`、`methodology_adapters_path` | 文字欄；寫「BAT 無法檢查這個值，以塔台判斷為準」 |
+
+- 所有值的基本檢查：單行、≤ 200 字、不含控制字元（含 U+2028 / U+2029）。
+- 退路：
+
+  | 情況 | 行為 |
+  |---|---|
+  | 鍵的有效值解析不出來 | 自由輸入＋「BAT 無法檢查」 |
+  | CT 沒裝（預設層 missing）或 § 可用選項找不到 | 檔案裡已有的鍵仍可改值、移除（自由輸入）；沒有「＋ 新增設定」 |
+  | 只在設定檔出現、預設表沒有的鍵（含舊版 CT 沒有的鍵、刻意不在表內的 `gp-prefix`） | 標「預設表沒有這個鍵」；有這個鍵的層可改值 / 移除，其他層停用（「預設表沒有這個鍵，不能新增到這一層」） |
+  | 某層 YAML 錯誤 | 該層整層停用（層狀態列原本就顯示錯誤），請手動修檔 |
+
+### channel `ct:update-config`
+
+- 參數 `{ layer: 'project' | 'global', workspaceFolder?, key, op: 'set' | 'remove', value?, expectedHash: string | null }`；回傳 `{ ok: true, layer, created }` 或 `{ ok: false, code, message? }`，`code` = `CONFLICT` / `INVALID_VALUE` / `UNSAFE_EDIT` / `NOT_ALLOWED` / `PARSE_ERROR` / `IO_ERROR`。🔴 參數、回傳、錯誤碼是 T1070 的契約，不得單方更改。
+- project：`workspaceFolder` 是工作區根目錄（path-aware 分類，遠端做 `toServer` 轉換）；主機以 `pathGuard`（Electron：視窗 registry；headless：`SyncedWorkspaceRoots`）檢查，自己組 `<workspaceFolder>/_ct-workorders/_tower-config.yaml`，`_ct-workorders/` 不存在就拒絕、不建目錄。
+- global：不吃路徑。新路徑存在 → 寫新路徑；只有舊路徑 → 寫**舊路徑**（CT 整檔降級，新檔存在就完全不讀舊檔；BAT 不遷移，畫面提示可請塔台遷移）；都沒有 → `mkdir -p control-tower-data` 建新檔（`control-tower:` map）。
+- 新增鍵只限表內的鍵；key 須符合 `^[A-Za-z0-9_-]+$` 且不是 `control-tower`。
+- 原子寫入：同目錄暫存檔 `<file>.bat-tmp-<12 hex>` → POSIX 套用原檔權限 → `rename`；Windows `EPERM` / `EBUSY` 退避重試最多 3 次，仍失敗回 `IO_ERROR`，不退成就地覆寫。
+- 權限與日誌：不進 `HELPER_CHANNEL_ROLES`、`ctx.helper` → `NOT_ALLOWED`；日誌一行 `[ct-config] update layer=<project|global> key=<鍵> op=<set|remove> result=<ok|代碼>`（global 另加 `target=<new|legacy|created>`），不記值、內容、路徑。
+- 分類：`PROXIED_CHANNELS`、`PATH_ARG_SCHEMA`（`workspaceFolder`）；回傳不含路徑。
+
+### 衝突
+
+- 視窗送 `expectedHash` = 顯示時所讀內容的 SHA-256（UTF-8，BOM 算進去；檔案不存在送 `null`，`configContentSha256`）。主機重讀算同一個雜湊，不符（含「原本不存在、現在存在」與反向）→ `CONFLICT`。
+- 畫面：顯示「檔案已被其他程式修改，已重新讀取，請再確認一次」，重讀該層（project `loadTowerOverview`、global `loadConfigSources`），Dialog 保持開著、使用者輸入的值保留，再按儲存時用新內容的雜湊。不自動合併。
+
+### 畫面
+
+- 入口：每列右側「✎」（`.ct-overview-config-edit`，`aria-label` =「編輯 <鍵>」）；層狀態列下方「＋ 新增設定」（`.ct-overview-config-add`），只在讀得到預設表時出現，從表內、所選層還沒有的鍵挑。`TowerOverview` 沒有收到 `configEdit`（例如待辦分頁測試直接掛 `TowerOverview`）時兩者都不出現，表格與 T0701 相同。
+- Dialog（`TowerConfigEditDialog`）：
+  - 標頭：鍵名（新增時是下拉）、說明與有效值原文（預設表）、「預設表沒有這個鍵」。
+  - 三層現值：project / global / 預設各一列，沒有的寫「—」，標出生效中的層。
+  - 寫到哪一層：單選 project / global，預設 project（project 整層不可寫而 global 可寫時預設 global）。不可寫的層停用並寫原因：讀取中、無法讀取、YAML 錯誤、主機 BAT 較舊（`No handler for channel`）、找不到 global 位置（`ct:read-config-sources` 失敗）；鍵層級的原因（單行以外的值、預設表沒有的鍵）只停用儲存 / 移除，單選仍可切換查看。global 是舊路徑時提示 BAT 寫在舊檔、可請塔台遷移。
+  - 值的控制項依 `kind`（上表）；不合法時在下方顯示原因並停用「儲存」；值與該層現值相同也停用。
+  - 即時提示：寫 global 但 project 有這個鍵 →「project 層有設定，這個值不會生效」；所選層有這個鍵且值與下層相同 →「與下層相同，可改用『移除此層設定』」。
+  - 按鈕：「移除此層設定（改用下層的值）」只在所選層有這個鍵時出現（`op: 'remove'`，不送值）；「取消」；「儲存」。
+  - 🔴 T0563 / T0567：`ModalOverlay`、[X] 與取消、`onEscape` = 取消；遮罩不掛點擊；不自己加 `keydown` listener。
+- 錯誤：以回傳的 `code` 對應 i18n（`controlTower.overview.edit.error.<code>`），🔴 不顯示主機的 `message`。呼叫被拒（`No handler for channel`，舊 bat-server）→ 記在 `ControlTowerPanel`（每個工作區，切換工作區重設），兩層都停用，🔴 project 層也不退回本機寫；`ct:read-config-sources` 也沒有的主機一開始就兩層停用。
+- 儲存後：Dialog 關閉，toast「已把 <鍵> 寫入 <層>。執行中的塔台要到下次開工或 *rescan 才會套用。」（移除另一句）；鍵是 `auto-session` 另加「auto-session 要等塔台下次 --set-role 才會改變分頁模式」（BAT 的 yolo 判斷看塔台宣告，不看檔案）。project 層靠既有 `_ct-workorders/` watcher 重讀；global 層儲存後主動 `loadConfigSources`。
+- 既有顯示不變：「不含 session 層」說明、「顯示被覆蓋的值」、來源徽章、tooltip。可編輯時列的格線多一欄（`.ct-overview-config-row-editable`）。
+- i18n：`controlTower.overview.edit.*`（en / zh-TW / zh-CN）。
 
 ## R3 sprint-status.yaml
 
@@ -129,6 +208,7 @@ todo:                                     # 選填，字串陣列，顯示前 5 
 - project 層：既有 `fs:readFile` proxied 路徑（遠端主機的檔案）。
 - global / 預設：`ct:read-config-sources` proxied 到視窗綁定的 bat-server，讀**遠端使用者**的家目錄（headless `createHeadlessCtConfigModule`，`host.homeDir` = `os.homedir()`）。遠端沒有安裝 CT → 「找不到已安裝的 Control Tower，預設值未知」。
 - 遠端 bat-server 早於 T0701（沒有 handler，`No handler for channel: ct:read-config-sources`）→ 兩層都顯示「遠端工作區無法讀取 global／預設（遠端主機的 BAT 版本較舊）」，不 fallback 本機。沒有 live 連線 → proxied IPC 照既有規則拒絕，顯示讀取錯誤。
+- 編輯設定（PLAN-073）：`ct:update-config` 也是 proxied，兩層都由視窗綁定的主機寫入（project 經 `toServer` 轉換、headless 以 `SyncedWorkspaceRoots` 檢查；global 是遠端使用者的 `${CLAUDE_CONFIG_DIR:-~/.claude}`）。遠端 bat-server 早於 T1070 → `No handler for channel` → 兩層停用，不 fallback 本機；沒有 live 連線 → proxied IPC 拒絕，顯示「儲存失敗」。實機 WSL 寫入列為塔台驗收步驟。
 - T0711：回傳另有選填的 `installs`（`{ claude, codex }`，每個 agent `manual: { version } | null`、`plugin: { version, marketplace } | null`，偵測規則見 [ct-plugin-install.md](ct-plugin-install.md)「3-4」）。既有三個欄位的名稱、型別、語意不變。
 
 ### 兩種安裝並存的提示（T0711）
@@ -152,6 +232,13 @@ todo:                                     # 選填，字串陣列，顯示前 5 
 ## 已知限制
 
 - global / 預設兩層不監看：在 BAT 外改 global config 或升級 CT 後，要切回總覽或按 ↻ 才會更新。
+- 編輯設定（PLAN-073）：
+  - 雜湊比對到 `rename` 之間仍有極短的競爭窗。反方向有保護：塔台的 `*config --save` 是 LLM 以 Edit / Write 改檔，Claude Code 的 Edit 會發現檔案被改過、要求重讀。
+  - 塔台分頁以 `customEnv` 另設 `CLAUDE_CONFIG_DIR` 時，BAT 主機的 env 與該分頁不同，總覽讀 / 寫的 global 檔可能不是該塔台用的那個，BAT 無從得知。
+  - global 只有舊路徑時寫舊檔，不替使用者遷移。
+  - 不偵測 adapter 是否存在（不做 CT `*config methodology` 的「解析結果」欄）。
+  - 舊 bat-server（有 `ct:read-config-sources`、沒有 `ct:update-config`）要等第一次儲存被拒才知道，之後兩層停用。
+  - 寫入後不通知塔台；畫面上的生效值是磁碟上的值，執行中的塔台可能還在用舊值（session 層也不顯示）。
 - 引用區塊狀態（T0702）只支援盤點到的格式：引號後直接是 `狀態`（不含粗體，粗體 `> **狀態**：` 原本就由粗體規則讀到）；legacy 檔的其他欄位（工單編號、時間）寫在引用區塊時仍讀不到。
 - 不在 BAT frontmatter 列舉內、也不是別名的狀態（例 BAT 封存區 3 檔的 `CLOSED`）仍顯示為 `⚠️ Invalid`（列在進行中工單，勾「含封存」才會看到封存的）。
 - BAT 介面目前只有深色主題（`settings.theme` 沒有 UI 效果），沒有淺色畫面可驗。
@@ -160,4 +247,5 @@ todo:                                     # 選填，字串陣列，顯示前 5 
 
 - 單元測試：`src/lib/__tests__/ct-tower-overview.test.ts`（摘要有 / 無 / 壞掉、`summary_version` 2、各種不合格的版本與 kind、最後更新 fallback、預設表、config 平 / 巢狀 / 壞掉、三層缺任一層、只在上層出現的鍵、工單分類、無 `status` 的工單檔；T0702：BMad-Guide `T0098` / `T0099-audit-report` 檔頭原文、引用區塊各寫法、報告檔仍 `UNKNOWN`、表頭搶先匹配、`PAUSED`、`TODO` 別名與 drift）；`src/components/__tests__/tower-overview.test.tsx`（畫面各狀態、R4 計數與同編號去重、T0702 計數 / 徽章 / 按鈕 / 總覽列出、R2 來源與被覆蓋值、遠端不支援、R3 sprint 區塊、R5 監看觸發更新與可見 / 重新整理重讀）；`electron/__tests__/ct-config-sources.test.ts`（候選順序、新路徑優先、過大檔案、註冊；T0711 `installs`）；T0711 兩種安裝並存的提示：`ct-tower-overview.test.ts` 的 `dualInstallNotices`、`tower-overview.test.tsx` 的「CT installed both as a zip and as a plugin」；`electron/remote/__tests__/path-aware-channels-coverage.test.ts`、`headless-parity.test.ts`（channel 分類與 headless 註冊）。
 - T0998：`src/lib/__tests__/ct-frontmatter-summary.test.ts`（欄位清單與順序、空值 / 陣列 / 物件 / 數字、截斷與全文、點號欄位、`skipKeys`、Date、非物件、`parseCtFrontmatterObject` 失敗與 kind 不符、tooltip 文字）；`src/components/__tests__/ct-card-tooltip-frontmatter-t0998.test.tsx`（四個頁籤的 tooltip、三個頁籤的表格、HTML 不解譯、解析失敗不顯示表格、表格內點擊不收合、既有按鈕仍在、決策沒有表格）。
+- 編輯設定（PLAN-073）：`src/lib/__tests__/ct-config-edit.test.ts`（規則分類、值的檢查、逐行改寫的各種格式與拒絕、CT 6.6.0 原文與本 repo `_tower-config.yaml` 逐鍵改值 / 移除 / 新增）；`electron/__tests__/ct-config-update.test.ts`（global 新 / 舊 / 建立、`CLAUDE_CONFIG_DIR`、`CONFLICT`、`NOT_ALLOWED`、原子寫入重試、日誌）；`electron/remote/__tests__/headless-ct-config-update.test.ts`（headless 經 `SyncedWorkspaceRoots`）；`src/components/__tests__/tower-config-edit-dialog.test.tsx`（每種控制項、層的選擇與停用原因、移除按鈕、覆蓋 / 與下層相同 / 舊路徑提示、`expectedHash`、`CONFLICT` 重讀、錯誤碼文字、舊 server 停用、新增設定、Esc = 取消、點遮罩不關閉、儲存後 toast 與 global 重讀）；`dialog-escape.test.tsx` / `dialog-no-outside-close.test.tsx` 的 source guard；e2e `e2e/t1071-ct-config-edit.spec.ts`（隔離實例：scratchpad 工作區改 project 值，檔案只改一行、註解保留、畫面更新；改 global 只寫到隔離 home 的 `CLAUDE_CONFIG_DIR`）。
 - 實機（T0701 以隔離實例執行，見工單回報區）：BAT 工作區（沒有摘要）、BMad-Guide（有摘要、沒有 sprint-status.yaml）、scratchpad 工作區（摘要 + 巢狀 config）；外部改 `_tower-config.yaml` / 摘要 `todo` → 不按按鈕約 0.6 s 內更新 → 改回原值，`git diff` 乾淨。
