@@ -11,7 +11,7 @@ sizing: S
 isolation: worktree
 created_at: "2026-12-09T07:55:05+08:00"
 started_at: "2026-12-09T07:56:36+08:00"
-updated_at: "2026-12-09T07:56:36+08:00"
+updated_at: "2026-12-09T07:58:11+08:00"
 depends_on: []
 related:
   - "BUG-266（T1074 觀察）；BUG-246 / T1010（重建 Worker 的角色規則：存的塔台仍宣告中 → 再綁，否則 restricted）；BUG-262 / T1045（角色決定日誌）；T0949 / BUG-230（接回後還原塔台宣告）；BUG-259 / T1067（接回 PTY 的 `isReattached`、從已存分頁補值）"
@@ -29,6 +29,7 @@ affects_files:
   - _ct-workorders/T1078-fix-bug266-rebuilt-worker-rebind-reattached-tower.md
 renew_count: 0
 worker_question_timeout: 30
+tower_question: open
 interaction:
   mode_hint: yolo
   interactive: false
@@ -67,6 +68,20 @@ T1074 隔離實例 R4 與使用者實機日誌（pre.7 / pre.9 升級接回）�
 ## 回報區
 
 > 由 Worker 填寫。
+
+### 待塔台決策
+
+#### Q-1：修正要從哪裡取得接回塔台的工作區？需要把 `electron/main.ts` 加進 `affects_files`（一行接線）嗎？
+- **提問時間**：2026-12-09T07:58:11+08:00
+- **根因（已查證）**：`handleReplayList`（`electron/pty-manager.ts:934`）登記接回的 PTY 時沒有 `workspaceId`，要等 renderer 重送該分頁自己的 `pty:create` 才補（`pty-manager.ts:2134`）。`listDeclaredTowers(ws)` 只比 `instance.workspaceId`，所以塔台宣告雖已在 `onSurvivingPtys` → `TowerRolePersistence.settle` 還原，仍不算在任何工作區。claude 塔台分頁的 `pty:create` 要先 await `getShellFromSettings` / `claude.getCliPath` / `withBatMcpLaunchArgs`（`src/components/WorkspaceView.tsx:782–832`），一般 / 自訂 CLI 的 Worker 分頁先到 → `tower-gone`。塔台工作區從沒顯示過時更是永遠找不到。
+- **選項**：
+  - **A（推薦）**：`registerPtyHandlers` 多一個選用 dep `savedWorkspaceOf(id)`，main.ts 以既有 `savedTabsFromRegistry(windowRegistry.getCachedEntries())` 接線（一行）；`decideRebuiltPanelWorkerRole` 在「存的塔台正在執行、已宣告 tower、主行程還不知道它的工作區」時，以 BAT 自己存的分頁工作區比對。headless 沒有接回，不接線、行為不變。升級接回（舊版寫的 `tower-roles.json`）第一次就有效。
+  - **B**：不動 main.ts，改把塔台工作區存進 `tower-roles.json`（`terminal-role.ts`），還原宣告時一起還原。全在 `affects_files` 內，但舊版寫的 `tower-roles.json` 沒有這欄 → 從修正前版本升級的**第一次**接回仍是 `tower-gone`（使用者實機的情境正是升級接回）。
+  - **C**：A＋B 都做。
+  - 其他。
+- **建議與理由**：A。資料來源是 BAT 自己存的分頁（與 `terminal-query-handlers` 的 `savedTab` 同一來源，T1067 已用），改動最小、升級第一次就有效；B 多一個持久化欄位又有升級缺口。
+- **影響**：A 需把 `electron/main.ts` 加進 `affects_files`（只加 `registerPtyHandlers` 的一個 dep）。
+- **是否阻擋後續步驟**：是（修正位置取決於此）。
 
 ### 完成狀態
 
