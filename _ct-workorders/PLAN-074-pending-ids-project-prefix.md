@@ -46,3 +46,4 @@ GitHub #32：工單已能帶 `project-prefix`（例 `XX-T0508`），但 `_tower-
 | 日期 | 事件 |
 |---|---|
 | 2026-12-08 | 開 PLAN（IDEA，low；GitHub #32，U-157：A，D761）；HANDOVER 給 CT 先訂契約 |
+| 2026-12-08 | CT 決定先研究（CT D1123，CT T0643），格式與相容規則定案前不動工 |
