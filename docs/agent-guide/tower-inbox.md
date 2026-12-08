@@ -612,6 +612,32 @@ T0965 只知道「有選單」，不知道選單裡是哪幾題，所以任何�
   - **已知限制**（agy 更明顯）：空窗超過 `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`（5 分鐘）時，回答在到期時送出，之後選單開了 `menuEscDecision` = `stale` 不送 Esc（常數不改；CT D986 的寫入順序可縮短空窗）；agy 回合中 60 s 完全沒有輸出時回合由 `AGENT_TURN_QUIET_END_MS` 結束、回答照一般條件送出。
   - **測試**：`electron/__tests__/notify-hold-menu-pending-agy-t1022.test.ts`（真 PtyManager＋`antigravity-cli` 分頁＋agy OSC 序列，各送兩次：報告的時間線、空窗中的 `kind=permission`、使用者在 agy 選單作答、OSC `idle` 結束、`opened_at` 到期、已過期時直接送、60 s 安靜）。T1021 前的 `notify-hold.ts` 6 / 7 失敗，T1021 之上 7 / 7 通過；隔離實例（假 agy、「以塔台開啟 Antigravity」、待辦分頁 UI 作答）同樣 T1021 前 `sent`、之後 `held` → 一次 Esc → 送達。
 
+### 專案前綴（PLAN-074 / T1073）
+
+CT 6.8.0-pre.1（CT D1125～D1134，GitHub #32）：多個專案塔台同時有待決時，待辦分頁只看到 `U-48` 分不出是哪個專案的題。CT 在 `_tower-state.md` frontmatter **頂層**加選填 `id_prefix`（`^[A-Z]{2,4}$`，值取自 CT 設定 `project-prefix`），並在 `inbox_features` 加 `prefix`。原則：**機器欄位存短形，給人看的文字寫長形**。契約唯一權威：CT `memory-protocol.md` § 契約 v2 欄位〈專案前綴〉、頂層欄位表 `id_prefix` / `inbox_features`、〈回答格式與解析〉〈前綴〉。
+
+- **必守規則**
+  - 🔴 只有 `inbox_features` 含 `prefix` **而且**頂層 `id_prefix` 是符合 `^[A-Z]{2,4}$` 的字串（不 trim）時才顯示 `<id_prefix>-<id>`（`XX-U-48`、`XX-A-3`）。其他情況（沒旗標、沒鍵、小寫、1 或 5 個字母、含數字、非字串、寫在 `next_ids` 底下）一律當作沒有前綴：照短形顯示、不報錯、不略過任何一筆、不計入 `skipped`。
+  - 🔴 只改顯示。`awaiting_user[].id` / `user_actions[].id` / `menu_open.ids` / 工單 `waiting_user` / `next_ids` 照舊短形解析；送出的回答照舊短形（`U-48：A`、`U-49：A、C`、`A-3：完成`、`U-1、U-3：放棄 …`；CT 兩種都收），`checkInboxAnswer` / `awaitingAnswerText` / `multiAnswerText` / `dismissAnswerText` 不改；選單交接（`parseMenuOpen` / `menuEscDecision` / `tower-inbox:menu-hint`）、已送出紀錄的 key（`inbox-sent-store`，短形 id）、所有 `data-inbox-*` 屬性、`bat_contract` / `summary_version` 判定都不變。不新增 IPC / channel。
+  - `INBOX_FEATURES`（`recommended` / `dismiss` / `multi`）與 `TowerInboxLists.features` 不變：`prefix` 比照 T0968 的 `menu` 另外讀（`hasInboxPrefixFeature`），既有 T0922 / T0938 / T0968 的斷言不動。
+- **唯一實作**：`src/lib/tower-inbox.ts` 的 `inboxIdPrefix`（判定生效前綴）、`displayInboxId`（`<prefix>-<id>`）、`displayNextIdValue`（總覽 `next_ids` 的 `user` / `action`）；`parseTowerInboxLists` 設 `TowerInboxLists.idPrefix`，`parseTowerState`（`src/lib/ct-tower-overview.ts`）設 `TowerStateSummary.idPrefix`（兩者都讀同一份 frontmatter 的頂層鍵）。`useInboxModel` 帶出 `idPrefix`，`InboxPanel` 傳給 `AwaitingList` / `ActionList` / `RecentlyClosedList`。
+- **各顯示點**（判斷：顯示「這一題是誰」加前綴，顯示「送出的文字」維持短形）
+
+  | 位置 | 處置 |
+  |---|---|
+  | ⏸ / 🙋 列的題號（`.inbox-item-id`） | 長形 |
+  | 列的勾選框 `aria-label`（「勾選 XX-U-48」）、選項群組（radiogroup / group）的 `aria-label` | 長形 |
+  | 批次「放棄勾選」/「全部放棄」確認句列出的編號 | 長形（送出的那行照舊短形） |
+  | 最近已結的編號 | 長形（用目前的前綴） |
+  | 總覽「下一個編號」的 `user` / `action` | 長形（`XX-U-50`）；`workorder` / `decision` 等照原樣 |
+  | 「✓ 已送出：<整行>」、狀態行、「其他」輸入框、放棄備註欄、自由回答欄 | 不變（送出的文字，短形） |
+  | `⏸N` 徽章（`InboxAwaitingBadge`） | 不變（只有數字，tooltip 也只有數字） |
+  | 工單 `waiting_user` 的「⏸ T#### 暫停中」 | 不變（顯示的是工單編號，不是 `U-n`） |
+  | 所有 `data-inbox-*` 屬性（測試與 e2e 的掛勾） | 不變（短形） |
+- **相容**：CT 6.7.x 以前（沒有 `prefix`）、專案沒設前綴、舊 BAT 讀新狀態檔都照短形顯示、照常回答。CT 換前綴時下一次寫入起顯示新前綴；已送出紀錄以短形 id 為 key，不受影響。
+- **已知限制**：前綴只出現在待辦分頁與總覽；塔台分頁縮圖、💬 塔台訊息卡內文照 CT 寫的文字顯示（CT 自己在給人看的文字寫長形）。決策頁、Bug / Plan 頁不涉及 `U-n`。
+- **驗證**：`src/lib/__tests__/tower-inbox-prefix-t1073.test.ts`（判定規則各種不合法值、顯示函式、回答文字不變、`parseTowerStateInbox` / `parseTowerState`、CT 三份範例）、`src/components/__tests__/inbox-prefix-t1073.test.tsx`（真 InboxPanel：長形題號 / 標籤 / 批次確認 / 最近已結、送出短形與 `menu_open` 短形、已送出 key 短形；兩份沒有前綴的範例照舊；總覽 chip）。CT 範例複本在 `src/types/__tests__/fixtures/ct-tower-state-v680/`（README 記雜湊，不改內容）。
+
 ### 「📨 待送」在遠端視窗（T0904 建議後續 1）
 
 T0908 起（遠端 bat-server 也要是這一版以上）：`terminal:notify-hold-list` / `-cancel` / `-send-now` 改由共用的 `registerNotifyHoldHandlers`（`electron/notify-hold.ts`）在 Electron main 與 headless 都註冊，加進 `PROXIED_CHANNELS`；事件 `terminal:notify-hold-changed` / `-reminder` 加進 `PROXIED_EVENTS`（headless 的 controller 以 `host.emit` 送出；main 改送所有視窗＋broadcastHub）。回應形狀與 T0788 相同（陣列 / 數字）；helper 權杖呼叫回 `[]` / `0`。renderer `notify-hold-store` 不必改：遠端視窗的呼叫自動路由到它的 bat-server。

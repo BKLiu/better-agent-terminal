@@ -16,7 +16,7 @@
 import yaml from 'js-yaml'
 import { extractFrontmatterBlock } from '../utils/ct-frontmatter'
 import type { WorkOrderStatus } from '../types/control-tower'
-import { parseTowerInboxLists, type TowerInboxLists } from './tower-inbox'
+import { inboxIdPrefix, parseTowerInboxLists, type TowerInboxLists } from './tower-inbox'
 
 // ─── Tower state summary ────────────────────────────────────────────────────
 
@@ -34,6 +34,11 @@ export interface TowerStateSummary {
    * Not tied to `summary_version` (that stays the overview's format).
    */
   batContract?: number
+  /**
+   * PLAN-074 / T1073 (CT 6.8.0): the project prefix the overview shows before `next_ids.user` /
+   * `next_ids.action` (`inboxIdPrefix`: `inbox_features: prefix` + a valid top-level `id_prefix`).
+   */
+  idPrefix?: string
 }
 
 export const TOWER_STATE_TODO_LIMIT = 5
@@ -147,6 +152,8 @@ export function parseTowerState(content: string): TowerStateParse {
   if (typeof batContract === 'number' && Number.isSafeInteger(batContract) && batContract >= 1) {
     summary.batContract = batContract
   }
+  const idPrefix = inboxIdPrefix(fm)
+  if (idPrefix) summary.idPrefix = idPrefix
   return { kind: 'summary', summary }
 }
 

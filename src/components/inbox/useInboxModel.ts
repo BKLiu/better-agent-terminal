@@ -97,6 +97,11 @@ export interface InboxModel extends InboxVerdictModel {
    * decides (`useInboxMenuHint` → `menuEscDecision`); an older host / preload → T0968's `inboxMenuHintIds`.
    */
   menuHintIds: readonly string[]
+  /**
+   * PLAN-074 / T1073 (CT 6.8.0): the project prefix shown before each `U-n` / `A-n` (`XX-U-48`); undefined =
+   * shown short (no `prefix` flag / no valid `id_prefix`). Display only: answers stay `U-48：A`.
+   */
+  idPrefix: string | undefined
   /** T0908: CT `user_inbox` (off = CT writes neither list). */
   userInbox: 'on' | 'off'
   /** T0908: items that left the lists this run (newest first, ≤ 10). */
@@ -148,6 +153,7 @@ export function useInboxModel(
   const reminders = dueReminders(lists?.reminders ?? [], Date.now())
   const skipped = lists?.skipped ?? { awaiting: 0, actions: 0, reminders: 0 }
   const features = lists?.features ?? []
+  const idPrefix = lists?.idPrefix
   const recentlyClosed = useRecentlyClosed(folder)
   // panel Towers: T0909's definition (`panelTowerTerminalIds`, same file as the verdict)
   const panelIds = new Set(panelTowerTerminalIds(terminals, stateContract, verdictModel.towers.length))
@@ -169,7 +175,7 @@ export function useInboxModel(
   const badge = !loading && applies ? inboxTabBadge(verdictModel.verdict, actionCount) : null
   return {
     ...verdictModel, files, loading, applies, workerItems, pendingBugs, counts, todo,
-    awaiting, actions, reminders, skipped, features, menu, menuHintIds, userInbox, recentlyClosed, answerTargets, actionCount, badge,
+    awaiting, actions, reminders, skipped, features, menu, menuHintIds, idPrefix, userInbox, recentlyClosed, answerTargets, actionCount, badge,
   }
 }
 

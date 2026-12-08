@@ -67,6 +67,7 @@ todo:                                     # 選填，字串陣列，顯示前 5 
 - YAML 解析失敗或不符條件 → 當作沒有摘要，不丟例外。renderer 日誌記一行 `[ct-overview] _tower-state.md summary ignored: <原因>`：YAML 錯誤只寫 js-yaml 的 reason 與檔案行列（`YAML parse error: <reason> at line L, column C`，`describeYamlError`），🔴 不寫 js-yaml 的原文片段、檔案內容與路徑；`schema_kind` / `summary_version` 的值只在是短純量（字串 ≤ 40 字）時寫出，其他只寫型別。同一工作區的同一錯誤＋同一內容（FNV-1a 雜湊）只記一次，`_ct-workorders/` watcher 再觸發也不重記；內容或錯誤改變才再記，記過錯誤後恢復時記一行 `… summary error cleared`。去重狀態只在記憶體（`towerStateSummaryLog`，`src/lib/ct-tower-overview.ts`；T0894 / BUG-217）。
 - CT 慣例：`next_ids` 是「下一個可用編號」，`todo` 一律字串。
 - `bat_contract`（PLAN-068 W4 / T0906，BAT ↔ CT 契約 v2）：整數 ≥ 1 才採用（`TowerStateSummary.batContract`），缺少 / 非整數 / 小於 1 = 契約 v1；`towerStateBatContract` 取值。不升 `summary_version`、總覽不顯示這個欄位；用途是右側欄「待辦」分頁的版本判定，見 [tower-inbox.md](tower-inbox.md)。
+- 專案前綴（PLAN-074 / T1073，CT 6.8.0）：`inbox_features` 含 `prefix` 且頂層 `id_prefix` 符合 `^[A-Z]{2,4}$` 時（`TowerStateSummary.idPrefix`，`inboxIdPrefix`），「下一個編號」的 `user` / `action` 顯示成 `XX-U-50` / `XX-A-4`（`displayNextIdValue`，只在值是 `U-n` / `A-n` 時）；其他鍵照原樣（`workorder` 的前綴是 CT 自己寫的），沒有前綴時全部照原樣。規則與各顯示點見 [tower-inbox.md](tower-inbox.md)「專案前綴（PLAN-074 / T1073）」。
 - `todo` 的顯示（R6，T0906）：待辦分頁對這個工作區啟用（§6′ 相符）時，總覽的 `todo` 只顯示「N 則 → 在待辦分頁查看」，完整清單在待辦分頁；不相符、沒有傳 `workspaceId`、或狀態檔沒讀到時，照舊顯示前 5 則。判斷在 `ControlTowerPanel`（`useInboxVerdict`），`TowerOverview` 的 `todoInInbox` prop 只決定畫法。
 
 ### 沒有摘要時

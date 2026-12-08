@@ -17,6 +17,7 @@ import {
   parseTowerConfigYaml,
 } from '../lib/ct-tower-overview'
 import { inspectTowerConfigText, parseConfigValueRules } from '../lib/ct-config-edit'
+import { displayNextIdValue } from '../lib/tower-inbox'
 import { SprintDashboard } from './SprintDashboard'
 import { type LayerEditState, TowerConfigEditDialog } from './TowerConfigEditDialog'
 
@@ -107,6 +108,7 @@ function TowerStateSection({ towerState, workOrders, ctDirPath, onOpenFile, todo
   const { t } = useTranslation()
   const openState = () => { if (ctDirPath) onOpenFile(`${ctDirPath}/${TOWER_STATE_FILE}`) }
   const listed = workOrders.filter(o => isListedInOverview(o.status))
+  const idPrefix = towerState?.status === 'loaded' && towerState.parsed.kind === 'summary' ? towerState.parsed.summary.idPrefix : undefined
 
   return (
     <div className="ct-overview-section">
@@ -135,7 +137,8 @@ function TowerStateSection({ towerState, workOrders, ctDirPath, onOpenFile, todo
               <span className="ct-overview-label">{t('controlTower.overview.nextIds')}</span>
               <span className="ct-overview-chips">
                 {towerState.parsed.summary.nextIds.map(({ key, value }) => (
-                  <span key={key} className="ct-overview-chip"><span className="ct-overview-chip-key">{key}</span> {value}</span>
+                  // T1073: `user` / `action` with the project prefix (`XX-U-49`); others as written
+                  <span key={key} className="ct-overview-chip"><span className="ct-overview-chip-key">{key}</span> {displayNextIdValue(key, value, idPrefix)}</span>
                 ))}
               </span>
             </div>

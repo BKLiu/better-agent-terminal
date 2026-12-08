@@ -15,6 +15,8 @@
  *   - T0968 (CT 6.4.0-pre.1): `inbox_features: menu` + top-level `menu_open` (`parseMenuOpen`; ignored
  *     without `menu`, malformed → absent and flagged), what an answer tells the host (`inboxMenuInfo`,
  *     checked there by `checkInboxMenuInfo`)
+ *   - T1073 / PLAN-074 (CT 6.8.0): `inbox_features: prefix` + top-level `id_prefix` (`inboxIdPrefix`) →
+ *     ids shown as `XX-U-48` (`displayInboxId`, `displayNextIdValue`); answers stay short (`U-48：A`)
  *
  * Error isolation (§3.3): a list that is not a list is ignored; one bad item (a required field
  * missing / malformed, a duplicate id) is skipped and counted, the others stay; an optional field
@@ -208,6 +210,11 @@ export interface TowerInboxLists {
   menuOpen?: MenuOpen
   /** T0968: `menu_open` was there (with `menuFeature`) but malformed — treated as absent. */
   menuOpenInvalid?: true
+  /**
+   * T1073 (CT 6.8.0): the project prefix to show before a `U-n` / `A-n` (`inboxIdPrefix`): set only with
+   * `inbox_features: prefix` and a valid top-level `id_prefix`. Ids themselves stay short.
+   */
+  idPrefix?: string
   nextUser?: string
   nextAction?: string
 }
@@ -298,6 +305,53 @@ export function parseMenuOpen(raw: unknown, awaitingIds: ReadonlySet<string>): M
 export function inboxMenuInfo(lists: Pick<TowerInboxLists, 'menuFeature' | 'menuOpen'> | null | undefined): InboxMenuInfo | undefined {
   if (!lists?.menuFeature) return undefined
   return lists.menuOpen ? { ids: [...lists.menuOpen.ids], openedAt: lists.menuOpen.openedAt } : null
+}
+
+// ─── Project prefix (PLAN-074 / T1073, CT 6.8.0 `inbox_features: prefix` + top-level `id_prefix`) ──
+
+/**
+ * T1073: the `inbox_features` value of CT 6.8.0 — the Tower reads the long form (`XX-U-48：A`) and writes
+ * the top-level `id_prefix` per its `project-prefix` setting. Kept apart from `INBOX_FEATURES` (whose list
+ * is fixed, as `menu`): it changes nothing but how an id is shown.
+ */
+export const INBOX_PREFIX_FEATURE = 'prefix'
+/** T1073: a valid `id_prefix` (CT memory-protocol.md〈專案前綴〉; same rule as the work order prefix). */
+export const ID_PREFIX = /^[A-Z]{2,4}$/
+
+/** T1073: `inbox_features` lists `prefix` (same reading rules as `parseInboxFeatures`). */
+export function hasInboxPrefixFeature(raw: unknown): boolean {
+  return Array.isArray(raw) && raw.some(value => typeof value === 'string' && value.trim() === INBOX_PREFIX_FEATURE)
+}
+
+/**
+ * T1073: the project prefix shown before a `U-n` / `A-n`, from a parsed `_tower-state.md` frontmatter:
+ * only when `inbox_features` lists `prefix` **and** the **top-level** `id_prefix` is a string matching
+ * `^[A-Z]{2,4}$` (not trimmed). Anything else (no flag, no key, lower case, too long, a number, a key under
+ * `next_ids`) → undefined = no prefix: ids shown short, nothing reported, nothing skipped.
+ */
+export function inboxIdPrefix(frontmatter: unknown): string | undefined {
+  const fm = asRecord(frontmatter)
+  if (!fm || !hasInboxPrefixFeature(fm.inbox_features)) return undefined
+  const value = fm.id_prefix
+  return typeof value === 'string' && ID_PREFIX.test(value) ? value : undefined
+}
+
+/**
+ * T1073: how an item id is shown — `<prefix>-<id>` (`XX-U-48`, `XX-A-3`) with a prefix, else the id as is.
+ * 🔴 Display only: answers (`awaitingAnswerText` …), `menu_open`, the sent records and every `data-*` hook
+ * keep the short id.
+ */
+export function displayInboxId(id: string, prefix: string | null | undefined): string {
+  return prefix ? `${prefix}-${id}` : id
+}
+
+/**
+ * T1073: a `next_ids` value as the overview shows it — `user` (`U-n`) and `action` (`A-n`) get the prefix;
+ * every other key and any value of another shape is shown as written.
+ */
+export function displayNextIdValue(key: string, value: string, prefix: string | null | undefined): string {
+  if ((key === 'user' && AWAITING_ID.test(value)) || (key === 'action' && ACTION_ID.test(value))) return displayInboxId(value, prefix)
+  return value
 }
 
 /**
@@ -519,6 +573,9 @@ export function parseTowerInboxLists(frontmatter: unknown): TowerInboxLists {
       else lists.menuOpenInvalid = true
     }
   }
+  // T1073 (CT 6.8.0): display only — the ids above stay short; no prefix = shown as before
+  const idPrefix = inboxIdPrefix(fm)
+  if (idPrefix) lists.idPrefix = idPrefix
   const nextIds = asRecord(fm.next_ids)
   if (nextIds) {
     const nextUser = idOf(nextIds.user, AWAITING_ID)

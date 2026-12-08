@@ -55,6 +55,10 @@
  * T0968 (CT 6.4.0 `menu_open`): every answer carries the Tower's menu (`menu`, only when CT declares
  * `inbox_features: menu`) so the host closes the menu only for an item in it; an item the Tower asks in its
  * open menu now (`menuHintIds`) shows one line「塔台正以選單詢問此題：在這裡回答會先關掉選單」. Buttons unchanged.
+ *
+ * PLAN-074 / T1073 (CT 6.8.0 `id_prefix`): with a project prefix (`idPrefix`) every place that says which item
+ * it is shows `XX-U-48` / `XX-A-3` (`displayInboxId`: the row's id, its check box / option group label, the
+ * batch confirmation, 最近已結); what is sent and every `data-*` hook stay short (`U-48：A`, the「✓ 已送出」line).
  */
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -64,6 +68,7 @@ import {
   awaitingAnswerText,
   awaitingSourceLabelKey,
   dismissAnswerText,
+  displayInboxId,
   formatCtTime,
   formatSentClock,
   isDismissAnswer,
@@ -285,7 +290,7 @@ function useDismissControl({ id, kind, busy, onAnswer }: {
 }
 
 /** PLAN-069: a row's check box for the batch toolbar. */
-function DismissCheck({ id, checked, onCheck }: { id: string; checked: boolean; onCheck: (id: string, checked: boolean) => void }) {
+function DismissCheck({ id, idPrefix, checked, onCheck }: { id: string; idPrefix?: string; checked: boolean; onCheck: (id: string, checked: boolean) => void }) {
   const { t } = useTranslation()
   return (
     <input
@@ -293,7 +298,7 @@ function DismissCheck({ id, checked, onCheck }: { id: string; checked: boolean; 
       className="inbox-check"
       checked={checked}
       data-inbox-check={id}
-      aria-label={t('inbox.dismiss.check', { id })}
+      aria-label={t('inbox.dismiss.check', { id: displayInboxId(id, idPrefix) })}
       onChange={e => onCheck(id, e.target.checked)}
     />
   )
@@ -304,9 +309,11 @@ function DismissCheck({ id, checked, onCheck }: { id: string; checked: boolean; 
  * confirmation listing the ids, then one line for the list. 🔴 The ids are taken when sent: the checked
  * ones still listed, or (「全部」) every id listed then — never a wildcard or a range.
  */
-function DismissToolbar({ kind, listedIds, checked, busy, onSend, status, sent, chooser }: {
+function DismissToolbar({ kind, listedIds, checked, busy, onSend, status, sent, chooser, idPrefix }: {
   kind: DismissKind
   listedIds: readonly string[]
+  /** T1073: the project prefix the confirmation shows the ids with (the line sent stays short). */
+  idPrefix?: string
   checked: ReadonlySet<string>
   busy: boolean
   /** T0942: `ids` = the ids the line answers (each row is marked「已送出」too). */
@@ -346,7 +353,7 @@ function DismissToolbar({ kind, listedIds, checked, busy, onSend, status, sent, 
       </div>
       {mode && (
         <div className="inbox-dismiss-confirm" data-inbox-dismiss-confirm={shown.join(',')}>
-          <div>{t(awaiting ? 'inbox.dismiss.confirmDismiss' : 'inbox.dismiss.confirmSkip', { ids: shown.join('、') })}</div>
+          <div>{t(awaiting ? 'inbox.dismiss.confirmDismiss' : 'inbox.dismiss.confirmSkip', { ids: shown.map(id => displayInboxId(id, idPrefix)).join('、') })}</div>
           <div className="inbox-free">
             <input
               className="inbox-free-input"
@@ -399,8 +406,10 @@ function SkippedLine({ count }: { count: number }) {
   return <div className="inbox-muted" data-inbox-skipped={count}>{t('inbox.skipped', { count })}</div>
 }
 
-function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, menuHint = false }: {
+function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, menuHint = false, idPrefix }: {
   item: AwaitingItem & { waitingOrders: string[] }
+  /** T1073: the project prefix the id is shown with (`XX-U-48`); answers stay short. */
+  idPrefix?: string
   /** T0968: the Tower asks this item in its open menu now (`inboxMenuHintIds`) → one hint line. */
   menuHint?: boolean
   /** T0930: the found file references (links in the tag and the summary). */
@@ -432,6 +441,7 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
   const checkedCodes: ReadonlySet<string> = other ? new Set() : (checks ?? new Set(sent ? [] : item.recommendedCodes ?? []))
   const [free, setFree] = useState(() => saved?.free ?? '')
   const sourceKey = awaitingSourceLabelKey(item.source)
+  const shownId = displayInboxId(item.id, idPrefix)
   const busy = status?.status === 'sending'
   const dismissControl = useDismissControl({ id: item.id, kind: 'awaiting', busy, onAnswer: text => onAnswer(text) })
   // T0942: nothing is reset after sending; the shown default is pinned first, so it stays once the row is
@@ -506,8 +516,8 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
   return (
     <li className="inbox-item inbox-entry" data-inbox-awaiting={item.id}>
       <div className="inbox-entry-head">
-        {dismiss && <DismissCheck id={item.id} checked={checked} onCheck={onCheck} />}
-        <span className="inbox-item-id">{item.id}</span>
+        {dismiss && <DismissCheck id={item.id} idPrefix={idPrefix} checked={checked} onCheck={onCheck} />}
+        <span className="inbox-item-id">{shownId}</span>
         {item.workorder && <InboxRefTag value={item.workorder} links={links} />}
         {item.source && <span className="inbox-item-tag" title={item.source}>{sourceKey ? t(sourceKey) : item.source}</span>}
         {item.kind && <span className="inbox-item-tag">{item.kind}</span>}
@@ -520,7 +530,7 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
         // T0938: multiple choice — check boxes (`role="group"`), every recommended code checked by default
         <div className="inbox-answer-block inbox-options">
           <div className="inbox-muted inbox-multi-hint" data-inbox-multi-hint={item.id}>{t('inbox.answer.multiHint')}</div>
-          <div className="inbox-option-list" role="group" aria-label={item.id} data-inbox-option-list={item.id} data-inbox-multi={item.id}>
+          <div className="inbox-option-list" role="group" aria-label={shownId} data-inbox-option-list={item.id} data-inbox-multi={item.id}>
             {item.options.map(option => (
               <label key={option.code} className="inbox-option" data-inbox-option={option.code}>
                 <input
@@ -553,7 +563,7 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
         </div>
       ) : item.options ? (
         <div className="inbox-answer-block inbox-options">
-          <div className="inbox-option-list" role="radiogroup" aria-label={item.id} data-inbox-option-list={item.id}>
+          <div className="inbox-option-list" role="radiogroup" aria-label={shownId} data-inbox-option-list={item.id}>
             {item.options.map(option => (
               <label key={option.code} className="inbox-option" data-inbox-option={option.code}>
                 <input
@@ -621,8 +631,10 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
   )
 }
 
-function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links }: {
+function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, idPrefix }: {
   item: UserAction
+  /** T1073: the project prefix the id is shown with (`XX-A-3`); answers stay short. */
+  idPrefix?: string
   /** T0930: the found file references (links in the tag and the title). */
   links: InboxRefLinks
   onAnswer: (text: string) => Promise<boolean>
@@ -655,8 +667,8 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
   return (
     <li className="inbox-item inbox-entry" data-inbox-action={item.id}>
       <div className="inbox-entry-head">
-        {dismiss && <DismissCheck id={item.id} checked={checked} onCheck={onCheck} />}
-        <span className="inbox-item-id">{item.id}</span>
+        {dismiss && <DismissCheck id={item.id} idPrefix={idPrefix} checked={checked} onCheck={onCheck} />}
+        <span className="inbox-item-id">{displayInboxId(item.id, idPrefix)}</span>
         {item.ref && <InboxRefTag value={item.ref} links={links} />}
         {item.kind && <span className="inbox-item-tag" title={item.kind}>{kindKey ? t(kindKey) : item.kind}</span>}
       </div>
@@ -724,8 +736,10 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
 }
 
 /** The `⏸ 待你決定` list. */
-export function AwaitingList({ items, skipped, targets, dismiss = false, folder = null, menu, menuHintIds = [] }: {
+export function AwaitingList({ items, skipped, targets, dismiss = false, folder = null, menu, menuHintIds = [], idPrefix }: {
   items: Array<AwaitingItem & { waitingOrders: string[] }>
+  /** T1073 (CT 6.8.0): the project prefix the ids are shown with (`XX-U-48`); undefined = short. */
+  idPrefix?: string
   skipped: number
   targets: Targets
   /** T0968: the Tower's `menu_open` for the host (`inboxMenuInfo`; undefined = CT does not declare `menu`). */
@@ -748,6 +762,7 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
       {dismiss && listed.length > 0 && (
         <DismissToolbar
           kind="awaiting"
+          idPrefix={idPrefix}
           listedIds={listed.map(item => item.id)}
           checked={batch.checked}
           busy={sender.statuses[BATCH_KEY]?.status === 'sending'}
@@ -771,6 +786,7 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
             onCheck={batch.onCheck}
             links={links}
             menuHint={menuHintIds.includes(item.id)}
+            idPrefix={idPrefix}
           />
         ))}
       </ul>
@@ -781,8 +797,10 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
 }
 
 /** The `user_actions` part of `🙋 待你執行`. */
-export function ActionList({ items, skipped, targets, dismiss = false, folder = null, menu }: {
+export function ActionList({ items, skipped, targets, dismiss = false, folder = null, menu, idPrefix }: {
   items: UserAction[]
+  /** T1073 (CT 6.8.0): as `AwaitingList` (`XX-A-3`). */
+  idPrefix?: string
   skipped: number
   targets: Targets
   /** T0968: as `AwaitingList` (an `A-n` line never closes the menu; the host holds it while the menu is open). */
@@ -804,6 +822,7 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
       {dismiss && listed.length > 0 && (
         <DismissToolbar
           kind="action"
+          idPrefix={idPrefix}
           listedIds={listed.map(item => item.id)}
           checked={batch.checked}
           busy={sender.statuses[BATCH_KEY]?.status === 'sending'}
@@ -826,6 +845,7 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
             checked={batch.checked.has(item.id)}
             onCheck={batch.onCheck}
             links={links}
+            idPrefix={idPrefix}
           />
         ))}
       </ul>
@@ -869,7 +889,11 @@ export function ReminderList({ items, skipped, folder = null }: {
 }
 
 /** 最近已結 (§2.1): folded by default; nothing when empty. */
-export function RecentlyClosedList({ items }: { items: readonly RecentlyClosed[] }) {
+export function RecentlyClosedList({ items, idPrefix }: {
+  items: readonly RecentlyClosed[]
+  /** T1073: the project prefix the ids are shown with (the current one). */
+  idPrefix?: string
+}) {
   const { t } = useTranslation()
   if (items.length === 0) return null
   return (
@@ -878,7 +902,7 @@ export function RecentlyClosedList({ items }: { items: readonly RecentlyClosed[]
       <ul className="inbox-list">
         {items.map(item => (
           <li key={`${item.id}:${item.closedAt}`} className="inbox-item inbox-recent-item">
-            <span className="inbox-item-id">{item.id}</span>
+            <span className="inbox-item-id">{displayInboxId(item.id, idPrefix)}</span>
             <span className="inbox-item-text">{item.text}</span>
           </li>
         ))}
