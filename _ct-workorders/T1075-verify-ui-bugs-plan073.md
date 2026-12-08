@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1075
 title: "自動驗收 B：BUG-265 換新等安靜、BUG-264 / PLAN-073 總覽改 CT 設定、BUG-248 agy plugin 安裝結果行"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-09T07:20:09+08:00"
+started_at: "2026-12-09T07:22:04+08:00"
+updated_at: "2026-12-09T07:22:04+08:00"
 depends_on: []
 related:
   - "使用者裁示（D776，2026-12-09）：安排自動驗收；無法自動驗收的舊項目結案；遇到問題再回報"
