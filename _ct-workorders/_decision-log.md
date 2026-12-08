@@ -666,6 +666,19 @@
 
 ---
 
+### D772 2026-12-08 15:33 — 發 `0.8.2-pre.9`（PLAN-074 題號前綴）；#32 補版號、通知 CT 開聯合驗收
+
+- **使用者**：「發布 0.8.2-pre.9」。
+- **去識別化**（D176）：push 範圍新增行與 commit 訊息全部 0 筆 → push `main` `45c176f5..b6d442f3`。
+- **發版**：`gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.2-pre.9` → run `48007332703`（headSha `b6d442f3`）全 job success；Release `v0.8.2-pre.9` prerelease、2026-12-08 15:28（UTC+8）、4 個安裝檔；`server-bundle-v0.8.2-pre.9` 7 個附件。本版沒有 codex 相關變更 → 不寫「歡迎協助測試」。
+- **文件**：`gh release edit --notes-file` 改寫更版重點；三文件＋`package.json` / lock push `9dbd13ce`（README 版本對照表加 `0.8.2-pre.9` 一列，CT `>= v6.8.0`）。Pages run `48011104171` 綠（build / deploy / link-check），首頁版號 `0.8.2-pre.9`，link-check 1767、0 錯。
+- **NSIS 重裝驗收**：本版不需要（未改安裝程式路徑）。
+- **GitHub #32**：留言補版號與行為說明，保持 open（等 CT 6.8.0 正式版與聯合驗收）。
+- **CT**：跨 session 通知 `BMad-Guide · Tower`（版號、讀法、長 / 短形顯示點、fixture、已知限制），請開聯合驗收單。
+- **版號線**：`0.8.2-pre.N` 到 pre.9 用完（`-pre.N` 不發 pre.10）；下一版須換版號線，先問使用者。
+
+---
+
 ### D771 2026-12-08 15:00 — U-162：A，T1073 合併回 `main`
 
 - **回答**：U-162：A（使用者以原生選單回答）。
