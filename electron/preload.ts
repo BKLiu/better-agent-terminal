@@ -3,7 +3,7 @@ import type { CreatePtyOptions, CtWorktreeInfo } from '../src/types'
 import type { FileEntry, RawFileEntry } from '../src/types/file'
 import { withPathKeys } from '../src/utils/filePathKey'
 import type { ParseWarning } from '../src/utils/ct-frontmatter'
-import type { CtConfigSources } from '../src/types/ct-config-sources'
+import type { CtConfigSources, CtConfigUpdateRequest, CtConfigUpdateResult } from '../src/types/ct-config-sources'
 import type { ControlTowerPromptRequest, ControlTowerPromptResult } from '../src/types/ct-dispatch-prompt'
 import type { PanelDispatchAnswer, PanelDispatchRequest } from '../src/types/panel-dispatch'
 import type {
@@ -1278,6 +1278,9 @@ const electronAPI = {
   // a bat-server before T0701 rejects with `No handler for channel: ct:read-config-sources`.
   ctConfig: {
     readSources: () => ipcRenderer.invoke('ct:read-config-sources') as Promise<CtConfigSources>,
+    // PLAN-073 W1 / T1070 — one key of the project / global layer, written by the same host
+    // (proxied `ct:update-config`; a bat-server before T1070 rejects with `No handler for channel`).
+    update: (request: CtConfigUpdateRequest) => ipcRenderer.invoke('ct:update-config', request) as Promise<CtConfigUpdateResult>,
   },
   // PLAN-068 W3 / T0905 — the Tower turn cards of the window's tabs, kept by the host that runs them
   // (proxied `tower-cards:*`; a bat-server before T0905 rejects with `No handler for channel`).

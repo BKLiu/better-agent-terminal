@@ -247,7 +247,7 @@ describe('handlers and ct-config follow the host env', () => {
     expect(await names({ CLAUDE_CONFIG_DIR: '' })).toEqual({ skills: ['ct-home', 'home-cmd'], star: ['home'], label: 'home-label' })
   })
 
-  it('ct-config default layer: the Claude manual install under the config dir; the global layer stays under <home>/.claude', () => {
+  it('ct-config default and global layers: under the config dir (BUG-264 / T1070: CT ≥ 6.0.0-beta.1 moved control-tower-data)', () => {
     const home = path.join(root, 'home')
     const cfg = path.join(root, 'cfg')
     const towerConfig = (dir: string) => path.join(dir, 'skills', 'control-tower', 'references', 'tower-config.md')
@@ -257,8 +257,14 @@ describe('handlers and ct-config follow the host env', () => {
     const set = ctConfigCandidates(home, { CLAUDE_CONFIG_DIR: cfg })
     expect(set.defaults[0]).toBe(towerConfig(cfg))
     expect(set.defaults.slice(1)).toEqual(unset.defaults.slice(1))
-    expect(set.global).toEqual(unset.global)
-    expect(set.global[0]).toBe(path.join(home, '.claude', 'control-tower-data', 'config.yaml'))
+    expect(unset.global).toEqual([
+      path.join(home, '.claude', 'control-tower-data', 'config.yaml'),
+      path.join(home, '.claude', 'control-tower-config.yaml'),
+    ])
+    expect(set.global).toEqual([
+      path.join(cfg, 'control-tower-data', 'config.yaml'),
+      path.join(cfg, 'control-tower-config.yaml'),
+    ])
   })
 })
 
@@ -268,7 +274,6 @@ describe('source guard (BUG-178)', () => {
     'electron/claude-config-dir.ts': 'the single implementation',
     'electron/claude-resolver.ts': '<home>/.claude/local: the old local install of the claude binary',
     'electron/node-resolver.ts': '<home>/.claude/local/node.exe: same',
-    'electron/handlers/ct-config.ts': 'the CT global layer (control-tower-data), CT data, not moved by CLAUDE_CONFIG_DIR',
   }
   const HOME_CLAUDE = /(homedir\(\)|homePath|homeDir|HOME)\s*,\s*['"]\.claude['"]/
 
@@ -296,9 +301,8 @@ describe('source guard (BUG-178)', () => {
     expect(offenders).toEqual([])
   })
 
-  it('the ct-config exception is only the global layer', () => {
+  it('BUG-264 / T1070: ct-config no longer joins <home>/.claude (the global layer goes through the config dir)', () => {
     const lines = fs.readFileSync(path.join(PROJECT_ROOT, 'electron/handlers/ct-config.ts'), 'utf-8').split('\n').filter(l => HOME_CLAUDE.test(l))
-    expect(lines.length).toBe(2)
-    for (const line of lines) expect(line).toMatch(/control-tower-(data|config\.yaml)/)
+    expect(lines).toEqual([])
   })
 })

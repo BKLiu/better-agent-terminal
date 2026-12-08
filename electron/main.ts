@@ -3517,8 +3517,9 @@ function registerProxiedHandlers() {
   registerRemoteToolsHandlers(registerHandler, { isScrubbedEnvKey: isHeadlessScrubbedEnvKey })
 
   // ct:read-config-sources — shared with headless bat-server (T0701, electron/handlers/ct-config.ts).
-  // Local window: this user's ~/.claude CT config layers; remote window: the bat-server's.
-  registerCtConfigHandlers(registerHandler, { homeDir: app.getPath('home') })
+  // Local window: this user's CT config layers (`CLAUDE_CONFIG_DIR` or ~/.claude, BUG-264); remote window: the bat-server's.
+  // PLAN-073 W1 / T1070: + ct:update-config; the project layer only inside this host's workspaces (window-registry path-guard).
+  registerCtConfigHandlers(registerHandler, { homeDir: app.getPath('home'), pathGuard: { isPathAllowed } })
 
   // worktree:* / git:* / git-scaffold:* / github:* — shared with headless bat-server
   // (PLAN-036 T0405, electron/handlers/git.ts). Local: plain `git` on PATH, githubCliPath from userData.

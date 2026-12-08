@@ -48,6 +48,20 @@ describe('readCtConfigSources', () => {
     expect((await readCtConfigSources(home)).global).toEqual({ status: 'found', path: fresh, content: 'verbose: on\n' })
   })
 
+  it('BUG-264 / T1070: the global layer follows CLAUDE_CONFIG_DIR (new path, then legacy, in that dir)', async () => {
+    write('.claude/control-tower-data/config.yaml', 'verbose: on\n') // under <home>/.claude: no longer read when the env is set
+    const env = { CLAUDE_CONFIG_DIR: path.join(home, 'cfg') }
+    expect((await readCtConfigSources(home, env)).global).toEqual({
+      status: 'missing',
+      tried: [path.join(home, 'cfg', 'control-tower-data', 'config.yaml'), path.join(home, 'cfg', 'control-tower-config.yaml')],
+    })
+    const legacy = write('cfg/control-tower-config.yaml', 'verbose: off\n')
+    expect((await readCtConfigSources(home, env)).global).toEqual({ status: 'found', path: legacy, content: 'verbose: off\n' })
+    const fresh = write('cfg/control-tower-data/config.yaml', 'archive_days: 3\n')
+    expect((await readCtConfigSources(home, env)).global).toEqual({ status: 'found', path: fresh, content: 'archive_days: 3\n' })
+    expect((await readCtConfigSources(home, { CLAUDE_CONFIG_DIR: '' })).global).toMatchObject({ status: 'found', content: 'verbose: on\n' })
+  })
+
   it('defaults: ~/.claude skill first, then ~/.codex', async () => {
     const codex = write('.codex/skills/control-tower/references/tower-config.md', 'codex')
     expect((await readCtConfigSources(home)).defaults).toMatchObject({ status: 'found', path: codex })

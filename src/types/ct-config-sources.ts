@@ -15,7 +15,10 @@ export type CtConfigSourceFile =
 export interface CtConfigSources {
   /** Home directory of the answering host (display only). */
   homeDir: string
-  /** Layer 2: `~/.claude/control-tower-data/config.yaml`, then the legacy `~/.claude/control-tower-config.yaml`. */
+  /**
+   * Layer 2: `<config dir>/control-tower-data/config.yaml`, then the legacy `<config dir>/control-tower-config.yaml`;
+   * `<config dir>` = the answering host's `CLAUDE_CONFIG_DIR`, else `~/.claude` (CT ≥ 6.0.0-beta.1; BUG-264 / T1070).
+   */
   global: CtConfigSourceFile
   /**
    * Layer 1: the installed Control Tower skill's `references/tower-config.md` (`~/.claude`, then `~/.codex`);
@@ -47,3 +50,43 @@ export interface CtInstalls {
    */
   antigravity?: Pick<CtAgentInstalls, 'manual'>
 }
+
+// ─── PLAN-073 W1 / T1070: `ct:update-config` ─────────────────────────────────
+
+/** The two config layers BAT may write (the default layer is the installed CT, never written). */
+export type CtConfigWritableLayer = 'project' | 'global'
+
+/**
+ * One key of one layer: set its value or remove it from that file. `expectedHash` = SHA-256 (hex) of
+ * the UTF-8 text the window read and showed (BOM included), `null` when the file did not exist.
+ * `workspaceFolder` (project only) is the workspace root; the host builds
+ * `<workspaceFolder>/_ct-workorders/_tower-config.yaml` itself.
+ */
+export interface CtConfigUpdateRequest {
+  layer: CtConfigWritableLayer
+  workspaceFolder?: string
+  key: string
+  op: 'set' | 'remove'
+  value?: string
+  expectedHash: string | null
+}
+
+export type CtConfigUpdateErrorCode =
+  /** The file changed since the window read it (or appeared / went away). */
+  | 'CONFLICT'
+  /** The value fails the installed CT's rules, or the basic single-line / length checks. */
+  | 'INVALID_VALUE'
+  /** The key's line cannot be rewritten safely (not a single-line scalar, or the result re-parses differently). */
+  | 'UNSAFE_EDIT'
+  /** Not this caller / path / key / operation (helper caller, path outside the workspaces, new key without CT, …). */
+  | 'NOT_ALLOWED'
+  /** The layer's file is not valid YAML (or not a map): the whole layer is read-only. */
+  | 'PARSE_ERROR'
+  /** Reading / writing the file failed. */
+  | 'IO_ERROR'
+
+export type CtConfigUpdateResult =
+  /** `created` = the file did not exist and was written now. */
+  | { ok: true; layer: CtConfigWritableLayer; created: boolean }
+  /** `message` is a short reason for the user; it never carries a value, file content or path. */
+  | { ok: false; code: CtConfigUpdateErrorCode; message?: string }

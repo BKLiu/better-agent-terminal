@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'crypto'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import type { HandlerModule, HandlerModuleDisposer, HandlerRegistrar, HostDeps } from '../handlers/types'
+import type { HandlerModule, HandlerModuleDisposer, HandlerRegistrar, HostDeps, HostPathGuard } from '../handlers/types'
 import { registerClaudeHandlers } from '../handlers/claude'
 import { registerFsHandlers } from '../handlers/fs'
 import { registerCtConfigHandlers } from '../handlers/ct-config'
@@ -1122,9 +1122,14 @@ export function createPtyUploadDisposer(opts: {
 /**
  * T0701: `ct:read-config-sources` on headless — the Control Tower config layers in the
  * server user's home (`host.homeDir` = `os.homedir()`), never the client's.
+ * PLAN-073 W1 / T1070: + `ct:update-config`; its project layer is allowed only inside the fs module's
+ * `SyncedWorkspaceRoots` (`getPathGuard`; none yet ⇒ refused, fail closed).
  */
-export function createHeadlessCtConfigModule(): HandlerModule {
-  return (register, host) => registerCtConfigHandlers(register, { homeDir: host.homeDir })
+export function createHeadlessCtConfigModule(opts: { getPathGuard?: () => HostPathGuard | null } = {}): HandlerModule {
+  return (register, host) => registerCtConfigHandlers(register, {
+    homeDir: host.homeDir,
+    pathGuard: { isPathAllowed: p => opts.getPathGuard?.()?.isPathAllowed(p) ?? false },
+  })
 }
 
 /**
@@ -1166,6 +1171,8 @@ export function createHeadlessHandlerModules(opts: {
   let uploadStaging: UploadStaging | null = null
   // T0905: the query module's Tower turn card store (the claude module's panel turns go into it)
   let towerCards: TowerCardStore | null = null
+  // T1070: the fs module's synced workspace roots (ct:update-config's project layer uses the same sandbox)
+  let fsRoots: SyncedWorkspaceRoots | null = null
   // T0835: a terminal tab's uploads go when its PTY really ends (not on a ⏻ restart)
   const ptyUploads = createPtyUploadDisposer({
     getStaging: () => uploadStaging,
@@ -1231,8 +1238,14 @@ export function createHeadlessHandlerModules(opts: {
     }),
     createHeadlessRemoteToolsModule(opts.remoteTools, toolsCache), // T0411
     createHeadlessGitModule(opts.git), // T0405
-    createHeadlessFsModule(opts.fs), // T0406
-    createHeadlessCtConfigModule(), // T0701
+    createHeadlessFsModule({ // T0406
+      ...opts.fs,
+      onRoots: roots => {
+        fsRoots = roots // T1070: ct:update-config's project-layer guard
+        opts.fs?.onRoots?.(roots)
+      },
+    }),
+    createHeadlessCtConfigModule({ getPathGuard: () => fsRoots }), // T0701; T1070
     createHeadlessUploadModule({ // T0832
       onStaging: staging => {
         uploadStaging = staging

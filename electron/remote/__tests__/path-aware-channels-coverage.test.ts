@@ -128,6 +128,8 @@ const ARG_FIXTURES: Record<string, (p: string) => unknown[]> = {
   // BUG-245 / T1007: only `cwd` is a path (customEnv is the tab env, already host form)
   'terminal:panel-dispatch': (p) => [{ id: 't1', cwd: p, skill: 'ct-exec', workorder: 'T0001', agent: 'claude-cli', agentArgs: '', workspaceId: 'w1' }],
   'workspace:sync-roots': (p) => [[p, p]],
+  // PLAN-073 W1 / T1070: only `workspaceFolder` is a path (value / key are text, kept as is)
+  'ct:update-config': (p) => [{ layer: 'project', workspaceFolder: p, key: 'methodology_adapters_path', op: 'set', value: 'C:\keep', expectedHash: null }],
 }
 
 describe('T0416 request translation (WSL translator)', () => {

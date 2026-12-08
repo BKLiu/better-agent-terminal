@@ -996,6 +996,11 @@ interface ElectronAPI {
   // (proxied `ct:read-config-sources`; rejects with `No handler for channel` on an older bat-server).
   ctConfig: {
     readSources: () => Promise<import('./ct-config-sources').CtConfigSources>
+    /**
+     * PLAN-073 W1 / T1070 — set / remove one key of the project or global CT config on that host
+     * (proxied `ct:update-config`; rejects with `No handler for channel` on an older bat-server).
+     */
+    update: (request: import('./ct-config-sources').CtConfigUpdateRequest) => Promise<import('./ct-config-sources').CtConfigUpdateResult>
   }
   // PLAN-068 W3 / T0905 — the Tower turn cards of the window's tabs, kept by the host that runs them
   // (proxied `tower-cards:*`; rejects with `No handler for channel` on an older bat-server).

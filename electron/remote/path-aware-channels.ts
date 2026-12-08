@@ -75,6 +75,9 @@ export const PATH_ARG_SCHEMA: Readonly<Record<string, PathArgSchema>> = {
   'terminal:create-agent-command': { kind: 'object-fields', index: 0, fields: ['cwd'] },
   // BUG-245 / T1007: ({ id, cwd, skill, workorder, agent, agentArgs, customEnv?, workspaceId?, workspaceName? })
   'terminal:panel-dispatch': { kind: 'object-fields', index: 0, fields: ['cwd'] },
+  // PLAN-073 W1 / T1070: ({ layer, workspaceFolder?, key, op, value?, expectedHash }) — only the workspace root
+  // is a path (the host builds `<root>/_ct-workorders/_tower-config.yaml` itself; global takes no path)
+  'ct:update-config': { kind: 'object-fields', index: 0, fields: ['workspaceFolder'] },
   // T0406: ([roots]) — Electron main sends its windows' folderPaths in client form;
   // this schema (RemoteClient.invoke) is the one and only toServer conversion.
   'workspace:sync-roots': 'array-of-strings',

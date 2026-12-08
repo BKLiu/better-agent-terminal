@@ -86,6 +86,10 @@ export const PROXIED_CHANNELS = new Set([
   // T0701: Control Tower config layers in the host's home (electron/handlers/ct-config.ts);
   // the host the window is bound to answers, so a remote window never reads this machine's files
   'ct:read-config-sources',
+  // PLAN-073 W1 / T1070: one key of the project / global CT config, written by the host the window is
+  // bound to (electron/handlers/ct-config.ts); never in HELPER_CHANNEL_ROLES (a helper caller gets
+  // NOT_ALLOWED); an older bat-server has no handler (the overview then offers no editing)
+  'ct:update-config',
   // T0710: the CT prompt of the panel's one-click dispatch, decided and quoted by the host that
   // runs the tab (electron/terminal-command-handlers.ts); an older bat-server has no handler
   'terminal:control-tower-prompt',
