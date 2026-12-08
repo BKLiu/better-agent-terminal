@@ -666,6 +666,16 @@
 
 ---
 
+### D770 2026-12-08 14:57 — T1073 收單（DONE）；Q-1 塔台答 A；合併待使用者決定（U-162）
+
+- **Q-1**（14:55，BAT 問答通道 `--answer` exit 0）：`src/components/InboxPanel.tsx` 不在 `affects_files`，只加 3 個 prop 傳 `idPrefix` → 塔台答 A（範圍內，唯一接線點、改動最小）。
+- **收單核對**：`ct/T1073` `fbe857e3`（base `a917dd5b`），15 檔 +721 / −22；worktree 乾淨；`git merge-tree` 對 `main` 無衝突。unit 10963 passed / 44 skipped（612 files）、`vite build` exit 0、typecheck 0 / 0、e2e t0913 1 passed（隔離 runtime）。新測試 28 個（含 CT 三份範例 fixture，`cmp` 相同）；不回歸清單全部通過、既有測試未改。
+- **與工單字面差異**：`prefix` 以 `hasInboxPrefixFeature` 另讀，不加進 `INBOX_FEATURES`（既有 T0922 / T0968 測試斷言固定三值）→ 接受，判定仍唯一實作在 `tower-inbox.ts`。
+- **顯示點**：題號、勾選框與選項群組 `aria-label`、批次放棄確認句、最近已結、總覽 `next_ids` 的 `user` / `action` 用長形；已送出行、輸入框、`⏸N`、`data-inbox-*`、已送出紀錄 key 維持短形。
+- **處置**：Worker 分頁 `--close-worker T1073 --delay-ms 10000 --worktree keep` exit 0；合併回 `main` → U-162。
+
+---
+
 ### D769 2026-12-08 14:45 — CT 6.8.0-pre.1 已出（GitHub #32 題號前綴）；PLAN-074 → IN_PROGRESS，派 T1073
 
 - **來源**：BMad-Guide 塔台跨 session 通知。CT 6.8.0-pre.1（CT commit acb6d9a，只打包、沒安裝、沒建 Release）：正式條文在 `memory-protocol.md` § 契約 v2 欄位〈專案前綴〉、頂層欄位表、〈回答格式與解析〉〈前綴〉、相容規則；兩份範例狀態檔 `tower-state-v680-prefix.md` / `tower-state-v680-no-prefix.md`（check-frontmatter PASS）。
