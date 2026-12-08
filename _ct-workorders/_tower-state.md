@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.6.0"
-inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-08T15:31:38+08:00"
-session: "2026-12-08 15:31 第一百五十四 session：發 v0.8.2-pre.9（CT v6.6.0）"
+ct_version: "6.8.0"
+inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
+updated_at: "2026-12-09T07:13:23+08:00"
+session: "2026-12-09 07:13 第一百五十五 session 開工（CT v6.8.0）"
 next_ids:
   workorder: "T1074"
   decision: "D776"
@@ -37,6 +37,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百五十五 session 開工**（2026-12-09 07:13 (UTC+8)，CT v6.8.0；塔台 session `2015f825-eb67-4321-b4f9-8f8c137d14d0`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.9`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）。
+>
 > 🚀 **第一百五十四 session 開工**（2026-12-08 13:31 (UTC+8)，CT v6.6.0；塔台 session `15023c2f-2619-4fc5-8aa0-2640cceace18`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.6`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）。
 >
 > 🚀 **第一百五十三 session 開工**（2026-12-08 11:02 (UTC+8)，CT v6.6.0；塔台 session `b29e15a0-796e-4391-9c08-87295b9f576e`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.6`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）。
@@ -131,7 +133,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（172 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1074** / **BUG-266** / **PLAN-075** / **D773** / **U-163** / **A-41** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1074** / **BUG-266** / **PLAN-075** / **D776** / **U-163** / **A-41** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
