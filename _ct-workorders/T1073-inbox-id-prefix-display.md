@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1073
 title: "PLAN-074：待辦分頁依 CT 6.8.0 `id_prefix` 顯示帶專案前綴的待決 / 待執行題號（XX-U-48、XX-A-3），回答與選單交接不變"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 created_at: "2026-12-08T14:44:51+08:00"
-updated_at: "2026-12-08T14:44:51+08:00"
+started_at: "2026-12-08T14:45:58+08:00"
+updated_at: "2026-12-08T14:45:58+08:00"
 session_ids: []
 depends_on: []
 related:
