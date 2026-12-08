@@ -4,14 +4,14 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-08T11:02:45+08:00"
+updated_at: "2026-12-08T11:04:36+08:00"
 session: "2026-12-08 11:02 第一百五十三 session 開工（CT v6.6.0）"
 next_ids:
   workorder: "T1069"
-  decision: "D742"
+  decision: "D743"
   bug: "BUG-264"
-  plan: "PLAN-073"
-  user: "U-144"
+  plan: "PLAN-074"
+  user: "U-148"
   action: "A-41"
 todo:
   - "待驗收（FIXED）：BUG-259 / 263（`v0.8.2-pre.6`，下次升級或 Recovery「保留」接回時看 Worker 的 `agent` / `agentKind` / `workorder` / `yolo`，D741）；BUG-260（下次升級看 `connect-retry-end`）；BUG-261 / 262（12-10 週清查確認日誌保留與重建 Worker 日誌）；BUG-248（日常使用 agy plugin 安裝結果行）"
@@ -26,6 +26,31 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.5` 已發佈（D728）；`0.8.2-pre.6` 已發佈（D741）；下一版 `0.8.2-pre.7`"
+awaiting_user:
+  - id: "U-145"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "PLAN-073（BAT UI 調整 CT 設定）可編輯的範圍"
+    options: ["A project＋global，可改值也可移除該層設定改回繼承（推薦）", "B project＋global，只改值", "C 只做 project"]
+    recommended: "A"
+    created_at: "2026-12-08T11:03:57+08:00"
+  - id: "U-146"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "執行中的塔台怎麼得知設定改了"
+    options: ["A 只寫檔，畫面提示下次開工或重讀才生效（推薦）", "B 寫檔後另通知執行中的塔台重讀（要和 CT 訂契約）"]
+    recommended: "A"
+    created_at: "2026-12-08T11:03:57+08:00"
+  - id: "U-147"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "PLAN 建立後的下一步"
+    options: ["A 開研究單：設計＋盤點限制，再拆實作（推薦）", "B 先記 IDEA，稍後再評估"]
+    recommended: "A"
+    created_at: "2026-12-08T11:03:57+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -141,7 +166,7 @@ reminders:
 | **目前主軸** | 無派工中工單；FIXED 待驗 BUG-248 / 259 / 260 / 261 / 262 / 263；PLAN-067 週清查 12-10 |
 | **工單最大編號** | **T1068** DONE；熱區全部終態 |
 | **BUG 最大編號** | **BUG-263** FIXED；熱區 Open 0 / Fixing 0 / Fixed 6 / Closed 120 / WONTFIX 1 |
-| **PLAN 最大編號** | **PLAN-072** DONE；IN_PROGRESS 7；IDEA 3 |
+| **PLAN 最大編號** | **PLAN-073** IDEA（BAT UI 調整 CT 設定，D742）；IN_PROGRESS 7；IDEA 4 |
 | **決策最大編號** | **D741**（`v0.8.2-pre.6` 發佈，第一百五十一 session） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.6.0**（BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `recommended` / `dismiss` / `multi` / `menu`） |

@@ -666,6 +666,14 @@
 
 ---
 
+### D742 2026-12-08 11:04 — U-144：B，開 PLAN-073（BAT UI 調整 CT global / project 設定，IDEA medium）
+
+- **使用者**：`*plan`「讓 BAT 能直接在 UI 上調整 CT (global / project) 設定參數」，附總覽 `*config` 表截圖。
+- **回答**：U-144：B（Medium）。原生選單被關閉，使用者以文字回答 U-144；U-145（編輯範圍）/ U-146（生效方式）/ U-147（下一步）仍待回答。
+- **處置**：建 `PLAN-073-ct-config-edit-in-ui.md`（IDEA，功能想法）；記下會改掉 T0701 / D184 的總覽唯讀規則、值檢查以已安裝 CT 的 `tower-config.md` 為準、保留 YAML 註解、`CLAUDE_CONFIG_DIR` 下 global 路徑待核對、遠端要 proxied 寫入、執行中塔台不會自動重讀。
+
+---
+
 ### D741 2026-12-07 03:53 — `v0.8.2-pre.6` 發佈（BUG-259 / 263）
 
 - **使用者**：「發布 0.8.2-pre.6」。去識別化檢查 0 筆、金鑰樣式 0 筆 → push `main` `79cad457` → `pre-release.yml -f version=0.8.2-pre.6` run `47691678520` 全綠，release 2026-12-07 03:50（assets 4 個，與上一版相同；`server-bundle-v0.8.2-pre.6` 已發）。

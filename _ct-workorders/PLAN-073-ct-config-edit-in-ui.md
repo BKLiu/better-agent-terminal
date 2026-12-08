@@ -1,0 +1,53 @@
+---
+schema_version: 1
+schema_kind: plan
+id: PLAN-073
+title: "在指揮塔總覽直接調整 CT 設定（global / project 兩層），不必手改檔案或在塔台下 *config"
+status: IDEA
+priority: medium
+created_at: "2026-12-08T11:04:36+08:00"
+updated_at: "2026-12-08T11:04:36+08:00"
+links:
+  source: "使用者 *plan（第一百五十三 session，附總覽 `*config` 表截圖）；U-144：B（D742）"
+  related: [T0701, T0711, D184]
+---
+
+# PLAN-073 — 在指揮塔總覽直接調整 CT 設定
+
+## 元資料
+
+- **標題**：在指揮塔總覽直接調整 CT 設定（global / project 兩層）
+- **狀態**：IDEA
+- **優先級**：🟡 Medium（U-144：B，D742）
+- **類型**：功能想法
+- **建立時間**：2026-12-08 11:04 (UTC+8)
+
+## 動機
+
+「塔台 › 指揮塔 › 總覽」的 `*config` 表（T0701）列出每個鍵的生效值與來源（`project` / `global` / `預設`），但只能看。要改值得手動編輯 `_ct-workorders/_tower-config.yaml` 或 global config，或在塔台下 `*config <鍵> <值> --save project|global`。使用者希望直接在這張表上調整 global / project 兩層的值。
+
+## 現況與限制（建立時查到的，研究時再核對）
+
+- T0701 / D184 刻意規定總覽 🔴 唯讀（`docs/agent-guide/ct-tower-overview.md`）：不寫 `_tower-config.yaml`、global config 或任何 CT 檔案。這張 PLAN 會改掉這一條，CLAUDE.md「指揮塔總覽」節與 docs 要一起改。
+- 值的檢查：CT 的有效值定義在已安裝 CT 的 `references/tower-config.md` § 可用選項（總覽已讀這份當預設層）；BAT 寫入前應以同一份定義檢查，不自己寫死清單。
+- 寫入格式：CT `*config --save` 的行為是讀現有檔、合併修改項、寫回（`tower-config.md` § 寫入行為）。本專案的 `_tower-config.yaml` 有大量註解，BAT 寫入要保留註解與其他鍵。
+- global 路徑：CT 寫 `${CLAUDE_CONFIG_DIR:-~/.claude}/control-tower-data/config.yaml`；BAT 的 `ct:read-config-sources` 目前固定在 `homeDir` 底下（新路徑 → 舊路徑 `~/.claude/control-tower-config.yaml`）。設了 `CLAUDE_CONFIG_DIR` 時兩邊可能讀寫不同檔，要先核對。
+- 遠端工作區：project 層經既有 `fs:*` proxied 路徑；global 層由視窗綁定的主機回答，寫入同樣要走 proxied channel，舊 bat-server 沒有 handler 時要停用編輯。
+- session 層（塔台 session 內 `*config` 不加 `--save` 的值）BAT 看不到，總覽顯示的生效值不含它。
+- 執行中的塔台在開工時已讀過設定，BAT 改檔後它不會自動知道（U-146）。
+
+## 待決定（U-145～U-147，可在待辦分頁或終端回答）
+
+- **U-145 編輯範圍**：A project＋global，可改值也可移除該層設定改回繼承（推薦）／B 只改值／C 只做 project。
+- **U-146 生效方式**：A 只寫檔＋畫面提示下次開工或重讀才生效（推薦）／B 寫檔後通知執行中塔台重讀（要和 CT 訂契約）。
+- **U-147 下一步**：A 開研究單，設計＋盤點限制後再拆實作（推薦）／B 先記 IDEA。
+
+## 拆單
+
+- 未拆（等 U-145～U-147）。
+
+## 進度紀錄
+
+| 日期 | 事件 |
+|---|---|
+| 2026-12-08 | 開 PLAN（IDEA，medium；U-144：B，D742） |
