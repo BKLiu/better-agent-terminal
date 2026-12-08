@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-08T12:57:57+08:00"
+updated_at: "2026-12-08T13:21:18+08:00"
 session: "2026-12-08 11:02 第一百五十三 session 開工（CT v6.6.0）"
 next_ids:
   workorder: "T1073"
-  decision: "D762"
+  decision: "D766"
   bug: "BUG-266"
   plan: "PLAN-075"
-  user: "U-159"
+  user: "U-161"
   action: "A-41"
 todo:
-  - "GitHub issue：#33 → BUG-265（medium，T1072 worktree 派工，D759）；#31 / #32 轉 CT（HANDOVER `_handover-2026-12-08-github-issues-31-32.md`，D760 / D761；#32 BAT 端 PLAN-074 IDEA）；三則 issue 留言待 U-158"
+  - "GitHub issue：#33 → BUG-265（medium，T1072 已合併 `main`，D765；發版後在 #33 補版號再關）；#31 / #32 轉 CT（HANDOVER `_handover-2026-12-08-github-issues-31-32.md`，D760 / D761；#32 CT 6.8.0 定案，BAT PLAN-074 PLANNED 等 6.8.0-pre.1，D763）；三則 issue 已留言（D762），#33 發版後補版號再關、#31 等 CT 6.7.0、#32 已補留言轉述 CT 定案（D765）"
   - "PLAN-073（IN_PROGRESS）：已隨 `v0.8.2-pre.7` 發佈（D757）；待實機驗收：總覽改 project / global 值與移除、WSL / SSH 遠端寫入；BUG-264（設了 `CLAUDE_CONFIG_DIR` 時總覽讀寫正確檔）同時驗收"
   - "待驗收（FIXED）：BUG-259 / 263（`v0.8.2-pre.6`，下次升級或 Recovery「保留」接回時看 Worker 的 `agent` / `agentKind` / `workorder` / `yolo`，D741）；BUG-260（下次升級看 `connect-retry-end`）；BUG-261 / 262（12-10 週清查確認日誌保留與重建 Worker 日誌）；BUG-248（日常使用 agy plugin 安裝結果行）"
   - "低優先候選（未開單，第一百五十一 session 從已結的 todo 條目收斂）：wsl-keepalive 收到 `0x40010004` 後仍排 30 s 重啟計時（T1050）；`[notify-hold] held` text / enter 行 `workorder=` 來源不一致；`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`（T1044）；塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）；W6 spec 加「升級後畫面有塔台宣告」斷言（T1025 後續）；T1017 限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁縮圖照舊；Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）；`headless-blocked-state-e2e` / `docker-bundle-volume` 負載下逾時觀察；CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020；`ct-accept-act.mjs` 對非作用中分頁先切換或報錯；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
@@ -28,15 +28,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.6` 已發佈（D741）；`0.8.2-pre.7` 已發佈（D757）；下一版 `0.8.2-pre.8`"
-awaiting_user:
-  - id: "U-158"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "GitHub #31 / #32 / #33 的 issue 留言草稿（scratchpad issue-comments）確認後送出（不關閉 issue）"
-    options: ["A 照草稿送出三則留言（推薦）", "B 要修改草稿（請說明）", "C 先不送"]
-    recommended: "A"
-    created_at: "2026-12-08T12:57:57+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -151,8 +142,8 @@ reminders:
 | **最新 release** | `v0.8.2-pre.7`（2026-12-08 12:20 (UTC+8)，Pre-Release `47982553758`，D757；PLAN-073 總覽直接修改 CT 設定、BUG-264）；前一 tag `v0.8.2-pre.6`；最新正式版 `v0.8.0`（D425） |
 | **目前主軸** | 無派工中工單；FIXED 待驗 BUG-248 / 259 / 260 / 261 / 262 / 263；PLAN-067 週清查 12-10 |
 | **工單最大編號** | **T1068** DONE；熱區全部終態 |
-| **BUG 最大編號** | **BUG-265** FIXING（T1072）；熱區 Open 0 / Fixing 1 / Fixed 7 / Closed 120 / WONTFIX 1 |
-| **PLAN 最大編號** | **PLAN-074** IDEA（待決題號前綴，等 CT，D761）；PLAN-073 IN_PROGRESS（待實機驗收）；IN_PROGRESS 8；IDEA 4 |
+| **BUG 最大編號** | **BUG-265** FIXED（T1072，已合併、待發版）；熱區 Open 0 / Fixing 0 / Fixed 8 / Closed 120 / WONTFIX 1 |
+| **PLAN 最大編號** | **PLAN-074** PLANNED（待決題號前綴，等 CT 6.8.0-pre.1，D763）；PLAN-073 IN_PROGRESS（待實機驗收）；IN_PROGRESS 8；PLANNED 1；IDEA 3 |
 | **決策最大編號** | **D741**（`v0.8.2-pre.6` 發佈，第一百五十一 session） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.6.0**（BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `recommended` / `dismiss` / `multi` / `menu`） |
