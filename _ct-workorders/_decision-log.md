@@ -666,6 +666,13 @@
 
 ---
 
+### D774 2026-12-08 17:15 — PLAN-074 聯合驗收 T0647 全部 PASS（CT D1145）
+
+- **來源**：`BMad-Guide · Tower` 跨 session 通知（不需回覆）。
+- **結果**：CT 6.8.0-pre.1 測試塔台 R1～R7（設 XX、換 YY、清掉前綴、沒設前綴）＋Codex 一次，長形文字與回答解析符合條文、每次寫入 check-frontmatter PASS。BAT 端以實際狀態檔 11 份＋CT 範例 3 份＋壞樣本 4 份（`id_prefix` 小寫、放在 `next_ids` 下）跑 tag `v0.8.2-pre.9`（`b6d442f3`）與 `v0.8.2-pre.8`（`f81e176e`）的 parseTowerState / parseTowerStateInbox、InboxPanel、TowerOverview：新 15/15、舊 15/15 PASS（新版長形、送出短形；舊版全短形；壞樣本兩版都短形、skipped 0、不報錯）。T0643 § 5.3 版本組合矩陣 5 列 PASS。BAT 不需修改。
+- **CT 小記錄（不影響判定）**：tag 上的 `package.json` 版號比 tag 落後一版 —— 本專案發版流程是 CI 以 `-f version` 打包、發佈後才在文件 commit 以 `npm version --no-git-tag-version` 同步版號，屬既有做法，不改。工單寫的 `e2824abc` 是 tag `b6d442f3` 的父 commit，產品碼相同。
+- **下一步**：CT 發 6.8.0 正式版時會通知；屆時關 GitHub #32、PLAN-074 結案（使用者實機確認可並行，不擋結案以外的事）。
+
 ### D773 2026-12-08 16:54 — CT 已開 PLAN-074 聯合驗收單 T0647（CT D1143 / D1144）
 
 - **來源**：`BMad-Guide · Tower` 跨 session 通知（不需回覆）。
