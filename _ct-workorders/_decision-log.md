@@ -666,6 +666,14 @@
 
 ---
 
+### D779 2026-12-09 07:55 — T1076 收單（DONE）：PLAN-038 / 043 / 052 / 058 / 064 / 065 DONE；開 BUG-267 / 268；合併工單 T1077
+
+- **結果**（盤點 25 項）：可驗項目 PASS——docker-acceptance `48186196381` 28 / 28、安裝版 V4.a、PLAN-058 假 API ⑦d / ⑦e / ⑦f、PLAN-064 linux-acceptance `48186184181` 兩版 `[font-check] ok`、新增 `e2e/t1076-font-check-not-linux.spec.ts`（原始碼與安裝版 pre.9 各 1 次）；macos-acceptance `48186191371` P1–P5 PASS（BUG-128 / 130，只記錄）。其餘 17 項需要真模型、作業系統層拖放、第二個 WSL、macOS client、Docker Desktop 真機或 UAC → 無法自動驗收。
+- **PLAN 結案**（依 D776）：038 / 052 / 064 / 065 → DONE；043 → DONE，**Phase 3（W5～W8）未開單、延後**，要做時另開 PLAN；058 → DONE，⑥b 斷言失敗另開 BUG-267。未開單候選照舊留在 `todo`（PLAN-052 fetch-fingerprint / docker-acceptance 純函式測試、PLAN-058 卡片等待時可送出）。PLAN IN_PROGRESS 只剩 PLAN-067（常設週清查）。
+- **新 BUG**（OPEN，low，待查）：BUG-267（併入同一回合的訊息只有 `queued` / `started`、沒有 `completed`，CLI 2.1.331，使用者可見行為正確）；BUG-268（Linux 驗收 t0806 4 / 4 失敗：reload 後被 Recovery hold，T1006 之後，spec 過時或回歸）。
+- **只記錄**：linux-acceptance ubuntu-24.04 t0797 L1 PARTIAL（`--no-sandbox` 來自命令列，runner kernel `7.0.0-1018-aws`，未查）；`e2e/v071-pre2-acceptance.spec.ts` 版本寫死 `0.7.1-pre.2`。
+- **合併**：`ct/T1075`、`ct/T1076` 都只動 e2e、`merge-tree` 無衝突，但 `main` 在 base 之後多了 T1074 的 e2e 檔（不符直接合併第 1 條）→ 合併工單 T1077（模式 ②，兩個分支一起，跑受影響 e2e）。驗收全綠且無範圍外檔案時，依使用者「遇到問題再回報」直接 ff（斷點 E 不另問）。
+
 ### D778 2026-12-09 07:43 — T1075 收單（DONE）：BUG-265 / 264 / 248 CLOSED、PLAN-073 DONE；合併延到與 T1076 一起
 
 - **結果**：BUG-265（t1066 N9 ×2、新增 N10a / N10b，N1～N10 全過）、BUG-264（C2 / C4）、BUG-248（真 agy 1.5.25，G0～G5 ×2）、PLAN-073（C1 / C3 / C4）全 PASS；Worker 中途兩次 FAIL 都是測試寫法，已修正重跑。

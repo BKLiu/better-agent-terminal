@@ -3,10 +3,11 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-043
 title: WSL 環境自動化 Phase 2 / 3（由 PLAN-035 移出）：已安裝環境自動修正、從零安裝與重開機接續
-status: IN_PROGRESS
+status: DONE
 priority: low
 created_at: "2026-10-16T02:27:40+0800"
-updated_at: "2026-11-04T08:52:59+0800"
+updated_at: "2026-12-09T07:51:57+08:00"
+completed_at: "2026-12-09T07:51:57+08:00"
 links:
   related: [PLAN-035, T0380, D127, D128]
 ---
@@ -53,3 +54,5 @@ PLAN-035 Phase 1 已修好已安裝環境最常見的問題（網路模式誤判
 - T0831 研究完成（方案 B：先 Phase 2、再疊 Phase 3）。使用者裁決：**Phase 2 進 `0.7.4-pre.7`**、Phase 3 後做；Phase 2 可在本機用拋棄式發行版實測，`wsl --shutdown` 先問；取消不還原環境修正（列出已變更與備份）；P-6 `instanceIdleTimeout` 不做；Phase 3 要寫 RunOnce、提供 BAT 專用發行版選項（預設選既有）、「立即重開機」按鈕（再確認＋30 秒）、新使用者密碼在精靈輸入。
 - Phase 2 實作單：T0838 W1（INI 編輯器）→ T0839 W2（facts / plan）→ T0840 W3（一次同意＋P-1–P-4）→ T0841 W4（Mirrored 重試）。
 - Phase 3（W5 提權安裝 `wsl --install --no-distribution`、W6 重開機接續＋RunOnce、W7 發行版安裝＋建立使用者、W8 乾淨 VM 實機驗收）：**尚未開單**，等有驗收 VM（本機未啟用 Hyper-V）再開；設計 SoT = T0831 回報區。
+
+- 2026-12-09 07:51 自動驗收盤點 T1076：Phase 2 剩 4 項實機（真 WSL 中止、keep-alive 閒置關機、UI 全程、Mirrored 重試）無法自動驗收，依 D776 結案；Phase 3（W5～W8）未開單，延後，要做時另開 PLAN（D779）

@@ -3,10 +3,11 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-038
 title: 本機檔案上傳到遠端暫存目錄（SSH 附件、Docker 掛載外、遠端 CLI 貼圖）
-status: IN_PROGRESS
+status: DONE
 priority: low
 created_at: "2026-10-05T05:51:45+08:00"
-updated_at: "2026-11-04T08:52:59+0800"
+updated_at: "2026-12-09T07:51:57+08:00"
+completed_at: "2026-12-09T07:51:57+08:00"
 links:
   research_workorder: T0421
   related: [BUG-105, PLAN-036, D134]
@@ -51,3 +52,5 @@ links:
 - T0828 研究完成（方案 A：WSS invoke 分塊 256 KiB stop-and-wait、暫存 `<dataDir>/uploads/`）。使用者裁決：上限單檔 50 MiB / 單次 100 MiB / 每 session 500 MiB；清理 = 關閉即刪＋ 24 h TTL；送出時上傳；不加 Settings 開關；**終端分頁納入**；本 PLAN 併入 `0.7.4-pre.7`。
 - 實作單：T0832（host 暫存＋`upload:*`＋契約）→ T0833（client 驅動）→ T0834（Claude / Codex 面板）→ T0835（終端拖放與 SSH / Docker Ctrl+V 貼圖）→ T0836（e2e 與實機驗收清單）。
 - 衍生 BUG-211（多張大圖可能超過 32 MiB frame，重現單 T0837）。
+
+- 2026-12-09 07:51 自動驗收盤點 T1076：剩餘 6 項待實機都需要真模型、作業系統層拖放、第二個 WSL 發行版或 macOS client，無法自動驗收；依使用者裁示 D776 結案（實機未驗，遇問題開 BUG）（D779）

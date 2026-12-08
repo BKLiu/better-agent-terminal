@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-064
 title: "Linux：介面語言是中文而系統沒有中文字型時，啟動提示一次並附安裝指令"
-status: IN_PROGRESS
+status: DONE
 priority: low
 created_at: "2026-11-04T08:45:47+0800"
 links:
@@ -34,3 +34,5 @@ links:
 
 - IDEA（D270）。
 - 2026-11-04 08:52 → IN_PROGRESS：使用者選「完整提示」，開 T0827（D271）。
+
+- 2026-12-09 07:51 自動驗收 T1076：linux-acceptance run `48186184181` 22.04 / 24.04 debug log 都是 `[font-check] ok`、新增 e2e `t1076-font-check-not-linux` 原始碼與安裝版 pre.9 各 1 次 PASS；缺字型 UI、英文介面矩陣、macOS 日誌全文無法自動驗收（單元測試涵蓋），依 D776 結案（D779）
