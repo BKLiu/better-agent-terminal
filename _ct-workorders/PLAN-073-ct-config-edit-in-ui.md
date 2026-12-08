@@ -61,3 +61,4 @@ links:
 | 2026-12-08 | CT 確認扁平設定檔正式支援（CT D1106，D751） |
 | 2026-12-08 | T1070 DONE（`ct/T1070` `b3e490f1`，D753）：`src/lib/ct-config-edit.ts`、proxied `ct:update-config`、BUG-264 FIXED；待合併（U-153）後派 W2 |
 | 2026-12-08 | T1071 DONE（`ct/T1071` `fad27fb4`，D755）：總覽編輯 Dialog、i18n、CLAUDE.md / docs 唯讀規則改寫；待合併（U-154） |
+| 2026-12-08 | U-154：A → T1071 合併回 `main`（D756）；實作完成，待 `0.8.2-pre.7` 發佈後實機驗收 |
