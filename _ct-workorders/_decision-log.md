@@ -666,6 +666,14 @@
 
 ---
 
+### D771 2026-12-08 15:00 — U-162：A，T1073 合併回 `main`
+
+- **回答**：U-162：A（使用者以原生選單回答）。
+- **處置**：worktree 內 `git merge --no-edit main` → `e2824abc Merge branch 'main' into ct/T1073`（無衝突）；主 checkout `git merge --ff-only ct/T1073` → `main` = `e2824abc`。合併後在 `main` 跑待辦分頁相關測試（`tower-inbox*`、`inbox*`、`src/types/__tests__`）28 檔 362 個全過。未 push、未發版。
+- **後續**：PLAN-074 維持 IN_PROGRESS；發 `0.8.2-pre.9`（或測試版）後通知 CT 開聯合驗收單、GitHub #32 補版號；`ct/T1073` worktree 保留（同 T1072 慣例，之後清理）。
+
+---
+
 ### D770 2026-12-08 14:57 — T1073 收單（DONE）；Q-1 塔台答 A；合併待使用者決定（U-162）
 
 - **Q-1**（14:55，BAT 問答通道 `--answer` exit 0）：`src/components/InboxPanel.tsx` 不在 `affects_files`，只加 3 個 prop 傳 `idPrefix` → 塔台答 A（範圍內，唯一接線點、改動最小）。

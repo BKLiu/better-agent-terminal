@@ -6,7 +6,7 @@ title: "待辦分頁支援帶專案前綴的待決題號與決策編號（例 XX
 status: IN_PROGRESS
 priority: low
 created_at: "2026-12-08T12:57:57+08:00"
-updated_at: "2026-12-08T14:45:20+08:00"
+updated_at: "2026-12-08T15:00:35+08:00"
 links:
   source: "GitHub issue #32（外部回報）；U-157：A（D761）"
   related: [PLAN-068, PLAN-069, PLAN-070, T0908, T0922, T0938]
@@ -63,3 +63,4 @@ GitHub #32：工單已能帶 `project-prefix`（例 `XX-T0508`），但 `_tower-
 | 2026-12-08 | CT 確認 BAT 解析條件與顯示範圍一致（CT D1134）；`id_prefix` 在頂層列入 6.8.0-pre.1 驗收項 |
 | 2026-12-08 | CT 6.8.0-pre.1 已出（CT commit acb6d9a，正式條文＋兩份範例狀態檔）→ IN_PROGRESS，派 T1073（D769）；BAT 有支援版號或測試版時通知 CT 開聯合驗收單 |
 | 2026-12-08 | T1073 實作完成（DONE）：`ct/T1073` `fbe857e3`（待辦分頁 / 總覽在 `prefix` 旗標＋合法 `id_prefix` 時顯示 `XX-U-48` / `XX-A-3`，送出仍短形；unit 10963、build、兩個 typecheck、t0913 e2e 通過），待塔台合併與發版 |
+| 2026-12-08 | T1073 合併回 `main` `e2824abc`（U-162：A，D771）；待發版後通知 CT 開聯合驗收（設前綴／不設前綴 × 新舊 BAT，外加 Codex 塔台文字範本）、GitHub #32 補版號 |
