@@ -62,3 +62,4 @@ GitHub #32：工單已能帶 `project-prefix`（例 `XX-T0508`），但 `_tower-
 | 2026-12-08 | CT 核定格式（CT D1125～D1133，6.8.0）：`id` 不變、頂層 `id_prefix`＋`inbox_features` `prefix`、顯示 `XX-U-48`、回答照舊短形；BAT 工作量 S；→ PLANNED，等 6.8.0-pre.1 再派工 |
 | 2026-12-08 | CT 確認 BAT 解析條件與顯示範圍一致（CT D1134）；`id_prefix` 在頂層列入 6.8.0-pre.1 驗收項 |
 | 2026-12-08 | CT 6.8.0-pre.1 已出（CT commit acb6d9a，正式條文＋兩份範例狀態檔）→ IN_PROGRESS，派 T1073（D769）；BAT 有支援版號或測試版時通知 CT 開聯合驗收單 |
+| 2026-12-08 | T1073 實作完成（DONE）：`ct/T1073` `fbe857e3`（待辦分頁 / 總覽在 `prefix` 旗標＋合法 `id_prefix` 時顯示 `XX-U-48` / `XX-A-3`，送出仍短形；unit 10963、build、兩個 typecheck、t0913 e2e 通過），待塔台合併與發版 |
