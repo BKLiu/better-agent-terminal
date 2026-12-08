@@ -666,6 +666,22 @@
 
 ---
 
+### D764 2026-12-08 13:19 — T1072 收單（BUG-265，`ct/T1072` `e3611884`）；合併交 U-159
+
+- **核對**：工單 DONE；`ct/T1072` = `e3611884`（= validated / head SHA），`main...ct/T1072` 13 檔全在 `affects_files`；worktree 乾淨；unit 10935 passed / 610 files、`npx vite build` exit 0、兩個 typecheck 0；e2e t1066 N1～N9 PASS（N9：倒數最後 4 秒切分頁＋縮放 → `waiting-quiet` → `result=quiet waitedMs=6128` → 完整換新）。`--close-worker T1072 --delay-ms 10000 --worktree keep` exit 0。
+- **設計**：新階段 `waiting-quiet`，`TOWER_NEW_CONV_QUIET_WAIT_MAX_MS` = 30 s；守門順序把「有視窗」移到「PTY 安靜」前（輸出成為唯一會等的項目）；守門取消時持有視窗留 30 s 通知＋一次系統通知；T1051〈六〉契約、swap hold、`notify-hold.test.ts` 不變。接受。
+- **BUG-265**：FIXED，待合併與發版。
+- **待裁示 U-159**：合併回 `main`；U-160：GitHub #32 是否貼 CT 提供的定案說明。
+
+---
+
+### D763 2026-12-08 13:19 — CT 定案 GitHub #32 格式（CT D1125～D1133，CT 6.8.0）；PLAN-074 → PLANNED
+
+- **CT 回覆**：`id` 欄位不帶前綴；頂層新欄位 `id_prefix`（`^[A-Z]{2,4}$`）＋`inbox_features` `prefix`；顯示 `<id_prefix>-<id>`（例 `XX-U-48`）；回答照舊短形；決策編號儲存不變；`bat_contract` 仍是 2；BMad-Guide `_reply-2026-12-08-bat-issue32-id-prefix.md`。
+- **處置**：PLAN-074 → PLANNED，記下格式與 BAT 端工作（解析 `id_prefix`、顯示，回答 / 選單交接 / 決策頁不改），工作量 S，等 CT 6.8.0-pre.1 正式條文與範例狀態檔再派工；已回覆 CT 評估，請條文寫明 `id_prefix` 在 frontmatter 頂層。
+
+---
+
 ### D762 2026-12-08 13:02 — U-158：A，GitHub #31 / #32 / #33 留言送出（不關閉）
 
 - **回答**：U-158：A（使用者以文字回答）。
