@@ -16,7 +16,8 @@
 // N3 the banner's cancel button; N4 a full swap (/clear → /control-tower → declare); N5 a Worker notify held during
 // the swap until the new Tower declares; N6 no declaration → stalled, "send now"; N7 a Worker cannot ask for a swap;
 // N8 the threshold setting (UI range check, whoami); N9 (BUG-265 / T1072) switching away and back + a resize at the
-// end of the countdown → waiting-quiet → still a full swap. Each case is recorded PASS / FAIL (the test fails at the end if
+// end of the countdown → waiting-quiet → still a full swap; N10 (BUG-265 / T1075) the Tower keeps printing through the
+// end of the countdown: N10a stops within 30 s → a full swap, N10b > 30 s → `output-active` + the reason banner. Each case is recorded PASS / FAIL (the test fails at the end if
 // any case failed; later cases still run). Results also go to `$T1066_RESULTS` (JSON).
 //
 // Windows only (embedded claude.exe, claude's Bash tool needs Git Bash); `npx vite build` first.
@@ -164,7 +165,7 @@ interface CaseResult { id: string; verdict: Verdict; ms: number; evidence: strin
 test.skip(process.platform !== 'win32', 'embedded claude.exe and Git Bash for claude\'s Bash tool: Windows only')
 test.skip(!fs.existsSync(EMBEDDED_CLAUDE), `embedded claude CLI not found at ${EMBEDDED_CLAUDE}`)
 
-test('T1066: Tower auto new conversation end to end (N1–N9, isolated BAT, fake API, no token)', async () => {
+test('T1066: Tower auto new conversation end to end (N1–N10, isolated BAT, fake API, no token)', async () => {
   test.setTimeout(1_500_000)
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bat-t1066-'))
@@ -620,6 +621,115 @@ test('T1066: Tower auto new conversation end to end (N1–N9, isolated BAT, fake
       expect(bannerText).toContain('/clear')
       ctDeclareJob = null
       await expect(banner).toHaveCount(0, { timeout: 10_000 })
+      await win.waitForTimeout(3_000)
+    })
+
+    // ── N10 (BUG-265 / T1075): the Tower keeps printing a little through the end of the countdown. The output
+    // comes from window resizes every ~1.2 s (each makes claude redraw: real PTY output, no user input).
+    // N10a: it stops within the 30 s limit → waiting-quiet → quiet → a full swap.
+    // N10b: it goes on for more than 30 s → `ended … output-active`; this (owning) window shows the reason banner. ──
+    const winSize = () => app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find(x => !x.isDestroyed() && x.isVisible()) ?? BrowserWindow.getAllWindows()[0]
+      return w.getSize()
+    })
+    const setWinSize = (s: number[]) => app.evaluate(({ BrowserWindow }, v) => {
+      const w = BrowserWindow.getAllWindows().find(x => !x.isDestroyed() && x.isVisible()) ?? BrowserWindow.getAllWindows()[0]
+      w.setSize(v[0], v[1])
+    }, s)
+    /** Starts the resize loop; the returned stop() ends it, restores the size and returns how many resizes ran. */
+    const keepOutput = async (everyMs = 1_200): Promise<() => Promise<number>> => {
+      const base = await winSize()
+      let on = true
+      let flip = false
+      let count = 0
+      const loop = (async () => {
+        while (on) {
+          flip = !flip
+          await setWinSize([base[0] - (flip ? 60 : 20), base[1]])
+          count++
+          await win.waitForTimeout(everyMs)
+        }
+      })()
+      return async () => { on = false; await loop; await setWinSize(base); return count }
+    }
+    const waitUntilCountdownAtMost = async (seconds: number) => {
+      const overlay = towerThumb().locator('.tower-new-conv-thumb-overlay')
+      await expect(overlay).toBeVisible({ timeout: 30_000 })
+      await expect.poll(async () => Number(await overlay.getAttribute('data-tower-new-conv-seconds').catch(() => '99')), { timeout: 30_000, intervals: [200] }).toBeLessThanOrEqual(seconds)
+    }
+
+    await runCase('N10a', async () => {
+      const mark = debugLog().length
+      ctDeclareJob = `ct-declare-${jobSeq++}`
+      fs.writeFileSync(path.join(jobsDir, `${ctDeclareJob}.json`), JSON.stringify({ steps: [declareStep] }))
+      await focusTower()
+      const r = await towerJob(`n10a-${jobSeq++}`, [scheduleStep(15)])
+      expect(r[0].code, r[0].stderr).toBe(0)
+      expect(lastLine(r[0].stdout)).toBe(countdownLine(15))
+      await waitUntilCountdownAtMost(4)
+      const stop = await keepOutput()
+      let resizes = 0
+      try {
+        await expect.poll(() => convLines(mark).filter(l => /waiting-quiet terminal=/.test(l)).length, { timeout: 20_000, message: 'waiting-quiet' }).toBeGreaterThan(0)
+        await expect(banner).toHaveAttribute('data-tower-new-conv-phase', 'waiting-quiet', { timeout: 5_000 })
+        // keep printing for 10 s more (well inside the 30 s limit): no /clear, still waiting
+        await win.waitForTimeout(10_000)
+        expect(convLines(mark).filter(l => /sending \/clear|waiting-quiet ended/.test(l))).toEqual([])
+        ev(`still waiting after 10 s of output: banner phase ${await banner.getAttribute('data-tower-new-conv-phase')}`)
+      } finally {
+        resizes = await stop()
+      }
+      ev(`output stopped after ${resizes} resizes`)
+      await expect.poll(() => convLines(mark).filter(l => /waiting-quiet ended .*result=quiet/.test(l)).length, { timeout: 45_000, message: 'quiet' }).toBeGreaterThan(0)
+      await expect.poll(() => convLines(mark).filter(l => /launch command taken/.test(l)).length, { timeout: 90_000, message: 'launch command taken' }).toBeGreaterThan(0)
+      await expect.poll(() => towerLines(mark, /\[tower-new-conv\] ended .*reason=completed/).length, { timeout: 60_000, message: 'completed' }).toBeGreaterThan(0)
+      const seq = convLines(mark).filter(l => /countdown terminal|waiting-quiet|sending \/clear|clear confirmed|launch command taken|ended/.test(l))
+      ev(`sequence: ${seq.join(' | ')}`)
+      const waited = Number(/waiting-quiet ended .*waitedMs=(\d+)/.exec(seq.find(l => /waiting-quiet ended/.test(l)) ?? '')?.[1] ?? 0)
+      expect(waited, 'waited through the continued output').toBeGreaterThanOrEqual(10_000)
+      expect(waited).toBeLessThan(30_000)
+      expect(seq.some(l => /ended .*reason=output-active/.test(l))).toBe(false)
+      ctDeclareJob = null
+      await expect(banner).toHaveCount(0, { timeout: 10_000 })
+      await win.waitForTimeout(3_000)
+    })
+
+    await runCase('N10b', async () => {
+      const mark = debugLog().length
+      ctDeclareJob = null
+      await focusTower()
+      const r = await towerJob(`n10b-${jobSeq++}`, [scheduleStep(10)])
+      expect(r[0].code, r[0].stderr).toBe(0)
+      const requestsBefore = fake.requests.length
+      await waitUntilCountdownAtMost(4)
+      const startedAt = Date.now()
+      const stop = await keepOutput()
+      let resizes = 0
+      try {
+        await expect.poll(() => convLines(mark).filter(l => /waiting-quiet terminal=/.test(l)).length, { timeout: 20_000, message: 'waiting-quiet' }).toBeGreaterThan(0)
+        await expect.poll(() => convLines(mark).filter(l => /ended .*reason=output-active/.test(l)).length, { timeout: 60_000, intervals: [1_000], message: 'output-active' }).toBeGreaterThan(0)
+      } finally {
+        resizes = await stop()
+      }
+      ev(`output for ${Math.round((Date.now() - startedAt) / 1000)} s (${resizes} resizes)`)
+      const seq = convLines(mark).filter(l => /countdown terminal|waiting-quiet|sending \/clear|ended/.test(l))
+      ev(`sequence: ${seq.join(' | ')}`)
+      const endedLine = seq.find(l => /waiting-quiet ended/.test(l)) ?? ''
+      expect(endedLine).toMatch(/result=timeout reason=output-active/)
+      expect(Number(/waitedMs=(\d+)/.exec(endedLine)?.[1] ?? 0)).toBeGreaterThanOrEqual(29_000)
+      expect(seq.filter(l => /sending \/clear/.test(l))).toEqual([])
+      // the owning window keeps the reason (warning banner + dismiss), no cancel button
+      const notice = win.locator('.tower-new-conv-banner[data-tower-new-conv-notice]')
+      await expect(notice).toHaveAttribute('data-tower-new-conv-notice', 'output-active', { timeout: 10_000 })
+      await expect(notice).toHaveClass(/warning/)
+      const noticeText = await notice.locator('.tower-new-conv-banner-text').textContent()
+      ev(`notice banner: reason=output-active text=${JSON.stringify(noticeText)}`)
+      expect(noticeText).toContain('/clear')
+      await expect(notice.locator('[data-action="dismiss-new-conversation-notice"]')).toBeVisible()
+      expect(convLines(mark).filter(l => /sending \/clear|clear confirmed|sending launch command|launch command taken/.test(l)), 'nothing sent').toEqual([])
+      expect(fake.requests.length, 'no model request since').toBe(requestsBefore)
+      await notice.locator('[data-action="dismiss-new-conversation-notice"]').click()
+      await expect(win.locator('.tower-new-conv-banner')).toHaveCount(0, { timeout: 10_000 })
       await win.waitForTimeout(3_000)
     })
 
