@@ -666,6 +666,14 @@
 
 ---
 
+### D776 2026-12-09 07:20 — 清理舊 worktree；待驗項目改自動驗收（T1074～T1076），無法自動驗收的舊項目結案
+
+- **來源**：使用者 2026-12-09「清的舊 worktree，安排自動驗收，無法自動驗收的舊的結案，遇到問題再回報」。
+- **worktree**：移除 `ct/T1073`（已併入 `main`、乾淨，分支一併 `-d`）與 `../.ct-integration/better-agent-terminal`（detached `e730488b`，已在 `main`、乾淨）；`ct/T0885` 依 D307 保留。
+- **自動驗收**（yolo、worktree 隔離、只加測試不改產品程式、不碰使用者的 BAT）：T1074 接回／升級／日誌類（BUG-259 / 263 / 260 / 261 / 262）；T1075 介面類（BUG-265 / 264 / 248、PLAN-073）；T1076 PLAN 待實機項目（PLAN-038 / 043 / 052 / 058 / 064 / 065，可觸發 `linux-acceptance.yml` / `docker-acceptance.yml` / `macos-acceptance.yml` 對 `0.8.2-pre.9`）。
+- **結案規則**：PASS → BUG CLOSED / PLAN DONE；標「無法自動驗收」的項目依本裁示結案（BUG CLOSED、PLAN DONE，註明「實機未驗、依 D776 結案，遇問題重開」）；FAIL → 開 BUG，才回報使用者。
+- **不納入**：PLAN-067 週清查（常設流程，照舊 12-10 提示）。
+
 ### D775 2026-12-08 18:04 — CT 6.8.0 正式版發佈；GitHub #32 關閉、PLAN-074 DONE
 
 - **來源**：`BMad-Guide · Tower` 跨 session 通知（不需回覆）：`ct-v6.8.0`（2026-12-08 17:59 +0800，Latest，取代 6.7.0），條文與 pre.1 相同（頂層 `id_prefix`＋`inbox_features` `prefix`），正式寫明長形顯示需 BAT `>= 0.8.2-pre.9`、舊 BAT 顯示短形照常回答；Portal 相容表加 v6.8.0 → BAT `>= 0.8.2-pre.9`。另加只提示的自檢代碼 `v2-empty-list`（三個清單寫成 `[]` 時提示），讀者行為不變，T0647 實測 BAT 新舊版讀 `[]` 都正常 → BAT 不用改。`bat_contract` 仍 2、`inbox_features` 值同 pre.1。

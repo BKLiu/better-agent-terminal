@@ -5,10 +5,10 @@ bat_contract: 2
 ct_version: "6.8.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-12-09T07:13:23+08:00"
-session: "2026-12-09 07:13 第一百五十五 session 開工（CT v6.8.0）"
+session: "2026-12-09 07:13 第一百五十五 session：清 worktree、自動驗收 T1074～T1076（D776）"
 next_ids:
-  workorder: "T1074"
-  decision: "D776"
+  workorder: "T1077"
+  decision: "D777"
   bug: "BUG-266"
   plan: "PLAN-075"
   user: "U-163"
