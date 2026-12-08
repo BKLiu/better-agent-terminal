@@ -32,3 +32,7 @@ related: [PLAN-074, D760, D761]
 ## 回覆方式
 
 請以跨 session 訊息回覆，或在 BMad-Guide 寫 `_reply-*.md`；BAT 依回覆在 issue 補留言。
+
+## 進度
+
+- 2026-12-08 13:01：CT 已收到（CT D1121），#31 / #32 交 CT 使用者決定（CT U-57、U-58），定案後回覆 BAT 結論與可在 issue 轉述的一兩句；#33 CT 不動作。
