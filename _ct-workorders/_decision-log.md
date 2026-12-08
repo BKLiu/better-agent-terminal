@@ -666,6 +666,36 @@
 
 ---
 
+### D754 2026-12-08 11:36 — U-153：A，T1070 合併回 `main`，派 W2
+
+- **回答**：U-153：A（原生選單被關閉，使用者以文字回答）。
+- **處置**：`fbabce36..main` 只有 `_ct-workorders/**` → 模式 ①：在 T1070 worktree 把 `main` 併進 `ct/T1070`，`main` `--ff-only ct/T1070`，移除 worktree 與分支 `ct/T1070`；接著開 W2 並以 worktree 派工。BUG-264 隨下一版發佈後驗收。
+
+---
+
+### D753 2026-12-08 11:34 — T1070 收單（PLAN-073 W1，`ct/T1070` `b3e490f1`）；BUG-264 FIXED；合併交 U-153
+
+- **核對**：工單 DONE；`ct/T1070` = `b3e490f1`（= validated / head SHA），`main...ct/T1070` 15 檔全在 `affects_files`；worktree 乾淨；unit 10864 passed / 609 files、`npx vite build` exit 0、兩個 typecheck 0；不新增依賴（js-yaml 已 bundle）。`--close-worker T1070 --delay-ms 10000 --worktree keep` exit 0。
+- **補充設計（接受）**：移除 map 最後一個條目時一併刪 `control-tower:` 標頭（避免讀成 `null`）；保留字另讀「保留字」行；範圍只收正規整數（拒 `05`）。
+- **BUG-264**：FIXED（`ctGlobalConfigPaths` 跟著 `CLAUDE_CONFIG_DIR`，讀寫共用），待合併與發版。
+- **待裁示 U-153**：合併回 `main`（模式 ①：把 `main` 的工單紀錄併進 `ct/T1070` 後 `--ff-only`）並派 W2。
+
+---
+
+### D752 2026-12-08 11:20 — U-152：A，PR #25～#30 照草稿留言並關閉
+
+- **回答**：U-152：A（使用者以文字回答）。
+- **處置**：`gh pr comment --body-file` ＋ `gh pr close`（皆帶 `-R gowerlin/better-agent-terminal`）6 張全部成功；open PR 剩 0。留言內容：已在 `v0.8.2-pre.5` 以 PR 為參考自行實作、與 PR 的差異與理由、致謝（#29 只做剩下的焦點部分、#30 改做 Codex 預設模型）。
+
+---
+
+### D751 2026-12-08 11:20 — CT 回覆 PLAN-073 HANDOVER：扁平設定檔正式支援，T1070 不需調整
+
+- **CT 回覆**（CT D1106，BMad-Guide `_reply-2026-12-08-bat-ct-config-edit.md` `0ac11ef`）：扁平與 `control-tower:` map 都正式支援（CT 沒有腳本解析設定檔），`tower-config.md` 只寫 map 是文件漏寫、6.7.0 系列補註；同檔混用時建議不自動改結構；執行中塔台要下次開工或 `*rescan` 才套用、`auto-session` 等下次 `--set-role`；三個自由輸入鍵改寫列入下一版考慮。
+- **處置**：HANDOVER → CLOSED；T1070 加〈塔台補充（執行中 #1）〉（CT 確認、混用不改結構、W2 生效提示用語）。範圍與驗收不變。
+
+---
+
 ### D750 2026-12-08 11:16 — U-151：A，GitHub PR #25～#30 留言致謝後關閉（草稿先給使用者看）
 
 - **回答**：U-151：A（原生選單被關閉，使用者以文字回答）。
