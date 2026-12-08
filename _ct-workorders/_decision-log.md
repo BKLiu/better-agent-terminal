@@ -674,6 +674,7 @@
 - **NSIS 重裝驗收**：本版不需要（未改安裝程式路徑）。
 - **結果**：run `47982553758` 全 job success；Release `v0.8.2-pre.7` prerelease、2026-12-08 12:20（UTC+8）、4 個安裝檔；`server-bundle-v0.8.2-pre.7` 7 個附件。`gh release edit --notes-file` 已改寫更版重點；三文件＋`package.json` / lock push `07608e79`（README：總覽功能、整合點表、版本對照表各一處）。Pages run `47986016609` 綠（build / deploy / link-check），首頁版號 `0.8.2-pre.7`，link-check 1759 成功 0 錯。
 - **待驗收**：PLAN-073（總覽改 project / global 值與移除、WSL / SSH 遠端寫入）、BUG-264；先前的 BUG-259 / 263 / 260 / 261 / 262 / 248 照舊。
+- **CT 回覆**（CT D1116）：已收到，CT 端不需動作；「兩種寫法都可、同檔不混用、`--save` 保留原格式、新檔寫 `control-tower:`」已寫進 CT 6.7.0-pre.3 的 `tower-config.md`（未發布），6.7.0 正式版發布時通知 BAT；三個自由輸入鍵改格式仍列下一版考慮。
 
 ---
 
