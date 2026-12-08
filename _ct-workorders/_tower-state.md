@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-08T13:29:48+08:00"
-session: "2026-12-08 13:29 第一百五十三 session 收工（CT v6.6.0）"
+updated_at: "2026-12-08T13:31:46+08:00"
+session: "2026-12-08 13:31 第一百五十四 session 開工（CT v6.6.0）"
 next_ids:
   workorder: "T1073"
   decision: "D766"
@@ -37,6 +37,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百五十四 session 開工**（2026-12-08 13:31 (UTC+8)，CT v6.6.0；塔台 session `15023c2f-2619-4fc5-8aa0-2640cceace18`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.6`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）。
+>
 > 🚀 **第一百五十三 session 開工**（2026-12-08 11:02 (UTC+8)，CT v6.6.0；塔台 session `b29e15a0-796e-4391-9c08-87295b9f576e`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.6`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）。
 >
 > 🚀 **第一百五十二 session 開工**（2026-12-07 18:24 (UTC+8)，CT v6.6.0；塔台 session `e1f00a0c-40ab-43b5-88c7-5ff574643ed5`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.6`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天）。
