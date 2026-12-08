@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1072
 title: "修 BUG-265：塔台自動換新倒數結束遇到輸出（例如切回分頁的重畫）時先等安靜再送 /clear，仍不安靜才取消並在畫面留原因"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-12-08T12:57:57+08:00"
-updated_at: "2026-12-08T12:57:57+08:00"
+started_at: "2026-12-08T13:00:01+08:00"
+updated_at: "2026-12-08T13:00:01+08:00"
 session_ids: []
 depends_on: []
 related:
