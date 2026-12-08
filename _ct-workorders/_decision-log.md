@@ -666,6 +666,13 @@
 
 ---
 
+### D765 2026-12-08 13:21 — U-159：A，T1072 合併回 `main`；U-160：A，GitHub #32 補留言
+
+- **回答**：U-159：A、U-160：A（使用者以原生選單回答）。
+- **處置**：`81e8ef70..main` 只有 `_ct-workorders/**` → 模式 ①：`main` 併進 `ct/T1072` 後 `main` `--ff-only`，移除 worktree 與分支。BUG-265 隨下一版發佈後驗收、#33 補版號再關。#32 補留言轉述 CT 6.8.0 定案（顯示前綴、編號欄位不變、舊 BAT 不受影響、決策編號儲存不變），BAT 在 CT 6.8.0 預覽版後跟進；issue 維持 open。另：CT D1134 確認 BAT 解析條件一致。
+
+---
+
 ### D764 2026-12-08 13:19 — T1072 收單（BUG-265，`ct/T1072` `e3611884`）；合併交 U-159
 
 - **核對**：工單 DONE；`ct/T1072` = `e3611884`（= validated / head SHA），`main...ct/T1072` 13 檔全在 `affects_files`；worktree 乾淨；unit 10935 passed / 610 files、`npx vite build` exit 0、兩個 typecheck 0；e2e t1066 N1～N9 PASS（N9：倒數最後 4 秒切分頁＋縮放 → `waiting-quiet` → `result=quiet waitedMs=6128` → 完整換新）。`--close-worker T1072 --delay-ms 10000 --worktree keep` exit 0。
