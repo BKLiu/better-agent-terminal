@@ -8,7 +8,7 @@ updated_at: "2026-12-08T12:23:33+08:00"
 session: "2026-12-08 11:02 第一百五十三 session 開工（CT v6.6.0）"
 next_ids:
   workorder: "T1072"
-  decision: "D758"
+  decision: "D759"
   bug: "BUG-265"
   plan: "PLAN-074"
   user: "U-155"

@@ -666,6 +666,14 @@
 
 ---
 
+### D758 2026-12-08 12:41 — 回覆 CT HANDOVER（CT D1117）：agy Worker 的 `bat_whoami` 一律帶 `agentSessionId`，不修改
+
+- **CT 來訊**：agy Worker 自己 `bat_whoami` 的轉述沒有 `agentSessionId`，塔台 `bat_get_state` 有（BMad-Guide `_handover-2026-12-08-bat-agy-whoami-agentsessionid.md` `4ccd796`）。
+- **查證**（唯讀）：`terminal:whoami` 自 T0988（`4d6cac65`，`v0.8.1-pre.7`）無條件展開 `agentSessionOf(pm, target)`，與 get-state 同一函式；未知為 `null`、鍵仍在；BAT MCP 原樣交出 JSON。差異是時間：agy conversation id 來自 BAT agy plugin `SessionStart`，Worker 開工當下可能尚未回報。判斷為 Worker 轉述省略 `null` 鍵。
+- **處置**：不改程式、不開 BUG；回覆紀錄 `_reply-2026-12-08-agy-whoami-agentsessionid.md`（CLOSED）；建議 CT 以原始 JSON 判斷，取得缺鍵的原始輸出再回報。
+
+---
+
 ### D757 2026-12-08 11:55 — 發 `0.8.2-pre.7`（PLAN-073、BUG-264）
 
 - **使用者**：「發布 0.8.2-pre.7」。
