@@ -10,7 +10,8 @@ priority: P3
 sizing: S
 created_at: "2026-12-08T14:44:51+08:00"
 started_at: "2026-12-08T14:45:58+08:00"
-updated_at: "2026-12-08T14:45:58+08:00"
+updated_at: "2026-12-08T14:54:53+08:00"
+tower_question: open
 session_ids: []
 depends_on: []
 related:
@@ -72,6 +73,18 @@ PLAN-074 估計 S，一張實作單。
 ## 回報區
 
 > 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯（唯一例外：`### 待塔台決策` 的 `塔台答覆 Q-n` 行由塔台新增）
+
+### 待塔台決策
+
+#### Q-1：`src/components/InboxPanel.tsx` 不在 `affects_files`，可以改它的 3 個 prop 嗎？
+- **提問時間**：2026-12-08T14:54:53+0800
+- **背景**：前綴判定與顯示已完成（`tower-inbox.ts` / `ct-tower-overview.ts` / `useInboxModel.ts` 帶出 `idPrefix`、`InboxLists.tsx` 各顯示點、`TowerOverview.tsx` chip）。`useInboxModel` 的結果只經 `InboxPanel.tsx` 傳給 `AwaitingList` / `ActionList` / `RecentlyClosedList`，所以要在 `InboxPanel.tsx` 的這三個元件各多傳一個 `idPrefix={model.idPrefix}`（共 3 行，不動其他邏輯）。unit 10963 / build / 兩個 typecheck / t0913 e2e 都已在含這 3 行的狀態下通過。
+- **選項**：
+  - A（推薦）：同意，把 `src/components/InboxPanel.tsx` 視為範圍內（只加這 3 個 prop），回報區列為範圍補充。理由：唯一的接線點，改動最小、型別檢查可守住。
+  - B：不准改 `InboxPanel.tsx`；改由 `InboxLists.tsx` 自己以 `folder` 從 inbox store 讀前綴（`getInboxStateLists` ＋ store 版本訂閱）。缺點：與 model 讀的不是同一份資料、多一條讀取路徑，較難維護。
+  - 其他：請說明。
+- **影響**：只影響前綴從 model 到清單的傳遞方式，顯示結果相同。
+- **是否擋住後續**：是（commit 與收單要等答覆）。
 
 ### 完成狀態
 
