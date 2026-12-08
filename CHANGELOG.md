@@ -4,6 +4,11 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2-pre.9] — 2026-12-08
+
+### Added
+- 待辦分頁顯示帶專案前綴的待決 / 待執行題號（PLAN-074，T1073，GitHub #32，CT 6.8.0-pre.1 契約〈專案前綴〉）：只有 `inbox_features` 含 `prefix` 且 `_tower-state.md` 頂層 `id_prefix` 符合 `^[A-Z]{2,4}$` 時顯示 `<id_prefix>-<id>`（`XX-U-48`、`XX-A-3`），其他情況照短形、不報錯、不略過。顯示點：⏸ / 🙋 列題號、勾選框與選項群組 `aria-label`、批次放棄確認句、最近已結、總覽 `next_ids` 的 `user` / `action`；送出的回答文字、`menu_open` 交接、已送出紀錄 key、`data-inbox-*` 維持短形；不新增 IPC。唯一實作 `inboxIdPrefix` / `displayInboxId` / `displayNextIdValue`（`src/lib/tower-inbox.ts`）；`INBOX_FEATURES` 不變（`prefix` 以 `hasInboxPrefixFeature` 另讀）；CT 三份範例狀態檔複本 `src/types/__tests__/fixtures/ct-tower-state-v680/`；docs `tower-inbox.md`「專案前綴（PLAN-074 / T1073）」
+
 ## [0.8.2-pre.8] — 2026-12-08
 
 ### Fixed

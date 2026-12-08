@@ -2,6 +2,33 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.2-pre.9（2026-12-08）
+
+版號 0.8.2-pre.9，接續 `v0.8.2-pre.8`。
+
+本版重點：同時開多個專案塔台時，待辦分頁的待決與待執行題號可以帶專案前綴，一眼分出是哪個專案的題。
+
+### 新增
+
+- **待辦分頁顯示帶專案前綴的題號**（PLAN-074，GitHub #32）：搭配 Control Tower 6.8.0（目前是預覽版 6.8.0-pre.1），專案設了題號前綴時，待辦分頁的「⏸ 待你決定」「🙋 待你執行」與最近已結的題號顯示成 `XX-U-48`、`XX-A-3`，指揮塔總覽「下一個編號」的待決與待執行也一樣。
+  - 只改畫面上的編號：從待辦分頁送出的回答照舊是 `U-48：A` 這種短形，Control Tower 兩種寫法都收。
+  - 專案沒設前綴、Control Tower 是 6.7.x 以前的版本、或前綴的格式不對時，畫面與先前完全相同，不會漏掉任何一題。
+  - 塔台分頁縮圖與「💬 塔台訊息」卡片照塔台寫的文字顯示。
+
+### 已知事項
+
+- 題號前綴需要 Control Tower 6.8.0；6.8.0-pre.1 已有規則，BAT 與 Control Tower 會再做一次聯合驗收。
+- 待你驗收：
+  - 專案設了題號前綴時，待辦分頁與總覽的題號帶前綴；從待辦分頁回答後塔台照常收到（PLAN-074）。
+  - 上一版的待驗收項目（自動換新對話倒數結束時切回分頁，BUG-265；在總覽修改 Control Tower 設定，PLAN-073 / BUG-264；接回後 Worker 的 agent 與 yolo，BUG-259 / 263；升級空檔內的 Worker 通知，BUG-260）照舊。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+感謝 GitHub #32 的建議。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.2-pre.8...v0.8.2-pre.9
+
 ## v0.8.2-pre.8（2026-12-08）
 
 版號 0.8.2-pre.8，接續 `v0.8.2-pre.7`。
