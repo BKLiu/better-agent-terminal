@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-268
 title: "Linux 驗收 t0806 穩定失敗：spec 以 `win.reload()` 開分頁 B，T1006 起 reload 後被 Recovery 提示 hold（spec 過時或 reload 後的提示是回歸）"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "T1076：`linux-acceptance.yml` run `48186184181`，ubuntu-22.04 / 24.04 × attempt 1 / 2 共 4 次都失敗；最後一次 PASS 是 2026-11-27 run `46028798961`（T1006 之前）"
-created_at: "2026-12-09T07:52:00+08:00"
-updated_at: "2026-12-09T07:52:00+08:00"
+created_at: "2026-12-09T07:52:46+08:00"
+updated_at: "2026-12-09T07:56:12+08:00"
 impact:
   - tests
   - linux
@@ -22,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（`linux-acceptance.yml` 只手動觸發、不擋發版；但這份驗收現在必定失敗） |
 | 可重現 | 4 / 4（兩個 OS、兩次） |
-| **狀態** | 📂 OPEN（待查：改 spec 或修產品） |
+| **狀態** | 🔧 FIXING（T1080，U-163：A，D780） |
 | 回報者 | T1076 Worker（自動驗收） |
 
 ## 現象
@@ -39,3 +39,4 @@ links:
 ## 處置
 
 - 2026-12-09 開單（OPEN，待查；D779）。
+- 2026-12-09 07:56 U-163：A → FIXING（T1080，D780）。
