@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-08T11:04:36+08:00"
+updated_at: "2026-12-08T11:06:05+08:00"
 session: "2026-12-08 11:02 第一百五十三 session 開工（CT v6.6.0）"
 next_ids:
   workorder: "T1069"
-  decision: "D743"
+  decision: "D744"
   bug: "BUG-264"
   plan: "PLAN-074"
   user: "U-148"
@@ -27,14 +27,6 @@ todo:
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.5` 已發佈（D728）；`0.8.2-pre.6` 已發佈（D741）；下一版 `0.8.2-pre.7`"
 awaiting_user:
-  - id: "U-145"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "PLAN-073（BAT UI 調整 CT 設定）可編輯的範圍"
-    options: ["A project＋global，可改值也可移除該層設定改回繼承（推薦）", "B project＋global，只改值", "C 只做 project"]
-    recommended: "A"
-    created_at: "2026-12-08T11:03:57+08:00"
   - id: "U-146"
     workorder: ""
     kind: "decision"

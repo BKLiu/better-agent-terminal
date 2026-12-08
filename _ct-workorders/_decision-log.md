@@ -666,6 +666,13 @@
 
 ---
 
+### D743 2026-12-08 11:06 — U-145：A，PLAN-073 編輯範圍 = project＋global，可改值也可移除該層設定
+
+- **回答**：U-145：A（使用者以文字回答）。
+- **處置**：PLAN-073 範圍定為 project 與 global 兩層都能在總覽改值，也能移除某層的設定、改回繼承下層的值（對應 CT `*config reset`）。U-146 / U-147 仍待回答。
+
+---
+
 ### D742 2026-12-08 11:04 — U-144：B，開 PLAN-073（BAT UI 調整 CT global / project 設定，IDEA medium）
 
 - **使用者**：`*plan`「讓 BAT 能直接在 UI 上調整 CT (global / project) 設定參數」，附總覽 `*config` 表截圖。

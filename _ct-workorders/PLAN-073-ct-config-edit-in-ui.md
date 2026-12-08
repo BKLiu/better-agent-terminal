@@ -6,7 +6,7 @@ title: "在指揮塔總覽直接調整 CT 設定（global / project 兩層），
 status: IDEA
 priority: medium
 created_at: "2026-12-08T11:04:36+08:00"
-updated_at: "2026-12-08T11:04:36+08:00"
+updated_at: "2026-12-08T11:06:05+08:00"
 links:
   source: "使用者 *plan（第一百五十三 session，附總覽 `*config` 表截圖）；U-144：B（D742）"
   related: [T0701, T0711, D184]
@@ -38,7 +38,7 @@ links:
 
 ## 待決定（U-145～U-147，可在待辦分頁或終端回答）
 
-- **U-145 編輯範圍**：A project＋global，可改值也可移除該層設定改回繼承（推薦）／B 只改值／C 只做 project。
+- ~~**U-145 編輯範圍**~~ → **已決定 A**（D743）：project 與 global 兩層都能改值，也能移除某層的設定、改回繼承下層的值（對應 CT `*config reset`）。
 - **U-146 生效方式**：A 只寫檔＋畫面提示下次開工或重讀才生效（推薦）／B 寫檔後通知執行中塔台重讀（要和 CT 訂契約）。
 - **U-147 下一步**：A 開研究單，設計＋盤點限制後再拆實作（推薦）／B 先記 IDEA。
 
@@ -51,3 +51,4 @@ links:
 | 日期 | 事件 |
 |---|---|
 | 2026-12-08 | 開 PLAN（IDEA，medium；U-144：B，D742） |
+| 2026-12-08 | U-145：A（D743）：project＋global，可改值也可移除該層設定 |
