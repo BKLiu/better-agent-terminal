@@ -4,6 +4,11 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2-pre.8] — 2026-12-08
+
+### Fixed
+- 塔台自動換新對話在倒數最後幾秒切回塔台分頁時被放棄、畫面沒有說明（BUG-265，T1072，GitHub #33）：切回分頁 / 縮放的 resize 重畫讓 `/clear` 前守門判 `output-active` 而取消。倒數結束時只有「PTY 安靜」不符 → 新階段 `waiting-quiet`，等連續安靜 5 s（上限 `TOWER_NEW_CONV_QUIET_WAIT_MAX_MS` = 30 s）後全部守門重跑才送；到上限仍有輸出才取消 `output-active`；等待中的取消來源不變（使用者輸入、取消鈕、新回合、session 改變、PTY 結束 / 重建、recovery）。被守門取消時持有分頁的視窗在橫幅與系統通知留原因。`--new-conversation` 命令、exit code 與 swap hold 不變；唯一實作 `electron/tower-new-conversation.ts`；docs `tower-new-conversation.md`「輸出未安靜：先等再送」；e2e N9
+
 ## [0.8.2-pre.7] — 2026-12-08
 
 ### Added

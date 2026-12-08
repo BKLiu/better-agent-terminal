@@ -292,6 +292,7 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | 塔台自動換新對話：`bat-terminal.mjs --new-conversation [--now] [--countdown <秒>]`（Settings → 進階，預設關；送 `/clear` → `/control-tower`，換新期間保留 Worker 通知到新塔台 `--set-role tower`），`bat_whoami` 多 `towerAutoNewConversation`（含 `contextThresholdPct`）；Worker／塔台事件音效與系統通知、Codex 預設模型（codex-cli 分頁與派工帶 `-m`） | `>= 0.8.2-pre.5` | 自動換新對話與門檻提醒：`>= v6.6.0`（舊 CT 照舊手動換新）；其他不需要 |
 | BAT 重開 / 升級接回仍在執行的分頁後，`bat_whoami` / `bat_list_terminals` / `bat_get_state` 的 `agent` / `agentKind` / `agentSessionId` 與 Worker 的 `workorder` 和接回前一致（BUG-259）；本版起派出的 Worker 接回後還原 agent 與 CT 模式（yolo 判定、用量限制自動繼續、agy 狀態信號，BUG-263） | `>= 0.8.2-pre.6` | 不需要（欄位與命令不變） |
 | 指揮塔總覽直接修改 CT 設定（專案層與使用者層，改值或移除該層設定；只寫檔、塔台下次開工或 `*rescan` 才套用）；總覽的使用者層設定改跟著 `CLAUDE_CONFIG_DIR`（BUG-264） | `>= 0.8.2-pre.7` | 不需要（CT 照鍵名讀設定檔，扁平與 `control-tower:` 兩種寫法都支援） |
+| 自動換新對話倒數結束時終端還有輸出（例如切回分頁、縮放視窗造成的重畫），先等輸出安靜（最多 30 秒）再重新檢查後送 `/clear`；被取消時橫幅與系統通知顯示原因（BUG-265） | `>= 0.8.2-pre.8` | 不需要（`--new-conversation` 命令與結束碼不變） |
 
 <!-- #endregion compatibility -->
 
