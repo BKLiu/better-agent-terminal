@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-08T14:22:48+08:00"
+updated_at: "2026-12-08T14:45:20+08:00"
 session: "2026-12-08 14:03 第一百五十四 session：發 v0.8.2-pre.8（CT v6.6.0）"
 next_ids:
-  workorder: "T1073"
-  decision: "D769"
+  workorder: "T1074"
+  decision: "D770"
   bug: "BUG-266"
   plan: "PLAN-075"
   user: "U-162"
@@ -109,7 +109,7 @@ reminders:
 - **CT 6.6.0 正式版**（D734）：塔台換新對話 HANDOVER CLOSED
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. #32 等 CT 6.8.0-pre.1（PLAN-074）；#31 / #33 已關
+1. T1073（PLAN-074 題號前綴，#32）執行中；完成後通知 CT 開聯合驗收；#31 / #33 已關
 2. 實機驗收：BUG-265（`0.8.2-pre.8`）、PLAN-073 / BUG-264（`0.8.2-pre.7`）；FIXED 待驗 BUG-259 / 263 / 260 / 261 / 262 / 248
 3. PLAN-067 週清查 2026-12-10 到期（開工提示，使用者同意才派）
 4. 低優先候選（未開單）見 `todo`；PLAN-065 / 052 / 058 等待實機項；延後 PLAN-066 env 差異（D521）
@@ -131,7 +131,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（172 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1073** / **BUG-266** / **PLAN-075** / **D769** / **U-162** / **A-41** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1074** / **BUG-266** / **PLAN-075** / **D770** / **U-162** / **A-41** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 

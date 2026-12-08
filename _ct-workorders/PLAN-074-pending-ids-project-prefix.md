@@ -3,10 +3,10 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-074
 title: "待辦分頁支援帶專案前綴的待決題號與決策編號（例 XX-U48、XX-A3、XX-D978），等 CT 契約定案再做"
-status: PLANNED
+status: IN_PROGRESS
 priority: low
 created_at: "2026-12-08T12:57:57+08:00"
-updated_at: "2026-12-08T13:19:30+08:00"
+updated_at: "2026-12-08T14:45:20+08:00"
 links:
   source: "GitHub issue #32（外部回報）；U-157：A（D761）"
   related: [PLAN-068, PLAN-069, PLAN-070, T0908, T0922, T0938]
@@ -17,7 +17,7 @@ links:
 ## 元資料
 
 - **標題**：待辦分頁支援帶專案前綴的待決題號與決策編號
-- **狀態**：PLANNED（格式已定，等 CT 6.8.0-pre.1）
+- **狀態**：IN_PROGRESS（CT 6.8.0-pre.1 已出，實作 T1073）
 - **優先級**：🟢 Low
 - **類型**：功能想法（BAT ↔ CT 契約 v2 延伸）
 - **建立時間**：2026-12-08 12:57 (UTC+8)
@@ -51,7 +51,7 @@ GitHub #32：工單已能帶 `project-prefix`（例 `XX-T0508`），但 `_tower-
 
 ## 拆單
 
-- 未拆（等 CT 6.8.0-pre.1 通知）。
+- T1073：解析 `id_prefix` 與顯示（worktree 隔離，D769）。
 
 ## 進度紀錄
 
@@ -61,3 +61,4 @@ GitHub #32：工單已能帶 `project-prefix`（例 `XX-T0508`），但 `_tower-
 | 2026-12-08 | CT 決定先研究（CT D1123，CT T0643），格式與相容規則定案前不動工 |
 | 2026-12-08 | CT 核定格式（CT D1125～D1133，6.8.0）：`id` 不變、頂層 `id_prefix`＋`inbox_features` `prefix`、顯示 `XX-U-48`、回答照舊短形；BAT 工作量 S；→ PLANNED，等 6.8.0-pre.1 再派工 |
 | 2026-12-08 | CT 確認 BAT 解析條件與顯示範圍一致（CT D1134）；`id_prefix` 在頂層列入 6.8.0-pre.1 驗收項 |
+| 2026-12-08 | CT 6.8.0-pre.1 已出（CT commit acb6d9a，正式條文＋兩份範例狀態檔）→ IN_PROGRESS，派 T1073（D769）；BAT 有支援版號或測試版時通知 CT 開聯合驗收單 |

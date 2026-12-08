@@ -666,6 +666,15 @@
 
 ---
 
+### D769 2026-12-08 14:45 — CT 6.8.0-pre.1 已出（GitHub #32 題號前綴）；PLAN-074 → IN_PROGRESS，派 T1073
+
+- **來源**：BMad-Guide 塔台跨 session 通知。CT 6.8.0-pre.1（CT commit acb6d9a，只打包、沒安裝、沒建 Release）：正式條文在 `memory-protocol.md` § 契約 v2 欄位〈專案前綴〉、頂層欄位表、〈回答格式與解析〉〈前綴〉、相容規則；兩份範例狀態檔 `tower-state-v680-prefix.md` / `tower-state-v680-no-prefix.md`（check-frontmatter PASS）。
+- **讀法**（CT 寫明）：`id_prefix` 是頂層字串鍵；只有 `inbox_features` 含 `prefix` 且值符合 `^[A-Z]{2,4}$` 才顯示 `<id_prefix>-<id>`；其他情況照短形、不報錯、不略過。`id` / `menu_open.ids` / `waiting_user` / `next_ids` 照舊短形；回答照舊 `U-48：A`；`bat_contract` 2、`summary_version` 1。6.8.0 起 `inbox_features` 一律含 `prefix`（沒設前綴時不寫 `id_prefix`）。check-frontmatter 新代碼 `v2-id-prefix` / `v2-id-prefix-misplaced` / `v2-id-prefix-ignored`。
+- **處置**：PLAN-074 原定「等 6.8.0-pre.1 再派工」（D763）→ IN_PROGRESS；T1073（S，worktree 隔離，yolo）：解析放 `tower-inbox.ts`、`parseTowerStateInbox` 讀頂層鍵；顯示「這一題是誰」的地方加前綴、「送出的文字」維持短形；不改回答、選單交接、已送出紀錄 key、決策頁、IPC。
+- **後續**：T1073 完成並有測試版或發版後通知 CT，CT 開聯合驗收單（設前綴／不設前綴 × 新舊 BAT，外加 Codex 塔台文字範本）；GitHub #32 屆時留言補版號。
+
+---
+
 ### D768 2026-12-08 14:22 — U-161：A，GitHub #31 留言轉述 CT 6.7.0 並關閉
 
 - **回答**：U-161：A（使用者以原生選單回答）。
