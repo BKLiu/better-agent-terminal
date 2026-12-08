@@ -666,6 +666,13 @@
 
 ---
 
+### D754 2026-12-08 11:36 — U-153：A，T1070 合併回 `main`，派 W2
+
+- **回答**：U-153：A（原生選單被關閉，使用者以文字回答）。
+- **處置**：`fbabce36..main` 只有 `_ct-workorders/**` → 模式 ①：在 T1070 worktree 把 `main` 併進 `ct/T1070`，`main` `--ff-only ct/T1070`，移除 worktree 與分支 `ct/T1070`；接著開 W2 並以 worktree 派工。BUG-264 隨下一版發佈後驗收。
+
+---
+
 ### D753 2026-12-08 11:34 — T1070 收單（PLAN-073 W1，`ct/T1070` `b3e490f1`）；BUG-264 FIXED；合併交 U-153
 
 - **核對**：工單 DONE；`ct/T1070` = `b3e490f1`（= validated / head SHA），`main...ct/T1070` 15 檔全在 `affects_files`；worktree 乾淨；unit 10864 passed / 609 files、`npx vite build` exit 0、兩個 typecheck 0；不新增依賴（js-yaml 已 bundle）。`--close-worker T1070 --delay-ms 10000 --worktree keep` exit 0。
