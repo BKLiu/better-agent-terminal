@@ -7,7 +7,7 @@ inbox_features: ["recommended", "dismiss", "multi", "menu"]
 updated_at: "2026-12-08T11:36:23+08:00"
 session: "2026-12-08 11:02 第一百五十三 session 開工（CT v6.6.0）"
 next_ids:
-  workorder: "T1071"
+  workorder: "T1072"
   decision: "D755"
   bug: "BUG-265"
   plan: "PLAN-074"
