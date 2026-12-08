@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1071
 title: "PLAN-073 W2：指揮塔總覽 `*config` 表的編輯畫面（✎ / ＋ 新增設定、編輯 Dialog、改值與移除此層設定、生效提示），並改寫 CLAUDE.md 與 docs 的總覽唯讀規則"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-12-08T11:37:30+08:00"
-updated_at: "2026-12-08T11:37:30+08:00"
+started_at: "2026-12-08T11:37:40+08:00"
+updated_at: "2026-12-08T11:37:40+08:00"
 session_ids: []
 depends_on: [T1070]
 related:
