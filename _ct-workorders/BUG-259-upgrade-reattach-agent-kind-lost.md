@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-259
 title: "升級自動接回 PTY holder 後，部分塔台分頁的 `agent` / `agentKind` / `agentSessionId` 變成空的（升級前是 `claude` 與同一個 session id）"
-status: FIXED
+status: CLOSED
 severity: low
 reproducibility: "CT 塔台回報 1 次（實機 v0.8.2-pre.1 → pre.2 升級後，BMad-Guide 工作區的 Claude 塔台分頁）；同一次升級的 BAT 塔台分頁沒有發生（`bat_whoami` 仍有 `agent: claude-cli`、`agentKind: claude`）"
 created_at: "2026-11-30T17:28:15+08:00"
-updated_at: "2026-12-07T03:53:56+08:00"
+updated_at: "2026-12-09T07:36:17+08:00"
+closed_at: "2026-12-09T07:36:17+08:00"
+closed_reason: "交付版 v0.8.2-pre.9 程式碼自動驗收 T1074 R1 / R2 PASS（隔離實例 Recovery「保留」接回：非作用中工作區的塔台 agent / agentKind / agentSessionId 不為 null、helper Worker 有 workorder；連跑 2 次）（D777）"
 impact:
   - pty-holder
   - helper-query
@@ -21,7 +23,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（CT 收單補記 session id 時會跳過這個分頁，但不會寫錯；其他以 agent preset 判斷的功能可能受影響，待查） |
 | 可重現 | CT 實機 1 次；BAT 塔台分頁同次升級沒有發生 |
-| **狀態** | ✅ FIXED（T1067，`ct/T1067` `f1343c41`；已進 `main` `fa824790`（D737）；待下一版實機升級接回驗證） |
+| **狀態** | 🚫 CLOSED（交付版 v0.8.2-pre.9 程式碼自動驗收 T1074 R1 / R2 PASS（隔離實例 Recovery「保留」接回：非作用中工作區的塔台 agent / agentKind / agentSessionId 不為 null、helper Worker 有 workorder；連跑 2 次）（D777）） |
 | 回報者 | CT 塔台（2026-11-30） |
 
 ## 現象
@@ -57,3 +59,5 @@ links:
 - 新線索：接回後遺失的不只 `agentPreset`，helper Worker 的 `workorder` 也沒還原到查詢結果（查 `terminal:list` 的 `workorder` 來源與接回路徑）。
 - 塔台補充（2026-11-30T19:55:26+08:00，D679）：`docs/agent-guide/helper-query-channels.md`〈已知限制〉已記「T0108 replay 註冊的 PTY（BAT 重開、Terminal Server 存活）沒有 `customEnv` / workorder」，與上列 `workorder` 鍵消失一致；查的時候從這段的接回路徑開始，並一起看 `agentPreset` 還原。
 - 2026-12-07 03:53 隨 `v0.8.2-pre.6` 發佈（D741），待下次升級 / Recovery「保留」接回時實機驗收。
+
+- 2026-12-09 07:36 第一百五十五 session：自動驗收 T1074 PASS → CLOSED（D777）。

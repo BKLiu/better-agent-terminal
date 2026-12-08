@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-261
 title: "debug 日誌只保留最近 10 個檔，升級頻繁時（含第二實例 / `--installer-quit-request` 留下的 4 行檔）保留不到一週，每週日誌清查看不到前幾天"
-status: FIXED
+status: CLOSED
 severity: low
 reproducibility: "T1042：2026-12-03 時最舊的 debug 檔是 11-30 06:53，11-25～11-29 已輪替；10 個檔中 3 個是升級時第二實例的 4 行檔"
 created_at: "2026-12-03T17:06:09+08:00"
-updated_at: "2026-12-03T17:23:48+08:00"
+updated_at: "2026-12-09T07:36:17+08:00"
+closed_at: "2026-12-09T07:36:17+08:00"
+closed_reason: "自動驗收 T1074 PASS：使用者實機 Logs 36 檔約 53 MiB，14 天內全留、一般啟動檔 24 個、second-instance / installer-quit 改名檔不佔名額，符合保留規則（D777）"
 impact:
   - logging
 links:
@@ -20,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只影響事後查證與每週清查） |
 | 可重現 | 一天升級數次即可把 10 個檔用完 |
-| **狀態** | 🔧 FIXED（T1045，commit `46f97361` on `ct/T1045`，待合併與部署驗證） |
+| **狀態** | 🚫 CLOSED（自動驗收 T1074 PASS：使用者實機 Logs 36 檔約 53 MiB，14 天內全留、一般啟動檔 24 個、second-instance / installer-quit 改名檔不佔名額，符合保留規則（D777）） |
 | 回報者 | T1042 每週日誌清查 |
 
 ## 現象
@@ -38,3 +40,5 @@ links:
 
 - 2026-12-03 開單 → FIXING（T1045）（U-126：C，D681）。
 - 2026-12-03 T1045 修好 → FIXED：commit `46f97361`（`ct/T1045`），細節見 T1045 回報區〈原因〉〈修法與理由〉。
+
+- 2026-12-09 07:36 第一百五十五 session：自動驗收 T1074 PASS → CLOSED（D777）。

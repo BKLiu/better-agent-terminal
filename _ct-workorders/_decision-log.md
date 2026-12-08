@@ -666,6 +666,12 @@
 
 ---
 
+### D777 2026-12-09 07:38 — T1074 收單（DONE）：BUG-259 / 260 / 261 / 262 / 263 CLOSED；併入 `main`；開 BUG-266
+
+- **結果**：五張 BUG 全 PASS（實機日誌＋隔離實例 e2e `t1074-reattach-worker-fields.spec.ts` 連跑 2 次；既有 t0578 / t0738 / t0861 通過）。依 D776 → CLOSED。
+- **合併**：模式 ①（`main` 只在 `_ct-workorders/**` 前進、`validated_sha` = head `1634cadd`、範圍外 0、衝突 0、dirty 0）；整合 worktree 重建於 `../.ct-integration/better-agent-terminal`（D776 誤刪，規則要求長期保留），merge `f963ad23`（parent1 `83adaa00` / parent2 `1634cadd`），`main` ff。斷點 E 依使用者「遇到問題再回報」直接進行（只含測試檔）。
+- **BUG-266**（OPEN，low，待查）：T1074 觀察——塔台接回且宣告已還原，重建的 Worker 仍判 `restricted (tower-gone)`；目前兩次都 `created=false` 未套用。要不要修交使用者（三張驗收收完後一起回報）。
+
 ### D776 2026-12-09 07:20 — 清理舊 worktree；待驗項目改自動驗收（T1074～T1076），無法自動驗收的舊項目結案
 
 - **來源**：使用者 2026-12-09「清的舊 worktree，安排自動驗收，無法自動驗收的舊的結案，遇到問題再回報」。
