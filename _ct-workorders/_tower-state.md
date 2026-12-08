@@ -4,14 +4,14 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-08T11:16:29+08:00"
+updated_at: "2026-12-08T11:19:25+08:00"
 session: "2026-12-08 11:02 第一百五十三 session 開工（CT v6.6.0）"
 next_ids:
   workorder: "T1071"
   decision: "D751"
   bug: "BUG-265"
   plan: "PLAN-074"
-  user: "U-152"
+  user: "U-153"
   action: "A-41"
 todo:
   - "PLAN-073（IN_PROGRESS）：W1 T1070 派工（worktree，含 BUG-264，D747 / D748）→ 合併後派 W2（畫面與文件）；已通知 CT 確認扁平設定檔（D749）"
@@ -28,6 +28,15 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.5` 已發佈（D728）；`0.8.2-pre.6` 已發佈（D741）；下一版 `0.8.2-pre.7`"
+awaiting_user:
+  - id: "U-152"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "PR #25～#30 英文留言草稿（scratchpad pr-comments）確認後送出並關閉"
+    options: ["A 照草稿送出並關閉 6 張（推薦）", "B 要修改草稿（請說明）", "C 先不送"]
+    recommended: "A"
+    created_at: "2026-12-08T11:19:25+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
