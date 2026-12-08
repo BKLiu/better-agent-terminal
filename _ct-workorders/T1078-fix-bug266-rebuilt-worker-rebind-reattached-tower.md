@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1078
 title: "修 BUG-266：BAT 重開接回後，重建的 Worker 分頁要再綁回仍在執行、宣告已還原的塔台"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 isolation: worktree
 created_at: "2026-12-09T07:55:05+08:00"
+started_at: "2026-12-09T07:56:36+08:00"
+updated_at: "2026-12-09T07:56:36+08:00"
 depends_on: []
 related:
   - "BUG-266（T1074 觀察）；BUG-246 / T1010（重建 Worker 的角色規則：存的塔台仍宣告中 → 再綁，否則 restricted）；BUG-262 / T1045（角色決定日誌）；T0949 / BUG-230（接回後還原塔台宣告）；BUG-259 / T1067（接回 PTY 的 `isReattached`、從已存分頁補值）"
