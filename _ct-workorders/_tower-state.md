@@ -14,6 +14,7 @@ next_ids:
   user: "U-163"
   action: "A-41"
 todo:
+  - "自動驗收（D776）：T1074 DONE → BUG-259 / 260 / 261 / 262 / 263 CLOSED、開 BUG-266（OPEN，待查，要不要修交使用者，D777）；T1075 / T1076 執行中。CT HANDOVER（BMad-Guide `_handover-2026-12-09-bat-ct680-agy-ask-question-prefix.md`，CT D1153 / T0651）：agy 塔台 ask_question 長形 XX-U-n，已回覆可自動化，等 CT 通知檔案就緒後派 BAT Worker"
   - "GitHub issue：#33 → BUG-265 隨 `v0.8.2-pre.8` 發佈、已補版號並關閉（D766），待實機驗收；#31 隨 CT 6.7.0 解決，已留言並關閉（D768）；#32 → PLAN-074 DONE：隨 `v0.8.2-pre.9` 發佈、CT 聯合驗收 T0647 PASS、CT 6.8.0 正式版已出，#32 已留言並關閉（D775）"
   - "PLAN-073（IN_PROGRESS）：已隨 `v0.8.2-pre.7` 發佈（D757）；待實機驗收：總覽改 project / global 值與移除、WSL / SSH 遠端寫入；BUG-264（設了 `CLAUDE_CONFIG_DIR` 時總覽讀寫正確檔）同時驗收"
   - "待驗收（FIXED）：BUG-259 / 263（`v0.8.2-pre.6`，下次升級或 Recovery「保留」接回時看 Worker 的 `agent` / `agentKind` / `workorder` / `yolo`，D741）；BUG-260（下次升級看 `connect-retry-end`）；BUG-261 / 262（12-10 週清查確認日誌保留與重建 Worker 日誌）；BUG-248（日常使用 agy plugin 安裝結果行）"
