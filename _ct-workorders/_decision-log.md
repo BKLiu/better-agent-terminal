@@ -666,6 +666,27 @@
 
 ---
 
+### D761 2026-12-08 12:57 — U-157：A，GitHub #32（待決題號與決策編號加專案前綴）轉 CT 訂契約，BAT 開 PLAN-074
+
+- **回答**：U-157：A（使用者以原生選單回答）。
+- **處置**：HANDOVER `_handover-2026-12-08-github-issues-31-32.md` 請 CT 決定格式與相容規則；BAT 開 PLAN-074（IDEA，low），列 BAT 端預計影響，契約定案再拆單。issue 留言草稿待使用者確認（U-158）。紀錄不寫 issue 中的客戶代號（D176）。
+
+---
+
+### D760 2026-12-08 12:57 — U-156：A，GitHub #31（收尾清單 C6 在非 git 專案永遠擋住）轉 CT 處理
+
+- **回答**：U-156：A（使用者以原生選單回答）。
+- **處置**：屬 CT `session-wrapup.md` 規則，寫入同一份 HANDOVER 請 CT 決定 C6 在非 git 專案的處理與「收工」觸發詞重疊的註明；issue 留言草稿待使用者確認（U-158）。
+
+---
+
+### D759 2026-12-08 12:57 — U-155：A，GitHub #33 → BUG-265（medium）→ T1072
+
+- **回答**：U-155：A（使用者以原生選單回答）。
+- **處置**：開 BUG-265（FIXING）與 T1072（worktree）：倒數結束只因輸出未安靜時先等安靜（有上限的新常數），重新檢查全部守門才送 `/clear`；超過上限取消（`output-active`）並在畫面留原因；等待期間使用者輸入、取消鈕、新回合等照舊取消；T1051〈六〉契約、notify-hold / swap hold 不變；CLAUDE.md「塔台自動換新對話」節的「任一不符一律取消」一併改寫。issue 留言草稿待使用者確認（U-158）。
+
+---
+
 ### D758 2026-12-08 12:41 — 回覆 CT HANDOVER（CT D1117）：agy Worker 的 `bat_whoami` 一律帶 `agentSessionId`，不修改
 
 - **CT 來訊**：agy Worker 自己 `bat_whoami` 的轉述沒有 `agentSessionId`，塔台 `bat_get_state` 有（BMad-Guide `_handover-2026-12-08-bat-agy-whoami-agentsessionid.md` `4ccd796`）。
