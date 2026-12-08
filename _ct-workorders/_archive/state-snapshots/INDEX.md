@@ -1,6 +1,6 @@
 # State Snapshot INDEX
 
-> Last archived: 2026-12-07（Session 151 收工 — Session 141 收工快照、Session 146～149 開工紀錄、todo 已結條目 → 2026-Q4-d.md）
+> Last archived: 2026-12-08（Session 153 收工 — Session 145 收工快照、Session 150 開工紀錄 → 2026-Q4-d.md）
 > Hot path retains: session 132 收工快照、session 131 摘要 + Quick Recovery / 基本資訊 / 進度快照 / 環境快照 / YOLO 歷程
 > Archive root: `_ct-workorders/_archive/state-snapshots/`
 > Total archived entries: 155 (27 in Q2-a / 31 in Q2-b / 5 in Q2-c / 2 in Q3 / 27 in Q4-a / 36 in Q4-b / 19 in Q4-c / 8 in Q4-d)
@@ -177,3 +177,5 @@
 | 168 | 第一百四十八 session | 2026-12-03 | 2026-Q4-d.md | 第一百四十八 session 開工, 意外重開機後重派 T1043-T1045 (D682) |
 | 169 | 第一百四十九 session | 2026-12-03 | 2026-Q4-d.md | 第一百四十九 session 開工, T1050 關機驗收 |
 | 170 | 第一百五十一 session todo 收斂 | 2026-12-07 | 2026-Q4-d.md | frontmatter todo 已結條目原文 (pre.1-pre.5, PLAN-071/072 等) |
+| 171 | 第一百四十五 session | 2026-11-30 | 2026-Q4-d.md | 第一百四十五 session 收工快照, T1041 小聯合驗收, BUG-256-258 結案 |
+| 172 | 第一百五十 session | 2026-12-06 | 2026-Q4-d.md | 第一百五十 session 開工紀錄 |

@@ -42,8 +42,8 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 修復時間 | 連結 |
 |----|------|--------|---------|------|
-| BUG-265 | 塔台自動換新倒數結束時切回分頁的重畫被判為 output-active，換新被放棄（GitHub #33，T1072 `e3611884`，待合併） | 🟡 medium | 2026-12-08 | [BUG-265](BUG-265-new-conversation-abandoned-on-redraw.md) |
-| BUG-264 | 指揮塔總覽讀 CT global 設定沒有跟著 `CLAUDE_CONFIG_DIR`（T1070 `b3e490f1`，待合併） | 🟢 low | 2026-12-08 | [BUG-264](BUG-264-ct-global-config-ignores-claude-config-dir.md) |
+| BUG-265 | 塔台自動換新倒數結束時切回分頁的重畫被判為 output-active，換新被放棄（GitHub #33，T1072 `e3611884`，已合併 `main`，待 `0.8.2-pre.8` 發佈） | 🟡 medium | 2026-12-08 | [BUG-265](BUG-265-new-conversation-abandoned-on-redraw.md) |
+| BUG-264 | 指揮塔總覽讀 CT global 設定沒有跟著 `CLAUDE_CONFIG_DIR`（T1070 `b3e490f1`，已隨 `v0.8.2-pre.7` 發佈，待實機驗收） | 🟢 low | 2026-12-08 | [BUG-264](BUG-264-ct-global-config-ignores-claude-config-dir.md) |
 | BUG-263 | 接回存活 PTY 後，helper / 面板 Worker 的 preset 與 `CT_MODE` / `CT_INTERACTIVE` 由主行程 `worker-launches.json`（綁 pid）寫回，yolo 判定、codex / agy agent、agy OSC / plugin、recovery env 恢復；T1068 `377d5403`，隨 `v0.8.2-pre.6` 發佈，待實機接回驗證 | 🟢 low | 2026-12-07 | [BUG-263](BUG-263-reattach-worker-yolo-and-preset-internal.md) |
 | BUG-259 | 接回存活 PTY 後，查詢改從已存分頁 / 已還原的 session 補回 `agent` / `agentKind` / `agentSessionId` 與 helper Worker 的 `workorder`；T1067 `f1343c41`，隨 `v0.8.2-pre.6` 發佈，待實機升級接回驗證 | 🟢 low | 2026-12-07 | [BUG-259](BUG-259-upgrade-reattach-agent-kind-lost.md) |
 | BUG-260 | helper 連線被拒（`ECONNREFUSED`）時短暫重試約 90 s（`bat-notify` 全部模式、`bat-terminal --close-worker` / `--answer`），連上後的失敗不重試、不重送；T1044 `faa12f8e`，經 T1048 進 `main`，隨 `v0.8.2-pre.4` 發佈，待升級實機驗收 | 🟢 low | 2026-12-03 | [BUG-260](BUG-260-helper-connect-refused-during-upgrade.md) |
