@@ -209,6 +209,9 @@ function seedNoUpdateCheckSettings(runtimeId: string, env: Record<string, string
  * `opts.dropEnv` (T0915): inherited variables to leave out besides BAT_* / CT_* / ELECTRON_RUN_AS_NODE, e.g. the
  * driving Claude Code session's `CLAUDECODE` / `CLAUDE_CODE_*` so a claude started inside the app is not a nested
  * session (see `isolatedEnv`). Absent: the env is built exactly as before.
+ * `opts.remotePort` (T1074): the RemoteServer port to use instead of a new free one, e.g. a relaunch that keeps
+ * the port of the first launch (as an installed BAT does), so a helper in a surviving PTY reaches the new
+ * main process. It must not be one of the user's ports (9876 / 9877). Absent: a free port, as before.
  */
 export async function launchIsolated(
   name: string,
@@ -219,13 +222,17 @@ export async function launchIsolated(
     runtimeId?: string
     allowUpdateCheck?: boolean
     dropEnv?: readonly EnvDropRule[]
+    remotePort?: number
   } = {},
 ): Promise<IsolatedInstance> {
   if (!/^[a-zA-Z0-9._-]+$/.test(name)) throw new Error(`invalid runtime name: ${name}`)
   if (opts.runtimeId !== undefined && !/^e2e-[a-zA-Z0-9._-]+$/.test(opts.runtimeId)) throw new Error(`invalid runtime id: ${opts.runtimeId}`)
+  if (opts.remotePort !== undefined && (!Number.isInteger(opts.remotePort) || opts.remotePort < 1024 || opts.remotePort > 65535 || USER_REMOTE_PORTS.has(opts.remotePort))) {
+    throw new Error(`invalid remote port: ${opts.remotePort}`)
+  }
   const runtimeId = opts.runtimeId ?? `e2e-${name}-${Date.now()}`
   await opts.beforeLaunch?.(runtimeId)
-  const remotePort = await freePort()
+  const remotePort = opts.remotePort ?? await freePort()
   const env = isolatedEnv(remotePort, opts.env, opts.dropEnv)
   const seed = seedNoUpdateCheckSettings(runtimeId, env, opts.allowUpdateCheck !== true)
   /** Removes the runtime directory this launch created for the seed (only that one, guarded). */
