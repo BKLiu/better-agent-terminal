@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.6.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
-updated_at: "2026-12-08T11:20:36+08:00"
+updated_at: "2026-12-08T11:34:36+08:00"
 session: "2026-12-08 11:02 第一百五十三 session 開工（CT v6.6.0）"
 next_ids:
   workorder: "T1071"
-  decision: "D753"
+  decision: "D754"
   bug: "BUG-265"
   plan: "PLAN-074"
-  user: "U-153"
+  user: "U-154"
   action: "A-41"
 todo:
-  - "PLAN-073（IN_PROGRESS）：W1 T1070 派工（worktree，含 BUG-264，D747 / D748）→ 合併後派 W2（畫面與文件）；CT 已確認扁平設定檔正式支援（D751），W2 提示用語「下次開工或 *rescan」"
+  - "PLAN-073（IN_PROGRESS）：W1 T1070 DONE（`ct/T1070` `b3e490f1`，BUG-264 FIXED，D753），待 U-153 合併後派 W2（畫面與文件）；CT 已確認扁平設定檔正式支援（D751），W2 提示用語「下次開工或 *rescan」"
   - "待驗收（FIXED）：BUG-259 / 263（`v0.8.2-pre.6`，下次升級或 Recovery「保留」接回時看 Worker 的 `agent` / `agentKind` / `workorder` / `yolo`，D741）；BUG-260（下次升級看 `connect-retry-end`）；BUG-261 / 262（12-10 週清查確認日誌保留與重建 Worker 日誌）；BUG-248（日常使用 agy plugin 安裝結果行）"
   - "低優先候選（未開單，第一百五十一 session 從已結的 todo 條目收斂）：wsl-keepalive 收到 `0x40010004` 後仍排 30 s 重啟計時（T1050）；`[notify-hold] held` text / enter 行 `workorder=` 來源不一致；`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`（T1044）；塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）；W6 spec 加「升級後畫面有塔台宣告」斷言（T1025 後續）；T1017 限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁縮圖照舊；Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）；`headless-blocked-state-e2e` / `docker-bundle-volume` 負載下逾時觀察；CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020；`ct-accept-act.mjs` 對非作用中分頁先切換或報錯；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
   - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
@@ -27,6 +27,15 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.5` 已發佈（D728）；`0.8.2-pre.6` 已發佈（D741）；下一版 `0.8.2-pre.7`"
+awaiting_user:
+  - id: "U-153"
+    workorder: "T1070"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1070（PLAN-073 W1，ct/T1070 b3e490f1）合併回 main 並派 W2"
+    options: ["A 合併回 main（ff）並派 W2（推薦）", "B 只合併，W2 稍後", "C 先不合併"]
+    recommended: "A"
+    created_at: "2026-12-08T11:34:36+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -141,7 +150,7 @@ reminders:
 | **最新 release** | `v0.8.2-pre.6`（2026-12-07 03:50 (UTC+8)，Pre-Release `47691678520`，D741；BUG-259 / 263）；前一 tag `v0.8.2-pre.5`；最新正式版 `v0.8.0`（D425） |
 | **目前主軸** | 無派工中工單；FIXED 待驗 BUG-248 / 259 / 260 / 261 / 262 / 263；PLAN-067 週清查 12-10 |
 | **工單最大編號** | **T1068** DONE；熱區全部終態 |
-| **BUG 最大編號** | **BUG-264** FIXING（T1070）；熱區 Open 0 / Fixing 1 / Fixed 6 / Closed 120 / WONTFIX 1 |
+| **BUG 最大編號** | **BUG-264** FIXED（T1070，待合併）；熱區 Open 0 / Fixing 0 / Fixed 7 / Closed 120 / WONTFIX 1 |
 | **PLAN 最大編號** | **PLAN-073** IN_PROGRESS（BAT UI 調整 CT 設定，研究 T1069，D742–D745）；IN_PROGRESS 8；IDEA 3 |
 | **決策最大編號** | **D741**（`v0.8.2-pre.6` 發佈，第一百五十一 session） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |

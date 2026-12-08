@@ -666,6 +666,15 @@
 
 ---
 
+### D753 2026-12-08 11:34 — T1070 收單（PLAN-073 W1，`ct/T1070` `b3e490f1`）；BUG-264 FIXED；合併交 U-153
+
+- **核對**：工單 DONE；`ct/T1070` = `b3e490f1`（= validated / head SHA），`main...ct/T1070` 15 檔全在 `affects_files`；worktree 乾淨；unit 10864 passed / 609 files、`npx vite build` exit 0、兩個 typecheck 0；不新增依賴（js-yaml 已 bundle）。`--close-worker T1070 --delay-ms 10000 --worktree keep` exit 0。
+- **補充設計（接受）**：移除 map 最後一個條目時一併刪 `control-tower:` 標頭（避免讀成 `null`）；保留字另讀「保留字」行；範圍只收正規整數（拒 `05`）。
+- **BUG-264**：FIXED（`ctGlobalConfigPaths` 跟著 `CLAUDE_CONFIG_DIR`，讀寫共用），待合併與發版。
+- **待裁示 U-153**：合併回 `main`（模式 ①：把 `main` 的工單紀錄併進 `ct/T1070` 後 `--ff-only`）並派 W2。
+
+---
+
 ### D752 2026-12-08 11:20 — U-152：A，PR #25～#30 照草稿留言並關閉
 
 - **回答**：U-152：A（使用者以文字回答）。
