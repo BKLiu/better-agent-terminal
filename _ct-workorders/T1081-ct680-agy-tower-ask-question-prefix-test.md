@@ -15,7 +15,7 @@ created_at: "2026-12-09T07:59:00+08:00"
 depends_on: []
 related:
   - "CT HANDOVER：BMad-Guide `_ct-workorders/_handover-2026-12-09-bat-ct680-agy-ask-question-prefix.md`（CT D1153 / D1154 / D1155，CT 工單 T0651）"
-  - "步驟與判定（權威）：`C:/Users/Gower/AppData/Local/ct681-accept/agy-bat-test.md`（S1～S6 逐字輸入、E1～E9 證據、J1～J13 判定表、第 7 節禁止事項）；比對工具 `ct681-accept/tools/check-agy-text.py`"
+  - "步驟與判定（權威）：`%LOCALAPPDATA%/ct681-accept/agy-bat-test.md`（S1～S6 逐字輸入、E1～E9 證據、J1～J13 判定表、第 7 節禁止事項）；比對工具 `ct681-accept/tools/check-agy-text.py`"
   - "BAT 基礎：`e2e/t0993-open-agy-as-tower.spec.ts`（隔離實例「+ → 以塔台開啟 Antigravity」、agy 塔台宣告）、`e2e/t1075-acceptance-ui.spec.ts`（真 agy、reload 後回答 Recovery「保留」）、`e2e/fixtures/electron-isolation.ts`；CLAUDE.md「Antigravity CLI（agy）分頁」節、「待辦分頁的契約 v2 清單與回答」節〈專案前綴〉"
 affects_files:
   - e2e/t1081-agy-tower-prefix.spec.ts
@@ -28,7 +28,7 @@ interaction:
   interactive: false
   intervention_type: context-dependent
 memory_overrides:
-  - "🔴 依步驟檔逐字執行：S1～S6 的輸入一字不改；證據存 E1～E9 指定的檔名（`ACC/bat-evidence/`，ACC = `C:/Users/Gower/AppData/Local/ct681-accept/`）；判定照 J1～J13。重測前照步驟檔第 2 節 `git reset --hard initial && git clean -fd` 並開新的 agy 塔台分頁。遵守步驟檔第 7 節禁止事項（只改 `PA/` 與 `bat-evidence/`，不改使用者層 skill）。"
+  - "🔴 依步驟檔逐字執行：S1～S6 的輸入一字不改；證據存 E1～E9 指定的檔名（`ACC/bat-evidence/`，ACC = `%LOCALAPPDATA%/ct681-accept/`）；判定照 J1～J13。重測前照步驟檔第 2 節 `git reset --hard initial && git clean -fd` 並開新的 agy 塔台分頁。遵守步驟檔第 7 節禁止事項（只改 `PA/` 與 `bat-evidence/`，不改使用者層 skill）。"
   - "🔴 只用隔離 BAT 實例（`launchIsolated`）；不碰使用者正在用的 BAT。🔴 agy 用真模型與使用者本機登入：不要改 agy 子程序的 HOME / USERPROFILE（否則找不到 `~/.gemini/config/skills/` 的 CT 6.8.0 與登入）；若隔離方式必須改家目錄，把 8 個 CT skill 目錄複製到隔離家目錄同一相對位置，並確認登入仍可用。agy 登入失效 → 停下回報 `BLOCKED`（需要使用者重新登入），不要嘗試登入。"
   - "🔴 不改產品程式；新增的 spec / fixture 只為驅動測試。🔴 不修 CT 任何東西；FAIL 只歸因（CT 條文 / agy 模型行為 / BAT），附證據路徑。BAT 端若是 BAT 問題，回報區列證據，由塔台開 BUG。"
   - "🔴 證據與回報不寫任何權杖值、不寫使用者家目錄以外的個資；回報區路徑可寫 `ACC/…`。"

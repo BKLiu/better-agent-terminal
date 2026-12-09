@@ -666,6 +666,14 @@
 
 ---
 
+### D786 2026-12-09 08:21 — T1082 收單（DONE）：`ct/T1078` / `ct/T1079` / `ct/T1080` 併入 `main`（`8d2a6ecb`）
+
+- **SHA 比對**：base `2ea82f1d`；`264c6897`（p2 `2af62bbd`）→ `87137e22`（p2 `6a72ff28`）→ `e801a322`（p2 `ef35f9af`），parent2 都等於 Worker `validated_sha`；`main` 期間只在 `_ct-workorders/**` 前進 → 整合分支 `--no-ff` 併 `main`（`8d2a6ecb`，產品樹與 `e801a322` 相同）→ `main` ff。
+- **驗收**（在 `e801a322`）：typecheck 0 / 0；`test:unit` 10,977 passed；e2e t1074 R1～R6、v072-pre6（含 ⑥b `completed`）、t1066 N1～N10 全部第一次通過；`e2e/linux/*.ts` 型別檢查 0；範圍外檔案無、無衝突。斷點 E 依「遇到問題再回報」直接 ff。
+- **清理**：`ct/T1078` / `ct/T1079` / `ct/T1080` worktree 已移除；分支保留到使用者同意刪除；整合 worktree 已 detach。
+- **push 前去識別掃描**（D176，`origin/main..main` 47 commits 的新增行與 commit 訊息）：只有 T1081 工單 2 處家目錄路徑 → 改寫成 `%LOCALAPPDATA%/ct681-accept/`；其餘 0 筆（含金鑰樣式）。
+- **待使用者**：是否 push `main`，以及推送後跑 `linux-acceptance.yml`（`0.8.2-pre.9`）驗 BUG-268 的 t0806（U-164）。
+
 ### D785 2026-12-09 08:09 — T1079 收單（DONE）：BUG-267 → FIXED（spec 讀取競態）；T1078～T1080 合併工單 T1082
 
 - **結論**：CLI 2.1.331 對併入同一回合的訊息有送 `completed`，在 `result` 前（CLI schema 原文＋假 API 時間戳）；⑥b settled 條件比 `completed` 落盤早約 30 ms，spec 讀太早。`pendingSends` 不殘留（`result` 刪 `started` 項、throw 時 finally 清）。

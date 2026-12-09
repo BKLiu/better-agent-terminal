@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.8.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T07:54:55+08:00"
+updated_at: "2026-12-09T08:22:08+08:00"
 session: "2026-12-09 07:13 第一百五十五 session：清 worktree、自動驗收 T1074～T1076（D776）"
 next_ids:
   workorder: "T1083"
-  decision: "D786"
+  decision: "D787"
   bug: "BUG-269"
   plan: "PLAN-075"
-  user: "U-164"
+  user: "U-165"
   action: "A-41"
 todo:
-  - "自動驗收（D776～D779）：T1074 / T1075 / T1076 DONE → BUG-259 / 260 / 261 / 262 / 263 / 265 / 264 / 248 CLOSED；PLAN-073 / 038 / 043 / 052 / 058 / 064 / 065 DONE（無法自動驗收的項目依 D776 結案）；新開 BUG-266 / 267 / 268 → U-163：A，FIXING（T1078 / T1079 / T1080，D780；T1078 DONE → BUG-266 FIXED（D784）；T1079 DONE → BUG-267 FIXED（spec 競態，D785）；三個分支（含 T1080）由合併工單 T1082 併入 `main`；T1080 DONE → BUG-268 FIXED（spec 過時，`ct/T1080` 待 T1077 後合併；Linux CI 驗證需推送，推送前問使用者，D782））；T1077 DONE → `ct/T1075` ＋ `ct/T1076` 已併入 `main` `a1f91fb6`（D783）"
+  - "自動驗收（D776～D779）：T1074 / T1075 / T1076 DONE → BUG-259 / 260 / 261 / 262 / 263 / 265 / 264 / 248 CLOSED；PLAN-073 / 038 / 043 / 052 / 058 / 064 / 065 DONE（無法自動驗收的項目依 D776 結案）；新開 BUG-266 / 267 / 268 → U-163：A，FIXING（T1078 / T1079 / T1080，D780；T1078 DONE → BUG-266 FIXED（D784）；T1079 DONE → BUG-267 FIXED（spec 競態，D785）；T1082 DONE → 三個分支（含 T1080）已併入 `main` `8d2a6ecb`（D786）；BUG-268 待推送後 linux-acceptance 實跑；T1080 DONE → BUG-268 FIXED（spec 過時，`ct/T1080` 待 T1077 後合併；Linux CI 驗證需推送，推送前問使用者，D782））；T1077 DONE → `ct/T1075` ＋ `ct/T1076` 已併入 `main` `a1f91fb6`（D783）"
   - "CT HANDOVER（BMad-Guide `_handover-2026-12-09-bat-ct680-agy-ask-question-prefix.md`，CT D1153 / T0651）：agy 塔台 ask_question 長形 XX-U-n，CT T0651 檔案已就緒（D1155）→ 派 T1081（D781），跑完回 J1～J13 判定與證據路徑；工單須寫明：agy 子程序不改 HOME / USERPROFILE，或把 `~/.gemini/config/skills/control-tower`（6.8.0）複製到隔離家目錄同一位置"
   - "觀察（T1076，只記錄）：linux-acceptance ubuntu-24.04 t0797 L1 PARTIAL（`--no-sandbox` 來自命令列，runner kernel `7.0.0-1018-aws`）；`e2e/v071-pre2-acceptance.spec.ts` 版本寫死 `0.7.1-pre.2`"
   - "低優先候選（未開單，第一百五十一 session 從已結的 todo 條目收斂）：wsl-keepalive 收到 `0x40010004` 後仍排 30 s 重啟計時（T1050）；`[notify-hold] held` text / enter 行 `workorder=` 來源不一致；`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`（T1044）；塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）；W6 spec 加「升級後畫面有塔台宣告」斷言（T1025 後續）；T1017 限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁縮圖照舊；Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）；`headless-blocked-state-e2e` / `docker-bundle-volume` 負載下逾時觀察；CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020；`ct-accept-act.mjs` 對非作用中分頁先切換或報錯；面板「▶ 執行」新派工在接回後塔台分頁未重送 `pty:create` 時可能判 `no-tower`（T1078 觀察）；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
@@ -24,6 +24,15 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.7` 已發佈（D757）；`0.8.2-pre.8` 已發佈（D766）；`0.8.2-pre.9` 已發佈（D772），這條線用完；下一版要換版號線，先問使用者"
+awaiting_user:
+  - id: "U-164"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "main 有 47 個未推送 commit（BUG-266 修正、驗收與修正後的 e2e、塔台記帳），去識別掃描已清；要不要 push，並跑 Linux 驗收確認 BUG-268"
+    options: ["A push main，並跑 linux-acceptance（0.8.2-pre.9）驗 BUG-268（推薦）", "B 只 push main，不跑 Linux 驗收", "C 先不 push"]
+    recommended: "A"
+    created_at: "2026-12-09T08:22:08+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
