@@ -34,6 +34,13 @@ export interface PanelWorkerRoleContext {
   listDeclaredTowers?(workspaceId: string): string[]
   /** BUG-258 / T1039: the mode a Tower PTY declared with `--set-role tower --mode` (`PtyManager.getTowerMode`). */
   getTowerMode?(terminalId: string): CtMode | undefined
+  /**
+   * BUG-266 / T1078: running PTY `terminalId` is a declared tower whose workspace main does not know yet
+   * (`PtyManager.isDeclaredTowerWithoutWorkspace`: reattached after BAT reopened, its tab's own `pty:create` not sent).
+   */
+  isDeclaredTowerWithoutWorkspace?(terminalId: string): boolean
+  /** BUG-266 / T1078: the workspace BAT saved for tab `terminalId` (Electron: the window registry; headless: none). */
+  savedWorkspaceOf?(terminalId: string): string | undefined
 }
 
 /** Terminal ids that may be named (same whitelist as other external ids). */
@@ -49,6 +56,10 @@ export function decidePanelWorkerRole(ctx: PanelWorkerRoleContext, workspaceId: 
 /**
  * Q-3 (A): a saved panel Worker tab created again. `savedTowerTerminalId` = the tower the tab saved (absent: it
  * was restricted). Bound again only to that same tower, while it is one of the workspace's running declared towers.
+ * BUG-266 / T1078 (Q-1: A): a tower BAT reattached after it reopened has no workspace in main until its own tab sends
+ * `pty:create` again (a claude tab sends it after its Workers, a workspace not shown yet never does) — while it runs,
+ * is declared (restored) and its workspace is still unknown, the workspace BAT saved for its tab stands in. Never a
+ * request value; a known workspace is never overridden; a tower that is gone or not declared → restricted as before.
  */
 export function decideRebuiltPanelWorkerRole(
   ctx: PanelWorkerRoleContext,
@@ -60,7 +71,11 @@ export function decideRebuiltPanelWorkerRole(
     return { role: 'restricted', reason: 'not-bound' }
   }
   const towers = workspaceId ? ctx.listDeclaredTowers?.(workspaceId) ?? [] : []
-  return towers.includes(savedTowerTerminalId)
+  if (towers.includes(savedTowerTerminalId)) return { role: 'worker', towerTerminalId: savedTowerTerminalId }
+  const reattachedTowerHere = !!workspaceId
+    && ctx.isDeclaredTowerWithoutWorkspace?.(savedTowerTerminalId) === true
+    && ctx.savedWorkspaceOf?.(savedTowerTerminalId) === workspaceId
+  return reattachedTowerHere
     ? { role: 'worker', towerTerminalId: savedTowerTerminalId }
     : { role: 'restricted', reason: 'tower-gone' }
 }

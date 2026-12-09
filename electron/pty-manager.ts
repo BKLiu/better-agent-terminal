@@ -1535,6 +1535,16 @@ export class PtyManager implements CloseWorkerPtyManager {
     return ids
   }
 
+  /**
+   * BUG-266 / T1078: running PTY `id` declared `--set-role tower` (or had it restored, T0949) but main does not know
+   * its workspace — a PTY registered from the Terminal Server's list (T0108) before its tab sent `pty:create` again
+   * (T0523). A saved Worker tab's rebuild then compares the workspace BAT saved for the tower's tab.
+   */
+  isDeclaredTowerWithoutWorkspace(id: string): boolean {
+    const instance = this.instances.get(id)
+    return !!instance && instance.role === 'tower' && !instance.workspaceId
+  }
+
   /** T0582: what the helper query channels read about running PTY `id` (null = not running). */
   getTerminalInfo(id: string): PtyTerminalInfo | null {
     const instance = this.instances.get(id)

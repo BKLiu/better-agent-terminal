@@ -46,6 +46,12 @@ export interface PtyHandlerDeps {
    */
   notifyHold?: Pick<NotifyHoldController, 'interceptWrite' | 'onUserInput'>
     & Partial<Pick<NotifyHoldController, 'holdUserWrite' | 'afterSubmitWrite' | 'setReading' | 'isPromptShown' | 'onMousePress'>>
+  /**
+   * BUG-266 / T1078: the workspace BAT saved for tab `terminalId` (Electron: the window registry's saved tabs). A
+   * saved Worker tab's rebuild reads it only for its saved tower while that tower runs declared and main does not
+   * know its workspace (reattached). Absent (headless: no reattach) → as before T1078.
+   */
+  savedWorkspaceOf?: (terminalId: string) => string | undefined
 }
 
 /**
@@ -140,7 +146,12 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
       // BUG-262 / T1045: logged after the create, with what happened (a PTY still running keeps its env and role)
       let decided: { kind: SavedWorkerKind; role: string } | null = null
       if (saved) {
-        const rebuilt = rebuiltWorkerCreateOptions(manager, opts, saved)
+        // BUG-266 / T1078: + the reattached tower's saved workspace (main's own data, never the request)
+        const rebuilt = rebuiltWorkerCreateOptions({
+          listDeclaredTowers: ws => manager.listDeclaredTowers?.(ws) ?? [],
+          isDeclaredTowerWithoutWorkspace: id => manager.isDeclaredTowerWithoutWorkspace?.(id) === true,
+          ...(deps.savedWorkspaceOf ? { savedWorkspaceOf: deps.savedWorkspaceOf } : {}),
+        }, opts, saved)
         opts = rebuilt.options
         decided = { kind: saved.kind, role: describePanelWorkerRole(rebuilt.role) }
         saved = null
