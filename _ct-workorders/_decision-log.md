@@ -666,7 +666,24 @@
 
 ---
 
-### D779 2026-12-09 07:55 — T1076 收單（DONE）：PLAN-038 / 043 / 052 / 058 / 064 / 065 DONE；開 BUG-267 / 268；合併工單 T1077
+### D782 2026-12-09 08:02 — T1080 收單（DONE）：BUG-268 → FIXED（spec 過時）；合併待 T1077 完成後做
+
+- **判斷**：spec 過時，不是產品回歸——reload 後跳 Recovery 提示在 T1006 前就存在（T0110 / T0111），t0806 一直沒回答；T1006 起 B 的 `pty:create` 被 hold 才逾時。Windows 隔離實例重現與修正寫法 2 passed。
+- **修正**：`ct/T1080` `ef35f9af`：t0806 reload 後回答「保留」（F1 加 B、F6 加 C 兩處），F1–F6 斷言不變；`docs/agent-guide/linux-ci-acceptance.md` 補陷阱一條；`e2e/linux/` 其他 4 份 reload 都在沒有分頁時，不受影響。
+- **待辦**：合併（整合 worktree 目前由 T1077 使用，完成後再合併 `ct/T1080`）；Linux CI 實跑需要推送（`main` 或 `ct/T1080`）後 `gh workflow run linux-acceptance.yml … -f version=0.8.2-pre.9`，推送前問使用者。
+
+### D781 2026-12-09 07:59 — T1078 Q-1 答 A；CT 測試檔就緒，派 T1081（agy 塔台長形題號協作測試）
+
+- **T1078 Q-1**（BAT 通道 `--answer`，choice 1）：根因已查證（接回的 PTY 登記時沒有 workspaceId，塔台的 `pty:create` 比 Worker 晚到）。採 A：`registerPtyHandlers` 加選用 dep，從 BAT 存的分頁資料（`savedTabsFromRegistry`）取塔台工作區，只在塔台 PTY 執行中、宣告已還原、主行程不知道其工作區時使用；`electron/main.ts` 一行接線加進範圍。B（存進 `tower-roles.json`）不做：舊檔沒欄位，第一次升級接回仍失效。
+- **CT T0651 收單**（CT D1155）：測試專案 `ct681-accept/proj-agy-xx/`、步驟檔 `agy-bat-test.md`、比對工具已就緒 → 派 T1081（隔離 BAT 實例＋真 agy、不改 agy 家目錄；J1～J13 判定回 CT）。
+
+### D780 2026-12-09 07:55 — U-163：A，BUG-266 / 267 / 268 一起開修正單（T1078～T1080）
+
+- **來源**：U-163（tower-question，原生選單）使用者選 A（推薦）。
+- **派工**：T1078（BUG-266，重建的 Worker 再綁接回的塔台，改產品）、T1079（BUG-267，查 CLI 2.1.331 lifecycle，修產品或改 spec）、T1080（BUG-268，t0806 跟上 T1006 的 reload hold 或修回歸）；皆 yolo、worktree 隔離；BUG 三張 → FIXING。
+- **注意**：BUG-268 的 spec 只在 Linux CI 跑；`linux-acceptance.yml` 驗證需要推送才能跑新 spec，推送前另問使用者。
+
+### D779 2026-12-09 07:52 — T1076 收單（DONE）：PLAN-038 / 043 / 052 / 058 / 064 / 065 DONE；開 BUG-267 / 268；合併工單 T1077
 
 - **結果**（盤點 25 項）：可驗項目 PASS——docker-acceptance `48186196381` 28 / 28、安裝版 V4.a、PLAN-058 假 API ⑦d / ⑦e / ⑦f、PLAN-064 linux-acceptance `48186184181` 兩版 `[font-check] ok`、新增 `e2e/t1076-font-check-not-linux.spec.ts`（原始碼與安裝版 pre.9 各 1 次）；macos-acceptance `48186191371` P1–P5 PASS（BUG-128 / 130，只記錄）。其餘 17 項需要真模型、作業系統層拖放、第二個 WSL、macOS client、Docker Desktop 真機或 UAC → 無法自動驗收。
 - **PLAN 結案**（依 D776）：038 / 052 / 064 / 065 → DONE；043 → DONE，**Phase 3（W5～W8）未開單、延後**，要做時另開 PLAN；058 → DONE，⑥b 斷言失敗另開 BUG-267。未開單候選照舊留在 `todo`（PLAN-052 fetch-fingerprint / docker-acceptance 純函式測試、PLAN-058 卡片等待時可送出）。PLAN IN_PROGRESS 只剩 PLAN-067（常設週清查）。
@@ -674,13 +691,13 @@
 - **只記錄**：linux-acceptance ubuntu-24.04 t0797 L1 PARTIAL（`--no-sandbox` 來自命令列，runner kernel `7.0.0-1018-aws`，未查）；`e2e/v071-pre2-acceptance.spec.ts` 版本寫死 `0.7.1-pre.2`。
 - **合併**：`ct/T1075`、`ct/T1076` 都只動 e2e、`merge-tree` 無衝突，但 `main` 在 base 之後多了 T1074 的 e2e 檔（不符直接合併第 1 條）→ 合併工單 T1077（模式 ②，兩個分支一起，跑受影響 e2e）。驗收全綠且無範圍外檔案時，依使用者「遇到問題再回報」直接 ff（斷點 E 不另問）。
 
-### D778 2026-12-09 07:43 — T1075 收單（DONE）：BUG-265 / 264 / 248 CLOSED、PLAN-073 DONE；合併延到與 T1076 一起
+### D778 2026-12-09 07:41 — T1075 收單（DONE）：BUG-265 / 264 / 248 CLOSED、PLAN-073 DONE；合併延到與 T1076 一起
 
 - **結果**：BUG-265（t1066 N9 ×2、新增 N10a / N10b，N1～N10 全過）、BUG-264（C2 / C4）、BUG-248（真 agy 1.5.25，G0～G5 ×2）、PLAN-073（C1 / C3 / C4）全 PASS；Worker 中途兩次 FAIL 都是測試寫法，已修正重跑。
 - **PLAN-073 → DONE**：真 WSL / SSH 遠端寫入沒有可拋棄環境、無法自動驗收，依 D776 結案（實機未驗，遇問題開 BUG）；舊 bat-server 兩層停用由單元測試涵蓋。
 - **合併**：`ct/T1075`（只動 `e2e/t1066-…spec.ts`、新增 `e2e/t1075-acceptance-ui.spec.ts`）不符直接合併第 1 條——`main` 在 base 之後多了 T1074 的 `e2e/fixtures/electron-isolation.ts` 與 spec（非 `_ct-workorders/**`）；`merge-tree` 無衝突。等 T1076 收單後開一張合併工單（模式 ②）一起併，跑受影響 e2e 確認，worktree `ct/T1075` 保留。
 
-### D777 2026-12-09 07:38 — T1074 收單（DONE）：BUG-259 / 260 / 261 / 262 / 263 CLOSED；併入 `main`；開 BUG-266
+### D777 2026-12-09 07:37 — T1074 收單（DONE）：BUG-259 / 260 / 261 / 262 / 263 CLOSED；併入 `main`；開 BUG-266
 
 - **結果**：五張 BUG 全 PASS（實機日誌＋隔離實例 e2e `t1074-reattach-worker-fields.spec.ts` 連跑 2 次；既有 t0578 / t0738 / t0861 通過）。依 D776 → CLOSED。
 - **合併**：模式 ①（`main` 只在 `_ct-workorders/**` 前進、`validated_sha` = head `1634cadd`、範圍外 0、衝突 0、dirty 0）；整合 worktree 重建於 `../.ct-integration/better-agent-terminal`（D776 誤刪，規則要求長期保留），merge `f963ad23`（parent1 `83adaa00` / parent2 `1634cadd`），`main` ff。斷點 E 依使用者「遇到問題再回報」直接進行（只含測試檔）。

@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.8.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T07:52:43+08:00"
+updated_at: "2026-12-09T07:54:55+08:00"
 session: "2026-12-09 07:13 第一百五十五 session：清 worktree、自動驗收 T1074～T1076（D776）"
 next_ids:
-  workorder: "T1078"
-  decision: "D780"
+  workorder: "T1082"
+  decision: "D783"
   bug: "BUG-269"
   plan: "PLAN-075"
-  user: "U-163"
+  user: "U-164"
   action: "A-41"
 todo:
-  - "自動驗收（D776～D779）：T1074 / T1075 / T1076 DONE → BUG-259 / 260 / 261 / 262 / 263 / 265 / 264 / 248 CLOSED；PLAN-073 / 038 / 043 / 052 / 058 / 064 / 065 DONE（無法自動驗收的項目依 D776 結案）；新開 BUG-266 / 267 / 268（OPEN，low，待查），要不要修交使用者；合併工單 T1077（`ct/T1075` ＋ `ct/T1076` → `main`）"
-  - "CT HANDOVER（BMad-Guide `_handover-2026-12-09-bat-ct680-agy-ask-question-prefix.md`，CT D1153 / T0651）：agy 塔台 ask_question 長形 XX-U-n，已回覆可自動化，CT 已 ACKNOWLEDGED（D1154），等 CT 通知檔案就緒後派 BAT Worker；工單須寫明：agy 子程序不改 HOME / USERPROFILE，或把 `~/.gemini/config/skills/control-tower`（6.8.0）複製到隔離家目錄同一位置"
+  - "自動驗收（D776～D779）：T1074 / T1075 / T1076 DONE → BUG-259 / 260 / 261 / 262 / 263 / 265 / 264 / 248 CLOSED；PLAN-073 / 038 / 043 / 052 / 058 / 064 / 065 DONE（無法自動驗收的項目依 D776 結案）；新開 BUG-266 / 267 / 268 → U-163：A，FIXING（T1078 / T1079 / T1080，D780；T1080 DONE → BUG-268 FIXED（spec 過時，`ct/T1080` 待 T1077 後合併；Linux CI 驗證需推送，推送前問使用者，D782））；合併工單 T1077（`ct/T1075` ＋ `ct/T1076` → `main`）"
+  - "CT HANDOVER（BMad-Guide `_handover-2026-12-09-bat-ct680-agy-ask-question-prefix.md`，CT D1153 / T0651）：agy 塔台 ask_question 長形 XX-U-n，CT T0651 檔案已就緒（D1155）→ 派 T1081（D781），跑完回 J1～J13 判定與證據路徑；工單須寫明：agy 子程序不改 HOME / USERPROFILE，或把 `~/.gemini/config/skills/control-tower`（6.8.0）複製到隔離家目錄同一位置"
   - "觀察（T1076，只記錄）：linux-acceptance ubuntu-24.04 t0797 L1 PARTIAL（`--no-sandbox` 來自命令列，runner kernel `7.0.0-1018-aws`）；`e2e/v071-pre2-acceptance.spec.ts` 版本寫死 `0.7.1-pre.2`"
   - "低優先候選（未開單，第一百五十一 session 從已結的 todo 條目收斂）：wsl-keepalive 收到 `0x40010004` 後仍排 30 s 重啟計時（T1050）；`[notify-hold] held` text / enter 行 `workorder=` 來源不一致；`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`（T1044）；塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）；W6 spec 加「升級後畫面有塔台宣告」斷言（T1025 後續）；T1017 限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁縮圖照舊；Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）；`headless-blocked-state-e2e` / `docker-bundle-volume` 負載下逾時觀察；CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020；`ct-accept-act.mjs` 對非作用中分頁先切換或報錯；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
   - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"

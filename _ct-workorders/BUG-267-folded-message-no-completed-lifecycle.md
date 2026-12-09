@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-267
 title: "Claude 面板：權限卡等待時送出、併入同一回合的訊息，內嵌 CLI 2.1.331 只回 `queued` / `started`、沒有 `completed`（e2e ⑥b 斷言失敗）"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "T1076：`e2e/v072-pre6-claude-panel.spec.ts` ⑥b 原始碼建置連跑 2 次都失敗（同一行，第 603 行）；使用者可見行為全部正確"
-created_at: "2026-12-09T07:52:00+08:00"
-updated_at: "2026-12-09T07:52:00+08:00"
+created_at: "2026-12-09T07:52:46+08:00"
+updated_at: "2026-12-09T07:56:12+08:00"
 impact:
   - claude-panel
   - tests
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（畫面行為正確；可能只是 spec 期望過時） |
 | 可重現 | T1076 原始碼建置 2 / 2 |
-| **狀態** | 📂 OPEN（待查：產品要不要處理「有 `started`、沒有 `completed`」的待送項目，或只改 spec 期望） |
+| **狀態** | 🔧 FIXING（T1079，U-163：A，D780） |
 | 回報者 | T1076 Worker（自動驗收） |
 
 ## 現象
@@ -38,3 +38,4 @@ links:
 ## 處置
 
 - 2026-12-09 開單（OPEN，待查；D779）。
+- 2026-12-09 07:56 U-163：A → FIXING（T1079，D780）。

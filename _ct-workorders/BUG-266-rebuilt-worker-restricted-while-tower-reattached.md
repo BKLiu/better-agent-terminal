@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-266
 title: "BAT 重開接回後，塔台仍在執行且宣告已還原，重建的 Worker 分頁角色仍判成 `restricted (tower-gone)`"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "T1074 隔離實例 R4 兩次都出現；使用者實機日誌 2026-12-08 pre.7 / pre.9 升級接回各一次（皆 `created=false`，當次未套用）"
-created_at: "2026-12-09T07:38:00+08:00"
-updated_at: "2026-12-09T07:38:00+08:00"
+created_at: "2026-12-09T07:37:21+08:00"
+updated_at: "2026-12-09T07:56:12+08:00"
 impact:
   - helper-capability
   - dispatch
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（目前觀察到的兩次都是 `created=false`，決定沒有套用） |
 | 可重現 | BAT 重開（升級接回或 Recovery「保留」）後，塔台分頁的 PTY 接回、宣告已還原，Worker 分頁所屬工作區顯示時 renderer 重送 `pty:create` |
-| **狀態** | 📂 OPEN（待查：推測原因未驗證） |
+| **狀態** | 🔧 FIXING（T1078，U-163：A，D780） |
 | 回報者 | T1074 Worker（自動驗收觀察） |
 
 ## 現象
@@ -37,3 +37,4 @@ links:
 ## 處置
 
 - 2026-12-09 開單（OPEN，待查；D777）。
+- 2026-12-09 07:56 U-163：A → FIXING（T1078，D780）。
