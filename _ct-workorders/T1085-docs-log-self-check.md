@@ -76,7 +76,7 @@ memory_overrides:
 
 - **狀態**：DONE
 - **摘要**：塔台草稿已放進 `docs/log-self-check.md` 並逐項核對修正；新增 issue 範本 `.github/ISSUE_TEMPLATE/log-analysis-report.yml`；README〈除錯日誌〉加一段連結。
-- **product commit**：`c33b8bc9` `docs: add log self-check guide and issue template (T1085)`（未 push）
+- **product commit**：`4dcbbc2d` `docs: add log self-check guide and issue template (T1085)`（原 `c33b8bc9`，D800 改寫未推送歷史後的 SHA）
 - **session_id**：75fe49d8-2812-427a-bbc7-967c138ddcfc
 
 ### 落點檢查
