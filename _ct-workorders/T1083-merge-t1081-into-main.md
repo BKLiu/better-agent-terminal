@@ -7,7 +7,7 @@ type: chore
 status: PENDING
 repo: better-agent-terminal
 project: "CT 協作測試（CT D1153）"
-created_at: "2026-12-09T08:29:46+08:00"
+created_at: "2026-12-09T08:29:31+08:00"
 kind: merge
 merges:
   - T1081
