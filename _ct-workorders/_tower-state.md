@@ -31,7 +31,7 @@ awaiting_user:
     workorder: "T1085"
     kind: "decision"
     source: "tower-question"
-    summary: "push `main`（T1085 文件與 issue 範本、BUG-269 與塔台記帳，7 個 commit）讓 issue 範本生效？"
+    summary: "push `main`（T1085 文件與 issue 範本、BUG-269 與塔台記帳，9 個 commit）讓 issue 範本生效？"
     options: ["A push（推薦；push 前跑去識別掃描，命中數 0 才推）", "B 先不 push"]
     recommended: "A"
     created_at: "2026-12-09T12:24:41+08:00"
