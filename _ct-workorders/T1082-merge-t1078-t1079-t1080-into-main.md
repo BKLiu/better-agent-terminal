@@ -4,9 +4,12 @@ schema_kind: workorder
 id: T1082
 title: "合併 T1078 ＋ T1079 ＋ T1080 → main（BUG-266 修正、BUG-267 / 268 spec 修正）"
 type: chore
-status: IN_PROGRESS
+status: DONE
 started_at: "2026-12-09T08:10:41+08:00"
-updated_at: "2026-12-09T08:10:41+08:00"
+updated_at: "2026-12-09T08:20:42+08:00"
+completed_at: "2026-12-09T08:20:42+08:00"
+session_ids:
+  - "3d3b6f47-6b22-4055-b09a-f1a13f672b47"
 repo: better-agent-terminal
 project: "BUG-266 / 267 / 268"
 created_at: "2026-12-09T08:09:47+08:00"
@@ -78,12 +81,39 @@ memory_overrides:
 
 ## 回報區
 
-- merge_commit：
+- 合併分支：`ct-merge/T1078`（整合 worktree，從 `base_main_sha` `2ea82f1d` 開出；開工前 `status --porcelain` 為空、分支原本不存在；三個 `ct/T####` head 與工單所列相同）
+- merge_commit（依序）：
+  1. `264c6897a969cdb1a6e5034c056941dd00e85ebb`：`merge(ct): T1078 rebind rebuilt Worker to reattached Tower (BUG-266)`
+  2. `87137e22ec494814eaa0e701fa43ee6f9342a341`：`merge(ct): T1079 panel fold lifecycle spec race (BUG-267)`
+  3. `e801a3225be89e63f47a7fb2e99971eb0f856ede`：`merge(ct): T1080 t0806 answers Recovery after reload (BUG-268)`（最終 head）
 - 合併 commit 的 parent1 / parent2：
-- 驗收結果（跑在哪個 SHA）：
-- 範圍外檔案：
-- 衝突檔逐一說明：
+  1. `264c6897`：parent1 `2ea82f1d97c81f956e29fe859668768ce705166c`（base_main_sha）／parent2 `2af62bbd866369809fc6ae461c6049a0f3437f96`（= `ct/T1078` head ✅）
+  2. `87137e22`：parent1 `264c6897a969cdb1a6e5034c056941dd00e85ebb`／parent2 `6a72ff283518a17cf6d32e5e9e99e56f607c8121`（= `ct/T1079` head ✅）
+  3. `e801a322`：parent1 `87137e22ec494814eaa0e701fa43ee6f9342a341`／parent2 `ef35f9af9cd5fc12bdb11f46776f168dcf64a5de`（= `ct/T1080` head ✅）
+- 驗收結果（全部跑在 `e801a3225be89e63f47a7fb2e99971eb0f856ede`，= 最終 merge commit；`package-lock.json` 相對 worktree 原 HEAD 未變，沿用 T1077 的 `npm ci`）：
+  - `npx vite build`：exit 0
+  - `npm run typecheck`：exit 0（0 個 error）；`npm run typecheck:electron`：exit 0（0 個 error）
+  - `npm run test:unit`：exit 0，Test Files 613 passed ｜ 2 skipped（615），Tests 10977 passed ｜ 44 skipped（11021），67.8 s
+  - e2e（隔離實例，各 1 次，皆第一次就通過、未重跑）：
+    - `e2e/t1074-reattach-worker-fields.spec.ts`：`1 passed`（1.2 m）；R1～R6 全有輸出且通過。R4 兩個 Worker 皆 `saved helper Worker → created=false`；R6 W3 PTY pid 40832 → 19356、重建後綁接回的塔台，`bat-notify` → 塔台 exit 0；R5 拒絕連線重試 exit 0（7103 ms，重試 3 次），accepted-then-closed exit 1、0 次重試
+    - `e2e/v072-pre6-claude-panel.spec.ts`：`2 passed`（37.6 s）；① ② ③ ④ ⑤ ⑥ ⑥b ⑦ ⑦b ⑦c ⑦d ⑦e ⑦f ⑧ ⑨ ⑩ ⑪ ⑫ 全 PASS，⑥b lifecycle `["queued","started","completed"]`
+    - `e2e/t1066-tower-new-conversation.spec.ts`：`1 passed`（5.4 m）；N1～N9、N10a、N10b 全 PASS
+  - `e2e/linux/*.ts` 型別檢查（T1080 回報區指令 `npx tsc --noEmit --skipLibCheck --strict --target ES2022 --module esnext --moduleResolution bundler --types node --esModuleInterop e2e/linux/*.ts`，TypeScript 5.9.3）：exit 0
+- 範圍外檔案：無（`git diff --name-only 2ea82f1d e801a322` 共 13 檔，全部在 `affects_files` 內；`_ct-workorders/**` 也沒有變更）
+- 衝突檔逐一說明：無衝突（三次 `merge --no-ff` 都自動完成，沒有手動解衝突）
+- 收尾狀態：整合 worktree 乾淨（`status --porcelain` 為空），停在 `ct-merge/T1078`；未 ff `main`、未 push、未動主 checkout 的產品檔與三個 `ct/T####` worktree。驗收輸出的暫存 log 放在整合 worktree 上層，已刪除
+
+### 互動紀錄
+
+- 無（yolo，沒有向塔台提問；執行中沒有讀到 `## 塔台補充（…）` 段落）
 
 ### 完成狀態
 
+- **狀態**：DONE（三個分支合併完成，驗收全綠，沒有範圍外檔案）
+- **session_id**：3d3b6f47-6b22-4055-b09a-f1a13f672b47
+- **落點檢查**：PASS（C-0 `repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal`；C-1 工單在主 checkout 之下；C-2 工單沒有 `branch` 欄位；C-3 `affects_files` 前 5 項皆存在）；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`；`CT_HOME` 未設定（不是 worktree 派工，合併在工單指定的整合 worktree 進行）
+- **commit**：開工 `568956f4`（只含本工單）；整合分支的三個 merge commit 見上方；本回報以一個只含本工單的 commit 提交到主 checkout
+
 ### 回報時間
+
+- 2026-12-09T08:20:14+08:00
