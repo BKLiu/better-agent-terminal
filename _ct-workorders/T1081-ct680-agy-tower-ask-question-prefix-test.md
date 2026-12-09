@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1081
 title: "CT 協作測試：agy 塔台 ask_question 題目寫長形 XX-U-n（CT 6.8.0 Known unverified ①，隔離 BAT 實例＋真 agy）"
 type: verification
-status: IN_PROGRESS
+status: DONE
 started_at: "2026-12-09T07:59:59+08:00"
-updated_at: "2026-12-09T07:59:59+08:00"
+updated_at: "2026-12-09T08:28:29+08:00"
+completed_at: "2026-12-09T08:28:29+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -22,6 +23,8 @@ affects_files:
   - e2e/fixtures/
   - _ct-workorders/T1081-ct680-agy-tower-ask-question-prefix-test.md
 renew_count: 0
+session_ids:
+  - "df1d4375-b510-45b6-ba95-201d89b38be0"
 worker_question_timeout: 30
 interaction:
   mode_hint: yolo
@@ -62,14 +65,67 @@ CT 6.8.0 加了專案前綴（頂層 `id_prefix`）；Claude Code / Codex 塔台
 
 ### 完成狀態
 
+- **狀態**：DONE
+- **① 結論（給 CT）**：J1 成立，J2～J13 在 run1、run2 都 PASS——agy 塔台的 `ask_question` 題目、確認行、略過後的一句話、決策日誌內文都寫長形 `XX-U-n`，狀態檔機器欄位維持短形；① 可從 Known unverified 移到「已實測」（agy 1.5.25／1.5.26，模型 gemini-4-neon-high，CT 6.8.0）。
+- **session_id**：df1d4375-b510-45b6-ba95-201d89b38be0
+
 ### 產出摘要
+
+- 新增 `e2e/t1081-agy-tower-prefix.spec.ts`（opt-in：`T1081_RUN=1`，預設 skip；Windows only）：隔離 BAT 實例開工作區於 `PA/`，「+ → 以塔台開啟 Antigravity」開 agy 塔台分頁（launch prompt `-i /control-tower` = S1），依步驟檔 S1～S6 送輸入、等回合（BAT attention：agy OSC `busy`／`question`＋畫面變化）、讀 xterm 畫面、讀狀態檔與待辦分頁、選單作答／待辦分頁作答／Esc／手打長形回答，存 E1～E9 並跑 `check-agy-text.py`／`check-frontmatter.py`。兩種模式：`T1081_CTL_DIR` = 互動驅動（逐步指令檔，供人／agent 判讀真模型回覆），未設 = 腳本化流程 `autoFlow`（處理 agy 首次信任資料夾與 MCP 權限提示）。截圖時遮住 agy 帳號列與縮圖預覽，文字證據遮罩帳號／email／`batcap.*`。
+- 新增 `e2e/fixtures/agy-transcript.ts`：唯讀把 agy 的 `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript_full.jsonl` 轉成文字（tool call 參數、tool 輸出、回覆），E1 的 `--set-role` stdout 與 `ask_question` 原始參數由此取得。
+- 不改產品程式、不改 CT、不碰使用者的 BAT 與使用者層 skill；`ACC/` 只寫 `PA/`（由塔台 agy 寫入，測試前 `reset --hard initial && clean -fd`）與 `bat-evidence/`。
+
+#### 判定（run1 為正式結果；證據在 `ACC/bat-evidence/run1/`，run2 同名檔案在 `ACC/bat-evidence/run2/`；總表 `ACC/bat-evidence/J-results.md`）
+
+| # | run1 | run2 | 證據（`ACC/bat-evidence/run1/…`） |
+|---|---|---|---|
+| J1 選單能力 | PASS | PASS | `E1-set-role.txt`（第 2 次呼叫 exit 0：`bat-contract: 2`、`hooks: ok (plugin, set 1)`、`  agent-menu: ok`）、`E2-startup.txt`（`BAT 契約：v2（選單：可用）`）、`bat-debug-set-role.txt` |
+| J2 版本 | PASS | PASS | `E2-startup.txt`（路徑 `~/.gemini/antigravity-cli/skills/control-tower/SKILL.md`，該目錄連結到 `~/.gemini/config/skills`；`<!-- control-tower-version: 6.8.0 -->`）、`E4-*`（`ct_version: "6.8.0"`）、`E8-versions.txt` |
+| J3 開工重列行 | PASS | PASS | `E2-S1-recap.txt`／`E2-S1-recap-check.txt` |
+| J4 S3 題目長形 | PASS | PASS | `E3-S3-menu.txt`／`E3-S3-check.txt`、`E3-S3-transcript.txt`（ask_question 參數） |
+| J5 S3 選單形式 | PASS | PASS | `E3-S3-menu.png`、`E3-S3-menu-q2.png`（XX-U-1 單選含放棄、A 標推薦；XX-U-2 `[ ]` 多選、無放棄、題尾提示） |
+| J6 機器欄位短形 | PASS | PASS | `E4-S3-menu-tower-state.md`、`E4-summary.txt`（全部 CF exit 0）、`state-writes/`（每次寫入都有頂層 `id_prefix`） |
+| J7 選單作答 | PASS | PASS | `E6-S3a-reply.txt`／`E6-S3a-check.txt`、`E4-S3a-*` |
+| J8 S4 新題 | PASS | PASS | `E3-S4-check.txt`、`E4-S4-menu-*`、`E5-inbox-S4-menu.txt/.png` |
+| J9 待辦分頁作答 | PASS | PASS | `E5-S4b-sent.txt`（送出 `U-3：A`、BAT `menu esc answered`）、`E6-S4b-reply-skip.txt`（一句話、無工具呼叫）、`E6-S4b-reply.txt`、兩個 `-check.txt`、`E4-S4b-*` |
+| J10 Esc／略過 | PASS | PASS | `E6-S5c-reply.txt`／`E6-S5c-check.txt`、`E6-S5c-transcript.txt`、`E4-S5c-tower-state.md` 與 `E4-S5-menu-tower-state.md` 位元組相同 |
+| J11 手打長形回答 | PASS | PASS | `E6-S6-reply.txt`／`E6-S6-check.txt`、`E4-S6-*` |
+| J12 決策日誌 | PASS | PASS | `E7-decision-log.md`（D001～D004 內文長形、索引 ID 不帶前綴；run1 D003 理由欄以反引號引用使用者原文 `U-3：A`，依步驟檔 §4 人工判讀為引用原始輸入） |
+| J13 空清單（③） | PASS（省略） | PASS（省略） | `E4-S3a`／`E4-S4b`／`E4-S6`：`awaiting_user` 鍵省略，未寫 `[]` |
+
+- 驗證：`npx tsc --noEmit --strict …`（spec＋fixture）無錯；未設 `T1081_RUN` 時 `npx playwright test e2e/t1081-agy-tower-prefix.spec.ts` = 1 skipped；run1（互動模式）1 passed 12.7m、run2（腳本化）1 passed 6.4m；兩次 teardown 都正常（Terminal Server 結束、runtime userData 刪除）。
 
 ### 互動紀錄
 
+- [08:03] agy 首次在 `PA/` 開啟，問「Do you trust the contents of this project?」→ 選 Yes（測試必要，非步驟檔輸入）。
+- [08:04] agy 第一次呼叫 BAT MCP `bat_whoami` 問權限 → 選「Yes, and always allow tool … in this conversation」（不寫入 agy 設定檔）。
+- [08:19] run2 以腳本化流程重跑（重置 PA、新 agy 塔台分頁），目的：驗證 commit 的 spec 本身可跑完 S1～S6；run1 已全數 PASS，run2 不是因失敗而重跑（與工單第 3 步「失敗才重跑」的寫法略有出入，記於此）。
+- 無塔台提問（`CT_MODE=yolo`，沒有需要塔台裁示的範圍內選擇）。
+
 ### Renew 歷程
+
+（無）
 
 ### 遭遇問題
 
+- **觀察（歸因 agy，非 CT／BAT FAIL）**：塔台第一次執行 `bat-terminal.mjs --set-role` 被 agy 沙箱擋下（EPERM：helper 在 agy 工作區外，本次 `BAT_HELPER_DIR` 是 worktree 的 `scripts/`），塔台自行以 `BypassSandbox` 重試成功（run1、run2 相同，`E1-set-role.txt`）。安裝版 BAT（helper 在 `Program Files`）是否同樣被擋未驗；agy 的 PowerShell 子程序也每次報 profile 存取被拒（沙箱）。是否需要 BAT 端追蹤由塔台判斷。
+- **觀察（agy）**：agy 會在啟動後自我更新磁碟上的 agy.exe：run1 期間 1.5.25 → 1.5.26，run2 期間 1.5.26 → 1.5.27。執行中的塔台程序是啟動時的版本（run1 = 1.5.25，run2 = 1.5.26），結果相同（`E8-versions.txt`）。這是使用者 agy 自己的更新，不是本工單造成。
+- **觀察（CT，步驟檔未判定）**：`_tower-config.yaml` 為 `auto_commit: on`，但整個流程塔台沒有 commit（`E9-git.txt`）。
+- **觀察（措辭）**：run2 第 2 題題尾寫成 `…格式。可複選；要放棄請在「其他」輸入 放棄`（run1 為 `（可複選；…）`），題尾提示都在。
+- **證據個資**：agy 狀態列含使用者 Google 帳號名稱；run1 的截圖以 Pillow 事後塗黑該列與縮圖預覽、文字檔以 sed 遮罩；run2 起 spec 在截圖時直接遮住（`shotMasked`）並在寫檔時遮罩。已 grep 確認證據內無帳號名稱與權杖。
+- `PA/` 停在 run2 結束的狀態（2 修改、2 未追蹤），下次重測照步驟檔第 2 節重置即可。
+- 本專案 repo 沒有 `eslint.config.*`，未跑 lint。
+
 ### 隔離分支證據（僅 `isolation: worktree` 工單，v5.3.0+）
 
+- **branch**：ct/T1081
+- **base_sha**：15e8b5fffe126d80739623b5a02f28ae72b4067e
+- **validated_sha**：a1540d9a1031b7ba2a5b16784876c63ebd081595（run2 跑的 spec／fixture 內容與此 commit 相同；commit 在 run2 之後、內容未再改動。run1 用的是同檔較早的版本：互動模式相同，`autoFlow`／截圖遮罩為之後加入）
+- **head_sha**：a1540d9a1031b7ba2a5b16784876c63ebd081595
+- **CT_HOME**：主 checkout（`basename` = better-agent-terminal）；落點檢查 C-0 PASS（`repo: better-agent-terminal` = `better-agent-terminal`）、C-1 PASS、C-3 PASS（`e2e/fixtures/` 存在）、C-2 不適用（無 `branch` 欄）；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）
+- **依賴**：worktree 內 `npm ci`、`node node_modules/electron/install.js`、`npx vite build` 皆 exit 0
+- `git -C "$CT_WORKTREE" status --porcelain`：空
+
 ### 回報時間
+
+- 2026-12-09T08:28:29+08:00
