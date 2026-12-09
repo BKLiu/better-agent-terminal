@@ -666,7 +666,7 @@
 
 ---
 
-### D782 2026-12-09 08:03 — T1080 收單（DONE）：BUG-268 → FIXED（spec 過時）；合併待 T1077 完成後做
+### D782 2026-12-09 08:02 — T1080 收單（DONE）：BUG-268 → FIXED（spec 過時）；合併待 T1077 完成後做
 
 - **判斷**：spec 過時，不是產品回歸——reload 後跳 Recovery 提示在 T1006 前就存在（T0110 / T0111），t0806 一直沒回答；T1006 起 B 的 `pty:create` 被 hold 才逾時。Windows 隔離實例重現與修正寫法 2 passed。
 - **修正**：`ct/T1080` `ef35f9af`：t0806 reload 後回答「保留」（F1 加 B、F6 加 C 兩處），F1–F6 斷言不變；`docs/agent-guide/linux-ci-acceptance.md` 補陷阱一條；`e2e/linux/` 其他 4 份 reload 都在沒有分頁時，不受影響。
