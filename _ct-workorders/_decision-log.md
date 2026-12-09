@@ -666,6 +666,13 @@
 
 ---
 
+### D783 2026-12-09 08:05 — T1077 收單（DONE）：`ct/T1075` ＋ `ct/T1076` 併入 `main`（`a1f91fb6`）
+
+- **SHA 比對**：① base `193bd052`；② heads `4f4e1a57`（T1075）/ `32325b75`（T1076）= Worker `validated_sha`；③ `d44da1da` parent1 `193bd052` / parent2 `4f4e1a57`、`cdfe94c4` parent1 `d44da1da` / parent2 `32325b75`；⑤ `main` 期間只在 `_ct-workorders/**` 前進 → 整合分支 `--no-ff` 併 `main`（`a1f91fb6`，產品樹與 `cdfe94c4` 相同、不重跑驗收）；④ `main` ff 到 `a1f91fb6`。
+- **驗收**（在 `cdfe94c4`）：typecheck 0 / 0；e2e t1075（3）、t1076（1）、t1074（R1～R5）、t1066（N1～N10）全部第一次即通過；範圍外檔案無。斷點 E 依使用者「遇到問題再回報」直接 ff。
+- **清理**：`ct/T1075`、`ct/T1076` worktree 已移除；分支與 `ct-merge/T1074`、`ct-merge/T1075` 保留到使用者同意刪除；整合 worktree 已 detach。
+- **`ct/T1080`**：`main` 已多了 e2e 檔，不符直接合併第 1 條 → 等 T1078 / T1079 完成後與它們一起開一張合併工單。
+
 ### D782 2026-12-09 08:02 — T1080 收單（DONE）：BUG-268 → FIXED（spec 過時）；合併待 T1077 完成後做
 
 - **判斷**：spec 過時，不是產品回歸——reload 後跳 Recovery 提示在 T1006 前就存在（T0110 / T0111），t0806 一直沒回答；T1006 起 B 的 `pty:create` 被 hold 才逾時。Windows 隔離實例重現與修正寫法 2 passed。
