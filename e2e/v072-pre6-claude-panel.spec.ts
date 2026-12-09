@@ -587,8 +587,7 @@ test('Claude panel against a fake Anthropic API: task list, resume, streaming, p
     const bat = foldLog()
     const sendLine = [...bat].reverse().find(l => l.includes('send into the running query'))
     const foldUuid = /uuid=([0-9a-f]{8})/.exec(sendLine ?? '')?.[1] ?? ''
-    const states = bat.filter(l => foldUuid && l.includes(`uuid=${foldUuid}`) && l.includes('state=')).map(l => /state=(\w+)/.exec(l)?.[1])
-    log(`⑥b requests ${JSON.stringify(foldRequests())}; message ${foldUuid} lifecycle ${JSON.stringify(states)}`)
+    const foldStates = () => foldLog().filter(l => foldUuid && l.includes(`uuid=${foldUuid}`) && l.includes('state=')).map(l => /state=(\w+)/.exec(l)?.[1])
     if (!settled) {
       log(`⑥b not settled: BAT log ${JSON.stringify(bat)}; panel has "fold done": ${((await sonnet.textContent()) ?? '').includes('fold done')}`)
       throw new Error('⑥b: the message waiting when the permission card came up was not answered')
@@ -600,7 +599,13 @@ test('Claude panel against a fake Anthropic API: task list, resume, streaming, p
     const foldExtra = fake.requests.filter(r => r.scenario === 'fold-extra')
     expect(foldExtra.length).toBeLessThanOrEqual(1) // never sent twice
     const foldedIn = foldExtra.length === 0
-    if (foldedIn) expect(states).toEqual(expect.arrayContaining(['queued', 'started', 'completed']))
+    // T1079 / BUG-267: the settled check above can pass before the folded message's `completed` is in the
+    // BAT log. The CLI sends it just before the turn's result, after the streamed "fold done" and after the
+    // note goes away (at `started`); T1079 measured the settled check true 32 ms before `completed` was
+    // logged. Reading the log at once then saw only queued / started (T1076, 2 / 2). Wait for it instead.
+    if (foldedIn) await expect.poll(foldStates, { timeout: 15_000 }).toEqual(expect.arrayContaining(['queued', 'started', 'completed']))
+    const states = foldStates()
+    log(`⑥b requests ${JSON.stringify(foldRequests())}; message ${foldUuid} lifecycle ${JSON.stringify(states)}`)
     expect(fake.requests.filter(r => r.scenario === 'perm-fold' && r.step === 0)).toHaveLength(1) // the turn was not interrupted / re-run
     results['⑥b'] = `PASS — waiting note ${JSON.stringify(foldNoteBefore)} → when the permission card came up ${JSON.stringify(foldNoteText)}, card kept; 是 → mkdir ran; ${foldedIn ? `the CLI folded the message into the same turn at the tool result (lifecycle ${JSON.stringify(states)}, no turn of its own)` : 'it ran as its own turn afterwards ("fold-extra answer")'}; sent once, no 已中斷, the permission turn not re-run`
     const sonnetSession = await sdkSessionIdOf(win, TAB_SONNET)

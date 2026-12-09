@@ -244,7 +244,36 @@ describe('send during the main turn → into the same query (D259 ①)', () => {
     fq.push(answer('both'), lifecycle(uuid, 'completed'), result())
     await tick()
     expect(h.sent('claude:result').at(-1)).toEqual(expect.objectContaining({ pendingTurns: 0 }))
+    expect(h.session.pendingSends.size).toBe(0)
   })
+
+  // T1079 / BUG-267: CLI 2.1.331 sends a fold's `completed` just before the turn's result (its schema);
+  // the product must not depend on it — the result answers a started message whatever the order.
+  for (const order of ['completed after the result', 'no completed at all'] as const) {
+    it(`folded, ${order}: the result clears it (nothing left behind), the next message is tracked as usual`, async () => {
+      const h = await harness()
+      await firstTurn(h)
+      const uuid = await sendDuringTurn(h, 'folded')
+      const fq = h.queries[0]
+      fq.push(lifecycle(uuid, 'queued'), lifecycle(uuid, 'started'), answer('both'), result())
+      await tick()
+      expect(h.sent('claude:result').at(-1)).toEqual(expect.objectContaining({ pendingTurns: 0 }))
+      expect(h.session.pendingSends.size).toBe(0)
+      if (order === 'completed after the result') {
+        fq.push(lifecycle(uuid, 'completed'))
+        await tick()
+        expect(h.session.pendingSends.size).toBe(0)
+      }
+      expect(h.listed()).toEqual([])
+
+      const next = await sendDuringTurn(h, 'next', 1)
+      expect(next).not.toBe(uuid)
+      expect([...h.session.pendingSends.keys()]).toEqual([next])
+      expect(h.listed().map(q => q.id)).toEqual([next])
+      expect(h.session.abortController.signal.aborted).toBe(false)
+      expect(h.calls).toHaveLength(1)
+    })
+  }
 
   it('a blank message is not sent (BUG-177) and does not abort', async () => {
     const h = await harness()
