@@ -666,6 +666,11 @@
 
 ---
 
+### D798 2026-12-09 12:24 — T1085 收單 DONE：日誌自行分析文件＋issue 範本＋README 連結（`c33b8bc9`，未 push）
+
+- **收單**：`docs/log-self-check.md`（196 行）、`.github/ISSUE_TEMPLATE/log-analysis-report.yml`（js-yaml 解析 OK，未加 `config.yml`）、README〈除錯日誌〉加 2 行。草稿 17 個標籤全部有程式依據，另補 Terminal Server recovery 字樣、`[terminal-server]`、`[interrupted-agents]`、`[session-end]`；修正 `[gpu] feature status` 實際格式（`<功能>=<狀態>` 空白分隔）、skia graphite 行每個平台都有、設定名稱「設定 → 進階 → 除錯日誌」、版本看 Help → About、macOS Helper 程序名稱、`bat-scripts.log` 含完整命令列與通知文字（隱私規則同步）。去識別掃描 0 筆。
+- **後續**：issue 範本與文件要 push 到 `main` 才生效（U-170）；`worker_auto_close` 已排程回收（exit 0）。
+
 ### D797 2026-12-09 12:20 — U-169：A，開 BUG-269（macOS `--disable-skia-graphite` 讓 GPU 合成退回軟體繪圖），先不派工
 
 - **來源**：外部測試者回報（經使用者轉述）：Electron 45 上 macOS 預設的 `--disable-skia-graphite`（T0669 / BUG-164 為避開 Electron 41 Graphite 當機而加）讓 `gpu_compositing=disabled_software`、GPU 程序 `--use-gl=disabled`，視窗開著時 GPU 程序 76～100%；`BAT_SKIA_GRAPHITE=1` 後閒置 12～14%。只在一台 M2 Pro / macOS 27.2.1 驗過，對方正以逃生口實際使用半天觀察舊當機。

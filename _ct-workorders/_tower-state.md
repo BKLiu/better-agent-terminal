@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.8.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T12:24:00+08:00"
+updated_at: "2026-12-09T12:24:41+08:00"
 session: "2026-12-09 11:32 第一百五十六 session：使用者自行分析日誌的回報文件、macOS GPU 軟體繪圖回報"
 next_ids:
   workorder: "T1086"
-  decision: "D798"
+  decision: "D799"
   bug: "BUG-270"
   plan: "PLAN-075"
-  user: "U-170"
+  user: "U-171"
   action: "A-41"
 todo:
-  - "T1085（D795）：使用者自行用 AI 分析日誌的回報文件 `docs/log-self-check.md`＋GitHub issue 範本＋README 連結；只出繁中版（U-168：B，D796）"
+  - "T1085 DONE（D798，`c33b8bc9`，未 push）：`docs/log-self-check.md`＋issue 範本 `log-analysis-report.yml`＋README 連結；push 後 issue 範本才生效（U-170）"
   - "BUG-269（OPEN，medium，D797）：macOS 預設 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成退回軟體繪圖；等外部測試者半天實測與 GitHub issue，再決定改預設或設定頁加開關；回報者外部測試者A"
   - "自動驗收批次（D776～D791，已結）：BUG-248 / 259～265 / 268 CLOSED；PLAN-038 / 043 / 052 / 058 / 064 / 065 / 073 DONE；BUG-266 / 267 隨 `v0.8.2` 正式版發佈 CLOSED（D793）；已合併的 `ct/T1074`～`ct/T1081`、`ct-merge/T1074`～`ct-merge/T1081` 分支保留，刪除要問使用者"
   - "CT 6.8.0 agy 長形題號協作測試（T1081）PASS、CT HANDOVER RESOLVED（CT D1158），CT 6.8.1 已發布（CT D1162，BAT 不需動作）；待觀察：agy 沙箱擋塔台 `--set-role`（EPERM，安裝版 helper 是否也被擋，下次安裝版開 agy 塔台時確認並通知 CT）；`%LOCALAPPDATA%/ct681-accept/` 由 CT 等使用者同意後清理"
@@ -26,6 +26,15 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版已發佈（2026-12-09，D793，Latest）；下一個預覽版線 `0.8.3-pre.N`（發前確認，`-pre.N` 最多到 pre.9）"
+awaiting_user:
+  - id: "U-170"
+    workorder: "T1085"
+    kind: "decision"
+    source: "tower-question"
+    summary: "push `main`（T1085 文件與 issue 範本、BUG-269 與塔台記帳，7 個 commit）讓 issue 範本生效？"
+    options: ["A push（推薦；push 前跑去識別掃描，命中數 0 才推）", "B 先不 push"]
+    recommended: "A"
+    created_at: "2026-12-09T12:24:41+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
