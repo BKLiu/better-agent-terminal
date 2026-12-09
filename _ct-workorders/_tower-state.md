@@ -4,17 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.8.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T12:22:30+08:00"
+updated_at: "2026-12-09T12:24:00+08:00"
 session: "2026-12-09 11:32 第一百五十六 session：使用者自行分析日誌的回報文件、macOS GPU 軟體繪圖回報"
 next_ids:
   workorder: "T1086"
-  decision: "D797"
-  bug: "BUG-269"
+  decision: "D798"
+  bug: "BUG-270"
   plan: "PLAN-075"
   user: "U-170"
   action: "A-41"
 todo:
   - "T1085（D795）：使用者自行用 AI 分析日誌的回報文件 `docs/log-self-check.md`＋GitHub issue 範本＋README 連結；只出繁中版（U-168：B，D796）"
+  - "BUG-269（OPEN，medium，D797）：macOS 預設 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成退回軟體繪圖；等外部測試者半天實測與 GitHub issue，再決定改預設或設定頁加開關；回報者代稱待使用者確認"
   - "自動驗收批次（D776～D791，已結）：BUG-248 / 259～265 / 268 CLOSED；PLAN-038 / 043 / 052 / 058 / 064 / 065 / 073 DONE；BUG-266 / 267 隨 `v0.8.2` 正式版發佈 CLOSED（D793）；已合併的 `ct/T1074`～`ct/T1081`、`ct-merge/T1074`～`ct-merge/T1081` 分支保留，刪除要問使用者"
   - "CT 6.8.0 agy 長形題號協作測試（T1081）PASS、CT HANDOVER RESOLVED（CT D1158），CT 6.8.1 已發布（CT D1162，BAT 不需動作）；待觀察：agy 沙箱擋塔台 `--set-role`（EPERM，安裝版 helper 是否也被擋，下次安裝版開 agy 塔台時確認並通知 CT）；`%LOCALAPPDATA%/ct681-accept/` 由 CT 等使用者同意後清理"
   - "觀察（T1076，只記錄）：linux-acceptance ubuntu-24.04 t0797 L1 PARTIAL（`--no-sandbox` 來自命令列，runner kernel `7.0.0-1018-aws`）；`e2e/v071-pre2-acceptance.spec.ts` 版本寫死 `0.7.1-pre.2`"
@@ -25,15 +26,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版已發佈（2026-12-09，D793，Latest）；下一個預覽版線 `0.8.3-pre.N`（發前確認，`-pre.N` 最多到 pre.9）"
-awaiting_user:
-  - id: "U-169"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "外部測試者回報 macOS 預設 --disable-skia-graphite 在 Electron 45 讓 GPU 合成退回軟體、GPU 程序 76～100%，要怎麼記"
-    options: ["A 現在開 BUG-269（OPEN，記數據，等對方實測與 issue 再決定改預設或加開關）（推薦）", "B 先記在 todo 觀察，等 issue 再開", "C 現在就開 BUG 並派工研究改預設"]
-    recommended: "A"
-    created_at: "2026-12-09T12:18:44+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
