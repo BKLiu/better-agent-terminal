@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1082
 title: "合併 T1078 ＋ T1079 ＋ T1080 → main（BUG-266 修正、BUG-267 / 268 spec 修正）"
 type: chore
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-09T08:10:41+08:00"
+updated_at: "2026-12-09T08:10:41+08:00"
 repo: better-agent-terminal
 project: "BUG-266 / 267 / 268"
 created_at: "2026-12-09T08:09:47+08:00"
