@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1081
 title: "CT 協作測試：agy 塔台 ask_question 題目寫長形 XX-U-n（CT 6.8.0 Known unverified ①，隔離 BAT 實例＋真 agy）"
 type: verification
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-09T07:59:59+08:00"
+updated_at: "2026-12-09T07:59:59+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
