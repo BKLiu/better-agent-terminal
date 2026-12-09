@@ -666,6 +666,15 @@
 
 ---
 
+### D793 2026-12-09 09:40 — `v0.8.2` 正式版已發佈；BUG-266 / 267 CLOSED
+
+- **CI**：Release run `48202941534` 全綠（prepare、typecheck、tests、server-bundle ×3＋manifest、三平台 build、release；choco skipped）。
+- **Release**：`v0.8.2` 非 prerelease、GitHub Latest（2026-12-09T01:38:27Z），4 個安裝檔（`.exe` / win `.zip` / `.dmg` / `.AppImage`）；`server-bundle-v0.8.2` 7 個檔。
+- **更版重點**：T1084 草稿 `_ct-workorders/_release-notes-v0.8.2.md` → `gh release edit --notes-file`，已確認不是自動內容；CHANGELOG `[0.8.2]`、release-note、`npm version 0.8.2`（`e2ea365e`）；README 無需更新（版本對照表已到 `0.8.2-pre.9`，CT 6.8.1 需求不變）。
+- **NSIS 重裝驗收**：本版不需要（W6 `47085268124` 之後未改安裝程式路徑），直接以 .exe 安裝。
+- **BUG**：266 / 267 隨本版發佈 → CLOSED；熱區 Open 0 / Fixing 0 / Fixed 0。
+- **下一個預覽版線**：`0.8.3-pre.N`（發前確認）。
+
 ### D792 2026-12-09 09:12 — U-166：C，發 `0.8.2` 正式版（BUG-266 / 267）
 
 - **來源**：使用者「266、267 已修復待下一版 -> 發版」；`0.8.2-pre.N` 已用到 pre.9，U-166 選 C（`0.8.2` 正式版，選單被使用者中斷後直接回覆「U-166：C」）。
