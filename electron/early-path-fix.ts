@@ -23,6 +23,20 @@ export interface GuiLaunchPathResult {
   source: 'login-shell' | 'fallback'
 }
 
+export const PATH_START = '__BAT_PATH_START_7C3D__'
+export const PATH_END = '__BAT_PATH_END_7C3D__'
+
+/** Only accept a framed, non-empty list of absolute paths; preserve spaces and Unicode. */
+export function parseLoginShellPath(output: string): string | null {
+  const start = output.indexOf(PATH_START)
+  if (start < 0 || output.indexOf(PATH_START, start + PATH_START.length) >= 0) return null
+  const end = output.indexOf(PATH_END, start + PATH_START.length)
+  if (end < 0 || output.indexOf(PATH_END, end + PATH_END.length) >= 0) return null
+  const value = output.slice(start + PATH_START.length, end)
+  if (!value || /[\x00-\x1f\x7f]/.test(value)) return null
+  return value.split(':').every(part => part.startsWith('/')) ? value : null
+}
+
 /** Returns the PATH to use, or null to leave PATH as it is. */
 export function resolveGuiLaunchPath(deps: GuiLaunchPathDeps): GuiLaunchPathResult | null {
   if (deps.platform !== 'darwin') return null
@@ -31,13 +45,18 @@ export function resolveGuiLaunchPath(deps: GuiLaunchPathDeps): GuiLaunchPathResu
     const shell = env.SHELL || '/bin/zsh'
     // fish stores PATH as a list; use string join to get colon-separated output
     const isFish = shell.endsWith('/fish') || shell === 'fish'
-    const cmd = isFish ? 'string join : $PATH' : 'echo $PATH'
+    const cmd = isFish
+      ? `printf '%s' '${PATH_START}'; string join -n : $PATH; printf '%s' '${PATH_END}'`
+      : `printf '%s%s%s' '${PATH_START}' "$PATH" '${PATH_END}'`
     const rawPath = deps.execFileSync(shell, ['-l', '-c', cmd], {
       timeout: 3000,
       encoding: 'utf8',
       windowsHide: true,
-    }).trim()
-    return rawPath ? { path: rawPath, source: 'login-shell' } : null
+    })
+    // fish's string join writes a newline; remove only that protocol separator.
+    const framed = isFish ? rawPath.replace(`\n${PATH_END}`, PATH_END) : rawPath
+    const path = parseLoginShellPath(framed)
+    return path ? { path, source: 'login-shell' } : null
   } catch {
     // Fallback: prepend the most common node locations
     const extraPaths = [
