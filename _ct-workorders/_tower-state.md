@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.8.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T08:47:08+08:00"
-session: "2026-12-09 07:13 第一百五十五 session：清 worktree、自動驗收 T1074～T1076（D776）"
+updated_at: "2026-12-09T09:09:05+08:00"
+session: "2026-12-09 07:13 第一百五十五 session（已收工 09:09）：自動驗收、BUG-266～268 修正、CT agy 協作測試"
 next_ids:
   workorder: "T1084"
   decision: "D792"
@@ -14,8 +14,8 @@ next_ids:
   user: "U-166"
   action: "A-41"
 todo:
-  - "自動驗收（D776～D779）：T1074 / T1075 / T1076 DONE → BUG-259 / 260 / 261 / 262 / 263 / 265 / 264 / 248 CLOSED；PLAN-073 / 038 / 043 / 052 / 058 / 064 / 065 DONE（無法自動驗收的項目依 D776 結案）；新開 BUG-266 / 267 / 268 → U-163：A，FIXING（T1078 / T1079 / T1080，D780；T1078 DONE → BUG-266 FIXED（D784）；T1079 DONE → BUG-267 FIXED（spec 競態，D785）；T1082 DONE → 三個分支（含 T1080）已併入 `main` `8d2a6ecb`（D786）；BUG-268 CLOSED（linux-acceptance `48196157351` PASS，D790）；BUG-266 / 267 FIXED 待下一版發佈後結案；T1080 DONE → BUG-268 FIXED（spec 過時，`ct/T1080` 待 T1077 後合併；Linux CI 驗證需推送，推送前問使用者，D782））；T1077 DONE → `ct/T1075` ＋ `ct/T1076` 已併入 `main` `a1f91fb6`（D783）"
-  - "CT HANDOVER（BMad-Guide `_handover-2026-12-09-bat-ct680-agy-ask-question-prefix.md`，CT D1153 / T0651）：agy 塔台 ask_question 長形 XX-U-n，T1081 DONE：J1～J13 兩輪 PASS，CT HANDOVER RESOLVED（CT D1158，CT 6.8.1 已發布（CT D1162，PATCH、BAT 不需動作；需要的 BAT 與 bat_contract 不變）；`ct681-accept/` 由 CT 等使用者同意後清理），`ct/T1081` 已由 T1083 併入 `main` `0fbab0c0`（D789）；觀察：agy 沙箱擋塔台 `--set-role`（EPERM，安裝版 helper 是否也被擋待 agy 塔台實機確認）；工單須寫明：agy 子程序不改 HOME / USERPROFILE，或把 `~/.gemini/config/skills/control-tower`（6.8.0）複製到隔離家目錄同一位置"
+  - "自動驗收批次（D776～D791，已結）：BUG-248 / 259～265 / 268 CLOSED；PLAN-038 / 043 / 052 / 058 / 064 / 065 / 073 DONE；BUG-266（T1078 產品修正）/ 267（T1079 spec 修正）FIXED、已在 `main` 並 push，下一版發佈後結案；已合併的 `ct/T1074`～`ct/T1081`、`ct-merge/T1074`～`ct-merge/T1081` 分支保留，刪除要問使用者"
+  - "CT 6.8.0 agy 長形題號協作測試（T1081）PASS、CT HANDOVER RESOLVED（CT D1158），CT 6.8.1 已發布（CT D1162，BAT 不需動作）；待觀察：agy 沙箱擋塔台 `--set-role`（EPERM，安裝版 helper 是否也被擋，下次安裝版開 agy 塔台時確認並通知 CT）；`%LOCALAPPDATA%/ct681-accept/` 由 CT 等使用者同意後清理"
   - "觀察（T1076，只記錄）：linux-acceptance ubuntu-24.04 t0797 L1 PARTIAL（`--no-sandbox` 來自命令列，runner kernel `7.0.0-1018-aws`）；`e2e/v071-pre2-acceptance.spec.ts` 版本寫死 `0.7.1-pre.2`"
   - "低優先候選（未開單，第一百五十一 session 從已結的 todo 條目收斂）：wsl-keepalive 收到 `0x40010004` 後仍排 30 s 重啟計時（T1050）；`[notify-hold] held` text / enter 行 `workorder=` 來源不一致；`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`（T1044）；塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）；W6 spec 加「升級後畫面有塔台宣告」斷言（T1025 後續）；T1017 限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁縮圖照舊；Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）；`headless-blocked-state-e2e` / `docker-bundle-volume` 負載下逾時觀察；CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020；`ct-accept-act.mjs` 對非作用中分頁先切換或報錯；面板「▶ 執行」新派工在接回後塔台分頁未重送 `pty:create` 時可能判 `no-tower`（T1078 觀察）；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
   - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
@@ -39,19 +39,39 @@ reminders:
 >
 > 🚀 **第一百五十三 session 開工**（2026-12-08 11:02 (UTC+8)，CT v6.6.0；塔台 session `b29e15a0-796e-4391-9c08-87295b9f576e`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.6`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）。
 >
-> 🚀 **第一百五十二 session 開工**（2026-12-07 18:24 (UTC+8)，CT v6.6.0；塔台 session `e1f00a0c-40ab-43b5-88c7-5ff574643ed5`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.6`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天）。
->
-> 🚀 **第一百五十一 session 開工**（2026-12-07 02:27 (UTC+8)，CT v6.6.0；塔台 session `706010db-56f1-40f7-9af7-9994795a2173`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.5`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天）；todo 第一則（HANDOVER 長文，已結案）收斂成一句。
->
-> 🛏 **第一百五十三 session 收工**（2026-12-08 13:29 (UTC+8)，CT v6.6.0）。第一百五十 session 開工紀錄與第一百四十五 session 收工快照已搬到 [`_archive/state-snapshots/2026-Q4-d.md`](_archive/state-snapshots/2026-Q4-d.md)。
+> 🛏 **第一百五十五 session 收工**（2026-12-09 09:09 (UTC+8)，CT v6.8.0）。第一百五十一、一百五十二 session 開工紀錄與第一百五十一 session 收工快照已搬到 [`_archive/state-snapshots/2026-Q4-d.md`](_archive/state-snapshots/2026-Q4-d.md)。
 
-> 最後更新:2026-12-08 13:29 (UTC+8) — **第一百五十三 session 收工**：PLAN-073 總覽直接修改 CT 設定與 BUG-264 隨 `v0.8.2-pre.7` 發佈（D742～D757）；PR #25～#30 關閉；issue #33 → BUG-265 已修、已合併 `main` 待發版；#31 / #32 轉 CT 已定案（D758～D765）。
+> 最後更新:2026-12-09 09:09 (UTC+8) — **第一百五十五 session 收工**：待驗項目自動驗收（T1074～T1076）→ BUG 9 張 CLOSED、PLAN 7 張 DONE；驗收找到的 BUG-266 / 267 / 268 已修（T1078～T1080），268 經 linux-acceptance 結案；CT agy 長形題號協作測試 PASS（T1081，CT 6.8.1 已發布）；`main` 已 push（D776～D791）。
 >
-> **下次起手**:熱區無進行中工單、無待你決定 / 待你執行；GitHub #31 / #32 / #33 都已關。實機驗收：BUG-265（`0.8.2-pre.8`）、PLAN-073 / BUG-264（`0.8.2-pre.7`）。`0.8.2-pre.N` 版號線已用完，下次發版先問使用者新版號線。PLAN-067 週清查 2026-12-10 到期。`ct/T1073` worktree 待清理。
+> **下次起手**:熱區無進行中工單、無待你決定 / 待你執行。BUG-266 / 267 FIXED，下一版發佈後結案；`0.8.2-pre.N` 版號線已用完，下次發版先問使用者新版號線。PLAN-067 週清查 2026-12-10 到期。已合併的 `ct/*` 分支（T1074～T1081、`ct-merge/*`）保留，刪除要問使用者。
 
 ---
 
-## 🛏 本 Session 收工快照 (第一百五十三 session, 2026-12-08 11:02 - 2026-12-08 13:29)
+## 🛏 本 Session 收工快照 (第一百五十五 session, 2026-12-09 07:13 - 2026-12-09 09:08)
+
+### 主軸：清舊 worktree、待驗項目自動驗收（無法自動驗收的依 D776 結案）、修驗收找到的 3 張 BUG、CT 6.8.0 agy 長形題號協作測試
+
+#### 重點（時間取自系統 / git）
+
+1. 07:13 以 CT 6.8.0 開工；`--set-role` exit 0、契約 v2、hooks ok；狀態檔 `ct_version` 6.6.0 → 6.8.0、`inbox_features` 加 `prefix`
+2. 07:20 使用者：清舊 worktree、安排自動驗收、無法自動驗收的結案、遇到問題再回報（D776）；移除 `ct/T1073` 與 `.ct-integration`（後者誤刪，T1074 合併時重建）；派 T1074～T1076
+3. 07:37 T1074 DONE → BUG-259 / 260 / 261 / 262 / 263 CLOSED，`main` 併 T1074 spec，開 BUG-266（D777）；07:41 T1075 DONE → BUG-265 / 264 / 248 CLOSED、PLAN-073 DONE（D778）；07:52 T1076 DONE → PLAN-038 / 043 / 052 / 058 / 064 / 065 DONE（PLAN-043 Phase 3 延後），開 BUG-267 / 268（D779）
+4. 07:53 合併工單 T1077；U-163：A → 修正單 T1078～T1080（D780）；07:59 T1078 Q-1 答 A、CT 測試檔就緒派 T1081（D781）
+5. 08:02～08:31 T1080 DONE（BUG-268 spec 過時，D782）、T1077 併入 `main` `a1f91fb6`（D783）、T1078 DONE（BUG-266 根因：接回 PTY 沒有 workspaceId，D784）、T1079 DONE（BUG-267 spec 讀取競態，D785）、T1082 併入 `main` `8d2a6ecb`（D786）、T1081 DONE（agy J1～J13 PASS，已回 CT，D788）、T1083 併入 `main` `0fbab0c0`（D789）
+6. 08:27 U-164：A → push `main`、跑 linux-acceptance `48196157351`（D787）；08:41 兩版 t0806 F1～F6 PASS → BUG-268 CLOSED（D790）；08:47 U-165：A → 再 push（D791）
+7. CT：HANDOVER（agy ask_question 長形題號）RESOLVED（CT D1158）；CT 6.8.1 發布（CT D1162，BAT 不需動作）
+8. 09:08 收工
+
+### 本輪戰績
+- 工單 10（T1074～T1076 驗收、T1077 / T1082 / T1083 合併、T1078～T1080 修正、T1081 CT 協作測試；皆 yolo，提問 1 次 T1078 Q-1）；BUG CLOSED 9（248 / 259～265 / 268）、新開 3（266～268），FIXED 待下一版 2（266 / 267）；PLAN DONE 7（038 / 043 / 052 / 058 / 064 / 065 / 073）；決策 D776～D791；GitHub workflow 觸發 4（docker / macos / linux ×2）；push 2；跨 session 與 CT 往返 7 則；發版 0
+- R-G001：本 session 有 5 處時間先手打（D777～D779、D783 標題、T1077 / T1083 `created_at`、BUG-266～268 `created_at`），都已改成系統或 commit 時間
+
+### 編號起始（下 session）
+- **T1084** / **BUG-269** / **PLAN-075** / **D792** / **U-166** / **A-41**
+
+---
+
+## 🛏 前 Session 收工快照 (第一百五十三 session, 2026-12-08 11:02 - 2026-12-08 13:29)
 
 ### 主軸：PLAN-073 總覽直接修改 CT 設定（發 `v0.8.2-pre.7`）、外部 PR #25～#30 結案、GitHub issue #31～#33 分流
 
@@ -75,42 +95,21 @@ reminders:
 
 ---
 
-## 🛏 前 Session 收工快照 (第一百五十一 session, 2026-12-07 02:26 - 2026-12-07 04:28)
-
-### 主軸：BUG-259 / BUG-263（接回存活 PTY 後的 agent 資訊、workorder、yolo），發 `v0.8.2-pre.6`
-
-#### 重點（時間取自系統 / git）
-
-1. 02:27 以 CT 6.6.0 開工；`--set-role` exit 0、契約 v2、hooks ok；todo 第一則 HANDOVER 長文收斂
-2. 02:36 使用者選 BUG-259 → T1067 派工（D735）；02:48 DONE（查詢時從已存分頁補值）→ U-141：A，`main` ff 到 `fa824790`（D736 / D737）
-3. U-142：B → 開 BUG-263、T1068 派工（D738）；03:15 DONE（主行程 `worker-launches.json` 綁 pid 寫回 preset / CT 模式，塔台接受方向調整）→ U-143：A，`main` ff 到 `994ae6db`（D739 / D740）
-4. 03:50 `v0.8.2-pre.6` 發佈（run `47691678520`）：更版重點、三文件 `af9cfa21`、Pages 綠、link-check 1754 成功 0 錯；已通知 CT（D741）
-5. 04:28 `*clear` 收尾：todo 已結條目移到 archive、低優先候選收成一則；歸檔第一百四十一 session 收工快照與第一百四十六～一百四十九開工紀錄
-
-### 本輪戰績
-- 工單 2（T1067、T1068，皆 worktree 隔離、一次完成、無提問）；BUG 新開 1（BUG-263），FIXED 2（259 / 263）；決策 D735–D741；發版 1（`v0.8.2-pre.6`）；跨 session 送 CT 1
-
-### 編號起始（下 session）
-- **T1069** / **BUG-264** / **PLAN-073** / **D742** / **U-144** / **A-41**
-
----
-
 ## 🌅 起手式（Quick Recovery）
 
-> 最後更新：2026-12-08 13:29 UTC+8（第一百五十三 session 收工）
+> 最後更新：2026-12-09 09:09 UTC+8（第一百五十五 session 收工）
 
 ### 近期完成
+- **自動驗收批次**（D776～D791）：T1074～T1076 → BUG 9 張 CLOSED、PLAN 7 張 DONE；BUG-266（T1078）/ 267（T1079）/ 268（T1080）修正併入 `main` 並 push；CT agy 長形題號測試 PASS（T1081）
 - **`v0.8.2-pre.7`**（D757）：PLAN-073 指揮塔總覽直接修改 CT 設定（T1069～T1071）、BUG-264 global 路徑跟著 `CLAUDE_CONFIG_DIR`
 - **`v0.8.2-pre.8`**（D766）：BUG-265（T1072）自動換新倒數遇輸出先等安靜；GitHub #33 已關
 - **`v0.8.2-pre.6`**（D741）：BUG-259（T1067）/ BUG-263（T1068），接回存活 PTY 後的 agent 資訊、workorder、yolo
-- **`v0.8.2-pre.5`**（D728）：外部 PR #25～#30 參考實作（塔台自動換新對話、事件提示、Codex 預設模型等）；T1066 e2e N1～N8 PASS（D732）
-- **CT 6.6.0 正式版**（D734）：塔台換新對話 HANDOVER CLOSED
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. PLAN-074（題號前綴）DONE：CT 6.8.0 正式版已出、聯合驗收 PASS，#31 / #32 / #33 都已關（D775）
-2. 實機驗收：BUG-265（`0.8.2-pre.8`）、PLAN-073 / BUG-264（`0.8.2-pre.7`）；FIXED 待驗 BUG-259 / 263 / 260 / 261 / 262 / 248
-3. PLAN-067 週清查 2026-12-10 到期（開工提示，使用者同意才派）
-4. 低優先候選（未開單）見 `todo`；PLAN-065 / 052 / 058 等待實機項；延後 PLAN-066 env 差異（D521）
+1. BUG-266 / 267 FIXED（已在 `main`）：下一版發佈後結案；發版前先問新版號線（`0.8.2-pre.N` 已用完）
+2. PLAN-067 週清查 2026-12-10 到期（開工提示，使用者同意才派）
+3. 候選（未開單）見 `todo`：面板「▶ 執行」接回後可能判 `no-tower`（T1078 觀察）、agy 沙箱擋 `--set-role`（安裝版待驗，CT 6.8.1 Known unverified）、PLAN-043 Phase 3 延後
+4. 已合併的 `ct/*` / `ct-merge/*` 分支待使用者同意刪除
 
 ### ⚠️ 鐵則
 - **所有 `gh` 指令必須帶 `-R gowerlin/better-agent-terminal`**（L122）
@@ -122,14 +121,14 @@ reminders:
 - 時間戳一律取系統時間（R-G001）；frontmatter 檢查與 commit 串接時以 `PASS` 判斷再 commit（L186）
 
 ### 快速連結
-- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 0 / Fixing 0 / Fixed 8 / Closed 120 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 1 / IN_PROGRESS 8 / DONE 25 / DROPPED 2）
-- Decision Log → [_decision-log.md](_decision-log.md)（最大 D765；D001～D185、D186～D425 封存在 `_archive/decisions/`）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
+- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 0 / Fixing 0 / Fixed 2 / Closed 129 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 33 / DROPPED 2）
+- Decision Log → [_decision-log.md](_decision-log.md)（最大 D791；D001～D185、D186～D425 封存在 `_archive/decisions/`）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
-- 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（172 entries；最新 `2026-Q4-d.md`）
+- 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（174 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1074** / **BUG-266** / **PLAN-075** / **D776** / **U-163** / **A-41** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1084** / **BUG-269** / **PLAN-075** / **D792** / **U-166** / **A-41** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
@@ -142,14 +141,14 @@ reminders:
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
 | **目前版號** | `main` `package.json` **0.8.2-pre.9**；`0.8.2-pre.N` 線已用完，下一版要換版號線（先問使用者，從 `main` 發，D344） |
 | **最新 release** | `v0.8.2-pre.9`（2026-12-08 15:28 (UTC+8)，Pre-Release `48007332703`，D772；PLAN-074 題號前綴）；前一 tag `v0.8.2-pre.8`；最新正式版 `v0.8.0`（D425） |
-| **目前主軸** | 無派工中工單；BUG-265 / PLAN-073 / BUG-264 待實機驗收；PLAN-067 週清查 12-10 |
-| **工單最大編號** | **T1072** DONE；熱區全部終態 |
-| **BUG 最大編號** | **BUG-265** FIXED（T1072，已合併、待發版）；熱區 Open 0 / Fixing 0 / Fixed 8 / Closed 120 / WONTFIX 1 |
-| **PLAN 最大編號** | **PLAN-074** DONE（題號前綴，D775）；PLAN-073 IN_PROGRESS（待實機驗收）；IN_PROGRESS 8；PLANNED 0；IDEA 3 |
-| **決策最大編號** | **D775**（CT 6.8.0 正式版、#32 關閉、PLAN-074 DONE） |
+| **目前主軸** | 無派工中工單；BUG-266 / 267 FIXED 待下一版；PLAN-067 週清查 12-10 |
+| **工單最大編號** | **T1083** DONE；熱區全部終態 |
+| **BUG 最大編號** | **BUG-268** CLOSED（linux-acceptance PASS，D790）；熱區 Open 0 / Fixing 0 / Fixed 2 / Closed 129 / WONTFIX 1 |
+| **PLAN 最大編號** | **PLAN-074** DONE；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 33 |
+| **決策最大編號** | **D791**（U-165：A，push `main`） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
-| **塔台版本** | Control Tower **v6.6.0**（BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `recommended` / `dismiss` / `multi` / `menu`） |
-| **unit test 基線** | `main`：**10935 passed / 610 files**（T1072 `e3611884`；T1071 後 10896）；typecheck 0 / 0 |
+| **塔台版本** | Control Tower **v6.8.0**（本 session；CT 6.8.1 已發布、行為不變；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
+| **unit test 基線** | `main`：**10977 passed / 613 files**（T1082 合併結果 `e801a322`）；typecheck 0 / 0 |
 | **舊值** | 瘦身前的長版本見 [`_archive/state-snapshots/2026-Q4-b.md`](_archive/state-snapshots/2026-Q4-b.md)〈基本資訊舊值〉 |
 
 ---
@@ -269,6 +268,7 @@ reminders:
 
 ### 歷史 Session（摘要）
 
+- 2026-12-09 第一百五十五 session：auto-session on，per-dispatch `--mode yolo --no-interactive`（T1074～T1076、T1078～T1081 加 `--isolation worktree`）；10 張全部 `started:`、DONE；結構化提問 1 次（T1078 Q-1 `--answer`）；`worker_auto_close` 回收 10 次；觸發 docker / macos / linux 驗收 workflow；無發版
 - 2026-12-08 第一百五十三 session：auto-session on，per-dispatch `--mode yolo --no-interactive`（T1070～T1072 加 `--isolation worktree`）；T1069～T1072 全部 `started:`、DONE、無提問；`worker_auto_close` 回收 4 次；執行中補充 1 次（T1070 #1，CT 確認）；`v0.8.2-pre.7` 發佈
 - 2026-12-07 第一百五十一 session：auto-session on，per-dispatch `--mode yolo --no-interactive --isolation worktree`；T1067 / T1068 `started:`、DONE、無提問；`worker_auto_close` 回收 2 次；`v0.8.2-pre.6` 發佈
 - 2026-11-30 第一百四十五 session：auto-session on，per-dispatch `--mode yolo --no-interactive`；T1041 `started:`、DONE、無提問；`worker_auto_close` 回收 1 次；無發版
