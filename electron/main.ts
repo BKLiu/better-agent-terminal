@@ -91,6 +91,7 @@ import { PickedWorkerAlertSounds, readWorkerAlertSound, workerAlertSoundExtensio
 import { WORKER_ALERT_SOUND_EXTENSIONS } from '../src/lib/worker-alerts'
 import { CodexAgentManager } from './codex-agent-manager'
 import { checkForUpdates, parseUpdateSettings, StartupUpdateCheck, type UpdateCheckOutcome, type UpdateCheckResult, type UpdateSettings } from './update-checker'
+import { appMenuHideItems } from './app-menu-hide'
 import { CLIPBOARD_IMAGE_EARLY_REFUSE_BYTES, clipboardImageToDataUrl, hasClipboardImage, readClipboardPng, readSelectedAttachments, type ReadClipboardPngOptions } from './image-attachments'
 import { readClipboardFilePaths } from './clipboard-file-paths'
 import { snippetDb, CreateSnippetInput } from './snippet-db'
@@ -1687,6 +1688,7 @@ function buildMenu() {
           label: '💥 Open Crash Reports Folder',
           click: () => openFolder(getCrashesDir(), 'crash reports folder'),
         },
+        ...appMenuHideItems(process.platform),
         { type: 'separator' },
         { role: 'quit' }
       ]

@@ -12,6 +12,7 @@ import { clearTerminalAttention, createFocusRegainGate, createReconnectAttention
 import { sanitizeDetachedWaitingReport, workerNotifyKind } from './lib/terminal-attention'
 import { profileOpenNotice } from './lib/profile-window-front'
 import { WorkerAlertController } from './lib/worker-alerts'
+import { appShortcutModifier } from './lib/app-shortcut'
 import { runWorkerAlert } from './lib/alert-sound'
 import { Sidebar } from './components/Sidebar'
 import { WorkspaceView } from './components/WorkspaceView'
@@ -384,7 +385,7 @@ export default function App() {
   // Keyboard shortcuts: Ctrl+B (toggle sidebar), Ctrl+Shift+M (maximize toggle)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey)) return
+      if (!appShortcutModifier(e, window.electronAPI.platform)) return
       // Ctrl+B: toggle sidebar
       if (e.key === 'b' && !e.shiftKey && !e.altKey) {
         e.preventDefault()
@@ -425,7 +426,7 @@ export default function App() {
   // Cmd+N / Ctrl+N: open new empty window
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'n' && !e.shiftKey && !e.altKey) {
+      if (appShortcutModifier(e, window.electronAPI.platform) && e.key === 'n' && !e.shiftKey && !e.altKey) {
         e.preventDefault()
         window.electronAPI.app.newWindow()
       }
@@ -440,7 +441,7 @@ export default function App() {
   // Keyboard shortcuts: Cmd+` (toggle terminal), Cmd+Left/Right (cycle tabs), Cmd+Up/Down (switch workspace)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey) return
+      if (!appShortcutModifier(e, window.electronAPI.platform) || e.altKey) return
 
       // Cmd+` / Ctrl+`: Toggle between first regular terminal and Claude Code terminal
       if (e.key === '`' && !e.shiftKey) {
