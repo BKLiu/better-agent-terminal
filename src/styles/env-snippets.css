@@ -174,9 +174,15 @@
 }
 
 /* When docked inside workspace tab, fill the pane */
-.workspace-tab-content .snippet-sidebar {
+/* When docked in the left or right sidebar, fill the resizable sidebar too
+   (the inline 280px width/minWidth otherwise leaves the rest of the pane empty) */
+.workspace-tab-content .snippet-sidebar,
+.left-sidebar-wrapper .snippet-sidebar,
+.right-sidebar-wrapper .snippet-sidebar {
   width: 100% !important;
   min-width: 0 !important;
+  max-width: 100%;
+  box-sizing: border-box;
   border-left: none;
 }
 
