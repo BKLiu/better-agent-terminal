@@ -666,6 +666,12 @@
 
 ---
 
+### D782 2026-12-09 08:03 — T1080 收單（DONE）：BUG-268 → FIXED（spec 過時）；合併待 T1077 完成後做
+
+- **判斷**：spec 過時，不是產品回歸——reload 後跳 Recovery 提示在 T1006 前就存在（T0110 / T0111），t0806 一直沒回答；T1006 起 B 的 `pty:create` 被 hold 才逾時。Windows 隔離實例重現與修正寫法 2 passed。
+- **修正**：`ct/T1080` `ef35f9af`：t0806 reload 後回答「保留」（F1 加 B、F6 加 C 兩處），F1–F6 斷言不變；`docs/agent-guide/linux-ci-acceptance.md` 補陷阱一條；`e2e/linux/` 其他 4 份 reload 都在沒有分頁時，不受影響。
+- **待辦**：合併（整合 worktree 目前由 T1077 使用，完成後再合併 `ct/T1080`）；Linux CI 實跑需要推送（`main` 或 `ct/T1080`）後 `gh workflow run linux-acceptance.yml … -f version=0.8.2-pre.9`，推送前問使用者。
+
 ### D781 2026-12-09 07:59 — T1078 Q-1 答 A；CT 測試檔就緒，派 T1081（agy 塔台長形題號協作測試）
 
 - **T1078 Q-1**（BAT 通道 `--answer`，choice 1）：根因已查證（接回的 PTY 登記時沒有 workspaceId，塔台的 `pty:create` 比 Worker 晚到）。採 A：`registerPtyHandlers` 加選用 dep，從 BAT 存的分頁資料（`savedTabsFromRegistry`）取塔台工作區，只在塔台 PTY 執行中、宣告已還原、主行程不知道其工作區時使用；`electron/main.ts` 一行接線加進範圍。B（存進 `tower-roles.json`）不做：舊檔沒欄位，第一次升級接回仍失效。
