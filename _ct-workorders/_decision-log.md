@@ -678,6 +678,7 @@
 - **Release**：`v0.8.2` 非 prerelease、GitHub Latest（2026-12-09T01:38:27Z），4 個安裝檔（`.exe` / win `.zip` / `.dmg` / `.AppImage`）；`server-bundle-v0.8.2` 7 個檔。
 - **更版重點**：T1084 草稿 `_ct-workorders/_release-notes-v0.8.2.md` → `gh release edit --notes-file`，已確認不是自動內容；CHANGELOG `[0.8.2]`、release-note、`npm version 0.8.2`（`e2ea365e`）；README 無需更新（版本對照表已到 `0.8.2-pre.9`，CT 6.8.1 需求不變）。
 - **NSIS 重裝驗收**：本版不需要（W6 `47085268124` 之後未改安裝程式路徑），直接以 .exe 安裝。
+- **網站**：Pages run `48206824757`（`a172d5c8`）build / link-check / deploy 全綠，link-check 1775 成功 0 錯；首頁下載區版號 `0.8.2`。CT 已通知。
 - **BUG**：266 / 267 隨本版發佈 → CLOSED；熱區 Open 0 / Fixing 0 / Fixed 0。
 - **下一個預覽版線**：`0.8.3-pre.N`（發前確認）。
 
