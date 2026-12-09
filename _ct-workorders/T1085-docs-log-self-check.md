@@ -4,15 +4,16 @@ schema_kind: workorder
 id: T1085
 title: "使用者自行用 AI 分析 BAT 日誌的回報文件：`docs/log-self-check.md`＋GitHub issue 範本＋README 連結"
 type: docs
-status: PENDING
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: S
 created_at: "2026-12-09T12:19:22+08:00"
-started_at: ""
-updated_at: "2026-12-09T12:19:22+08:00"
-completed_at: ""
-session_ids: []
+started_at: "2026-12-09T12:20:38+08:00"
+updated_at: "2026-12-09T12:24:25+08:00"
+completed_at: "2026-12-09T12:24:25+08:00"
+session_ids:
+  - "75fe49d8-2812-427a-bbc7-967c138ddcfc"
 depends_on: []
 related:
   - "D795（U-167：A）；PLAN-067（內部每週日誌清查，本文件是給外部使用者的對應做法）"
@@ -71,4 +72,98 @@ memory_overrides:
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE
+- **摘要**：塔台草稿已放進 `docs/log-self-check.md` 並逐項核對修正；新增 issue 範本 `.github/ISSUE_TEMPLATE/log-analysis-report.yml`；README〈除錯日誌〉加一段連結。
+- **product commit**：`c33b8bc9` `docs: add log self-check guide and issue template (T1085)`（未 push）
+- **session_id**：75fe49d8-2812-427a-bbc7-967c138ddcfc
+
+### 落點檢查
+
+- C-0：`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal` → PASS
+- C-1：工單在 REPO_ROOT 之下 → PASS
+- C-3：`docs/`、`.github/`、`README.md` 存在 → PASS（`.github/ISSUE_TEMPLATE/` 原本不存在，祖先 `.github/` 存在）
+- C-2：工單無 `branch` 欄位，目前 `main`
+- `BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（僅記錄）；`CT_MODE=yolo`、`CT_INTERACTIVE=0`；`CT_HOME` 未設（非 worktree）
+
+### 修改的檔案
+
+| 檔案 | 變更 |
+|---|---|
+| `docs/log-self-check.md` | 新增（以塔台草稿為底稿，修正見下） |
+| `.github/ISSUE_TEMPLATE/log-analysis-report.yml` | 新增（沒有加 `config.yml`） |
+| `README.md` | 〈設定 › 除錯日誌〉末尾加一段（+2 行），其他段落不動 |
+
+### 標籤 → 程式依據對照
+
+草稿列出的 17 個標籤全部存在，且都經主行程 `logger` 寫進 `debug-*.log`：
+
+| 標籤 | 依據 |
+|---|---|
+| `[startup]` | `electron/logger.ts:322`、`electron/app-paths-bootstrap.ts:65` |
+| `[CRASH]` | `electron/main.ts:174`（uncaughtException）、`:177`（unhandledRejection）、`:2310`（render-process-gone）、`:2314`（child-process-gone）、`electron/early-crash-log.ts:37`（early） |
+| `[console.error]` | `electron/logger.ts:375`（啟動期鏡像，到 whenReady 為止） |
+| `[gpu]` | `electron/gpu-status-log.ts:134/140/148/154/157/160`、`:193-197`（skia graphite）；`electron/main.ts:201` |
+| `[heartbeat]` | `electron/pty-manager.ts:2642`（server dead）、`:2650`（late pong） |
+| `[upgrade-interruption]` | `electron/upgrade-interruption.ts:370`、`electron/main.ts:1021` |
+| `[installer-quit]` | `electron/installer-quit-request.ts:291/294` |
+| `[shutdown-interruption]` | `electron/upgrade-interruption.ts:491/513` |
+| `[pty-env]` | `electron/claude-session-env.ts:61` |
+| `[helper-cap]` | `electron/main.ts:936/1047/1048` |
+| `[helper-query]` | `electron/terminal-query-handlers.ts:391` |
+| `[notify-hold]` | `electron/notify-hold.ts`（`:372` 的日誌行組裝） |
+| `[tower-new-conv]` | `electron/tower-new-conversation.ts:197/254` |
+| `[bat-scripts-log]` | `electron/bat-scripts-log-rotation.ts:31/120`；main 以 `logger.log` 接（`electron/main.ts:2279`） |
+| `[userdata-migration]` | `electron/main.ts:2267/2290` |
+| `[sandbox]` | `electron/linux-sandbox-fallback.ts:49` |
+| `[font-check]` | `electron/linux-font-check.ts:161`、`src/lib/linux-font-hint.ts:105` |
+
+補上的標籤（對使用者判斷有用）：
+
+| 標籤 / 字樣 | 依據 |
+|---|---|
+| `[PtyManager] Terminal Server died — attempting recovery` | `electron/pty-manager.ts:2743` |
+| `[PtyManager] Terminal Server recovery complete` | `electron/pty-manager.ts:2845` |
+| `… during shutdown — skip re-fork`（正常） | `electron/pty-manager.ts:2737`（另 `:767`、`:827` 同類） |
+| `[terminal-server]` | `electron/main.ts:450/465/497/688/703/723` |
+| `[interrupted-agents]` | `electron/interrupted-agents.ts:208/210`（`main.ts:958` 以主 logger 建立） |
+| `[session-end]` | `electron/session-end-record.ts:159/162` |
+| `[CRASH] render-process-gone` / `child-process-gone type=…` | `electron/main.ts:2310/2314` |
+
+沒有刪除任何標籤。
+
+### 相對草稿的修正
+
+1. **`[gpu] feature status` 的格式**：草稿寫 `gpu_compositing: disabled_software | rasterization: …`；實際是 `<功能>=<狀態>` 以空白分隔、key 依字碼排序（`formatGpuFeatureStatus`，`gpu-status-log.ts:40-44`）。prompt 與第六節範例都已改正；另補 `feature status changed: <功能>: <前> → <後> | …`、`disabled_off` / `unavailable_off`，以及 `feature status (no gpu-info-update yet)` 可能是暫時值、不能單獨判定（依 `docs/agent-guide/logging.md` 的佔位值說明）。
+2. **skia graphite 行**：草稿寫「macOS 會多一行」；實際每個平台每次啟動都寫一行（`main.ts:201`），三種字樣照 `formatSkiaGraphiteDecision` 列出。
+3. **recovery 字樣**：草稿只寫「出現 recovery、re-fork」；改成實際字樣（`server dead`、`Terminal Server died — attempting recovery`、`recovery complete`），並註明 `during shutdown — skip re-fork` 是正常結束。
+4. **時間**：補「檔名是本機時間（`toFileStamp` 用 `getHours`）、行內是 UTC（`toISOString`）」，並在特別檢查提醒 AI 換算。
+5. **Settings 名稱**：中文介面是 **設定 → 進階 → 📋 除錯日誌**（`zh-TW.json` `settings.title` / `settings.tab.advanced` / `settings.debugLogging`；區塊在 `SettingsPanel.tsx:1301`，位於 advanced 分頁）；補「📂 開啟日誌資料夾」按鈕與「日誌等級」預設 `debug`（`logger.ts:60`）。
+6. **版本**：「說明 → 關於」不存在中文選單；實際是英文選單 **Help → About**，對話框顯示 `Version:`（`main.ts:1743-1762`）。`src/components/AboutPanel.tsx` 沒有任何地方使用，未採用。
+7. **macOS 程序名稱**：依 electron-builder（`app-builder-lib/out/electron/electronMac.js:100/114`，`${appFilename} Helper (GPU)` 等）與 `productName` = `BetterAgentTerminal`，寫成 `BetterAgentTerminal Helper (GPU)` / `(Renderer)`，並說明「名稱以 `BetterAgentTerminal Helper` 開頭」。
+8. **保留規則**：補「總量超過 100 MiB 或 200 個檔才從最舊的刪」（`LOG_RETENTION`，`logger.ts:38-42`）；輔助實例檔名改寫完整（`debug-<日期>-<時間>.second-instance.log`，`logger.ts:109-110`）；輪替檔名 `bat-scripts-<日期>-<時間>.log`（`bat-scripts-log-rotation.ts:101`）。
+9. **隱私說明**：草稿寫「日誌**不會**記錄…」；改成「BAT 刻意不寫進日誌」，並補 `bat-scripts.log` 會記錄輔助腳本完整命令列（派工指令、通知文字；`scripts/_bat-logger.mjs` 檔頭與 `bat-notify.mjs:77`），隱私規則與第五節檢查清單同步加入「通知文字」。
+10. **開 issue 的連結**：第一節第 6 步改成 `/issues/new/choose` 並指名範本名稱。
+11. 第六節範例加註「不是真實的回報」；不含任何測試者身分。
+
+### 驗證
+
+- **issue 範本 YAML**：`node -e` 以 `js-yaml` 解析 → `OK name= 日誌分析回報 / Log analysis report body= markdown:-,input:bat-version,input:os,textarea:situation,textarea:report,checkboxes:privacy-check checkbox options= 5`。分析報告 textarea 沒有 `render`。
+- **連結**：README 的 `docs/log-self-check.md` 相對連結存在；`docs/log-self-check.md` 只有一個絕對連結 `https://github.com/gowerlin/better-agent-terminal/issues/new/choose`（repo 的 issue 頁）；範本說明欄的 `…/blob/main/docs/log-self-check.md` 在 push 後存在（目前只在本機 commit）。範本也要 push 到 `main` 後才會出現在 GitHub 的範本選單。
+- **去識別**：三個新增 / 修改內容依 `.private/` 的檢查樣式掃描 → 0 筆；另掃家目錄樣式與常見金鑰樣式（`sk-ant-`、`ghp_`、`github_pat_`、`AKIA`、`AIza`、真的 `batcap.` 權杖）→ 0 筆。文件中的 `batcap.`、`sk-`、`ghp_`、`github_pat_` 只出現在「要移除的字串樣式」說明裡。
+- **換行**：三個檔皆 LF（與 repo 原本一致，README 原為 LF）。
+- 純文件工單，未跑 build / test。
+
+### 遭遇問題
+
+無。
+
+### 後續建議（給塔台）
+
+- 範本與文件要 push 到 `main` 後，issue 選單與範本說明欄的連結才會生效。
+- 中文介面的設定說的是「除錯日誌」，README 原有段落也用這個名稱；文件已統一。英文版（U-168）若要做，可沿用本文件的標籤對照表。
+
+### 互動紀錄
+
+- [12:20] 開工；yolo，無提問。草稿可讀。
