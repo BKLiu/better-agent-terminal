@@ -8,7 +8,7 @@ updated_at: "2026-12-09T09:40:22+08:00"
 session: "2026-12-09 07:13 第一百五十五 session：自動驗收、BUG-266～268 修正、發 v0.8.2 正式版"
 next_ids:
   workorder: "T1085"
-  decision: "D794"
+  decision: "D795"
   bug: "BUG-269"
   plan: "PLAN-075"
   user: "U-167"

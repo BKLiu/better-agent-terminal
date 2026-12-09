@@ -666,6 +666,12 @@
 
 ---
 
+### D794 2026-12-09 09:43 — 去識別漏網：T1084 回報區列出檢查樣式字詞，已隨 `a172d5c8` 推送，改寫後再推
+
+- **經過**：push 前掃描印 `hits: 5`，但指令以 `掃描 | tail -1 && git push` 串接，掃描結果沒有擋住 push。命中的是 T1084 回報區一行：Worker 把 `.private/` 檢查樣式的字詞（含一個客戶簡稱與一個縮寫）逐一列出（違反〈公開 repo 去識別化〉「字詞檢查清單不要直接列出真名」）。
+- **處置**：改寫該行為「`.private/` 的檢查樣式（全部組）」；工作樹 `git grep` 0 命中；推送。`e2ea365e` / `a172d5c8` 的歷史仍含原文——不 force push（Hard Boundaries），如需清除歷史交使用者決定。
+- **改進**：之後 push 前的掃描以「命中數 = 0」作為 push 的條件（掃描腳本命中時 exit 非 0），不再用 `tail` 串接。
+
 ### D793 2026-12-09 09:40 — `v0.8.2` 正式版已發佈；BUG-266 / 267 CLOSED
 
 - **CI**：Release run `48202941534` 全綠（prepare、typecheck、tests、server-bundle ×3＋manifest、三平台 build、release；choco skipped）。

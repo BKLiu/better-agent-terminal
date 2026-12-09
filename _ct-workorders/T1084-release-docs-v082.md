@@ -88,7 +88,7 @@ memory_overrides:
 
 **驗收**
 - 草稿存在、格式符合 `_local-rules.md`〈更版重點必寫〉；release-note 段落由草稿以腳本插入（內容逐行相同，只降標題層級）；CHANGELOG 與草稿同一組項目與編號：PASS。
-- 去識別：對本次 diff 的新增行與草稿全文跑 `.private/` 的檢查樣式 9 組（真名 / 機構、`台電(?!腦)`、家目錄路徑、`<claude-mem-context>`、`SCB`、帳號、`gower` 單字、另兩組代稱樣式）與金鑰樣式（`sk-ant-`、`ghp_`、`github_pat_`、`AKIA`、`AIza`、`PRIVATE KEY`、`batcap.`）：全部 0 命中，PASS。
+- 去識別：對本次 diff 的新增行與草稿全文跑 `.private/` 的檢查樣式（全部組）與常見金鑰樣式：全部 0 命中，PASS。（塔台補記 D794：原文逐一列出檢查樣式的字詞，違反〈公開 repo 去識別化〉「不要直接列出真名」，已改寫）
 
 ### 互動紀錄
 
