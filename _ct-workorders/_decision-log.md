@@ -670,7 +670,7 @@
 
 - **來源**：外部測試者回報（經使用者轉述）：Electron 45 上 macOS 預設的 `--disable-skia-graphite`（T0669 / BUG-164 為避開 Electron 41 Graphite 當機而加）讓 `gpu_compositing=disabled_software`、GPU 程序 `--use-gl=disabled`，視窗開著時 GPU 程序 76～100%；`BAT_SKIA_GRAPHITE=1` 後閒置 12～14%。只在一台 M2 Pro / macOS 27.2.1 驗過，對方正以逃生口實際使用半天觀察舊當機。
 - **決定**：U-169 選 A（推薦）：開 BUG-269（OPEN，medium），記下數據與 T0669 來由；等對方實測結果與 GitHub issue，再決定改預設或在設定頁加開關，現在不派工。
-- **備註**：回報者代稱待使用者確認（既有外部測試者A / B，或新代稱），確認前 BUG-269 寫「外部測試者」。
+- **備註**：回報者經使用者確認為外部測試者A（12:2x 補正 BUG-269、索引與狀態檔）。
 
 ### D796 2026-12-09 12:22 — U-168：B，日誌自行分析文件只出繁體中文版
 

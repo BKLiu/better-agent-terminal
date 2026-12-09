@@ -5,7 +5,7 @@ id: BUG-269
 title: "macOS 預設的 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成整個退回軟體繪圖，視窗開著時 GPU 程序持續 76～100% CPU"
 status: OPEN
 severity: medium
-reproducibility: "外部測試者 的 MacBook Pro 16 吋（M2 Pro、16 GB、macOS 27.2.1）每次啟動都是；其他機型未驗"
+reproducibility: "外部測試者A 的 MacBook Pro 16 吋（M2 Pro、16 GB、macOS 27.2.1）每次啟動都是；其他機型未驗"
 created_at: "2026-12-09T12:20:57+08:00"
 updated_at: "2026-12-09T12:20:57+08:00"
 impact:
@@ -13,7 +13,7 @@ impact:
   - gpu
   - performance
 links:
-  discovered_in: "外部測試者 回報（2026-12-09，經使用者轉述；D797）"
+  discovered_in: "外部測試者A 回報（2026-12-09，經使用者轉述；D797）"
   related: [BUG-164, T0669, T0533, BUG-136, T0784, PLAN-053]
 ---
 # BUG-269 — macOS 預設停用 Skia Graphite 讓 GPU 合成退回軟體繪圖
@@ -23,7 +23,7 @@ links:
 | 嚴重度 | 🟡 medium（所有 macOS 使用者可能都受影響：視窗開著就持續耗 CPU；功能本身正常） |
 | 可重現 | 回報者的機器每次啟動都是；其他 Apple Silicon 機型、Intel 不支援（D136） |
 | **狀態** | 📂 OPEN（等回報者實測與 GitHub issue，再決定改預設或在設定頁加開關；目前不派工，D797） |
-| 回報者 | 外部測試者 |
+| 回報者 | 外部測試者A |
 
 ## 現象（回報者實測）
 
