@@ -14,6 +14,8 @@
 //       clean; a new tab C spawned by the surviving server (A's master open in it) is clean too
 //   F5  `setsid sleep … &` left in a tab, quit with "Quit" + "stop Terminal Server": app.close() < 3 s and
 //       no process of this build (crashpad) left; the background sleep holds only fd 0–2
+// New tabs appear by saving the tab list and reloading the window; a reload with a running tab answers the
+// Recovery prompt with "keep" (T1006 holds the reload's pty:create until then; BUG-268 / T1080).
 // Only reads /proc (fd lists, link targets, cmdline, the BAT_TERMINAL_ID entry of environ — never other
 // env values). Everything this test starts is killed by pid after checking its command line.
 // See docs/agent-guide/linux-pty-fd-inheritance.md.
@@ -144,7 +146,14 @@ test('T0806 Linux PTY children keep only fd 0–2', async () => {
     await openWindow()
     meta.app = await app.evaluate(({ app: a }) => `${a.getVersion()} (Electron ${process.versions.electron})`)
 
-    const save = async (terminals: Array<{ id: string; title: string }>) => {
+    /**
+     * Saves the tab list and reloads the window so the renderer creates the tabs. `running`: the tab already has a
+     * shell. BUG-268 / T1080: since T1006 (BUG-244) a reload with live PTYs holds every `pty:create` until the
+     * Recovery prompt that the reload's re-probe offers is answered (the prompt itself was offered before T1006 too;
+     * the spec left it open and the new tab was created anyway). "Keep" releases the held creates on the PTY list:
+     * the running tab is skipped (`created: false`, same shell), a new tab spawns on the same Terminal Server.
+     */
+    const save = async (terminals: Array<{ id: string; title: string }>, running?: string): Promise<string | null> => {
       await expect.poll(async () => win.evaluate(async () => (window as AnyApi).electronAPI.workspace.load()).then(v => v !== null), { timeout: 30_000 }).toBe(true)
       const data = {
         workspaces: [{ id: WS, name: 'T0806 linux', folderPath: folder, createdAt: Date.now() }],
@@ -156,6 +165,12 @@ test('T0806 Linux PTY children keep only fd 0–2', async () => {
       expect(await win.evaluate(async (d) => (window as AnyApi).electronAPI.workspace.save(d), JSON.stringify(data))).toBe(true)
       await win.reload()
       await win.waitForLoadState('domcontentloaded')
+      if (!running) return null
+      const prompt = win.locator('.recovery-prompt-dialog')
+      await expect(prompt).toBeVisible({ timeout: 30_000 })
+      await prompt.locator('.recovery-prompt-actions .btn-primary').click()
+      await expect(win.locator('.recovery-prompt-overlay')).toHaveCount(0, { timeout: 10_000 })
+      return `reload with ${running} running: Recovery prompt answered "keep" (T1006 holds the reload's pty:create until then)`
     }
     const write = (id: string, text: string) => win.evaluate(([i, t]) => (window as AnyApi).electronAPI.pty.write(i, t), [id, text])
     const serverPid = () => readPid(userData)
@@ -197,7 +212,7 @@ test('T0806 Linux PTY children keep only fd 0–2', async () => {
       await save([{ id: TERM_A, title: 'T0806 A' }])
       const server = await until('Terminal Server pid file', () => serverPid())
       const a = await settledShell(TERM_A, server)
-      await save([{ id: TERM_A, title: 'T0806 A' }, { id: TERM_B, title: 'T0806 B' }])
+      ev.push((await save([{ id: TERM_A, title: 'T0806 A' }, { id: TERM_B, title: 'T0806 B' }], TERM_A))!)
       const b = await settledShell(TERM_B, server)
       expect(shellOf(TERM_A, server)).toBe(a) // the reload re-sent pty:create for A idempotently
       ev.push(`B (pid ${b}) was spawned while A (pid ${a}) was running`)
@@ -273,7 +288,7 @@ test('T0806 Linux PTY children keep only fd 0–2', async () => {
       await expect.poll(() => debugLog(userData), { timeout: 30_000 }).toContain(`pty:create SKIP (idempotent) id=${TERM_A}`)
       const sameA = shellOf(TERM_A, server) === a && serverPid() === server
       ev.push(`after Recovery "keep": server ${serverPid()}, shell A pid ${shellOf(TERM_A, server)} (same: ${sameA}), fds ${describeFds(a)}`)
-      await save([{ id: TERM_A, title: 'T0806 A' }, { id: TERM_C, title: 'T0806 C' }])
+      ev.push((await save([{ id: TERM_A, title: 'T0806 A' }, { id: TERM_C, title: 'T0806 C' }], TERM_A))!)
       const c = await settledShell(TERM_C, server)
       const okC = await judgeShell('C (new tab on the surviving server)', TERM_C, c, server, ev)
       const masters = fdsOf(server).filter(f => f.target === '/dev/ptmx').length
