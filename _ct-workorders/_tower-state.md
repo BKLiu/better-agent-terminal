@@ -4,14 +4,14 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.8.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T08:41:25+08:00"
+updated_at: "2026-12-09T08:47:08+08:00"
 session: "2026-12-09 07:13 第一百五十五 session：清 worktree、自動驗收 T1074～T1076（D776）"
 next_ids:
   workorder: "T1084"
-  decision: "D791"
+  decision: "D792"
   bug: "BUG-269"
   plan: "PLAN-075"
-  user: "U-165"
+  user: "U-166"
   action: "A-41"
 todo:
   - "自動驗收（D776～D779）：T1074 / T1075 / T1076 DONE → BUG-259 / 260 / 261 / 262 / 263 / 265 / 264 / 248 CLOSED；PLAN-073 / 038 / 043 / 052 / 058 / 064 / 065 DONE（無法自動驗收的項目依 D776 結案）；新開 BUG-266 / 267 / 268 → U-163：A，FIXING（T1078 / T1079 / T1080，D780；T1078 DONE → BUG-266 FIXED（D784）；T1079 DONE → BUG-267 FIXED（spec 競態，D785）；T1082 DONE → 三個分支（含 T1080）已併入 `main` `8d2a6ecb`（D786）；BUG-268 CLOSED（linux-acceptance `48196157351` PASS，D790）；BUG-266 / 267 FIXED 待下一版發佈後結案；T1080 DONE → BUG-268 FIXED（spec 過時，`ct/T1080` 待 T1077 後合併；Linux CI 驗證需推送，推送前問使用者，D782））；T1077 DONE → `ct/T1075` ＋ `ct/T1076` 已併入 `main` `a1f91fb6`（D783）"

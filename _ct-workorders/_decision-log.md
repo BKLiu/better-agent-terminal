@@ -666,6 +666,10 @@
 
 ---
 
+### D791 2026-12-09 08:47 — U-165：A，push `main`
+
+- **來源**：U-165（tower-question，原生選單）使用者選 A（推薦）。D787 之後的 T1081 合併、BUG-268 結案與記帳 commit 推到 `origin`；push 前去識別掃描 0 筆。
+
 ### D790 2026-12-09 08:41 — BUG-268 CLOSED：linux-acceptance `48196157351` 兩版 t0806 F1～F6 PASS
 
 - **證據**：run `48196157351`（`0.8.2-pre.9`，`main` `c0d05cba`）ubuntu-22.04 / 24.04 皆 success；兩份 `t0806-report.md` F1～F6 全 PASS（F6「Recovery prompt "keep"」）。
