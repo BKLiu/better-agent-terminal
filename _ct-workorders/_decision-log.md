@@ -666,6 +666,12 @@
 
 ---
 
+### D788 2026-12-09 08:29 — T1081 收單（DONE）：agy 塔台長形題號協作測試 J1～J13 PASS，已回 CT；合併工單 T1083
+
+- **結果**：J1 成立、J2～J13 run1 / run2 全 PASS（agy 1.5.25 / 1.5.26、gemini-4-neon-high、CT 6.8.0）；證據 `%LOCALAPPDATA%/ct681-accept/bat-evidence/run1/`、`run2/`、`J-results.md`。已以跨 session 訊息回 `BMad-Guide · Tower`（CT 可把 ① 移到「已實測」）。
+- **觀察**：① agy 沙箱擋下塔台的 `bat-terminal.mjs --set-role`（EPERM，helper 在 agy 工作區外；本次 helper 是 worktree 的 `scripts/`），塔台以 BypassSandbox 重試成功；安裝版 helper（`Program Files`）是否也被擋未驗 → 列入 todo 候選（下次 agy 塔台實機時確認）。② 測試專案 `auto_commit: on` 但 agy 塔台沒有 commit → 已轉 CT。
+- **合併**：`ct/T1081` 只新增 `e2e/t1081-agy-tower-prefix.spec.ts`（opt-in `T1081_RUN=1`）與 `e2e/fixtures/agy-transcript.ts`，`merge-tree` 無衝突；`main` 在 base `15e8b5ff` 之後有 e2e / 產品變更 → 合併工單 T1083（模式 ②，typecheck＋spec 型別檢查＋預設 skip 確認）。
+
 ### D787 2026-12-09 08:27 — U-164：A，push `main` 並跑 linux-acceptance 驗 BUG-268
 
 - **來源**：U-164（tower-question，原生選單）使用者選 A（推薦）。
