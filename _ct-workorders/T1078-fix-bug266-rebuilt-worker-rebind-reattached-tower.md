@@ -4,14 +4,17 @@ schema_kind: workorder
 id: T1078
 title: "修 BUG-266：BAT 重開接回後，重建的 Worker 分頁要再綁回仍在執行、宣告已還原的塔台"
 type: bugfix
-status: IN_PROGRESS
+status: FIXED
 repo: better-agent-terminal
 priority: P2
 sizing: S
 isolation: worktree
 created_at: "2026-12-09T07:55:05+08:00"
 started_at: "2026-12-09T07:56:36+08:00"
-updated_at: "2026-12-09T07:58:11+08:00"
+updated_at: "2026-12-09T08:06:41+08:00"
+completed_at: "2026-12-09T08:06:41+08:00"
+session_ids:
+  - "9f03ea4e-a570-451b-9233-7c44d70cbb05"
 depends_on: []
 related:
   - "BUG-266（T1074 觀察）；BUG-246 / T1010（重建 Worker 的角色規則：存的塔台仍宣告中 → 再綁，否則 restricted）；BUG-262 / T1045（角色決定日誌）；T0949 / BUG-230（接回後還原塔台宣告）；BUG-259 / T1067（接回 PTY 的 `isReattached`、從已存分頁補值）"
@@ -22,6 +25,7 @@ affects_files:
   - electron/handlers/pty.ts
   - electron/pty-manager.ts
   - electron/terminal-role.ts
+  - electron/main.ts
   - electron/__tests__/
   - e2e/t1074-reattach-worker-fields.spec.ts
   - docs/agent-guide/remote-tower-notify.md
@@ -29,7 +33,6 @@ affects_files:
   - _ct-workorders/T1078-fix-bug266-rebuilt-worker-rebind-reattached-tower.md
 renew_count: 0
 worker_question_timeout: 30
-tower_question: open
 interaction:
   mode_hint: yolo
   interactive: false
@@ -85,14 +88,73 @@ T1074 隔離實例 R4 與使用者實機日誌（pre.7 / pre.9 升級接回）�
 
 ### 完成狀態
 
+- **狀態**：FIXED（修正已 commit 在 `ct/T1078`，等塔台合併；BUG-266 狀態由塔台改）
+- **落點檢查**：PASS — C-0 `repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal`；C-1 工單在 `$CT_HOME/_ct-workorders/` 下；C-3 `affects_files` 皆存在；C-2 無 `branch` 欄位。`CT_HOME` = `D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/better-agent-terminal`，`CT_WORKTREE_BRANCH` = `ct/T1078`；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）。
+- **session_id**：9f03ea4e-a570-451b-9233-7c44d70cbb05
+
 ### 產出摘要
+
+**根因（已查證，推翻／補全 T1074 的推測）**
+
+1. 接回的 PTY 由 `handleReplayList`（`electron/pty-manager.ts` 約 934 行）登記，只有 `id` / `pid` / `cwd` / `reattached`，**沒有 `workspaceId`**；要等 renderer 重送「該分頁自己」的 `pty:create`，才在冪等分支補上（同檔約 2134 行，T0523）。
+2. 塔台宣告在 `onSurvivingPtys` → `TowerRolePersistence.settle` 就已還原（早於任何 `pty:create` 放行），所以塔台 `role === 'tower'` 已在，但 `listDeclaredTowers(ws)` 只比 `instance.workspaceId`，接回的塔台不屬於任何工作區。
+3. 先後順序：claude 塔台分頁的 `pty:create` 要先 await `getShellFromSettings` / `claude.getCliPath` / `withBatMcpLaunchArgs`（`src/components/WorkspaceView.tsx` `startClaudeCliPty`，782–832 行），一般 / 自訂 CLI 的 Worker 分頁先送到 → `decideRebuiltPanelWorkerRole` 讀到空清單 → `restricted (tower-gone)`。塔台分頁所在工作區沒顯示過時，塔台的 `pty:create` 根本不會送。
+4. 證據：單元測試 `rebuilt-worker-reattached-tower.test.ts`「root cause」一案以真 `PtyManager`＋假 Terminal Server 重現：還原後 `getTerminalRole(T) = 'tower'`、`getTerminalInfo(T).workspaceId` 為 undefined、`listDeclaredTowers(ws) = []`。T1074 R4 與實機日誌的 `not applied: restricted (tower-gone)` 即此結果；修正後 e2e R4 改記 `not applied: worker tower=<T>`。
+
+**修正（塔台 Q-1 裁示 A）**
+
+- `electron/panel-worker-role.ts`：`PanelWorkerRoleContext` 加選用 `isDeclaredTowerWithoutWorkspace(id)` / `savedWorkspaceOf(id)`；`decideRebuiltPanelWorkerRole` 在存的塔台不在 `listDeclaredTowers(ws)` 時，只有「該塔台 PTY 仍在執行、已宣告 tower、主行程不知道它的工作區」**且**「BAT 存的該塔台分頁工作區 = Worker 的工作區」才再綁；其餘照舊 `tower-gone`。
+- `electron/pty-manager.ts`：新增 `isDeclaredTowerWithoutWorkspace(id)`（`role === 'tower' && !workspaceId`，只讀）。
+- `electron/handlers/pty.ts`：`PtyHandlerDeps.savedWorkspaceOf?`（選用）；重建時傳顯式的決策 context（`listDeclaredTowers`、`isDeclaredTowerWithoutWorkspace`、`savedWorkspaceOf`），對缺方法的 mock 容錯。
+- **`electron/main.ts` 的改動（Q-1 授權，只這一行接線）**：`registerPtyHandlers` 多傳 `savedWorkspaceOf: id => savedTabsFromRegistry(windowRegistry.getCachedEntries()).get(id)?.workspaceId`。headless（`electron/remote/headless-entry.ts`）不接線 → 行為不變（沒有接回）。
+- 測試：新檔 `electron/__tests__/rebuilt-worker-reattached-tower.test.ts`（12 項：純決策表 6 項＋真 `PtyManager` 接回情境 6 項）。
+- e2e `e2e/t1074-reattach-worker-fields.spec.ts`：多派第三個 Worker（`T9743`）；R4 改為期望 `not applied: worker tower=<T>`；新增 R6（BAT 結束期間 `taskkill /T /F` 該 Worker 的 PTY 樹 → 重開接回、顯示塔台工作區後重建為 `worker tower=<T>`、新 shell 的 `BAT_TOWER_TERMINAL_ID` = 塔台、`bat-notify.mjs --no-pty-write` 到塔台 exit 0）；案例數 5 → 6。
+- 文件：`docs/agent-guide/remote-tower-notify.md`（角色表 `restricted` 列與「生命週期」各補一句）、`CLAUDE.md`「遠端 Tower 通知（PLAN-036 K）」節 BUG-246 句尾補一句。
+
+**驗證**
+
+| 項目 | 結果 |
+|---|---|
+| `npm run typecheck:electron` | 0 錯誤 |
+| `npm run typecheck` | 0 錯誤（本單未改 `src/**`，仍跑） |
+| `npm run test:unit` | 全過：613 檔通過、2 檔略過；10,970 項通過、49 項略過 |
+| e2e `t1074-reattach-worker-fields.spec.ts` 第 1 次（隔離實例） | R1 R2 R3 R4 R5 R6 全 PASS（1.2 m） |
+| e2e 第 2 次 | R1 R2 R3 R4 R5 R6 全 PASS（1.2 m） |
+
+e2e 證據（第 2 次）：R4 兩個 Worker `saved helper Worker → created=false (unchanged: PTY still running; not applied: worker tower=c46c33a6-…)`、PTY pid 接回前後相同；R6 `saved helper Worker → worker tower=c46c33a6-…`，新 shell `BAT_TERMINAL_ID=<W3> BAT_TOWER_TERMINAL_ID=<T> token=set port=set`，`bat-notify` exit 0 `✓ Notified c46c33a6…: T1074 R6 notify`。第 1 次同樣結果（W3 pid 39584 → 38020）。e2e 前先 `npx vite build`（exit 0）。
+
+**不變式逐條確認（memory_overrides 第 2 點）**
+
+1. 角色只由主行程決定、絕不升成 tower：決策仍只回 `worker`（綁存的塔台）或 `restricted`；`applyPanelWorkerRole` 未改。✅
+2. 塔台不在或沒有宣告 → 照舊 `restricted`：單元測試「Tower never declared」「Tower PTY is gone」「saved tab in another workspace」「headless」皆 `tower-gone`。✅
+3. 歸屬只來自 BAT 自己存的資料、不接受請求參數：塔台 id 來自已存分頁的 `helperWorker` / `panelWorker`（既有）；工作區來自 `windowRegistry` 的已存分頁，`pty:create` payload 不新增任何欄位；請求帶的 `BAT_TOWER_TERMINAL_ID: 'spoofed'` 仍被取代（單元測試）。已知工作區不被覆寫（只在 `!workspaceId` 時採用）。✅
+4. 權杖與 env 規則（BUG-245 / 246 / 258）不變：權杖簽發、`helperRole` 欄位、`applyPanelWorkerCtMode`（只給面板派工）皆未改。✅
+5. `created=false` 不套用新 env：handler 的建立 / 日誌路徑未改；單元測試與 e2e R4 都是 `created=false (unchanged …)`、PTY pid 不變。✅
+6. 日誌不記權杖：日誌行只多了塔台 id；e2e 既有斷言（debug log 無 `batcap.`、無 server token）兩次通過。✅
 
 ### 互動紀錄
 
+- [07:58] Q-1：修正從哪裡取得接回塔台的工作區、是否把 `electron/main.ts` 加進 `affects_files` → A（塔台，BAT 通道 `q-af7de885-…` answered choice 1）：採用 A，main.ts 只限一行接線，工作區只取 `savedTabsFromRegistry`、不接受請求參數，只在塔台 PTY 執行中、宣告已還原、主行程不知工作區時用；B 不做；回報區寫明 main.ts 改動 → Action：照 A 實作，frontmatter `affects_files` 加 `electron/main.ts`，刪 `tower_question`。
+
 ### Renew 歷程
+
+（無）
 
 ### 遭遇問題
 
+- worktree 沒有 `node_modules`：依專案慣例 `npm ci`（749 套件，`electron-winstaller` install script 被擋屬預期）。
+- 第一次用 heredoc 送 e2e 修改腳本被 bash-length-guard hook 擋下（約 9,282 字元）→ 改用 Write 寫腳本再執行，未造成任何半套修改。
+- 未在本單處理（建議另評估）：面板「▶ 執行」的新派工 `decidePanelWorkerRole` 同樣只比 `instance.workspaceId`；若在接回後、塔台分頁還沒重送 `pty:create` 時從面板派工，可能判成 `no-tower`。實務上要先顯示該工作區才能按，claude 塔台分頁的 `pty:create` 通常已到，風險低；本單依範圍只修重建 Worker。
+
 ### 隔離分支證據（僅 `isolation: worktree` 工單，v5.3.0+）
 
+- **branch**：`ct/T1078`
+- **base_sha**：`08bb6a159e072f66c60df67322ea56dc1f3ad97d`
+- **validated_sha**：`2af62bbd866369809fc6ae461c6049a0f3437f96`（驗證關卡在 commit 前對同一份工作樹執行：typecheck × 2、`test:unit`、`vite build`、e2e × 2；驗證後到 commit 之間沒有任何檔案變更，commit 的樹即驗證的樹）
+- **head_sha**：`2af62bbd866369809fc6ae461c6049a0f3437f96`
+- `git -C "$CT_WORKTREE" status --porcelain`：空
+- 產品 commit：`2af62bbd fix(pty): rebind a rebuilt Worker to its reattached Tower (BUG-266, T1078)`
+
 ### 回報時間
+
+- 2026-12-09T08:05:53+08:00
