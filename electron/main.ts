@@ -3289,6 +3289,7 @@ function registerProxiedHandlers() {
       towerNewConversation?.onUserInput(id) // T1053: cancels a swap before `/clear`
     },
     notifyHold,
+    savedWorkspaceOf: id => savedTabsFromRegistry(windowRegistry.getCachedEntries()).get(id)?.workspaceId, // BUG-266 / T1078
   })
   // PLAN-041 / T0535: terminal:close-worker — `terminal:close-requested` goes to every window
   // (detached ones too); the one holding the tab closes it like ✕.

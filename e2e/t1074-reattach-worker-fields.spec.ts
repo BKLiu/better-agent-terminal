@@ -16,9 +16,13 @@
 //   R2 (BUG-259) each Worker's bat_whoami: the `workorder` key present with the dispatched value.
 //   R3 (BUG-263) the `--mode yolo` Worker: whoami `yolo: true`, agent = its preset; the plain one `yolo: false`;
 //                `<userData>/worker-launches.json` has both launches, no token; `[worker-launch] restored:` logged.
-//   R4 (BUG-262) then the Tower's workspace is shown: the renderer creates the saved Worker tabs again while their PTYs
-//                still run → `[panel-dispatch] pty:create id=<W> saved helper Worker → created=false (unchanged…)`,
+//   R4 (BUG-262 / BUG-266) then the Tower's workspace is shown: the renderer creates the saved Worker tabs again while
+//                their PTYs still run → `[panel-dispatch] pty:create id=<W> saved helper Worker → created=false (unchanged…;
+//                not applied: worker tower=<T>)` (T1078: bound again to the reattached Tower, no longer `tower-gone`),
 //                the same PTY pids.
+//   R6 (BUG-266 / T1078) a third Worker whose PTY tree was ended while BAT was gone: shown with the Tower's workspace,
+//                its tab gets a new PTY bound to the reattached Tower (`→ worker tower=<T>`, created), the new shell has
+//                `BAT_TOWER_TERMINAL_ID` = the Tower, and `bat-notify.mjs --no-pty-write` from it to the Tower exits 0.
 //   R5 (BUG-260) `bat-notify.mjs` started while BAT's main process is gone (connect refused) retries and succeeds once
 //                the reopened BAT listens: exit code and stdout equal to the same call made before, `connect-retry` /
 //                `connect-retry-end result=connected` in its log; a connection that is accepted then closed is not
@@ -61,12 +65,30 @@ const SHELL_T = 'e2e-t1074-shell-t'
 const WORKER_AGENT = 'e2e-t1074-worker'
 const WO_PLAIN = 'T9741'
 const WO_YOLO = 'T9742'
+const WO_GONE = 'T9743'
+const R6_MESSAGE = 'T1074 R6 notify'
 const FAKE_KEY = 'sk-t1074-fake-key-not-checked-0000000000'
 const EMBEDDED_CLAUDE = path.join(REPO_ROOT, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe')
 const INHERITED = /^(ANTHROPIC_|CLAUDE|OPENAI_|CODEX_)/i
 const CLAUDE_ITEM = /^\s*▶\s*Claude CLI\s*(suggested|建議|建议)?\s*$/
 const MODERN = { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } }
 const R5_MESSAGE = 'T1074 R5 notify'
+/** R6: run inside the rebuilt Worker's shell (typed into it); records its tower env and a notify to that tower. */
+const R6_PROBE = (outFile: string) => `
+import fs from 'node:fs'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+const env = process.env
+const out = { towerTerminalId: env.BAT_TOWER_TERMINAL_ID || null, terminalId: env.BAT_TERMINAL_ID || null, token: !!env.BAT_REMOTE_TOKEN, port: !!env.BAT_REMOTE_PORT }
+const child = spawn(process.execPath, [path.join(env.BAT_HELPER_DIR, 'bat-notify.mjs'), '--source', ${JSON.stringify(WO_GONE)}, '--target', env.BAT_TOWER_TERMINAL_ID || '', '--no-pty-write', ${JSON.stringify(R6_MESSAGE)}], { env, windowsHide: true })
+let stdout = '', stderr = ''
+child.stdout.on('data', d => { stdout += d })
+child.stderr.on('data', d => { stderr += d })
+child.on('close', code => {
+  fs.writeFileSync(${JSON.stringify(outFile)} + '.tmp', JSON.stringify({ ...out, notify: { code, stdout, stderr } }))
+  fs.renameSync(${JSON.stringify(outFile)} + '.tmp', ${JSON.stringify(outFile)})
+})
+`
 
 const slash = (p: string) => p.split(path.sep).join('/')
 
@@ -348,14 +370,19 @@ test('T1074: a reattached Tower / Worker keep agent, workorder and yolo; rebuilt
     // two jobs: a Tower may create a tab at most once a second (HELPER_TOWER_CREATE_INTERVAL_MS)
     const [d1] = await towerJob(win, 'dispatch', [helperStep('bat-terminal.mjs', dispatchArgs(WO_PLAIN))])
     const [d2] = await towerJob(win, 'dispatch', [helperStep('bat-terminal.mjs', dispatchArgs(WO_YOLO, ['--mode', 'yolo']))])
+    // T1078 R6: a third Worker, its PTY ended while BAT is gone
+    const [d3] = await towerJob(win, 'dispatch', [helperStep('bat-terminal.mjs', dispatchArgs(WO_GONE))])
     expect(d1.code, d1.stderr).toBe(0)
     expect(d2.code, d2.stderr).toBe(0)
+    expect(d3.code, d3.stderr).toBe(0)
     const W1 = /Terminal created: (\S+)/.exec(String(d1.stdout))?.[1] as string
     const W2 = /Terminal created: (\S+)/.exec(String(d2.stdout))?.[1] as string
+    const W3 = /Terminal created: (\S+)/.exec(String(d3.stdout))?.[1] as string
     expect(W1).toBeTruthy()
     expect(W2).toBeTruthy()
-    for (const w of [W1, W2]) await expect.poll(() => fs.existsSync(path.join(jobsDir, `${w}.ready`)), { timeout: 60_000 }).toBe(true)
-    log(`Workers: plain ${W1} (${WO_PLAIN}), yolo ${W2} (${WO_YOLO})`)
+    expect(W3).toBeTruthy()
+    for (const w of [W1, W2, W3]) await expect.poll(() => fs.existsSync(path.join(jobsDir, `${w}.ready`)), { timeout: 60_000 }).toBe(true)
+    log(`Workers: plain ${W1} (${WO_PLAIN}), yolo ${W2} (${WO_YOLO}), ended-while-away ${W3} (${WO_GONE})`)
 
     const queryAll = async (w: Page, label: string) => {
       const [tw] = await towerJob(w, `q-${label}`, [mcpStep([{ name: 'bat_whoami' }, { name: 'bat_list_terminals', arguments: { scope: 'mine' } }])])
@@ -395,9 +422,10 @@ test('T1074: a reattached Tower / Worker keep agent, workorder and yolo; rebuilt
     await expect.poll(async () => (await loadSaved(win))?.activeWorkspaceId, { timeout: 20_000 }).toBe(WS_A)
     await win.waitForTimeout(2_000)
     const pidsBefore = Object.fromEntries([T, W1, W2].map(id => [id, registryPid(userData, id)]))
+    const w3PidBefore = registryPid(userData, W3)
     const sPid = readPid(userData)
     if (sPid) serverPids.add(sPid)
-    log(`before quit: Terminal Server ${sPid}, PTY pids ${JSON.stringify(pidsBefore)}`)
+    log(`before quit: Terminal Server ${sPid}, PTY pids ${JSON.stringify(pidsBefore)}, W3 ${w3PidBefore}`)
 
     // ── R5 reference calls while BAT is up ──
     const notifyEnv = (port: number, logDir: string): NodeJS.ProcessEnv => {
@@ -432,6 +460,11 @@ test('T1074: a reattached Tower / Worker keep agent, workorder and yolo; rebuilt
     inst = undefined
     expect(sPid !== null && isAlive(sPid), 'the Terminal Server survives the quit').toBe(true)
     for (const id of [T, W1, W2]) expect(pidsBefore[id] !== null && isAlive(pidsBefore[id]!), `PTY ${id} survives the quit`).toBe(true)
+    // R6: end W3's PTY tree while BAT is gone (the Terminal Server drops it from its list)
+    expect(w3PidBefore !== null && isAlive(w3PidBefore), `PTY ${W3} survives the quit`).toBe(true)
+    await run('taskkill', ['/T', '/F', '/PID', String(w3PidBefore)]).catch(() => '')
+    await expect.poll(() => isAlive(w3PidBefore!), { timeout: 15_000, message: 'W3 PTY ended' }).toBe(false)
+    log(`R6: W3 PTY tree (pid ${w3PidBefore}) ended while BAT is gone`)
 
     const r5Start = Date.now()
     const r5Running = runHelper('bat-notify.mjs', notifyEnv(remotePort, helperLogs), notifyArgs, folderA)
@@ -460,7 +493,7 @@ test('T1074: a reattached Tower / Worker keep agent, workorder and yolo; rebuilt
 
     const workspaceShown = (id: string) => newLog().split('\n').some(l => l.includes(`pty:create id=${id} saved`))
     const activeAfter = (await loadSaved(win2))?.activeWorkspaceId
-    const shownEarly = [W1, W2].filter(workspaceShown)
+    const shownEarly = [W1, W2, W3].filter(workspaceShown)
     log(`after reopen: active workspace ${activeAfter}; saved-Worker pty:create lines before showing WS_T: ${JSON.stringify(shownEarly)}`)
     const restoreLines = newLog().split('\n').filter(l => /\[worker-launch\]|\[tower-role\] (restored|not restored)|\[claude-session\] (restored|dropped)/.test(l))
       .map(l => l.replace(/^\[[^\]]+\] \[[A-Z]+\] /, '').slice(0, 220))
@@ -468,7 +501,7 @@ test('T1074: a reattached Tower / Worker keep agent, workorder and yolo; rebuilt
 
     // ── queries without showing WS_T ──
     const after = await queryAll(win2, 'after')
-    const shownDuringQueries = [W1, W2].filter(workspaceShown)
+    const shownDuringQueries = [W1, W2, W3].filter(workspaceShown)
     const activeDuringQueries = (await loadSaved(win2))?.activeWorkspaceId
 
     await check('R1 (BUG-259) Tower agent / agentKind / agentSessionId after reattach, workspace not shown', ev => {
@@ -521,9 +554,9 @@ test('T1074: a reattached Tower / Worker keep agent, workorder and yolo; rebuilt
 
     // ── show the Tower's workspace: the saved Worker tabs are created again while their PTYs run ──
     await win2.locator('.workspace-item', { hasText: WS_T_NAME }).click()
-    await expect.poll(() => [W1, W2].every(workspaceShown), { timeout: 30_000 }).toBe(true)
+    await expect.poll(() => [W1, W2, W3].every(workspaceShown), { timeout: 30_000 }).toBe(true)
     await win2.waitForTimeout(2_000)
-    await check('R4 (BUG-262) rebuilt Worker tab with its PTY still running logs created=false', ev => {
+    await check('R4 (BUG-262 / BUG-266) rebuilt Worker tab with its PTY still running logs created=false, bound to the Tower', ev => {
       const lines = newLog().split('\n').filter(l => [W1, W2].some(w => l.includes(`pty:create id=${w} saved`))).map(l => l.replace(/^\[[^\]]+\] \[[A-Z]+\] /, '').slice(0, 240))
       for (const l of lines) ev(`log: ${l}`)
       const pidsAfter = Object.fromEntries([T, W1, W2].map(id => [id, registryPid(userData2, id)]))
@@ -532,7 +565,29 @@ test('T1074: a reattached Tower / Worker keep agent, workorder and yolo; rebuilt
       for (const w of [W1, W2]) {
         const line = lines.find(l => l.includes(`pty:create id=${w} saved`))
         expect(line).toMatch(/saved helper Worker → created=false \(unchanged: PTY still running; not applied: /)
+        expect(line).toContain(`not applied: worker tower=${T})`) // T1078: no longer `restricted (tower-gone)`
       }
+    })
+    await check('R6 (BUG-266) Worker whose PTY ended while BAT was gone: rebuilt bound to the reattached Tower, notifies it', async ev => {
+      const line = newLog().split('\n').find(l => l.includes(`pty:create id=${W3} saved`))?.replace(/^\[[^\]]+\] \[[A-Z]+\] /, '').slice(0, 240)
+      ev(`log: ${line}`)
+      const w3PidAfter = registryPid(userData2, W3)
+      ev(`W3 PTY pid before ${w3PidBefore} after ${w3PidAfter}`)
+      expect(line).toBe(`[panel-dispatch] pty:create id=${W3} saved helper Worker → worker tower=${T}`)
+      expect(w3PidAfter).not.toBeNull()
+      expect(w3PidAfter).not.toBe(w3PidBefore)
+      const probe = slash(path.join(root, 'r6-probe.mjs'))
+      const outFile = slash(path.join(jobsDir, 'r6-probe.json'))
+      fs.writeFileSync(probe, R6_PROBE(outFile))
+      await win2.waitForTimeout(1_500) // the new shell's prompt
+      await win2.evaluate(({ tid, d }) => (window as AnyApi).electronAPI.pty.write(tid, d), { tid: W3, d: `node "${probe}"\r` })
+      await expect.poll(() => fs.existsSync(outFile), { timeout: 60_000, message: 'R6 probe result' }).toBe(true)
+      const res = JSON.parse(fs.readFileSync(outFile, 'utf8')) as { towerTerminalId: string | null; terminalId: string | null; token: boolean; port: boolean; notify: { code: number; stdout: string; stderr: string } }
+      ev(`new shell env: BAT_TERMINAL_ID=${res.terminalId} BAT_TOWER_TERMINAL_ID=${res.towerTerminalId} token=${res.token ? 'set' : 'unset'} port=${res.port ? 'set' : 'unset'}`)
+      ev(`bat-notify → Tower: exit ${res.notify.code} stdout ${JSON.stringify(res.notify.stdout.trim())} stderr ${JSON.stringify(res.notify.stderr.trim().slice(0, 200))}`)
+      expect(res.terminalId).toBe(W3)
+      expect(res.towerTerminalId).toBe(T)
+      expect(res.notify.code).toBe(0)
     })
     await check('R5 (BUG-260) refused connect retried until the reopened BAT listens; other failures not retried', ev => {
       ev(`reference (BAT up): exit ${r5Reference.code}, ${r5Reference.ms} ms, stdout ${JSON.stringify(r5Reference.stdout.trim())}`)
@@ -576,6 +631,6 @@ test('T1074: a reattached Tower / Worker keep agent, workorder and yolo; rebuilt
       try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }) } catch (e) { log(`could not remove ${dir}: ${e instanceof Error ? e.message : String(e)}`) }
     }
   }
-  expect(cases.length).toBe(5)
+  expect(cases.length).toBe(6)
   expect(cases.filter(c => c.verdict === 'FAIL').map(c => `${c.id}: ${c.error}`)).toEqual([])
 })
