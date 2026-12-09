@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T08:28:53+08:00",
+ "generated_at": "2026-12-09T08:31:56+08:00",
  "generator": {
   "script": "ct-session-stats.py",
   "version": "0.2.0"
@@ -42,13 +42,13 @@
    "output": 96135
   },
   "2026-12-09": {
-   "api_requests": 27,
-   "cache_read": 11921753,
-   "cache_write": 40928,
-   "cache_write_1h": 40928,
+   "api_requests": 56,
+   "cache_read": 25728485,
+   "cache_write": 70372,
+   "cache_write_1h": 70372,
    "cache_write_5m": 0,
-   "input": 58,
-   "output": 20783
+   "input": 122,
+   "output": 38578
   }
  },
  "workorders": [
@@ -1415,6 +1415,86 @@
     "2.1.339"
    ],
    "workorder": "T1082"
+  },
+  {
+   "agents_invoked": {},
+   "attribution": {
+    "conflict": false,
+    "source": "frontmatter",
+    "sources": {
+     "frontmatter": 1
+    }
+   },
+   "by_mcp_server": {},
+   "by_tool": {
+    "Bash": 17,
+    "Edit": 3,
+    "Grep": 2,
+    "Read": 1
+   },
+   "counts": {
+    "api_requests": 21,
+    "failures": 0,
+    "same_file_read_ge3": 0,
+    "subagent_files": 0,
+    "tool_calls": 23
+   },
+   "end": "2026-12-09T00:31:30Z",
+   "est_usd": 2.0841,
+   "failures_by_tool": {},
+   "renews": 0,
+   "sessions": 1,
+   "skills_invoked": {
+    "ct-exec": 1
+   },
+   "start": "2026-12-09T00:29:41Z",
+   "stuck": {
+    "max_consecutive_failures": 0,
+    "max_failures_in_10_calls": 0,
+    "near_repeat_fail_pairs_j50": 0,
+    "repeat_fail_groups_norm": 0
+   },
+   "stuck_signal": false,
+   "subagent_tokens": {
+    "cache_read": 0,
+    "cache_write": 0,
+    "cache_write_1h": 0,
+    "cache_write_5m": 0,
+    "input": 0,
+    "output": 0
+   },
+   "tokens": {
+    "cache_read": 3476838,
+    "cache_write": 152092,
+    "cache_write_1h": 152092,
+    "cache_write_5m": 0,
+    "input": 42,
+    "output": 8591
+   },
+   "top_tools": [
+    [
+     "Bash",
+     17
+    ],
+    [
+     "Edit",
+     3
+    ],
+    [
+     "Grep",
+     2
+    ],
+    [
+     "Read",
+     1
+    ]
+   ],
+   "type": "chore",
+   "unpriced_tokens": 0,
+   "versions": [
+    "2.1.339"
+   ],
+   "workorder": "T1083"
   }
  ]
 }

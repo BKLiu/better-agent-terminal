@@ -666,6 +666,12 @@
 
 ---
 
+### D789 2026-12-09 08:31 — T1083 收單（DONE）：`ct/T1081` 併入 `main`（`0fbab0c0`）
+
+- **SHA 比對**：base `4df006b9`；merge `e0a64b39` parent1 `4df006b9` / parent2 `a1540d9a`（= `validated_sha`）；`main` 期間只在 `_ct-workorders/**` 前進 → 整合分支 `--no-ff` 併 `main`（`0fbab0c0`，產品樹與 `e0a64b39` 相同）→ `main` ff。
+- **驗收**（在 `e0a64b39`）：typecheck 0 / 0；spec＋fixture 嚴格型別檢查無錯；`t1081` 預設 1 skipped；`playwright --list` 241 tests / 132 files 無載入錯誤；範圍外檔案無。依「遇到問題再回報」直接 ff。
+- **清理**：`ct/T1081` worktree 已移除；整合 worktree 已 detach。CT HANDOVER 已 RESOLVED（CT D1158）。
+
 ### D788 2026-12-09 08:29 — T1081 收單（DONE）：agy 塔台長形題號協作測試 J1～J13 PASS，已回 CT；合併工單 T1083
 
 - **結果**：J1 成立、J2～J13 run1 / run2 全 PASS（agy 1.5.25 / 1.5.26、gemini-4-neon-high、CT 6.8.0）；證據 `%LOCALAPPDATA%/ct681-accept/bat-evidence/run1/`、`run2/`、`J-results.md`。已以跨 session 訊息回 `BMad-Guide · Tower`（CT 可把 ① 移到「已實測」）。
