@@ -7,7 +7,7 @@ inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-12-09T09:12:33+08:00"
 session: "2026-12-09 07:13 第一百五十五 session（已收工 09:09）：自動驗收、BUG-266～268 修正、CT agy 協作測試"
 next_ids:
-  workorder: "T1084"
+  workorder: "T1085"
   decision: "D793"
   bug: "BUG-269"
   plan: "PLAN-075"
