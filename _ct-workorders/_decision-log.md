@@ -666,6 +666,11 @@
 
 ---
 
+### D787 2026-12-09 08:27 — U-164：A，push `main` 並跑 linux-acceptance 驗 BUG-268
+
+- **來源**：U-164（tower-question，原生選單）使用者選 A（推薦）。
+- **動作**：push `main` 到 `origin`（`gowerlin/better-agent-terminal`）；`gh workflow run linux-acceptance.yml -R gowerlin/better-agent-terminal -f version=0.8.2-pre.9`（只驗收、不發版）。t0806 F1–F6 PASS → BUG-268 CLOSED。
+
 ### D786 2026-12-09 08:21 — T1082 收單（DONE）：`ct/T1078` / `ct/T1079` / `ct/T1080` 併入 `main`（`8d2a6ecb`）
 
 - **SHA 比對**：base `2ea82f1d`；`264c6897`（p2 `2af62bbd`）→ `87137e22`（p2 `6a72ff28`）→ `e801a322`（p2 `ef35f9af`），parent2 都等於 Worker `validated_sha`；`main` 期間只在 `_ct-workorders/**` 前進 → 整合分支 `--no-ff` 併 `main`（`8d2a6ecb`，產品樹與 `e801a322` 相同）→ `main` ff。

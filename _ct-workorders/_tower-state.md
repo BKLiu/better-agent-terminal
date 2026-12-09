@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.8.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T08:22:08+08:00"
+updated_at: "2026-12-09T08:27:04+08:00"
 session: "2026-12-09 07:13 第一百五十五 session：清 worktree、自動驗收 T1074～T1076（D776）"
 next_ids:
   workorder: "T1083"
-  decision: "D787"
+  decision: "D788"
   bug: "BUG-269"
   plan: "PLAN-075"
   user: "U-165"
@@ -24,15 +24,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`0.8.2-pre.N`（D631）；`0.8.2-pre.7` 已發佈（D757）；`0.8.2-pre.8` 已發佈（D766）；`0.8.2-pre.9` 已發佈（D772），這條線用完；下一版要換版號線，先問使用者"
-awaiting_user:
-  - id: "U-164"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "main 有 47 個未推送 commit（BUG-266 修正、驗收與修正後的 e2e、塔台記帳），去識別掃描已清；要不要 push，並跑 Linux 驗收確認 BUG-268"
-    options: ["A push main，並跑 linux-acceptance（0.8.2-pre.9）驗 BUG-268（推薦）", "B 只 push main，不跑 Linux 驗收", "C 先不 push"]
-    recommended: "A"
-    created_at: "2026-12-09T08:22:08+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
