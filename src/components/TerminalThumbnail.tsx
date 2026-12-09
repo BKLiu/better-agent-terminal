@@ -109,12 +109,14 @@ export function clearPreviewCache(terminalId: string) {
   previewSubscribers.delete(terminalId)
 }
 
-function updatePreviewCache(id: string, value: string) {
+export function updatePreviewCache(id: string, value: string) {
+  // Unchanged text: skip the notify so every subscribed thumbnail does not re-render on each poll.
+  if (previewCache.get(id) === value) return
   previewCache.set(id, value)
   previewSubscribers.get(id)?.forEach(fn => fn())
 }
 
-function subscribeToPreview(id: string, fn: () => void): () => void {
+export function subscribeToPreview(id: string, fn: () => void): () => void {
   if (!previewSubscribers.has(id)) previewSubscribers.set(id, new Set())
   previewSubscribers.get(id)!.add(fn)
   return () => {
