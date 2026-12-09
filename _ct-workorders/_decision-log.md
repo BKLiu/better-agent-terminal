@@ -666,6 +666,13 @@
 
 ---
 
+### D784 2026-12-09 08:07 — T1078 收單（DONE）：BUG-266 → FIXED（`ct/T1078` `2af62bbd`）
+
+- **根因**（已查證）：接回的 PTY 由 `handleReplayList` 登記時沒有 `workspaceId`，要等該分頁自己的 `pty:create` 才補；claude 塔台分頁的 `pty:create` 晚於 Worker（或工作區沒顯示過就不送），`listDeclaredTowers(ws)` 找不到 → `tower-gone`。
+- **修正**（Q-1：A）：存的塔台不在清單時，只有「塔台 PTY 執行中、已宣告、主行程不知其工作區」且「BAT 存的塔台分頁工作區 = Worker 工作區」才再綁；`main.ts` 一行接線 `savedWorkspaceOf`；headless 不接線、行為不變。單元測試 12 項、`test:unit` 10,970 passed、typecheck 0 / 0、e2e t1074 R1～R6 ×2（R6：Worker PTY 被結束後重建 → 綁塔台、`bat-notify` exit 0）。
+- **候選（未開單）**：面板「▶ 執行」新派工的 `decidePanelWorkerRole` 同樣只比 `instance.workspaceId`，接回後塔台分頁還沒重送 `pty:create` 時可能判 `no-tower`（Worker 評估風險低）。
+- **合併**：與 T1079 / T1080 一起開合併工單。
+
 ### D783 2026-12-09 08:03 — T1077 收單（DONE）：`ct/T1075` ＋ `ct/T1076` 併入 `main`（`a1f91fb6`）
 
 - **SHA 比對**：① base `193bd052`；② heads `4f4e1a57`（T1075）/ `32325b75`（T1076）= Worker `validated_sha`；③ `d44da1da` parent1 `193bd052` / parent2 `4f4e1a57`、`cdfe94c4` parent1 `d44da1da` / parent2 `32325b75`；⑤ `main` 期間只在 `_ct-workorders/**` 前進 → 整合分支 `--no-ff` 併 `main`（`a1f91fb6`，產品樹與 `cdfe94c4` 相同、不重跑驗收）；④ `main` ff 到 `a1f91fb6`。

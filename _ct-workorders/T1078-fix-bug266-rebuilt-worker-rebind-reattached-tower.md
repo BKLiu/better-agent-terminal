@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1078
 title: "修 BUG-266：BAT 重開接回後，重建的 Worker 分頁要再綁回仍在執行、宣告已還原的塔台"
 type: bugfix
-status: FIXED
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: S
@@ -158,3 +158,7 @@ e2e 證據（第 2 次）：R4 兩個 Worker `saved helper Worker → created=fa
 ### 回報時間
 
 - 2026-12-09T08:05:53+08:00
+
+## 塔台收尾補記
+
+- 2026-12-09 08:07 Worker 回報狀態寫 `FIXED`，工單狀態改 `DONE`（BUG-266 由塔台改 FIXED）。合併：與 T1079 / T1080 一起開合併工單（D784）。
