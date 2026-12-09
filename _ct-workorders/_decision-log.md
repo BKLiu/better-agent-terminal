@@ -666,6 +666,12 @@
 
 ---
 
+### D785 2026-12-09 08:09 — T1079 收單（DONE）：BUG-267 → FIXED（spec 讀取競態）；T1078～T1080 合併工單 T1082
+
+- **結論**：CLI 2.1.331 對併入同一回合的訊息有送 `completed`，在 `result` 前（CLI schema 原文＋假 API 時間戳）；⑥b settled 條件比 `completed` 落盤早約 30 ms，spec 讀太早。`pendingSends` 不殘留（`result` 刪 `started` 項、throw 時 finally 清）。
+- **修正**：`ct/T1079` `6a72ff28`：⑥b 改等日誌出現 `completed` 再斷言（嚴格度不變）；單元測試加 2 項（`completed` 晚到 / 沒有）；docs 補時序；產品程式 0 行。v072-pre6 spec ×2 全 PASS、單元 30 / 30、`test:unit` 10,965 passed、typecheck 0。
+- **合併**：`ct/T1078` / `ct/T1079` / `ct/T1080` 檔案互不重疊、各自與 `main` `merge-tree` 無衝突；`main` 在 base `08bb6a15` 之後多了 T1075 / T1076 的 e2e → 不符直接合併第 1 條 → 合併工單 T1082（模式 ②，三個分支一起，跑 typecheck、`test:unit`、受影響 e2e）。驗收全綠且無範圍外檔案 → 直接 ff（使用者「遇到問題再回報」）。
+
 ### D784 2026-12-09 08:07 — T1078 收單（DONE）：BUG-266 → FIXED（`ct/T1078` `2af62bbd`）
 
 - **根因**（已查證）：接回的 PTY 由 `handleReplayList` 登記時沒有 `workspaceId`，要等該分頁自己的 `pty:create` 才補；claude 塔台分頁的 `pty:create` 晚於 Worker（或工作區沒顯示過就不送），`listDeclaredTowers(ws)` 找不到 → `tower-gone`。
