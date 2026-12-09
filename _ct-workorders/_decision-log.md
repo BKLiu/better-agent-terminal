@@ -666,7 +666,7 @@
 
 ---
 
-### D783 2026-12-09 08:05 — T1077 收單（DONE）：`ct/T1075` ＋ `ct/T1076` 併入 `main`（`a1f91fb6`）
+### D783 2026-12-09 08:03 — T1077 收單（DONE）：`ct/T1075` ＋ `ct/T1076` 併入 `main`（`a1f91fb6`）
 
 - **SHA 比對**：① base `193bd052`；② heads `4f4e1a57`（T1075）/ `32325b75`（T1076）= Worker `validated_sha`；③ `d44da1da` parent1 `193bd052` / parent2 `4f4e1a57`、`cdfe94c4` parent1 `d44da1da` / parent2 `32325b75`；⑤ `main` 期間只在 `_ct-workorders/**` 前進 → 整合分支 `--no-ff` 併 `main`（`a1f91fb6`，產品樹與 `cdfe94c4` 相同、不重跑驗收）；④ `main` ff 到 `a1f91fb6`。
 - **驗收**（在 `cdfe94c4`）：typecheck 0 / 0；e2e t1075（3）、t1076（1）、t1074（R1～R5）、t1066（N1～N10）全部第一次即通過；範圍外檔案無。斷點 E 依使用者「遇到問題再回報」直接 ff。
