@@ -131,6 +131,7 @@ T0802（語音可用性事先檢查，V1 新增）：desktop-build `41586110095`
 - runner 映像預裝 Chrome，本來就有很多桌面函式庫；runner 上 `appimage-inspect.md` 的 `not found` 清單是空的，也不代表最小安裝的系統沒問題（WSL 精簡映像就缺 `libnss3` / `libasound2`）。
 - 🔴 `run:` 預設 shell 是 `bash -e {0}`（errexit 一開始就開著，腳本裡的 `set -uo pipefail` 不會關掉它）。T0797 的 Inspect 步驟在 errexit + pipefail 下，遇到第一個沒有 glibc 版本符號的 ELF 檔時 `v=$(max_glibc …)` 回非 0，管線裡的 while 子 shell 直接結束，清單只印出幾筆就 `exit code 1`，後面的 Playwright 沒跑（run `41491827025`，22.04 列 5 筆、24.04 列 2 筆，筆數不同是因為 `find` 的順序隨檔案系統而變）。本機 WSL 用一般 `bash` 跑沒有 `-e`，所以沒遇到。本機照 workflow 步驟手動跑時用 `bash -e <步驟腳本>`。
 - BAT 收到 SIGTERM 會跳結束確認對話框（T0144），所以 L2 的結束方式常是 `SIGKILL`，只記錄、不判讀。
+- 🔴 **以 `win.reload()` 讓新分頁出現時，若已有分頁的 shell 在跑，reload 後要回答 Recovery 提示**：reload 的 re-probe 看到存活 PTY 就提供 Recovery 提示（T0110，一直如此），T1006（BUG-244）起 reload 的 `pty:create` 從 `did-start-loading` 就被 hold，直到提示回答（CLAUDE.md「Recovery 提示期間的 `pty:create`」節，設計如此）。沒回答 → 新分頁永遠等不到 shell（BUG-268：t0806 在 run `48186184181` 4 / 4 `timed out waiting for shell of e2e-t0806-b`）。回答「保留」（`.recovery-prompt-actions .btn-primary`）→ 跑著的分頁 `created: false`（同一個 shell）、新分頁在同一個 Terminal Server 上建立。t0806 的 `save(…, running)` 照這樣做（F1 加分頁 B、F6 加分頁 C）；其他 spec 的 reload 都在剛啟動、還沒有分頁時，不受影響（T1080 盤點）。
 - spec 在 `process.platform !== 'linux'` 或沒有 `BAT_E2E_EXECUTABLE` 時跳過（Windows / macOS 本機 `npm run test:e2e` 不受影響）。
 
 ## 驗證清單（改 spec / workflow 時）
