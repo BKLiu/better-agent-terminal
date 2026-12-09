@@ -4,14 +4,14 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.8.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T09:09:05+08:00"
+updated_at: "2026-12-09T09:12:33+08:00"
 session: "2026-12-09 07:13 第一百五十五 session（已收工 09:09）：自動驗收、BUG-266～268 修正、CT agy 協作測試"
 next_ids:
   workorder: "T1084"
-  decision: "D792"
+  decision: "D793"
   bug: "BUG-269"
   plan: "PLAN-075"
-  user: "U-166"
+  user: "U-167"
   action: "A-41"
 todo:
   - "自動驗收批次（D776～D791，已結）：BUG-248 / 259～265 / 268 CLOSED；PLAN-038 / 043 / 052 / 058 / 064 / 065 / 073 DONE；BUG-266（T1078 產品修正）/ 267（T1079 spec 修正）FIXED、已在 `main` 並 push，下一版發佈後結案；已合併的 `ct/T1074`～`ct/T1081`、`ct-merge/T1074`～`ct-merge/T1081` 分支保留，刪除要問使用者"

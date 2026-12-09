@@ -666,6 +666,12 @@
 
 ---
 
+### D792 2026-12-09 09:12 — U-166：C，發 `0.8.2` 正式版（BUG-266 / 267）
+
+- **來源**：使用者「266、267 已修復待下一版 -> 發版」；`0.8.2-pre.N` 已用到 pre.9，U-166 選 C（`0.8.2` 正式版，選單被使用者中斷後直接回覆「U-166：C」）。
+- **關卡**：W6 `windows-upgrade-acceptance.yml` 最近一次 `47085268124`（12-03，head `c4bfa4dc`，已含 T1046 的 `upgrade-interruption.ts`）success；之後安裝程式 / holder / quit / upgrade-interruption 路徑沒有變更 → 不重跑。typecheck / tests 由 `release.yml` 關卡跑。
+- **流程**：push `main` → 於 `main` 頂端打 `v0.8.2` tag 並 push（`release.yml`）；同時派 T1084 寫更版重點草稿與 CHANGELOG / release-note / README / `npm version 0.8.2`（照 `v0.8.0` 的格式：本版新增＋0.8.1～0.8.2 線重點＋已知事項）；CI 綠 → `gh release edit --notes-file` → 三文件 push → Pages / link-check → 通知 CT。
+
 ### D791 2026-12-09 08:47 — U-165：A，push `main`
 
 - **來源**：U-165（tower-question，原生選單）使用者選 A（推薦）。D787 之後的 T1081 合併、BUG-268 結案與記帳 commit 推到 `origin`；push 前去識別掃描 0 筆。
