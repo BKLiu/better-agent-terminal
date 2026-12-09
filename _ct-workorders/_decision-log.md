@@ -666,6 +666,12 @@
 
 ---
 
+### D790 2026-12-09 08:41 — BUG-268 CLOSED：linux-acceptance `48196157351` 兩版 t0806 F1～F6 PASS
+
+- **證據**：run `48196157351`（`0.8.2-pre.9`，`main` `c0d05cba`）ubuntu-22.04 / 24.04 皆 success；兩份 `t0806-report.md` F1～F6 全 PASS（F6「Recovery prompt "keep"」）。
+- **未結 BUG**：Open 0 / Fixing 0；FIXED 2（BUG-266 產品修正、BUG-267 spec 修正，皆已在 `main`，隨下一版發佈後結案）。
+- **push**：D787 之後又有 T1083 合併與記帳 commit 未推送，不沿用 U-164 的授權，交使用者決定。
+
 ### D789 2026-12-09 08:31 — T1083 收單（DONE）：`ct/T1081` 併入 `main`（`0fbab0c0`）
 
 - **SHA 比對**：base `4df006b9`；merge `e0a64b39` parent1 `4df006b9` / parent2 `a1540d9a`（= `validated_sha`）；`main` 期間只在 `_ct-workorders/**` 前進 → 整合分支 `--no-ff` 併 `main`（`0fbab0c0`，產品樹與 `e0a64b39` 相同）→ `main` ff。
