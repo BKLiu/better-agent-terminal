@@ -4,6 +4,23 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2] — 2026-12-09
+
+`0.8.1`、`0.8.2` 預覽版線（`0.8.1-pre.1`–`0.8.2-pre.9`）的正式版；下列為 `pre.9` 之後的變更與版本線摘要，各項細節見下方各預覽版段落。
+
+### Added
+- 版本線摘要：Antigravity CLI（agy）分頁、BAT agy plugin（含一鍵安裝）、agy 當 CT Worker / 塔台（PLAN-071，T0986 / T0988 / T0992 / T0993 / T1015）；待辦分頁回答開著或將開的塔台選單、讀 CT 6.4.0 `menu_open`（BUG-236 / BUG-250，T0965 / T0968 / T1021）；塔台自動換新對話（T1053 / T1064，CT 6.6.0）；Windows 關機後列出被中斷的 agent 分頁（PLAN-072，T1046）；指揮塔總覽直接修改 CT 設定（PLAN-073，T1070 / T1071）；待辦分頁題號專案前綴（PLAN-074，T1073，GitHub #32，CT 6.8.0）；Worker／塔台事件提示（T1057）；Codex 預設模型（T1060 / T1061）；終端「捲動至底部」按鈕（BUG-253，T1026）；agy 全螢幕滾輪加速（T1029）；縮圖中鍵關分頁（T1054）；OSC 8 連結底線樣式（T1056）；指揮塔卡片 tooltip 與精簡 YAML 表（T0998）。外部貢獻者 PR #25～#30 的想法依 BAT 規則重寫納入（D701）
+
+### Fixed
+- BAT 重開接回後，塔台仍在執行且宣告已還原，PTY 已不在而重建的 Worker 分頁仍判成 `restricted (tower-gone)`（BUG-266，T1078）：接回、分頁還沒重送 `pty:create` 的塔台 PTY 主行程不知道工作區，改以 BAT 存的分頁工作區比對（`savedWorkspaceOf`，不接受請求參數）後再綁；`created=false` 的路徑與 BUG-246 / T1010 規則不變；單元測試＋e2e t1074 R4 / R6
+- 版本線摘要：新開 / ⏻ agent 分頁的輸入保留、殘留滑鼠追蹤、游標、鍵盤無法輸入（BUG-229 / 231 / 232 / 233 / 234）；Git Bash 改寫 `/control-tower`、`/ct-exec`（BUG-228 / 240）；接回後塔台宣告、agent 資訊、Worker preset 與 CT 模式（BUG-230 / 254 / 259 / 263）；Reload 後「重新開始」（BUG-244）；面板 / 重建 Worker 的權杖與 `CT_MODE`（BUG-245 / 246 / 258）、面板 agy 分頁（BUG-242）；Codex Worker 信任資料夾（BUG-257）、PowerShell 5.1 agy 派工（BUG-256）；待辦回答卡在待送與選單提示（BUG-235 / 237）；自動換新對話被重畫放棄（BUG-265，GitHub #33）；resize 跳到最上方（BUG-253）、全螢幕程式連結（BUG-255）、agy 縮圖（BUG-247）、重畫時連結點擊（T1055）；升級空檔通知重試、日誌保留、重建 Worker 日誌（BUG-260 / 261 / 262）；Windows conhost 釋放與 node-pty 舊 pid（PLAN-066 F4 / BUG-238 / BUG-249）；繼承 claude session 身分（BUG-239）；`CLAUDE_CONFIG_DIR`（BUG-264）；agy plugin 安裝結果提示（BUG-248）
+
+### Changed
+- 版本線摘要：指揮塔「▶ 執行」/「補結」由主機組命令、與 helper 派工一致（T1007）；新分頁選單順序與「推薦」標籤（T0989 / T0990）；關分頁後焦點回同工作區 Agent 分頁（T1058）；⏻ 時離開殘留的 alt screen（T0950）；「👷 Worker 等你」只算 Worker 通知（T0966）；待辦分頁檔案連結跟著 `_ct-workorders/` 變化更新（T0980）
+
+### Tests
+- `pre.9` 之後：自動驗收 e2e（T1074 接回 / 升級 / 日誌、T1075 BUG-265 / BUG-264 / PLAN-073 / BUG-248、T1076 非 Linux 字型檢查、T1081 agy 塔台長形題號）；Claude 面板摺疊訊息 e2e 等待 completed 回執（BUG-267，T1079）；t0806 reload 後回答 Recovery 提示（BUG-268，T1080）
+
 ## [0.8.2-pre.9] — 2026-12-08
 
 ### Added
