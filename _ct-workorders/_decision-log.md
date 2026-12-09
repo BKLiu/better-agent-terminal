@@ -666,6 +666,12 @@
 
 ---
 
+### D799 2026-12-09 12:30 — U-170：A（push），推之前掃描命中：未推送的 `98d7076e` 含家目錄路徑，暫停 push
+
+- **經過**：push 前去識別掃描（工作樹＋未推送 commit 的金鑰樣式）命中 T1085 工單 `related` 的 scratchpad 完整路徑（塔台開單時寫入，含 Windows 家目錄）。已改寫為 `<使用者資料夾>/…`（`4f474fd6`），工作樹掃描 0 筆；但未推送的 `98d7076e` diff 仍含原路徑，直接推會把它放進公開歷史。
+- **處置**：依 D794 的改進（命中數 = 0 才推）暫停 push，交使用者決定（U-171）：改寫本機未推送的 commit 後再推，或照推。
+- **改進**：塔台寫工單引用 scratchpad 檔時一律寫 `<使用者資料夾>/…` 形式，或把草稿放進 repo 再引用。
+
 ### D798 2026-12-09 12:24 — T1085 收單 DONE：日誌自行分析文件＋issue 範本＋README 連結（`c33b8bc9`，未 push）
 
 - **收單**：`docs/log-self-check.md`（196 行）、`.github/ISSUE_TEMPLATE/log-analysis-report.yml`（js-yaml 解析 OK，未加 `config.yml`）、README〈除錯日誌〉加 2 行。草稿 17 個標籤全部有程式依據，另補 Terminal Server recovery 字樣、`[terminal-server]`、`[interrupted-agents]`、`[session-end]`；修正 `[gpu] feature status` 實際格式（`<功能>=<狀態>` 空白分隔）、skia graphite 行每個平台都有、設定名稱「設定 → 進階 → 除錯日誌」、版本看 Help → About、macOS Helper 程序名稱、`bat-scripts.log` 含完整命令列與通知文字（隱私規則同步）。去識別掃描 0 筆。
